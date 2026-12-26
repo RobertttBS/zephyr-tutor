@@ -239,12 +239,37 @@ async function main() {
   // 講到一半就呼叫 next_section：講完才換節；跳過時，舊題收掉不能再按
   const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
   c.speak('因為連結器會把它們'); c.call('next_section'); await sleep(1200); assert.equal(await sec(2), false, '還沒講完就換節');
+  // 在面板裡捲對話不算捲走正文，換節時正文照樣跟過去
+  await v.eval(() => document.querySelector('.tv-body').dispatchEvent(new WheelEvent('wheel', { bubbles: true })));
   c.speak('全部連成一個檔。'); c.turn(); await v.until('第 2 節', () => document.querySelector('.tv-body').textContent.includes('第 2 節：'));
   assert.match(await v.eval(() => document.querySelector('.tv-body').textContent), /因為連結器會把它們全部連成一個檔。[\s\S]*第 2 節：/);
   for (let i = 0; i < 100 && !mock.log.conns[before + 1]?.received.some(m => m.clientContent); i++) await sleep(80);
-  const c2 = mock.log.conns[before + 1]; c2.call('show_question', { kind: 'probe' }); await nextQ(v, 's2-probe'); c2.call('next_section', { skip: true }); c2.turn();
+  const c2 = mock.log.conns[before + 1]; c2.call('show_question', { kind: 'probe' }); await nextQ(v, 's2-probe');
+  const back = () => v.eval(() => { const e = document.querySelector('.tv-back'); return e.hidden ? null : e.textContent; });
+  const backIs = n => v.until(`回到第 ${n} 節的按鈕`, k => { const e = document.querySelector('.tv-back'); return !e.hidden && e.textContent === `回到目前上課位置（第 ${k} 節）`; }, n);
+  const browse = n => v.eval(k => { dispatchEvent(new WheelEvent('wheel')); document.getElementById('s' + k).scrollIntoView({ behavior: 'instant' }); }, n);
+  const at = n => v.until(`畫面在第 ${n} 節`, k => { const y = document.getElementById('s' + k).getBoundingClientRect().top; return y >= 0 && y < innerHeight / 2; }, n);
+  const heard = x => x.received.filter(m => !m.realtimeInput).length;
+  await at(2); await sleep(1000); assert.equal(await back(), null, '就在上課的那一節，不用按鈕');
+  // 還沒有標示就捲走：不會換節、不會送訊息給家教，有按鈕可以回來，手機寬度也按得到
+  const quietN = heard(c2), goBack = () => v.eval(() => document.querySelector('.tv-back').click());
+  for (const w of [1440, 390]) {
+    await v.view(w, 'light'); await browse(2); await browse(3); await backIs(2);
+    assert.deepEqual(await v.eval(() => { const r = document.querySelector('.tv-back').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return [e.className.includes('tv-back'), r.left >= 0 && r.right <= innerWidth]; }), [true, true], '按鈕被蓋住或超出畫面');
+    await v.shot(`back-${w}`); await goBack(); await at(2); await sleep(1000); assert.equal(await back(), null);
+  }
+  await v.view(1440, 'light'); assert.equal(heard(c2), quietN, '捲動不能送東西給家教'); assert.equal(mock.log.conns.length, before + 2); assert.equal(await sec(3), false);
+  // 有標示時，回到標示的地方
+  c2.call('point_at', { block: 2 }); await v.until('標示', () => !!document.querySelector('#s2 .tv-now')); await browse(3); await backIs(2); await goBack();
+  await v.until('回到標示', () => { const r = document.querySelector('#s2 .tv-now').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 64; });
+  // 正在看別處時家教換節：畫面不動，按鈕改指新的那一節
+  await sleep(1000); await browse(1); await sleep(200); const y = await v.eval(() => scrollY);
+  c2.call('next_section', { skip: true }); c2.turn();
   await v.until('第 3 節', () => document.querySelector('.tv-body').textContent.includes('第 3 節：'));
   assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq-opt:not(:disabled)').length), 0, '跳過的題目還能按');
+  await backIs(3); await sleep(500); assert.equal(await v.eval(() => scrollY), y, '換節搶了畫面'); await goBack(); await at(3);
+  await browse(1); await backIs(3); await v.click('[data-do=stop]'); await v.until('下課', () => !!document.querySelector('.tv .tk-b')); await sleep(300); assert.equal(await back(), null, '下課後按鈕要收掉');
+  ok('捲走後可以回到目前上課位置，換節不搶畫面');
   assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('講完才換節，跳過的題目會收掉'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 
   // 事後塞進來的 inline script 不會執行
