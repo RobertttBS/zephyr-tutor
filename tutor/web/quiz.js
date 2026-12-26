@@ -1,20 +1,30 @@
 // 公開頁的選擇題。沒有 AI、沒有金鑰，也不送出任何資料。
-// 只有網址是 localhost 時，才會去問本機服務要不要顯示語音家教。
+// 語音家教有兩種：網頁版（建置 dist/ 時加了 tutor-mode 標記）直接載入；
+// 其他情況只有網址是 localhost 時，才會去問本機服務。GitHub Pages 兩者都不是，所以只有選擇題。
 (function () {
 'use strict';
 const bank = window.TUTOR_BANK;
 if (!bank) return;
 const ROOT = (document.currentScript && document.currentScript.dataset.root) || '../../';
 const KEYS = ['A', 'B', 'C', 'D'];
-const STORE = 'tutor:' + bank.id;
+const STORE = 'tutor:' + bank.id, TIMES = 'tutor-at:' + bank.id; // TIMES：每一題最後改動的時間，跨裝置合併時用
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 const node = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { saved = {}; }
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) { /* 無痕模式存不了，照常作答 */ } };
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+let saved = load(STORE), stored = true; // stored：瀏覽器存得進去
+/** i 是選項，null 代表清掉。每次都先讀最新的，才不會蓋掉另一個分頁或同步帶來的作答 */
+function save(ids, i) {
+  const picks = stored ? load(STORE) : saved, times = load(TIMES);
+  for (const id of ids) {
+    if (i == null) delete picks[id]; else picks[id] = i;
+    times[id] = Math.max(Date.now(), (times[id] || 0) + 1);
+  }
+  saved = picks;
+  try { localStorage.setItem(STORE, JSON.stringify(picks)); localStorage.setItem(TIMES, JSON.stringify(times)); } catch (e) { stored = false; /* 無痕模式存不了，照常作答 */ }
+}
 // 題目改過之後，舊的選擇不一定對得上，忽略不合理的值
 const pickOf = q => { const i = saved[q.id]; return Number.isInteger(i) && i >= 0 && i < q.options.length ? i : null; };
 
@@ -41,7 +51,7 @@ function statusOf(s) {
 function build(s, sec, next) {
   // 1. 探底：放在標題後面、「目標／問題」前面
   const p = s.probe;
-  const probe = questionBox(p, { cls: 'probe', head: '先想一想', note: '不計分，選最接近你想法的', onPick: i => { saved[p.id] = i; save(); showProbe(i); } });
+  const probe = questionBox(p, { cls: 'probe', head: '先想一想', note: '不計分，選最接近你想法的', onPick: i => { save([p.id], i); showProbe(i); } });
   function showProbe(i) {
     const o = p.options[i];
     lock(probe, i, 'pick');
@@ -57,12 +67,12 @@ function build(s, sec, next) {
   const good = o => `<div class="tq-fb ok"><p><b>答對了。</b>${fmt(o.why)}</p></div>${more}${go}`;
   const wrong = o => `<p><b>還差一點。</b>這個選項常見的想法是：${fmt(o.misconception)}。</p><p>${fmt(o.why)}</p>`;
 
-  const box1 = questionBox(q1, { cls: 'confirm', head: '確認一下', note: '學到這裡，試試看', onPick: i => { saved[q1.id] = i; save(); show1(i, true); summary(); } });
+  const box1 = questionBox(q1, { cls: 'confirm', head: '確認一下', note: '學到這裡，試試看', onPick: i => { save([q1.id], i); show1(i); summary(); } });
   sec.append(box1);
   let box2 = null;
   function second(focus) {
     if (box2) return;
-    box2 = questionBox(q2, { cls: 'confirm', head: '換一題', note: '同一個觀念，不同情境', onPick: i => { saved[q2.id] = i; save(); show2(i); summary(); } });
+    box2 = questionBox(q2, { cls: 'confirm', head: '換一題', note: '同一個觀念，不同情境', onPick: i => { save([q2.id], i); show2(i); summary(); } });
     box1.after(box2);
     if (focus) { box2.scrollIntoView({ behavior: 'smooth', block: 'center' }); box2.querySelector('.tq-opt').focus({ preventScroll: true }); }
   }
@@ -98,7 +108,7 @@ function summary() {
   const pass = st.filter(x => x === 'pass').length;
   const list = k => active.filter((_, i) => st[i] === k).map(({ s }) => `<a href="#q-${esc(s.confirm[0].id)}">${s.n}. ${esc(s.title)}</a>`).join('、');
   const el = node(`<div class="tq-sum"><p><b>確認題：${pass} / ${st.length} 節通過</b></p>${st.includes('review') ? `<p>待複習：${list('review')}</p>` : ''}${st.includes('open') ? `<p>還沒做完：${list('open')}</p>` : ''}<button type="button" class="tq-btn">清除作答，重新來過</button></div>`);
-  el.querySelector('button').addEventListener('click', () => { saved = {}; save(); location.reload(); });
+  el.querySelector('button').addEventListener('click', () => { save(Object.keys(saved), null); location.reload(); });
   recap.append(el);
 }
 
@@ -113,13 +123,16 @@ for (const s of bank.sections) {
 active.forEach(({ s, sec }, i) => build(s, sec, active[i + 1] && active[i + 1].s));
 if (active.length) summary();
 
-// 語音家教只在自己電腦上：公開網站的網址不是 localhost，這一段完全不會執行
-if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+const local = { bank: bank.id, sections: bank.sections.map(s => ({ n: s.n, title: s.title })), fmt, KEYS, root: ROOT };
+const loadVoice = file => { const m = document.createElement('script'); m.type = 'module'; m.src = ROOT + 'tutor/web/' + file; document.body.append(m); };
+if (document.querySelector('meta[name="tutor-mode"][content="site"]')) {
+  window.TUTOR_LOCAL = local;
+  loadVoice('site-boot.mjs');
+} else if (['localhost', '127.0.0.1'].includes(location.hostname)) {
   fetch('/api/tutor/status').then(r => (r.ok ? r.json() : null)).then(st => {
     if (!st || !st.tutor) return;
-    window.TUTOR_LOCAL = { status: st, bank: bank.id, sections: bank.sections.map(s => ({ n: s.n, title: s.title })), fmt, KEYS };
-    const m = document.createElement('script'); m.type = 'module'; m.src = ROOT + 'tutor/web/voice.mjs';
-    document.body.append(m);
+    window.TUTOR_LOCAL = { ...local, status: st };
+    loadVoice('voice.mjs');
   }).catch(() => {});
 }
 })();

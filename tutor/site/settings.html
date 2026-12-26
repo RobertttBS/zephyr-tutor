@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>設定與同步｜Zephyr 核心導讀</title>
+<link rel="stylesheet" href="/tutor/web/quiz.css">
+<link rel="stylesheet" href="/site.css">
+<script>try { const t = localStorage.getItem('cs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="bar"><nav aria-label="網站"><a href="/">Zephyr 核心導讀</a><a href="/settings.html">設定與同步</a></nav></header>
+<main>
+<h1>設定與同步</h1>
+<p class="msg" id="msg" role="status"></p>
+<section class="card" aria-labelledby="h-key"><h2 id="h-key">語音家教的 API key</h2><div id="key"></div></section>
+<section class="card" aria-labelledby="h-sync"><h2 id="h-sync">用 Google 帳號同步進度</h2>
+  <p>進度、選擇題作答和筆記會存進你自己的 Google Drive，換裝置也能接著上。我們的網站收不到這些資料，也看不到你 Drive 裡的其他檔案。</p>
+  <p class="muted">API key 和逐字稿不會同步。登入 Google 不能代替 API key，語音家教仍要用上面的 key。</p>
+  <p id="sync-state" class="muted"></p>
+  <p class="row"><button type="button" class="tq-btn main" id="sync" disabled>用 Google 帳號登入並同步</button><button type="button" class="tq-btn" id="switch" hidden disabled>換帳號</button><button type="button" class="tq-btn" id="revoke" hidden disabled>中斷連線</button><button type="button" class="tq-btn danger" id="cloud-del" hidden disabled>刪除雲端進度</button></p>
+</section>
+<section class="card" aria-labelledby="h-notes"><h2 id="h-notes">上課筆記</h2><p id="no-notes" class="muted">還沒有筆記。上完一堂語音課就會出現在這裡。</p><ul class="notes" id="notes"></ul></section>
+<section class="card" aria-labelledby="h-data"><h2 id="h-data">備份與清除</h2>
+  <p>進度存在這個瀏覽器。清除瀏覽資料，或 Safari 太久沒開這個網站，都可能讓它消失，所以請同步或匯出備份。</p>
+  <p class="row"><button type="button" class="tq-btn" id="export">匯出備份</button><button type="button" class="tq-btn" id="import">匯入備份</button><input type="file" id="file" accept="application/json,.json" hidden></p>
+  <p class="row"><button type="button" class="tq-btn danger" id="reset">重設學習進度</button><button type="button" class="tq-btn danger" id="wipe">清除這台裝置的資料</button></p>
+</section>
+</main>
+<script type="module" src="/tutor/web/site-settings.mjs"></script>
+<footer>教材引用的 Zephyr 原始碼來自 <a href="https://github.com/zephyrproject-rtos/zephyr">Zephyr Project</a>，以 Apache-2.0 授權。　<a href="/privacy.html">隱私說明</a>　<a href="https://github.com/RobertttBS/zephyr_tutor">GitHub</a></footer>
+</body>
+</html>

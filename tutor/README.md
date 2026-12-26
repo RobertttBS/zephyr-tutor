@@ -27,7 +27,7 @@
 
 沒有 Claude Code 或 Antigravity 時才用這個版本。網頁會用你的 Gemini API key 自己連線。
 
-需要 Node 22 以上（`node -v` 可以查），不用安裝其他套件。
+需要 Node 22.12 以上（`node -v` 可以查），不用安裝其他套件。
 
 1. 先不用金鑰，試一次流程。這時的家教是假的，只有字幕：
 
@@ -81,3 +81,20 @@ node tutor/check.js
 ```bash
 node --test tutor/test/*.test.js
 ```
+
+## 網頁版（Cloudflare，還沒部署）
+
+讀者不用下載 repo：在網站貼上自己的 Gemini API key 就能語音上課，進度存在自己的瀏覽器，也可以同步到自己的 Google Drive。設計和未驗證的項目看 [SPEC.md](SPEC.md) §13。
+
+```bash
+node tools/build-site.js      # 產生 dist/
+node tutor/e2e/site.js        # 用 Chrome 和假的 Google 走一遍
+```
+
+用自己的 key 在本機試（不會部署，也不用登入 Cloudflare）：建置後執行 `npx wrangler dev`，打開它印出的 localhost 網址，選一回，在面板貼上 key。
+
+部署前要做的事：
+
+1. 在 Google Cloud 建立「網頁應用程式」的 OAuth client ID，啟用 Drive API，把網站網址加進「已授權的 JavaScript 來源」。
+2. 把 client ID 填進 `tutor/web/site-config.mjs`。它會公開，不是密碼。**不要**放 client secret 或任何 API key。
+3. 重新建置，再執行 `npx wrangler deploy`。

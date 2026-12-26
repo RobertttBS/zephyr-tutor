@@ -1,0 +1,235 @@
+#!/usr/bin/env node
+// 用真的 Chrome 走一遍網頁版。Google（Gemini、登入、Drive）全部是假的，跑在這台電腦上；
+// Chrome 用 DNS 對應連過來，所以頁面的網址和 CSP 都和正式版一樣，也不會有任何請求送到外面。
+//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>]
+// 沒給 --wrangler 時用內建的簡單伺服器；給了就用 wrangler dev（Cloudflare 的本機 runtime）。
+'use strict';
+const assert = require('node:assert/strict');
+const { execFileSync, spawn } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const https = require('https');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+const { build } = require('../../tools/build-site');
+const { startMock } = require('../mock/live');
+const { listLessons, loadBank } = require('../lib/bank');
+
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
+const KEY = 'fake-e2e-key-0123456789abcdef', tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zt-e2e-')), shots = arg('--shots');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const cleanup = [];
+if (shots) fs.mkdirSync(shots, { recursive: true });
+
+/* 假的 Google */
+const FAKE_GIS = `window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,revoke:(t,f)=>f({successful:true}),initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'tok-'+(window.E2E_ACCOUNT||'a'),expires_in:3600,scope:c.scope}),20)})}}};`;
+async function startGoogle(mock) {
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=e2e', '-keyout', `${tmp}/k.pem`, '-out', `${tmp}/c.pem`], { stdio: 'ignore' });
+  const files = new Map(), log = [], mockPort = Number(new URL(mock.httpBase).port); let n = 0;
+  const server = https.createServer({ key: fs.readFileSync(`${tmp}/k.pem`), cert: fs.readFileSync(`${tmp}/c.pem`) }, async (req, res) => {
+    const u = new URL(req.url, `https://${req.headers.host}`), cors = { 'access-control-allow-origin': req.headers.origin || '*', 'access-control-allow-headers': 'content-type,x-goog-api-key,authorization', 'access-control-allow-methods': 'GET,POST,PATCH,DELETE' };
+    const send = (s, b, type = 'application/json') => { res.writeHead(s, { ...cors, 'content-type': type }); res.end(b); };
+    let body = ''; for await (const c of req) body += c;
+    log.push({ host: u.hostname, method: req.method, path: u.pathname, body, headers: req.headers });
+    if (req.method === 'OPTIONS') return send(204);
+    if (u.hostname === 'accounts.google.com') return send(200, FAKE_GIS, 'text/javascript');
+    if (u.hostname === 'generativelanguage.googleapis.com') {
+      const r = await fetch(mock.httpBase + req.url, { method: req.method, headers: { 'content-type': 'application/json', 'x-goog-api-key': req.headers['x-goog-api-key'] || '' }, body });
+      return send(r.status, await r.text());
+    }
+    const who = (req.headers.authorization || '').replace('Bearer tok-', ''), id = u.pathname.match(/files\/([^/]+)$/)?.[1];
+    if (u.pathname.endsWith('/about')) return send(200, JSON.stringify({ user: { permissionId: who, emailAddress: `${who}@example.com` } }));
+    if (req.method === 'POST') { files.set(`${who}${++n}`, body.split('\r\n\r\n')[2].split('\r\n--')[0]); return send(200, '{}'); }
+    if (req.method === 'PATCH') { files.set(id, body); return send(200, '{}'); }
+    if (req.method === 'DELETE') { files.delete(id); return send(204); }
+    return id ? send(200, files.get(id)) : send(200, JSON.stringify({ files: [...files.keys()].filter(k => k.startsWith(who)).map(id => ({ id })) }));
+  });
+  server.on('upgrade', (req, socket, head) => {
+    log.push({ host: req.headers.host, method: 'WS', path: req.url, body: '', headers: req.headers });
+    const up = net.connect(mockPort, '127.0.0.1', () => { up.write(`GET ${req.url} HTTP/1.1\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`); up.write(head); socket.pipe(up).pipe(socket); });
+    for (const s of [up, socket]) s.on('error', () => { up.destroy(); socket.destroy(); });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  cleanup.push(() => { server.closeAllConnections(); server.close(); });
+  return { port: server.address().port, files, log };
+}
+
+/* 網站 */
+async function startSite(dist) {
+  const probe = http.createServer(); await new Promise(r => probe.listen(0, '127.0.0.1', r)); const { port } = probe.address(); await new Promise(r => probe.close(r));
+  const base = `http://127.0.0.1:${port}`, wrangler = arg('--wrangler');
+  if (wrangler) {
+    fs.writeFileSync(`${tmp}/wrangler.jsonc`, JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(__dirname, '../../wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')), assets: { directory: dist, not_found_handling: '404-page' } }));
+    const p = spawn(wrangler, ['dev', '--config', `${tmp}/wrangler.jsonc`, '--port', String(port), '--ip', '127.0.0.1'], { cwd: tmp, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore', detached: true });
+    cleanup.push(() => { try { process.kill(-p.pid); } catch { /* 已經停了 */ } });
+  } else {
+    const head = Object.fromEntries(fs.readFileSync(`${dist}/_headers`, 'utf8').split('\n').filter(l => /^ {2}/.test(l)).map(l => { const i = l.indexOf(':'); return [l.slice(2, i), l.slice(i + 1).trim()]; }));
+    const TYPE = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+    const s = http.createServer((req, res) => {
+      const u = new URL(req.url, base); let f = path.join(dist, u.pathname.endsWith('/') ? `${u.pathname}index.html` : u.pathname);
+      if (!fs.existsSync(f)) f += '.html';
+      const ok = f.startsWith(dist) && fs.existsSync(f); res.writeHead(ok ? 200 : 404, { ...head, 'content-type': TYPE[path.extname(f)] || 'text/plain' }); res.end(ok ? fs.readFileSync(f) : '');
+    });
+    await new Promise(r => s.listen(port, '127.0.0.1', r)); cleanup.push(() => { s.closeAllConnections(); s.close(); });
+  }
+  for (let i = 0; ; i++) { if (await fetch(base).then(r => r.ok, () => false)) return base; if (i > 60) throw new Error('網站沒有啟動'); await sleep(500); }
+}
+
+/* Chrome */
+async function startChrome(googlePort) {
+  const map = ['generativelanguage.googleapis.com', 'www.googleapis.com', 'accounts.google.com', 'oauth2.googleapis.com'].map(h => `MAP ${h}:443 127.0.0.1:${googlePort}`);
+  const p = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--no-first-run', '--ignore-certificate-errors', `--host-resolver-rules=${map.join(', ')}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`,
+    '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  cleanup.push(() => p.kill());
+  const url = await new Promise((ok, no) => { let s = ''; p.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); p.on('exit', () => no(new Error('Chrome 沒有啟動'))); });
+  const ws = new WebSocket(url), wait = new Map(), pages = new Map(); let n = 0;
+  await new Promise(r => { ws.onopen = r; });
+  ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id) { const w = wait.get(m.id); wait.delete(m.id); if (m.error) w.no(new Error(m.error.message)); else w.ok(m.result); } else pages.get(m.sessionId)?.(m); };
+  const cdp = (method, params = {}, sessionId) => new Promise((ok, no) => { wait.set(++n, { ok, no }); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
+  /** 每個 context 有自己的儲存空間，等於另一台裝置 */
+  const device = async () => {
+    const { browserContextId } = await cdp('Target.createBrowserContext');
+    return async () => {
+      const { targetId } = await cdp('Target.createTarget', { url: 'about:blank', browserContextId }), { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+      const c = (m, p) => cdp(m, p, sessionId), problems = []; let loaded = () => {};
+      pages.set(sessionId, m => {
+        if (m.method === 'Page.loadEventFired') loaded();
+        if (m.method === 'Page.javascriptDialogOpening') c('Page.handleJavaScriptDialog', { accept: page.accept });
+        if (m.method === 'Runtime.exceptionThrown') problems.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+        if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !/favicon/.test(m.params.entry.url || '')) problems.push(m.params.entry.text);
+      });
+      await Promise.all(['Page', 'Runtime', 'Log'].map(d => c(`${d}.enable`)));
+      const page = {
+        problems, accept: true, close: () => cdp('Target.closeTarget', { targetId }),
+        async go(to) { const done = new Promise(r => { loaded = r; }); await c('Page.navigate', { url: to }); await done; },
+        async reload() { const done = new Promise(r => { loaded = r; }); await c('Page.reload'); await done; },
+        async eval(f, ...a) { const r = await c('Runtime.evaluate', { expression: typeof f === 'string' ? f : `(${f})(...${JSON.stringify(a)})`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },
+        async until(what, f, ...a) { for (let i = 0; i < 150; i++) { if (await page.eval(f, ...a)) return; await sleep(80); } throw new Error(`等不到：${what}\n${await page.eval(() => document.querySelector('.tv,main')?.innerText.slice(0, 800))}\n${problems.join('\n')}`); },
+        async click(sel) { await page.until(`可以按 ${sel}`, s => { const e = document.querySelector(s); return !!e && !e.disabled && e.offsetParent !== null; }, sel); await page.eval(s => document.querySelector(s).click(), sel); },
+        async view(width, theme, height = 900) { await c('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 }); await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] }); await sleep(120); },
+        async shot(name) { if (shots) fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await c('Page.captureScreenshot')).data, 'base64')); },
+      };
+      return page;
+    };
+  };
+  return device;
+}
+
+const LAYOUT = fs.readFileSync(path.join(__dirname, '../../.claude/skills/pm-review/scripts/layout-check.js'), 'utf8');
+/** 三種寬度、深淺色都看版面 */
+async function look(page, name) {
+  for (const [w, theme] of [[1440, 'light'], [1024, 'dark'], [390, 'light'], [390, 'dark']]) {
+    await page.view(w, theme); const r = await page.eval(LAYOUT);
+    r.small = r.small.filter(x => !['button ◐', 'input '].includes(x)); r.ok = !r.covered.length && !r.overflowX && !r.small.length; // 教材頁原有的主題鈕；勾選框外面的 label 有 40px 高
+    await page.shot(`${name}-${w}-${theme}`); assert.ok(r.ok, `${name} ${w}：${JSON.stringify(r)}`);
+  }
+  await page.view(1440, 'light');
+}
+const ok = msg => console.log(`✓ ${msg}`);
+
+async function main() {
+  const dist = path.join(tmp, 'dist'), files = build(dist);
+  const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace("GOOGLE_CLIENT_ID = ''", "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
+  const mock = await startMock(); cleanup.push(() => mock.close());
+  const google = await startGoogle(mock), [base, device] = await Promise.all([startSite(dist), startChrome(google.port)]);
+  const A = await device(), lesson = listLessons()[0], bank = loadBank(lesson.id), url = `${base}/${lesson.page}`;
+  const correct = id => { const q = bank.sections.flatMap(s => s.confirm).find(q => q.id === id); return 'ABCD'[q.options.findIndex(o => o.correct)]; };
+  const nextQ = async (p, id) => { await p.until(`題目 ${id}`, i => !!document.querySelector(`.tv [data-qid="${i}"] .tq-opt:not(:disabled)`), id); };
+  const answer = (p, id, k) => p.click(`.tv [data-qid="${id}"] [data-k="${k}"]`);
+
+  // 首頁
+  const p = await A(); await p.go(`${base}/`);
+  assert.equal(await p.eval(() => document.querySelectorAll('li[data-bank]').length), listLessons().length);
+  await look(p, 'home'); ok('首頁列出所有的回');
+
+  // 沒有 key → 貼 key → 上課
+  await p.go(`${url}?tutor`); await p.until('key 表單', () => !!document.querySelector('.tv .tk'));
+  assert.equal(await p.eval(() => document.querySelector("[data-do=start]").disabled), true);
+  await look(p, 'key');
+  await p.eval(() => { document.querySelector('#tk-key').value = '不是 key'; }); await p.click('.tk .tq-btn.main');
+  await p.until('錯誤說明', () => /不是 API key/.test(document.querySelector('.tk-err').textContent));
+  await p.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await p.click('.tk .tq-btn.main');
+  assert.ok(!(await p.eval(() => JSON.stringify({ ...localStorage }))).includes(KEY), '沒勾選記住，就不能進 localStorage');
+  await p.click('[data-do=start]'); await nextQ(p, 's1-probe'); await look(p, 'probe');
+  await answer(p, 's1-probe', 'A'); await nextQ(p, 's1-c1'); await answer(p, 's1-c1', correct('s1-c1'));
+  await nextQ(p, 's2-probe'); ok('貼上 key，上完第 1 節');
+
+  // 同一回在另一個分頁開不起來；在那裡清掉 key，這裡也會清掉
+  const p2 = await A(); await p2.go(`${url}?tutor`); await p2.until('key 表單', () => !!document.querySelector('.tv .tk'));
+  await p2.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await p2.click('.tk .tq-btn.main'); await p2.click('[data-do=start]');
+  await p2.until('另一個分頁', () => /另一個分頁/.test(document.querySelector('.tv-body').textContent));
+  await p2.click('[data-do=key]'); await p2.click('.tk [data-clear]'); await p.until('key 一起清掉', () => !sessionStorage.getItem('zt-gemini-key')); await p2.close();
+  await p.eval(k => sessionStorage.setItem('zt-gemini-key', k), KEY); ok('兩個分頁不會互相蓋掉進度，清 key 會通知其他分頁');
+
+  // 重新整理 → 接續 → 下課
+  await p.reload(); await p.until('接續選項', () => document.querySelector('.tv select')?.value === 'resume');
+  await look(p, 'resume'); await p.click('[data-do=start]'); await nextQ(p, 's2-probe');
+  await answer(p, 's2-probe', 'A'); await nextQ(p, 's2-c1');
+  await p.click('[data-do=stop]'); await p.until('下載按鈕', () => [...document.querySelectorAll('.tv .tk-b button')].map(b => b.textContent).join() === '下載筆記,下載逐字稿');
+  await look(p, 'ended'); ok('重新整理後接回同一題，下課有筆記和逐字稿可以下載');
+
+  // key 只送去換 token
+  const sent = google.log.filter(r => JSON.stringify(r).includes(KEY));
+  assert.ok(sent.length && sent.every(r => r.host === 'generativelanguage.googleapis.com' && r.path === '/v1beta/auth_tokens' && r.headers['x-goog-api-key'] === KEY && !r.path.includes(KEY) && !r.body.includes(KEY)));
+  ok('key 只出現在向 Google 換 token 的標頭');
+
+  // 公開頁的選擇題也要進同步
+  await p.go(url); await p.click('#q-s3-probe [data-i="1"]');
+  await p.go(`${base}/`); await p.until('進度', () => /1\/\d 節/.test(document.querySelector('li[data-bank] .st').textContent) && /^繼續/.test(document.querySelector('#go').textContent));
+  await p.shot('home-progress'); ok('首頁看得到進度，主要按鈕指到下一步');
+
+  // 同步到第二台
+  await p.go(`${base}/settings.html`); await p.until('筆記', () => document.querySelectorAll('#notes li').length === 1); await look(p, 'settings');
+  await p.click('#sync'); await p.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。'); await look(p, 'synced');
+  assert.equal(google.files.size, 1); const cloud = [...google.files.values()][0];
+  assert.ok(!cloud.includes(KEY) && !cloud.includes('（示範）我依你的想法') && cloud.includes('s3-probe'));
+  const B = await device(), q = await B(); await q.go(`${base}/settings.html`); await q.click('#sync'); await q.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。');
+  await q.go(`${url}?tutor`); await q.until('從第 2 節開始', () => document.querySelector('.tv select')?.value === '2');
+  assert.ok(await q.eval(() => document.querySelector('#q-s3-probe [data-i="1"]').classList.contains('pick'))); ok('第二台裝置同步後，語音課進度、選擇題和筆記都在');
+
+  // 換帳號要先問；按取消就什麼都不送
+  await q.go(`${base}/settings.html`); await q.eval(() => { window.E2E_ACCOUNT = 'b'; });
+  await q.click('#cloud-del'); await q.until('不刪別人的', () => /什麼都沒做/.test(document.querySelector('#msg').textContent)); assert.equal(google.files.size, 1);
+  await q.click('#revoke').then(() => q.until('不收回別人的', () => /什麼都沒做/.test(document.querySelector('#msg').textContent))); q.accept = false; await q.click('#switch');
+  await q.until('取消', () => /已取消/.test(document.querySelector('#msg').textContent)); assert.ok([...google.files.keys()].every(k => k.startsWith('a'))); q.accept = true; ok('換成別的 Google 帳號時會先問');
+
+  // 中斷連線後換人登入，一樣要問
+  await q.eval(() => { window.E2E_ACCOUNT = 'a'; }); await q.click('#revoke'); await q.until('中斷', () => /已中斷/.test(document.querySelector('#msg').textContent));
+  await q.eval(() => { window.E2E_ACCOUNT = 'b'; }); q.accept = false; await q.click('#sync'); await q.until('取消', () => /已取消/.test(document.querySelector('#msg').textContent)); q.accept = true;
+
+  // 舊分頁開著時重設，之後在舊分頁作答不會把清掉的帶回來
+  const old = await B(); await old.go(url);
+  // 重設 → 傳到第一台；清除裝置 → 雲端還在
+  await q.eval(() => { window.E2E_ACCOUNT = 'a'; }); await q.click('#reset'); await q.until('重設', () => /已重設/.test(document.querySelector('#msg').textContent));
+  await old.click('#q-s2-probe [data-i="0"]'); assert.deepEqual(await old.eval(b => JSON.parse(localStorage.getItem(`tutor:${b}`)), lesson.id), { 's2-probe': 0 }); await old.close();
+  await q.click('#sync'); await q.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。');
+  await p.click('#sync'); await p.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。');
+  await p.go(`${base}/`); assert.equal(await p.eval(() => document.querySelector('li[data-bank] .st').textContent), '');
+  await p.go(`${base}/settings.html`); await p.click('#wipe'); await p.until('清除', () => /已清除/.test(document.querySelector('#msg').textContent));
+  assert.equal(await p.eval(k => JSON.stringify({ ...localStorage, ...sessionStorage }).includes(k), KEY), false);
+  assert.equal(await p.eval(() => document.querySelector('#cloud-del').hidden), true); assert.equal(google.files.size, 1); ok('重設會傳到其他裝置；清除這台裝置不影響雲端');
+
+  // 事後塞進來的 inline script 不會執行
+  const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });
+  assert.equal(await x.eval(() => window.HACKED === undefined), true);
+  assert.equal(await x.eval(() => fetch('https://example.com/?steal').then(() => 'sent', () => 'blocked')), 'blocked');
+  assert.ok(x.problems.length && x.problems.every(m => /Content Security Policy|violates/.test(m)), x.problems.join('\n')); ok('CSP 擋下外加的 script 和其他網站的連線');
+
+  for (const f of [...files.keys()].filter(f => /^codeviz\/.*intro\.html$/.test(f)).slice(0, 1)) { await p.go(`${base}/${f}`); await p.view(390, 'light'); await p.shot('codeviz-390'); assert.equal(await p.eval(() => document.documentElement.scrollWidth <= innerWidth), true); }
+
+  // 每一頁都打得開，沒有錯誤
+  const all = [...files.keys()].filter(f => f.endsWith('.html') && f !== '404.html'), bad = [];
+  await Promise.all(Array.from({ length: 6 }, async () => { const t = await A(); for (let f; (f = all.pop());) { await t.go(`${base}/${f}`); await sleep(60); if (!await t.eval(() => !!document.querySelector('a[href="/"]')?.offsetParent)) bad.push(`${f}：看不到回首頁的連結`); if (t.problems.length) bad.push(`${f}：${t.problems.splice(0).join(' / ')}`); } }));
+  assert.deepEqual(bad, []); ok('全部頁面打得開，沒有 CSP 或程式錯誤');
+  assert.deepEqual([...p.problems, ...q.problems], []);
+
+  // 還沒填 client ID 的版本：說明還沒開放，不載入 Google 的程式，其他功能照常
+  fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace('e2e.apps.googleusercontent.com', ''));
+  const n = google.log.length, z = await A();
+  for (let i = 0; i < 20; i++) { await z.go(`${base}/settings.html`); await sleep(250); if (await z.eval(() => /還沒開放/.test(document.querySelector('#sync-state').textContent))) break; }
+  assert.deepEqual(await z.eval(() => [/還沒開放/.test(document.querySelector('#sync-state').textContent), document.querySelector('#sync').hidden, !!document.querySelector('.tk'), !!document.querySelector('script[src*="gsi"]')]), [true, true, true, false]);
+  assert.deepEqual(z.problems, []); assert.ok(google.log.slice(n).length <= 1); await look(z, 'no-client-id'); ok('沒有 client ID 時說明還沒開放，不擋其他功能');
+}
+main().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => { for (const f of cleanup.reverse()) f(); await sleep(500); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(); });

@@ -1,0 +1,9 @@
+{
+  // 純靜態網站：沒有 main，所以沒有任何伺服器端程式。先執行 node tools/build-site.js 產生 dist/
+  "name": "zephyr-tutor",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./dist/",
+    "not_found_handling": "404-page"
+  }
+}

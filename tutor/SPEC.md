@@ -1,6 +1,6 @@
 # 蘇格拉底家教：規格
 
-狀態：v0.2（2026-12-25）。Ch1–Ch15 的 88 回都有題庫，都經過獨立審題。Gemini 語音還沒用真的金鑰試過；Claude 語音只在 Ch5 第 5 回上過課。
+狀態：v0.3（2026-12-26，加入網頁版，見 §13；還沒部署）。Ch1–Ch15 的 88 回都有題庫，都經過獨立審題。Gemini 語音還沒用真的金鑰試過；Claude 語音只在 Ch5 第 5 回上過課。
 這份檔案只管 `tutor/`。教材本身的規則仍然看根目錄的 `SPEC.md`。
 
 ## 1. 要做到什麼
@@ -8,11 +8,12 @@
 讀者每學完一個小概念，就回答一題，確認自己學對了再往下走。
 
 - **公開頁**：任何人在 GitHub Pages 上都能做選擇題。沒有 AI，沒有金鑰。
-- **語音家教**：把 repo 下載到自己的電腦、放進自己的金鑰，就能用語音上同一份教材。
+- **本機語音家教**：把 repo 下載到自己的電腦、放進自己的金鑰，就能用語音上同一份教材（§7）。
+- **網頁版**：放在 Cloudflare 的靜態網站。讀者貼上自己的金鑰就能語音上課，進度存在自己的瀏覽器，也可以同步到自己的 Google Drive（§13）。
 
 不做的事：
 
-- 不在公開網站放任何金鑰，也不架雲端後端。
+- 不在公開網站放我們的金鑰，也不架雲端後端。讀者的金鑰只留在讀者的瀏覽器，不經過我們。
 - 不改 code-story 和 code-walkthrough 的產生器（`tools/`）。
 - 不改教材正文。
 
@@ -123,7 +124,7 @@ node tutor/check.js
 
 `inject.js` 只在 `</body>` 前面加一段有標記的區塊。重跑只會更新那一段，不會重複，也不動其他內容。`node tutor/inject.js --remove` 可以完全還原。
 
-作答紀錄只存在讀者自己的瀏覽器（localStorage），不會送出去。
+作答紀錄只存在讀者自己的瀏覽器（localStorage）。GitHub Pages 和本機不會把它送出去；網頁版只有在讀者按下同步時，才會存進他自己的 Drive。
 
 ## 7. 本機語音家教
 
@@ -137,11 +138,12 @@ node tutor/check.js
       └─ tutor/notes/  Obsidian 筆記
 ```
 
-- **服務**：`node tutor/server.js`，不需要安裝任何套件，Node 22 以上。
+- **服務**：`node tutor/server.js`，不需要安裝任何套件，Node 22.12 以上（要能用 `require` 載入 `.mjs`）。
+- **共用核心**：出題、判題、指令、筆記內容和換 token 都在 `tutor/web/core-*.mjs`，本機服務和網頁版用同一份。`tutor/lib/` 只多了讀寫檔案。
 - **金鑰**：放在 `tutor/.env`，已列入 `.gitignore`。只有本機服務讀得到，不會送到瀏覽器，也不會印出來。
 - **token**：鎖定模型、指令和工具，30 分鐘到期。
 - **連線範圍**：只接受同一台電腦。服務會擋下其他網站的請求，也不提供 `.env`、`.git` 和筆記資料夾。
-- **家教按鈕**：網址是 localhost，而且服務有回應時才出現。公開網站連檢查的請求都不會送。
+- **家教按鈕**：網址是 localhost，而且服務有回應時才出現。GitHub Pages 連檢查的請求都不會送。網頁版靠建置時加的 `tutor-mode` 標記啟用，不走這條路。
 - **斷線**：Google 會定期換連線，程式用 session resumption 接回去；接不回去就用目前進度重開這一節。
 - **省錢**：按「暫停」會中斷連線，5 分鐘沒有互動也會自動暫停。
 
@@ -178,7 +180,7 @@ node tutor/check.js
 | 3 | 用免費層還是付費層 | 兩者程式相同，由你的金鑰決定 |
 | 4 | 家教的聲音 | 用預設聲音，可在 `.env` 改 `TUTOR_VOICE` |
 | 5 | 題庫擴到其他回時，誰審題 | 已決定（2026-12-25）：由沒看過出題過程的 subagent 先盲答再核對，P1 修完重審，通過才放進頁面 |
-| 6 | 要不要讓 iPad 用語音家教 | 這一版不做。瀏覽器只在 localhost 或 https 開放麥克風 |
+| 6 | 要不要讓 iPad 用語音家教 | 本機版不做。網頁版有 https，瀏覽器會開放麥克風；iPad 實機還沒試 |
 
 ## 10. 完成條件
 
@@ -207,3 +209,69 @@ Ch5 第 5 回原型的條件：
 - 工具呼叫：https://aistudio.google.com/docs/live-api/tools
 - 連線與續接：https://aistudio.google.com/docs/live-api/session-management
 - 短期 token：https://aistudio.google.com/docs/live-api/ephemeral-tokens
+
+## 13. 網頁版（Cloudflare 靜態網站）
+
+```text
+Cloudflare 靜態檔（dist/，沒有 Worker 程式）
+      ▼
+讀者的瀏覽器：出題、判題、筆記、進度
+      ├─ 讀者的金鑰 ─> Google 換短期 token ─> Gemini Live
+      └─ 讀者按同步 ─> 讀者自己的 Drive appDataFolder
+```
+
+### 建置與發佈
+
+- `node tools/build-site.js` 產生 `dist/`。只複製程式裡 `ALLOW` 白名單的檔案，所以 `.ai/`、`pm/`、`.env`、筆記和產生器都不會發佈。`dist/` 不進 git。
+- 建置時會檢查題庫、站內連結，以及像金鑰或本機路徑的字串。有問題就不寫檔。
+- `wrangler.jsonc` 沒有 `main`。發佈指令是 `wrangler deploy`，要使用者同意才執行。
+- GitHub Pages 照舊，仍然只有選擇題。
+
+### 金鑰
+
+- 預設放 `sessionStorage`，關掉分頁就沒了。讀者勾選「記住」才放 `localStorage`。兩者都沒有加密。
+- 只出現在向 `generativelanguage.googleapis.com` 換 token 的 `x-goog-api-key` 標頭。不進網址、Drive、匯出檔、筆記或錯誤訊息。
+- 不用 Worker 代換 token：金鑰本來就在讀者的瀏覽器，多一個經手的人只會多一個外洩的地方。
+
+### 進度
+
+| 資料 | 放哪裡 | 會同步嗎 |
+|---|---|---|
+| 語音課每節結果、筆記 | IndexedDB `zephyr-tutor` | 會 |
+| 選擇題作答 | localStorage `tutor:<回>`，時間在 `tutor-at:<回>` | 會 |
+| 沒上完的課 | IndexedDB，每次作答和換節都存 | 不會，只能在同一台接續 |
+| 逐字稿 | 記憶體，離開頁面就消失，下課時可以下載 | 不會 |
+| 金鑰 | 見上一段 | 不會 |
+
+- 格式和合併規則在 `tutor/web/site-progress.mjs`。每個欄位取時間最新的，刪除留下標記，所以先後順序和重複同步都不影響結果。改格式時要加 `VERSION`；遇到較新的版本會拒絕，不會覆蓋。
+- 同一回同時只能在一個分頁上語音課（Web Locks），不然兩邊會互相蓋掉。
+- 已通過的節不會因為後來跳過或沒上完而退回，和 `lib/progress.js` 相同。
+- 匯出檔和 Drive 上的檔案是同一種格式。
+
+### Google 同步
+
+- 用 Google Identity Services 的 token model，只要求 `drive.appdata`。沒有 client secret，沒有 refresh token。access token 只在設定頁的記憶體裡，所以要讀者自己按同步。
+- `tutor/web/site-config.mjs` 的 `GOOGLE_CLIENT_ID` 留空時，設定頁會寫明還沒開放登入，其他功能照常。
+- 換成別的 Google 帳號時先問，才合併進度。刪除雲端進度和中斷連線只對上次同步的帳號動作。
+- Drive 不能「沒人改過才寫」。兩台同時同步時，後寫的會蓋掉先寫的；每台都有完整紀錄，下一次同步就補回來。
+
+### 安全標頭
+
+每一頁的 CSP 由建置程式產生，inline script 用雜湊放行。教材頁只能連 Gemini；只有設定頁能載入 Google 登入和連 Drive。其他標頭在 `dist/_headers`。
+
+### 檢查
+
+- `node --test tutor/test/site.test.js`：合併、瀏覽器端課堂、同步、白名單。
+- `node tutor/e2e/site.js`：用真的 Chrome 和假的 Google 走一遍，需要 Chrome 和 openssl。加 `--wrangler <路徑>` 會改用 Cloudflare 的本機 runtime，加 `--shots <資料夾>` 會存截圖。
+
+### 未驗證
+
+- 真的 Gemini Live 連線（包含從瀏覽器直接換 token）、真的麥克風和喇叭。
+- 真的 Google 登入、同意畫面和 Drive 讀寫。
+- iPad 和 iPhone 的 Safari、Firefox。
+- 真的部署到 Cloudflare。
+
+### 公開前要處理
+
+- Gemini 條款寫明用途是「專業或商業，不供消費者使用」、使用者須滿 18 歲，歐洲經濟區、瑞士和英國只能用付費層（2026-12-26 查）。公開給一般學習者是否符合，未確認。
+- repo 還沒有 `LICENSE`，由使用者決定。

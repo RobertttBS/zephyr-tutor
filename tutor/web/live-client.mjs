@@ -37,10 +37,12 @@ export class LiveClient {
   log(line) { this.api('log', { line }).catch(() => {}); }
   setState(s, detail) { this.state = s; this.log(`狀態 ${s} ${detail || ''}`); this.on('state', { state: s, detail }); }
 
-  async start({ bank, section }) {
-    const lesson = await this.api('start', { bank, section });
+  /** resume：網頁版重新整理後，接回上次沒上完的課 */
+  async start({ bank, section, resume = false }) {
+    const lesson = await this.api('start', { bank, section, ...(resume && { resume }) });
     this.id = lesson.id;
     this.on('lesson', lesson);
+    if (resume && lesson.pending) this.on('question', lesson.pending); // 上次出了還沒答的那一題
     await this.open();
   }
 

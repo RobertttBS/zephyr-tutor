@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隱私說明｜Zephyr 核心導讀</title>
+<link rel="stylesheet" href="/tutor/web/quiz.css">
+<link rel="stylesheet" href="/site.css">
+<script>try { const t = localStorage.getItem('cs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="bar"><nav aria-label="網站"><a href="/">Zephyr 核心導讀</a><a href="/settings.html">設定與同步</a></nav></header>
+<main>
+<h1>隱私說明</h1>
+<p class="lead">這個網站沒有會員資料庫，也沒有放分析或廣告程式。你的資料留在你的瀏覽器，以及你自己選擇使用的 Google 服務。</p>
+<section class="card"><h2>存在你瀏覽器裡的資料</h2><p>語音課的進度（包含還沒上完的那一堂）、選擇題作答、上課筆記，還有你的 API key。你可以在<a href="/settings.html">設定</a>匯出或清除。</p>
+<p>API key 預設只留在目前的分頁，關掉就清除（瀏覽器設定成「還原上次的分頁」時，可能一起還原）。勾選「在這台裝置記住」才會留下。它沒有另外加密，能操作這個瀏覽器的人或惡意外掛都可能拿到，所以共用電腦不要勾選，也建議用一把專門給這裡用的 key，並設定花費上限。</p></section>
+<section class="card"><h2>送到 Google Gemini 的資料</h2><p>你開始語音課之後，麥克風的聲音、你輸入的文字、那一節的教材和作答結果，會從你的瀏覽器直接送到 Google，不經過我們的伺服器。API key 只用來向 Google 換取短期通行碼。</p>
+<p>使用免費層時，Google 會用這些內容改進產品，也可能由真人審閱。請不要說出個人或機密資料。細節看 <a href="https://ai.google.dev/gemini-api/terms">Gemini API 條款</a>。使用者須滿 18 歲；歐洲經濟區、瑞士和英國只能使用付費層。</p></section>
+<section class="card"><h2>存進你 Google Drive 的資料</h2><p>只有你按下同步或換帳號，才會把語音課進度、選擇題作答和筆記存進你 Drive 裡這個網站專用的隱藏資料夾。API key 和逐字稿不會存進去。我們只要求這個資料夾的權限，讀不到你的其他檔案。</p>
+<p>登入後，畫面會顯示你的 Google 帳號 email，讓你確認沒有用錯帳號。這個 email 不會送給我們，也不會存下來。瀏覽器只會記住 Google 給的帳號代號，用來提醒你換了帳號。中斷連線後仍會記住，按「清除這台裝置的資料」才會刪除。</p>
+<p>要刪除雲端資料，先在設定按「刪除雲端進度」，再按「中斷連線」。也可以到 <a href="https://myaccount.google.com/connections">Google 帳號的連結設定</a>移除授權。</p></section>
+<section class="card"><h2>逐字稿</h2><p>只留在當次上課的頁面。你沒有下載的話，離開頁面就消失。</p></section>
+<section class="card"><h2>網站主機</h2><p>網站檔案由 Cloudflare 提供。和一般網站一樣，Cloudflare 會處理你的 IP 位址和瀏覽器資訊，才能把網頁送給你。設定頁若開放 Google 登入，打開時會從 Google 載入登入程式。</p></section>
+<section class="card"><h2>聯絡</h2><p>有問題請在 <a href="https://github.com/RobertttBS/zephyr_tutor/issues">GitHub</a> 提出。那裡是公開的，請不要貼 API key 或個人資料。</p></section>
+</main>
+<footer>教材引用的 Zephyr 原始碼來自 <a href="https://github.com/zephyrproject-rtos/zephyr">Zephyr Project</a>，以 Apache-2.0 授權。　<a href="/privacy.html">隱私說明</a>　<a href="https://github.com/RobertttBS/zephyr_tutor">GitHub</a></footer>
+</body>
+</html>

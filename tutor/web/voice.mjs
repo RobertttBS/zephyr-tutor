@@ -1,15 +1,16 @@
-// 語音家教面板。只有本機服務在跑時才會載入。
+// 語音家教面板。本機服務在跑時由 quiz.js 載入；網頁版由 site-boot.mjs 載入。
 import { LiveClient } from './live-client.mjs';
 import { Mic, Speaker } from './audio.mjs';
 
 const { status, bank, sections, fmt, KEYS } = window.TUTOR_LOCAL;
-const isClaude = new URLSearchParams(location.search).get('tutor') === 'claude';
-const api = async (name, body) => {
+const cloud = window.TUTOR_LOCAL.cloud || null; // 網頁版才有
+const isClaude = !cloud && new URLSearchParams(location.search).get('tutor') === 'claude';
+const api = window.TUTOR_LOCAL.api || (async (name, body) => {
   const r = await fetch(`/api/tutor/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `本機服務回應 ${r.status}`);
   return j;
-};
+});
 const silent = { allow() {}, start() {}, stop() {}, release() {}, headphones: async () => false };
 
 document.body.insertAdjacentHTML('beforeend', `
@@ -24,7 +25,8 @@ document.body.insertAdjacentHTML('beforeend', `
     <button type="button" class="tq-btn main" data-do="hush" hidden>我要插話</button>
     <button type="button" class="tq-btn" data-do="pause" hidden>暫停</button>
     <button type="button" class="tq-btn main" data-do="resume" hidden>繼續</button>
-    <button type="button" class="tq-btn" data-do="stop" hidden>結束並存筆記</button></div>
+    <button type="button" class="tq-btn" data-do="stop" hidden>結束並存筆記</button>
+    <button type="button" class="tq-btn" data-do="key" hidden>API key</button></div>
 </section>`);
 const $ = s => document.querySelector(s);
 const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('.tv-back'), pick = $('.tv select'), say = $('.tv-say');
@@ -222,6 +224,8 @@ function render({ state, detail }) {
   $('.tv-st').textContent = detail && state !== 'error' ? `${TEXT[state]}：${detail}` : TEXT[state];
   const active = ['connecting', 'live', 'paused'].includes(state), retry = state === 'error' && client && client.id;
   pick.hidden = active || !!retry;
+  btn.key.hidden = !cloud || active;
+  if (cloud) btn.start.disabled = !status.hasKey;
   btn.start.hidden = active || !!retry; btn.pause.hidden = !['connecting', 'live'].includes(state);
   btn.resume.hidden = state !== 'paused' && !retry; btn.stop.hidden = !active && !retry;
   say.hidden = state !== 'live'; $('.tv-mic').hidden = state !== 'live' || !!status.mock;
@@ -233,6 +237,42 @@ function render({ state, detail }) {
   if (state === 'paused' || state === 'error') mic.release(); // 暫停時不佔用麥克風
 }
 
+/* 網頁版：key 表單、接續上次、下課後下載 */
+function showKeyForm() {
+  body.querySelector('.tk')?.remove();
+  const f = cloud.keyForm({ root: cloud.root, onChange() {
+    if (!status.hasKey) { render({ state: 'idle' }); $('.tv-st').textContent = '先貼上 API key'; return; }
+    f.remove(); note('API key 已存好。'); render({ state: client?.id && client.state === 'error' ? 'paused' : 'idle' });
+    (btn.start.hidden ? btn.resume : btn.start).focus();
+  } });
+  body.append(f); f.scrollIntoView({ block: 'nearest' }); f.querySelector('input').focus();
+}
+async function cloudChoices() {
+  const [at, next] = await Promise.all([cloud.resumeAt(), cloud.nextSection()]);
+  pick.querySelector('[value=resume]')?.remove();
+  if (at) pick.insertAdjacentHTML('afterbegin', `<option value="resume">接續上次，從第 ${at} 節</option>`);
+  pick.value = at ? 'resume' : String(next);
+}
+function cloudEnded(e) {
+  note(e.unsaved_note ? '下課了。筆記沒有存進瀏覽器，請先下載。' : `筆記已存在這個瀏覽器${e.wip ? '（還沒走完，下次可以接著上）' : ''}。`, e.unsaved_note ? 'err' : 'sys');
+  const row = document.createElement('div'); row.className = 'tk-b';
+  for (const f of api.files(client.id)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tq-btn'; b.textContent = `下載${f.kind}`;
+    b.addEventListener('click', () => cloud.download(f.name, f.text)); row.append(b);
+  }
+  row.insertAdjacentHTML('beforeend', `<a class="tq-btn" href="${cloud.root}settings.html">筆記與同步</a>`);
+  body.append(row);
+  if (e.transcript) note('逐字稿不會保留，需要的話請在離開這一頁之前下載。');
+  body.scrollTop = body.scrollHeight;
+  mic.release(); card = null;
+  cloudChoices().catch(() => {});
+}
+
+const micError = e => ({
+  NotAllowedError: '瀏覽器沒有麥克風權限。請在網址列旁允許麥克風，再按一次。',
+  NotFoundError: '找不到麥克風。請接上麥克風，再按一次。',
+  NotReadableError: '麥克風打不開，可能正被別的程式使用。請關掉它，再按一次。',
+}[e.name] || e.message);
 let client = null, turnState = null;
 // 讓使用者隨時知道現在輪到誰說話
 setInterval(() => {
@@ -263,7 +303,7 @@ const handlers = {
   },
   question: showQuestion, graded: showGrade, section() { card = null; }, point: pointAt,
   me: t => caption('me', t), tutor: t => caption('ai', t), turn() { talk = null; },
-  ended(e) { clearPoint(); note(`${e.transcript ? '筆記和逐字稿已存' : '筆記已存'}：${e.file}${e.wip ? '（還沒走完，標成 wip）' : ''}`); if (e.unsaved) note('逐字稿少了最後幾句，沒有存到。', 'err'); mic.release(); card = null; },
+  ended(e) { clearPoint(); if (cloud) { cloudEnded(e); return; } note(`${e.transcript ? '筆記和逐字稿已存' : '筆記已存'}：${e.file}${e.wip ? '（還沒走完，標成 wip）' : ''}`); if (e.unsaved) note('逐字稿少了最後幾句，沒有存到。', 'err'); mic.release(); card = null; },
 };
 
 btn.start.addEventListener('click', async () => {
@@ -275,15 +315,16 @@ btn.start.addEventListener('click', async () => {
     reflow('tv-live', true); // 先收起頁面上的題目，再捲到要上的那一節
     client = new LiveClient({ api, speaker, mic, on: (t, d) => handlers[t](d) });
     await setDuplex();
-    await client.start({ bank, section: +pick.value });
+    await client.start(pick.value === 'resume' ? { bank, resume: true } : { bank, section: +pick.value });
   } catch (e) {
-    note(e.name === 'NotAllowedError' ? '瀏覽器沒有麥克風權限。請在網址列旁允許麥克風，再按一次開始。' : e.message, 'err');
+    note(micError(e), 'err');
     if (!client || !client.id) { mic.release(); render({ state: 'idle' }); }
-  } finally { btn.start.disabled = false; }
+  } finally { btn.start.disabled = !!cloud && !status.hasKey; }
 });
+btn.key.addEventListener('click', showKeyForm);
 btn.hush.addEventListener('click', () => client.hush());
 btn.pause.addEventListener('click', () => client.pause());
-btn.resume.addEventListener('click', async () => { try { await mic.allow(); await client.resume(); } catch (e) { note(e.message, 'err'); } });
+btn.resume.addEventListener('click', async () => { try { await mic.allow(); await client.resume(); } catch (e) { note(micError(e), 'err'); } });
 btn.stop.addEventListener('click', () => {
   if (isClaude) {
     if (!claudeLessonId) return;
@@ -419,7 +460,12 @@ if (isClaude) {
   };
   addEventListener('beforeunload', ev => { if (client && ['connecting', 'live', 'paused'].includes(client.state)) ev.preventDefault(); }); // 離開會丟掉還沒存的筆記
   render({ state: 'idle' });
-  if (status.mock) note('示範模式：假的模型，只有字幕，沒有聲音。用來試出題和作答的流程。');
+  if (cloud) {
+    cloud.onWarn = m => note(m, 'err');
+    await cloudChoices().catch(() => {});
+    if (!cloud.persistent) note('這個瀏覽器現在不能存資料（可能是無痕模式）。課可以上，但關掉頁面後進度就沒了，下課後請下載筆記。', 'err');
+    if (!status.hasKey) { $('.tv-st').textContent = '先貼上 API key'; showKeyForm(); }
+  } else if (status.mock) note('示範模式：假的模型，只有字幕，沒有聲音。用來試出題和作答的流程。');
   else if (!status.hasKey) { btn.start.disabled = true; $('.tv-st').textContent = '還不能開始'; note('還沒有金鑰。請把 tutor/.env.example 複製成 tutor/.env，填好後重新啟動服務。', 'err'); }
   if (new URLSearchParams(location.search).has('tutor')) opener.click();
 }

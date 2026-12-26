@@ -2,6 +2,8 @@
 
 ## Current state
 
+- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，**沒有 push、沒有合併、沒有部署**。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive、iPad Safari 和 Cloudflare 部署都未驗證。
+
 - 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
 - 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。
 Status: 全部頁面做完並走查過；2026-12-25 push 到 `main`
@@ -103,6 +105,15 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-26: 網頁版做成純靜態，不寫 Worker
+Decision: 使用者拍板用 Cloudflare Workers Static Assets、白名單 `dist/`、本機儲存為主、GIS 加 Drive `appDataFolder` 同步、金鑰預設只留在分頁。
+執行時的選擇（都可以改）：
+- 出題、判題、筆記、換 token 抽成 `tutor/web/core-*.mjs`，本機服務和網頁版共用。Node 因此要 22.12 以上（`require` 載入 `.mjs`）。
+- 筆記會跟進度一起同步；逐字稿和金鑰不會。
+- access token 只留在設定頁的記憶體，所以上完課要自己回設定頁按同步。好處是教材頁不用載入 Google 的程式。
+- 換 Google 帳號時先問再合併，避免共用電腦時混到別人的進度。
+Rejected: 用 Worker 代換 token（金鑰多一個經手的人，瀏覽器端的風險沒有變少）。
 
 ### 2026-12-26: 遠端語音上課，每一輪都留一題在畫面上
 
@@ -303,6 +314,13 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話）、Google OAuth client ID、Cloudflare 帳號與網域、repo 的 `LICENSE`。
+  Priority: 1
+  Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
+- TODO: repo 沒有 `LICENSE`，別人依法不能重用內容。`linux-tutor` 已用 MIT（程式）、CC BY-SA 4.0（教材）、GPL-2.0（引用的 Linux 原始碼）；本 repo 引用的 Zephyr 是 Apache-2.0。
+  Priority: 1
+  Next action: 使用者決定授權，決定前不加檔案。
+
 - TODO: 重啟 `node tutor/server.js` 後，在 Antigravity 開新對話上一回課，確認講解後不會停住，點選答案後家教會接著講。
   Priority: 1
   Next action: 使用者試用後回報結果。
@@ -390,6 +408,8 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 （無）
 
 ## Handoff summary
+
+- 2026-12-26：`feat/cloudflare-static-tutor` 有網頁版 MVP，等使用者用真的金鑰試。合併或 push `main`、部署都要先問。
 
 - 2026-12-26：`fix/voice-handoff` 讓遠端語音上課每一輪都以畫面上的題目結束，尚未合併到 `main`。
 - 2026-12-26：`feat/progress` 加上 `progress` 指令和 `.agents/skills.json`，已合併到 `main`。

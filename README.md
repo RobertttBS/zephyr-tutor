@@ -33,7 +33,7 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 這兩個工具本身就有即時語音，所以**不需要 API key，也不用設定 `tutor/.env`**。家教直接在通話裡和你對話，同時在頁面標出正在講的地方，並出選擇題。Ch1–Ch15 的 88 回都可以上。
 
-需要 Node 22 以上，以及下表其中一個工具。
+需要 Node 22.12 以上，以及下表其中一個工具。
 
 1. 把這個 repo clone 到自己的電腦。
 2. 用其中一個工具開這個資料夾，再開語音：
@@ -52,7 +52,7 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 ## 沒有這兩個工具時：API key 版
 
-用 Claude Code 或 Antigravity 的人不需要這一節。這個版本由網頁自己連到 Gemini，需要 Node 22 以上和自己的 Gemini API key。設定步驟見 [tutor/README.md](https://github.com/RobertttBS/zephyr_tutor/blob/main/tutor/README.md#api-key-版)。
+用 Claude Code 或 Antigravity 的人不需要這一節。這個版本由網頁自己連到 Gemini，需要 Node 22.12 以上和自己的 Gemini API key。設定步驟見 [tutor/README.md](https://github.com/RobertttBS/zephyr_tutor/blob/main/tutor/README.md#api-key-版)。
 
 ## 章節規劃與重跑量測
 
