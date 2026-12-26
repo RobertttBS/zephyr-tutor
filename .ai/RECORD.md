@@ -314,12 +314,10 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話）、Google OAuth client ID、Cloudflare 帳號與網域、repo 的 `LICENSE`。
+- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話）、Google OAuth client ID、Cloudflare 帳號與網域。
   Priority: 1
   Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
-- TODO: repo 沒有 `LICENSE`，別人依法不能重用內容。`linux-tutor` 已用 MIT（程式）、CC BY-SA 4.0（教材）、GPL-2.0（引用的 Linux 原始碼）；本 repo 引用的 Zephyr 是 Apache-2.0。
-  Priority: 1
-  Next action: 使用者決定授權，決定前不加檔案。
+- DONE: 2026-12-27 加上授權（使用者決定比照 `linux-tutor`）：程式 MIT、教材與題庫 CC BY-SA 4.0，引用的 Zephyr 維持 Apache-2.0。Ch2 引用的 5 個 Python 檔是 BSD-3-Clause 或 ISC，全文與著作權聲明在 `LICENSES/`。之後引用新檔案時，先看它的 SPDX 標示。
 
 - TODO: 重啟 `node tutor/server.js` 後，在 Antigravity 開新對話上一回課，確認講解後不會停住，點選答案後家教會接著講。
   Priority: 1

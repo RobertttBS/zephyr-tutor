@@ -4,6 +4,8 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 線上閱讀：https://robertttbs.github.io/zephyr_tutor/
 
+授權：程式（`tools/`、`tutor/`、`apps/`、`verify/`）用 MIT，教材正文與題庫用 CC BY-SA 4.0，範圍見 [LICENSE](https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE)。頁面裡引用的 Zephyr 原始碼版權屬原作者，授權是 Apache-2.0；Ch2 有 5 個檔案是 BSD-3-Clause 或 ISC。
+
 ## 從哪裡開始
 
 - **先懂執行（推薦初學者）**：Ch1 → Ch3 → Ch4 → Ch5 → Ch6 → Ch7 → Ch8 → Ch9 → Ch10 → Ch11 → Ch12 → Ch13 → Ch14 → Ch15，最後再讀 Ch2。Ch2 講 Kconfig 和 devicetree 怎麼產生設定，不影響理解執行緒與排程。

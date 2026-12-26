@@ -16,6 +16,7 @@ const ALLOW = [
   ['codeviz', /^\d+-[\w-]+\/[\w-]+\.html$/, 'codeviz'],
   ['tutor/bank', /^\d+-[\w-]+\/[\w-]+\.json$/, 'tutor/bank'],
   ['tutor/web', /^[\w-]+\.(m?js|css)$/, 'tutor/web'],
+  ['LICENSES', /^[\w.-]+$/, 'LICENSES'],
   ['tutor/site', /^[\w-]+\.(html|css)$/, ''],
 ];
 const SECRETS = [/AIza[\w-]{30,}/, /\bAQ\.[\w-]{20,}/, /GOCSPX-[\w-]+/, /-----BEGIN [A-Z ]*PRIVATE KEY/, /\/Users\/\w+/, /ya29\.[\w-]{20,}/];
@@ -49,11 +50,13 @@ function withCsp(html, kind) {
   return out;
 }
 
+const LICENSE_URL = 'https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE';
 /** 教材頁原本只連到該章目錄。網頁版多一個回首頁的連結，只加在輸出檔，不改產生器 */
 function withHome(html, file) {
   const [at, link] = file.startsWith('codestory/') ? ['<span class="sp"></span>', '<a href="/" style="white-space:nowrap">全部章節</a>'] : ['<header>', '<a class="up" href="/">全部章節</a>'];
   if (html.split(at).length !== 2) throw new Error(`${file} 找不到放首頁連結的位置（${at}）`);
-  return html.replace(at, `${at}${link}`);
+  if (!html.includes(LICENSE_URL)) throw new Error(`${file} 沒有授權說明，請重建這一頁`);
+  return html.replace(at, `${at}${link}`).replaceAll(LICENSE_URL, '/LICENSE.txt');
 }
 
 const HEADERS = `/*
@@ -97,8 +100,10 @@ function brokenLinks(files) {
 function collect() {
   const files = new Map();
   for (const [dir, allow, to] of ALLOW) for (const f of walk(path.join(REPO, dir))) {
-    if (allow.test(f)) files.set(to ? `${to}/${f}` : f, fs.readFileSync(path.join(REPO, dir, f), 'utf8'));
+    if (allow.test(f)) files.set(to === 'LICENSES' ? `${to}/${f}.txt` : to ? `${to}/${f}` : f, fs.readFileSync(path.join(REPO, dir, f), 'utf8'));
   }
+  // 網站自己帶授權全文，不必等 GitHub。副檔名 .txt 才會直接在瀏覽器打開
+  files.set('LICENSE.txt', fs.readFileSync(path.join(REPO, 'LICENSE'), 'utf8').replace(/LICENSES\/[\w.-]+/g, '$&.txt'));
   const lessons = listLessons();
   for (const l of lessons) {
     const err = [...checkById(l.id), ...(pageState(l.id) === 'current' ? [] : [`${l.id} 頁面裡的題庫是舊的，請執行 node tutor/inject.js`])];

@@ -15,4 +15,6 @@
 | H2 | 真的 Google 登入、同步、中斷連線 | 未驗證 | 要 OAuth client ID |
 | H3 | 部署到 Cloudflare | 未驗證 | 要帳號、網域和使用者同意 |
 
-等使用者決定：`LICENSE`、公開給一般學習者是否符合 Gemini 條款。
+授權已決定（使用者 2026-12-27）：程式 MIT、教材 CC BY-SA 4.0，見 `LICENSE`。
+
+等使用者決定：公開給一般學習者是否符合 Gemini 條款。

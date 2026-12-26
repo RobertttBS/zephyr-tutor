@@ -221,7 +221,7 @@ async function main() {
 
   // 每一頁都打得開，沒有錯誤
   const all = [...files.keys()].filter(f => f.endsWith('.html') && f !== '404.html'), bad = [];
-  await Promise.all(Array.from({ length: 6 }, async () => { const t = await A(); for (let f; (f = all.pop());) { await t.go(`${base}/${f}`); await sleep(60); if (!await t.eval(() => !!document.querySelector('a[href="/"]')?.offsetParent)) bad.push(`${f}：看不到回首頁的連結`); if (t.problems.length) bad.push(`${f}：${t.problems.splice(0).join(' / ')}`); } }));
+  await Promise.all(Array.from({ length: 6 }, async () => { const t = await A(); for (let f; (f = all.pop());) { await t.go(`${base}/${f}`); await sleep(60); if (!await t.eval(() => !!document.querySelector('a[href="/"]')?.offsetParent)) bad.push(`${f}：看不到回首頁的連結`); if (!await t.eval(() => !!document.querySelector('a[href="/LICENSE.txt"]')?.checkVisibility())) bad.push(`${f}：看不到授權說明`); if (t.problems.length) bad.push(`${f}：${t.problems.splice(0).join(' / ')}`); } }));
   assert.deepEqual(bad, []); ok('全部頁面打得開，沒有 CSP 或程式錯誤');
   assert.deepEqual([...p.problems, ...q.problems], []);
 

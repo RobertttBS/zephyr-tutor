@@ -253,6 +253,7 @@ td.chg{animation:fl .7s}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:var(--panel)}
 footer button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
 footer button:hover{border-color:var(--accent)}
+footer .lic{flex-basis:100%;font-size:13px;color:var(--mute)} footer .lic a{color:var(--accent)}
 footer button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 footer input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
 #count{font:13px Consolas,monospace;color:var(--mute);min-width:70px;text-align:right}
@@ -304,6 +305,7 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   <span id="count"></span>
   <span class="depth" id="depth" hidden title="淺：只看一句話　中：一句話＋機制　深：全部展開（按 D 切換）"><button data-d="1">淺</button><button data-d="2">中</button><button data-d="3">深</button></span>
   <label class="tg"><input type="checkbox" id="predict"> 預測模式</label>
+  <span class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE">授權說明</a></span>
 </footer>
 <script>
 const D = /*__TRACE__*/null;

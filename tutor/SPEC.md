@@ -225,6 +225,7 @@ Cloudflare 靜態檔（dist/，沒有 Worker 程式）
 - `node tools/build-site.js` 產生 `dist/`。只複製程式裡 `ALLOW` 白名單的檔案，所以 `.ai/`、`pm/`、`.env`、筆記和產生器都不會發佈。`dist/` 不進 git。
 - 建置時會檢查題庫、站內連結，以及像金鑰或本機路徑的字串。有問題就不寫檔。
 - `wrangler.jsonc` 沒有 `main`。發佈指令是 `wrangler deploy`，要使用者同意才執行。
+- 授權全文會放進 `dist/`（`/LICENSE.txt`、`/LICENSES/`），每一頁都連得到。
 - GitHub Pages 照舊，仍然只有選擇題。
 
 ### 金鑰
@@ -274,4 +275,3 @@ Cloudflare 靜態檔（dist/，沒有 Worker 程式）
 ### 公開前要處理
 
 - Gemini 條款寫明用途是「專業或商業，不供消費者使用」、使用者須滿 18 歲，歐洲經濟區、瑞士和英國只能用付費層（2026-12-26 查）。公開給一般學習者是否符合，未確認。
-- repo 還沒有 `LICENSE`，由使用者決定。

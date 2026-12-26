@@ -227,7 +227,7 @@ test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資�
   build(out); const files = [...build(out).keys()]; // 重做一次也可以
   const disk = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(out, path.join(e.parentPath, e.name)));
   assert.deepEqual(disk.filter(f => !['.assetsignore', '.zephyr-tutor-dist'].includes(f)).sort(), files.sort());
-  for (const f of files) assert.match(f, /^(_headers|[\w-]+\.(html|css)|(codestory|codeviz)\/[\w-]+\/[\w-]+\.html|tutor\/bank\/[\w-]+\/[\w-]+\.json|tutor\/web\/[\w-]+\.(js|mjs|css))$/);
+  for (const f of files) assert.match(f, /^(_headers|[\w-]+\.(html|css)|LICENSE\.txt|LICENSES\/[\w.-]+\.txt|(codestory|codeviz)\/[\w-]+\/[\w-]+\.html|tutor\/bank\/[\w-]+\/[\w-]+\.json|tutor\/web\/[\w-]+\.(js|mjs|css))$/);
   assert.equal(files.filter(f => f.startsWith('tutor/bank/')).length, listBanks().length);
   for (const f of files.filter(f => f.endsWith('.html'))) {
     const csp = fs.readFileSync(path.join(out, f), 'utf8').match(/Content-Security-Policy" content="([^"]*)"/)[1];
@@ -235,6 +235,9 @@ test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資�
     assert.equal(/accounts\.google/.test(csp), f === 'settings.html', f); assert.equal(/generativelanguage/.test(csp), f.startsWith('codestory/'), f);
   }
   assert.equal(fs.readFileSync(path.join(out, 'index.html'), 'utf8').match(/<li data-bank=/g).length, listBanks().length);
+  const license = fs.readFileSync(path.join(out, 'LICENSE.txt'), 'utf8');
+  for (const [f] of license.matchAll(/LICENSES\/[\w.-]+/g)) assert.ok(files.includes(f), f);
+  for (const f of files.filter(f => f.endsWith('.html'))) assert.match(fs.readFileSync(path.join(out, f), 'utf8'), /Apache-2\.0[\s\S]*href="\/LICENSE\.txt"/, f);
   const mine = path.join(root, 'mine'); fs.mkdirSync(mine); fs.writeFileSync(path.join(mine, 'x'), '1');
   assert.throws(() => build(mine), /沒有動它/); assert.ok(fs.existsSync(path.join(mine, 'x')));
 });
