@@ -33,17 +33,22 @@ const $ = s => document.querySelector(s);
 const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('.tv-back'), pick = $('.tv select'), say = $('.tv-say');
 const btn = Object.fromEntries([...panel.querySelectorAll('[data-do]')].map(b => [b.dataset.do, b]));
 
-const line = (cls, html) => { const p = document.createElement('p'); p.className = cls; p.innerHTML = html; body.append(p); body.scrollTop = body.scrollHeight; return p; };
+let card = null; // 正在等作答的題目
+// 家教唸題目時停在題目上，不讓字幕把它推走。使用者開口之後才跟著對話捲
+const toCard = el => { body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; }; // 從題目開頭看起
+const toEnd = () => { if (!card || card.talked) body.scrollTop = body.scrollHeight; };
+const line = (cls, html) => { const p = document.createElement('p'); p.className = cls; p.innerHTML = html; body.append(p); toEnd(); return p; };
 const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = text; body.scrollTop = body.scrollHeight; };
 // 底部的按鈕變成兩行時，對話區會變矮。原本就在最底的話，要繼續停在最底
 let atEnd = true;
 body.addEventListener('scroll', () => { atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 4; }, { passive: true });
-new ResizeObserver(() => { if (atEnd) body.scrollTop = body.scrollHeight; }).observe(body);
+new ResizeObserver(() => { if (!atEnd) return; if (card && !card.talked) toCard(card.el); else toEnd(); }).observe(body);
 let talk = null; // 字幕是一小段一小段來的，同一個人說的接在同一行
 const caption = (who, text) => {
+  if (who === 'me' && card) card.talked = true;
   if (!talk || talk.who !== who) talk = { who, p: line(who === 'me' ? 'me' : 'ai', '') };
   talk.p.textContent = (talk.p.textContent + text).replace(/<\/?[a-z_]+>/gi, ''); // 模型偶爾漏出內部標記。<zephyr/kernel.h>、a<b 要留著
-  body.scrollTop = body.scrollHeight;
+  toEnd();
 };
 
 // 版面重排時，讓讀者正在看的那一段留在原位
@@ -176,7 +181,7 @@ addEventListener('scroll', scheduleBack, { passive: true });
 addEventListener('resize', scheduleBack, { passive: true });
 back.addEventListener('click', () => { const el = homeEl(); userScrollAt = 0; if (el) scrollToEl(el); back.hidden = true; }); // 按了就恢復跟著家教
 
-let card = null, where = null, claudeLessonId = null;
+let where = null, claudeLessonId = null;
 let finishClaudeLesson = null;
 let autoPointed = false; // 這一題作答後，服務已經標好接下來要講的地方
 const receivedText = () => (autoPointed ? '已收到，看標示的地方聽講解' : '已收到，等家教接話');
@@ -202,7 +207,7 @@ function showQuestion(q) {
   if (card) dismissCard();
   talk = null; autoPointed = false;
   const el = document.createElement('div'); el.className = 'tq'; el.dataset.qid = q.question_id; el.setAttribute('role', 'group');
-  el.innerHTML = `<div class="tq-h"><b>${q.kind === 'probe' ? '先想一想' : '確認一下'}</b><span>${isClaude ? '點選後家教會接著講' : '點選，或直接說出答案'}</span></div><p class="tq-q">${fmt(q.question)}</p>
+  el.innerHTML = `<div class="tq-h"><b>${q.kind === 'probe' ? '先想一想' : '確認一下'}</b><span class="tq-now">目前作答</span><span>${isClaude ? '點選後家教會接著講' : '點選，或直接說出答案'}</span></div><p class="tq-q">${fmt(q.question)}</p>
     <div class="tq-opts">${q.options.map(o => `<button type="button" class="tq-opt" data-k="${o.key}"><span class="k">${o.key}</span><span>${fmt(o.text)}</span></button>`).join('')}</div><div class="tq-out"></div>`;
   el.querySelectorAll('.tq-opt').forEach(b => b.addEventListener('click', async () => {
     el.querySelectorAll('.tq-opt').forEach(x => { x.disabled = true; });
@@ -217,7 +222,7 @@ function showQuestion(q) {
     }
     catch (e) { note(e.message, 'err'); if (!el.dataset.done) el.querySelectorAll('.tq-opt').forEach(x => { x.disabled = false; }); }
   }));
-  body.append(el); body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; // 從題目開頭看起
+  body.append(el); toCard(el);
   card = { q, el };
 }
 function showGrade(r) {
@@ -291,7 +296,7 @@ function cloudEnded(e) {
   body.append(row);
   if (e.transcript) note('逐字稿不會保留，需要的話請在離開這一頁之前下載。');
   body.scrollTop = body.scrollHeight;
-  mic.release(); card = null;
+  mic.release();
   cloudChoices().catch(() => {});
 }
 
@@ -336,7 +341,7 @@ const handlers = {
   },
   section() { dismissCard(); }, point: pointAt,
   me: t => caption('me', t), tutor: t => caption('ai', t), turn() { talk = null; },
-  ended(e) { where = null; clearPoint(); if (cloud) { cloudEnded(e); return; } note(`${e.transcript ? '筆記和逐字稿已存' : '筆記已存'}：${e.file}${e.wip ? '（還沒走完，標成 wip）' : ''}`); if (e.unsaved) note('逐字稿少了最後幾句，沒有存到。', 'err'); mic.release(); card = null; },
+  ended(e) { where = null; clearPoint(); dismissCard(); if (cloud) { cloudEnded(e); return; } note(`${e.transcript ? '筆記和逐字稿已存' : '筆記已存'}：${e.file}${e.wip ? '（還沒走完，標成 wip）' : ''}`); if (e.unsaved) note('逐字稿少了最後幾句，沒有存到。', 'err'); mic.release(); },
 };
 
 btn.start.addEventListener('click', async () => {

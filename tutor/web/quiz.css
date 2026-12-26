@@ -38,6 +38,14 @@ nav.toc a .tq-mark.ok{color:var(--good-ink)} nav.toc a .tq-mark.re{color:var(--n
 .tv-body p.err{color:var(--bad-ink)}
 .tv-body .tv-else{margin:14px 0} .tv-body .tv-else a{padding:10px 0;color:var(--accent);font-weight:600}
 .tv-body .tq{margin:10px 0}
+/* 正在等作答的那一題：還有選項能按就是它。作答、收掉、下課都會停用選項，標示跟著消失 */
+.tq-now{display:none;padding:0 8px;border-radius:999px;background:var(--accent);color:var(--panel);font-weight:700}
+.tv .tq:has(.tq-opt:not(:disabled)){padding:13px 15px;border:2px solid var(--accent);background:var(--accent-soft)}
+.tv .tq:has(.tq-opt:not(:disabled)) .tq-now{display:inline-block}
+.tv .tq:has(.tq-opt:not(:disabled)) .tq-h,.tv .tq:has(.tq-opt:not(:disabled)) .tq-h b{color:var(--ink2)}
+.tv .tq:has(.tq-opt:not(:disabled)) .tq-h{position:sticky;top:-10px;z-index:1;margin:0 -8px;padding:4px 8px;background:var(--accent-soft)}
+.tv .tq:has(.tq-opt:not(:disabled)) :is(.tq-opt,.tq-q code){background:var(--panel)}
+.tv .tq .tq-opt:hover:not(:disabled){background:var(--accent-soft)}
 .tv-ft{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
 .tv-ft select{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;padding:4px 8px}
 .tv-ft .tq-btn{margin:0}

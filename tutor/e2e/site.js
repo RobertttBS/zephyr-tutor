@@ -128,6 +128,14 @@ async function look(page, name) {
   }
   await page.view(1440, 'light');
 }
+/** 有醒目標示的題目，以及標示裡文字對比的最低值 */
+const ASKING = () => {
+  const rgb = c => c.match(/[\d.]+/g).map(Number), lum = c => rgb(c).slice(0, 3).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const bg = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (rgb(c)[3] !== 0) return c; } return 'rgb(255,255,255)'; };
+  const on = [...document.querySelectorAll('.tv .tq')].filter(e => e.querySelector('.tq-now')?.checkVisibility());
+  const ratio = e => { const [a, b] = [lum(getComputedStyle(e).color), lum(bg(e))].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
+  return { ids: on.map(e => e.dataset.qid), border: on.map(e => getComputedStyle(e).borderTopWidth), low: Math.min(99, ...on.flatMap(e => [...e.querySelectorAll('.tq-h *, .tq-q, .tq-q code, .tq-opt span, .tq-opt code')].map(ratio))) };
+};
 const ok = msg => console.log(`✓ ${msg}`);
 
 async function main() {
@@ -138,6 +146,16 @@ async function main() {
   const A = await device(), lesson = listLessons()[0], bank = loadBank(lesson.id), url = `${base}/${lesson.page}`;
   const correct = id => { const q = bank.sections.flatMap(s => s.confirm).find(q => q.id === id); return 'ABCD'[q.options.findIndex(o => o.correct)]; };
   const nextQ = async (p, id) => { await p.until(`題目 ${id}`, i => !!document.querySelector(`.tv [data-qid="${i}"] .tq-opt:not(:disabled)`), id); };
+  /** 只有 id 這一題有醒目標示（null：都沒有），四種畫面都看得清楚 */
+  const asking = async (p, id, name) => {
+    for (const [w, theme] of name ? [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']] : [[1440, 'light']]) {
+      await p.view(w, theme); const r = await p.eval(ASKING);
+      assert.deepEqual([r.ids, r.border], id ? [[id], ['2px']] : [[], []], '醒目標示的題目不對'); assert.ok(r.low >= 4.5, `${w} ${theme} 對比只有 ${r.low}`);
+      if (id && name) await p.until(`${w} ${theme} 看得到「目前作答」`, i => { const b = document.querySelector('.tv-body').getBoundingClientRect(), t = document.querySelector(`.tv [data-qid="${i}"] .tq-now`).getBoundingClientRect(); return t.top >= b.top - 1 && t.bottom <= b.bottom + 1; }, id);
+      if (name) await p.shot(`${name}-${w}-${theme}`);
+    }
+    await p.view(1440, 'light');
+  };
   const answer = (p, id, k) => p.click(`.tv [data-qid="${id}"] [data-k="${k}"]`);
 
   // 首頁
@@ -219,13 +237,13 @@ async function main() {
   const before = mock.log.conns.length; await v.click('[data-do=start]');
   for (let i = 0; i < 100 && !mock.log.conns[before]?.received.some(m => m.clientContent); i++) await sleep(80);
   const c = mock.log.conns[before], tutor = t => { for (const s of t.match(/[\s\S]{1,3}/g)) c.speak(s); c.turn(); };
-  tutor('先看一題。<tools><tool_call>show_question{kind:probe}</tool_call></tools>'); await nextQ(v, 's1-probe');
+  tutor('先看一題。<tools><tool_call>show_question{kind:probe}</tool_call></tools>'); await nextQ(v, 's1-probe'); await asking(v, 's1-probe', 'asking-probe');
   c.send({ serverContent: { inputTranscription: { text: '我覺得是帶參數' } } });
   tutor(`標頭檔是 <zephyr/kernel.h>，如果 a<b 而且 c>d 就會切換。${'這裡把這一節的重點講完整。'.repeat(6)}`);
   // 家教從頭到尾沒有呼叫標示工具，教材上還是要標出正在講的地方，而且看得到
   const marked = () => v.until('標示在畫面裡', () => [...document.querySelectorAll('#s1 .tv-now')].some(e => { const b = e.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0 && getComputedStyle(e).outlineStyle !== 'none'; }));
   assert.equal(await v.eval(() => document.visibilityState), 'visible'); await marked();
-  tutor('我們來確認。<tools> <tool_call> show_question{kind:confirm} </tool_call> </tools>'); await nextQ(v, 's1-c1');
+  tutor('我們來確認。<tools> <tool_call> show_question{kind:confirm} </tool_call> </tools>'); await nextQ(v, 's1-c1'); await asking(v, 's1-c1', 'asking-confirm'); // 舊題收掉，標示只留在新的這一題
   assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq:not([data-done])').length), 1, '畫面上只能有一題在等');
   const seen = await v.eval(() => document.querySelector('.tv-body').textContent);
   assert.doesNotMatch(seen, /tool_call|show_question|<\/?tools/); assert.match(seen, /<zephyr\/kernel\.h>，如果 a<b 而且 c>d/); assert.match(seen, /這題沒有作答，已經收掉/);
@@ -233,8 +251,15 @@ async function main() {
   const now = () => v.eval(() => [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join());
   const auto = await now(), one = bank.sections[0].confirm[0]; c.call('point_at', { block: 1 }); await v.until('換成家教標的', a => [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join() !== a, auto);
   const own = await now(); await answer(v, 's1-c1', 'ABCD'[one.options.findIndex(o => !o.correct)]);
-  await v.until('答錯後重新標示', a => { const n = [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join(); return n && n !== a; }, own); await marked(); await look(v, 'point');
-  tutor('換個角度再講一次。'.repeat(8)); c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's1-c2');
+  await v.until('答錯後重新標示', a => { const n = [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join(); return n && n !== a; }, own); await marked(); await asking(v, null, 'asking-done'); await look(v, 'point');
+  await v.view(390, 'light'); tutor('換個角度再講一次。'.repeat(8)); c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's1-c2');
+  // 手機上家教唸題目時，題目留在畫面裡；使用者開口後跟著對話捲，「目前作答」還在
+  const inBody = sel => v.eval(s => { const b = document.querySelector('.tv-body').getBoundingClientRect(), r = [...document.querySelectorAll(s)].at(-1).getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }, sel);
+  const cardSel = '.tv [data-qid="s1-c2"]', has = t => v.until(t, s => document.querySelector('.tv-body').textContent.includes(s), t);
+  tutor(`唸題目${'把題目唸出來。'.repeat(8)}唸完了`); await has('唸完了'); await sleep(300); await v.shot('read-390');
+  assert.deepEqual([await inBody(`${cardSel} .tq-now`), await inBody(`${cardSel} .tq-q`)], [true, true], '唸題目時題目被推走');
+  c.send({ serverContent: { inputTranscription: { text: '等一下，我想一想' } } }); tutor('好，慢慢想，不急。'); await has('不急。'); await sleep(300); await v.shot('talk-390');
+  assert.deepEqual([await inBody('.tv-body p.ai'), await inBody(`${cardSel} .tq-now`)], [true, true], '開口後要跟著對話，標示還看得到'); await asking(v, 's1-c2');
   const two = bank.sections[0].confirm[1]; await answer(v, 's1-c2', 'ABCD'[two.options.findIndex(o => !o.correct)]); await v.until('待複習', () => /還差一點/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
   // 答錯兩次、講完答案：家教自己呼叫 next_section 也不換節，等使用者按按鈕
   const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
@@ -276,9 +301,12 @@ async function main() {
   await sleep(1000); await browse(1); await sleep(200); const y = await v.eval(() => scrollY);
   c2.send({ serverContent: { inputTranscription: { text: '這一節跳過，進下一節' } } }); c2.call('next_section', { skip: true }); c2.turn();
   await v.until('第 3 節', () => document.querySelector('.tv-body').textContent.includes('第 3 節：'));
-  assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq-opt:not(:disabled)').length), 0, '跳過的題目還能按');
+  assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq-opt:not(:disabled)').length), 0, '跳過的題目還能按'); await asking(v, null);
   await backIs(3); await sleep(500); assert.equal(await v.eval(() => scrollY), y, '換節搶了畫面'); await goBack(); await at(3);
-  await browse(1); await backIs(3); await v.click('[data-do=stop]'); await v.until('下課', () => !!document.querySelector('.tv .tk-b')); await sleep(300); assert.equal(await back(), null, '下課後按鈕要收掉');
+  // 題目還沒答就下課，標示也要收掉
+  for (let i = 0; i < 100 && !mock.log.conns[before + 2]?.received.some(m => m.clientContent); i++) await sleep(80);
+  mock.log.conns[before + 2].call('show_question', { kind: 'probe' }); await nextQ(v, 's3-probe'); await asking(v, 's3-probe');
+  await browse(1); await backIs(3); await v.click('[data-do=stop]'); await v.until('下課', () => !!document.querySelector('.tv .tk-b')); await sleep(300); assert.equal(await back(), null, '下課後按鈕要收掉'); await asking(v, null); ok('正在等作答的題目有醒目標示，作答、換題、換節、下課後消失');
   ok('捲走後可以回到目前上課位置，換節不搶畫面');
   assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('上完一節會停下來等，按「進入下一節」或口頭說了才換節'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 
