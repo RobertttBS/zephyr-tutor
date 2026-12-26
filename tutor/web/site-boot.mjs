@@ -26,7 +26,7 @@ const cfg = { ...LIVE, get key() { return getKey(); } };
 const cloud = L.cloud = {
   root: L.root, download, keyForm, onWarn: () => {},
   /** 沒上完的課停在第幾節；沒有就是 null */
-  async resumeAt() { const s = await store.active(L.bank).catch(() => null); return s && s.records?.some(r => r.probe) ? s.idx + 1 : null; },
+  async resumeAt() { const s = await store.active(L.bank).catch(() => null); return s && s.records?.some(r => r.probe || r.status !== 'open') ? s.idx + 1 : null; },
   /** 第一個還沒通過的節；全部通過就從頭 */
   async nextSection() { const doc = await store.read(); return L.sections.find(s => sectionStatus(doc, L.bank, s.n) !== 'passed')?.n || 1; },
   persistent: store.persistent,

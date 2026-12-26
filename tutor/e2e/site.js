@@ -138,6 +138,41 @@ const ASKING = () => {
 };
 const ok = msg => console.log(`✓ ${msg}`);
 
+async function controls({ device, url, mock, nextQ, bank }) {
+  const d = await device(), v = await d(); await v.go(`${url}?tutor`); await v.until('key 表單', () => !!document.querySelector('.tv .tk'));
+  await v.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await v.click('.tk .tq-btn.main');
+  const base = mock.log.conns.length, conn = async n => { for (let i = 0; i < 100 && !mock.log.conns[base + n]?.received.some(m => m.clientContent); i++) await sleep(80); return mock.log.conns[base + n]; };
+  const seen = () => v.eval(() => Object.fromEntries([...document.querySelectorAll('.tv [data-do]')].map(e => [e.dataset.do, e.checkVisibility()])));
+  const four = async name => { for (const [w, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) { await v.view(w, theme); const r = await v.eval(LAYOUT); assert.ok(!r.covered.length && !r.overflowX, `${name} ${w}：${JSON.stringify(r)}`); await v.shot(`${name}-${w}-${theme}`); } await v.view(1440, 'light'); };
+  const head = n => v.until(`第 ${n} 節`, k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
+  assert.deepEqual([(await seen()).skip, (await seen()).barge], [false, false], '還沒上課不用出現');
+  await v.click('[data-do=start]'); let c = await conn(0); c.call('show_question', { kind: 'probe' }); await nextQ(v, 's1-probe');
+  // 允許直接插話：假的麥克風認不出耳機，所以預設要按「我要插話」
+  c.speak('這是一段比較長的話。'); for (let i = 0; i < 40; i++) c.speak('');
+  await v.until('我要插話', () => !document.querySelector('[data-do=hush]').hidden); await four('ctl-speaker');
+  const sound = () => c.received.filter(m => m.realtimeInput?.audio).slice(-3).some(m => /[^A=]/.test(m.realtimeInput.audio.data));
+  for (let i = 0; i < 100; i++) c.speak(''); await v.until('家教正在講', () => !document.querySelector('[data-do=hush]').hidden); await sleep(400); assert.equal(sound(), false, '沒打開時，家教講話期間只能送靜音');
+  await v.eval(() => document.querySelector('.tv-barge input').click()); await v.until('直接插話', () => document.querySelector('[data-do=hush]').hidden && /可以直接插話/.test(document.querySelector('.tv-st').textContent) && /麥克風可能收到家教的聲音/.test(document.querySelector('.tv-body').textContent));
+  for (let i = 0; i < 40 && !sound(); i++) await sleep(50); assert.equal(sound(), true, '打開後要真的送出聲音'); await four('ctl-barge');
+  // 題目還沒答就跳過
+  await v.click('[data-do=skip]'); await head(2); c = await conn(1); assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq-opt:not(:disabled)').length), 0);
+  await v.reload(); await v.until('選擇要記住', () => document.querySelector('.tv-barge input')?.checked === true); await v.until('接續選項', () => document.querySelector('.tv select')?.value === 'resume');
+  await v.click('[data-do=start]'); c = await conn(2); await head(2);
+  // 上完第 2 節，說「進下一節」就換，家教不用呼叫工具，也不會再問一次
+  const say = t => { c.speak(t); c.turn(); }, q = bank.sections[1].confirm[0], ask = '還有沒有想問的問題？';
+  c.call('show_question', { kind: 'probe' }); await nextQ(v, 's2-probe'); await v.click('.tv [data-qid="s2-probe"] [data-k="A"]'); say('這一節的重點是這樣。'.repeat(8));
+  c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's2-c1'); await v.click(`.tv [data-qid="s2-c1"] [data-k="${'ABCD'[q.options.findIndex(o => o.correct)]}"]`); say(`對。${ask}`); await v.until('進入下一節', () => !document.querySelector('[data-do=next]').hidden);
+  c.send({ serverContent: { inputTranscription: { text: '進下一節' } } }); say(ask); await head(3); c = await conn(3);
+  assert.equal(await v.eval(a => document.querySelector('.tv-body').textContent.split(a).length - 1, ask), 1, '又問了一次');
+  // 最後一節：沒有跳過；上完後「結束並存筆記」變成主要按鈕，按了就存
+  const last = bank.sections.at(-1); assert.equal(last.n, 3); const s = await seen(); assert.deepEqual([s.skip, s.next, s.stop], [false, false, true]);
+  const main = () => v.eval(() => document.querySelector('[data-do=stop]').classList.contains('main')); assert.equal(await main(), false);
+  c.call('show_question', { kind: 'probe' }); await nextQ(v, 's3-probe'); await v.click('.tv [data-qid="s3-probe"] [data-k="A"]'); say('這一節的重點是這樣。'.repeat(8));
+  c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's3-c1'); await v.click(`.tv [data-qid="s3-c1"] [data-k="${'ABCD'[last.confirm[0].options.findIndex(o => o.correct)]}"]`); await v.until('作答', () => /答對了/.test(document.querySelector('.tv [data-qid="s3-c1"] .tq-out').textContent));
+  assert.equal(await main(), true); say('沒問題的話，請按「結束並存筆記」。'); await sleep(300); await four('ctl-last');
+  await v.click('[data-do=stop]'); await v.until('下課', () => !!document.querySelector('.tv .tk-b')); assert.equal((await seen()).barge, false); assert.deepEqual(v.problems, []);
+}
+
 async function redo({ device, url, base, lesson, bank }) {
   const r = await (await device())(), o = await (await device())(); await r.go(url);
   const [q1, q2] = bank.sections[0].confirm, at = (q, right) => q.options.findIndex(x => !!x.correct === right);
@@ -294,14 +329,15 @@ async function main() {
   const two = bank.sections[0].confirm[1]; await answer(v, 's1-c2', 'ABCD'[two.options.findIndex(o => !o.correct)]); await v.until('待複習', () => /還差一點/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
   // 答錯兩次、講完答案：家教自己呼叫 next_section 也不換節，等使用者按按鈕
   const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
+  const skipBtn = () => v.eval(() => { const e = document.querySelector('[data-do=skip]'); return !e.hidden && !e.disabled; });
   const nextBtn = () => v.eval(() => { const e = document.querySelector('[data-do=next]'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return [e.textContent, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e]; });
-  c.speak('因為連結器會把它們'); assert.equal(await nextBtn(), null, '答案還沒講完，按鈕先不出現'); c.call('next_section');
+  c.speak('因為連結器會把它們'); assert.deepEqual([await nextBtn(), await skipBtn()], [null, true], '答案還沒講完，「進入下一節」先不出現'); c.call('next_section');
   c.speak(`全部連成一個檔。${'理由再說明清楚一點。'.repeat(8)}還有沒有想問的問題？沒問題的話可以按「進入下一節」，或跟我說要進下一節。`); c.turn(); await v.until('進入下一節', () => { const e = document.querySelector('[data-do=next]'); return e && !e.hidden; });
   // 底部的按鈕折成兩行時，最後的說明也要整句看得到
   const noteCut = pad => v.eval(async h => { const f = [...document.querySelectorAll('.tv-ft')].at(-1); f.style.paddingBottom = h; await new Promise(r => setTimeout(r, 400)); const p = [...document.querySelectorAll('.tv-body p')].find(e => e.textContent.startsWith('這一節上完了')); return Math.max(0, Math.round(p.getBoundingClientRect().bottom - document.querySelector('.tv-body').getBoundingClientRect().bottom)); }, pad);
   assert.equal(await noteCut('90px'), 0, '說明文字被按鈕擠掉'); assert.equal(await noteCut(''), 0);
   await sleep(9000); assert.equal(await sec(2), false, '超過 8 秒自己換節了'); assert.equal(mock.log.conns.length, before + 1);
-  assert.deepEqual(await nextBtn(), ['進入下一節', true]); await v.view(390, 'light'); assert.deepEqual(await nextBtn(), ['進入下一節', true]); await look(v, 'next');
+  assert.deepEqual([await nextBtn(), await skipBtn()], [['進入下一節', true], false], '換節的按鈕只能有一個'); await v.view(390, 'light'); assert.deepEqual(await nextBtn(), ['進入下一節', true]); await look(v, 'next');
   await v.eval(() => { document.querySelector('.tv-say input').value = '那 libkernel.a 呢？'; document.querySelector('.tv-say button').click(); });
   for (let i = 0; i < 50 && !JSON.stringify(c.received.at(-1)).includes('libkernel.a 呢'); i++) await sleep(80);
   tutor('它也一起連進去。'); c.call('next_section'); await v.until('回答', () => document.querySelector('.tv-body').textContent.includes('它也一起連進去。')); await sleep(1000); assert.equal(await sec(2), false, '發問之後換節了');
@@ -341,8 +377,9 @@ async function main() {
   ok('捲走後可以回到目前上課位置，換節不搶畫面');
   assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('上完一節會停下來等，按「進入下一節」或口頭說了才換節'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 
-  // 公開頁的選擇題：對、錯、一對一錯都能重答；清掉的作答同步後不會跑回來
-  await redo({ device, url, base, lesson, bank }); ok('選擇題不管對錯都能重新作答，清除會同步到其他裝置');
+  // 兩段用不同的裝置，可以同時跑。選擇題：對、錯、一對一錯都能重答；清掉的作答同步後不會跑回來
+  mockOpts.manual = true; await Promise.all([controls({ device, url, mock, nextQ, bank }), redo({ device, url, base, lesson, bank })]); mockOpts.manual = false;
+  ok('隨時可以跳過本節；喇叭也能打開直接插話；說「進下一節」就換；最後一節引導按結束'); ok('選擇題不管對錯都能重新作答，清除會同步到其他裝置');
 
   // 事後塞進來的 inline script 不會執行
   const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });

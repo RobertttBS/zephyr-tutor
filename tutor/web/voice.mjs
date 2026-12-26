@@ -23,10 +23,12 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="tv-ft"><select aria-label="從哪一節開始">${sections.map(s => `<option value="${s.n}">從第 ${s.n} 節開始：${fmt(s.title)}</option>`).join('')}</select>
     <button type="button" class="tq-btn main" data-do="start">開始</button>
     <button type="button" class="tq-btn main" data-do="next" hidden>進入下一節</button>
+    <button type="button" class="tq-btn" data-do="skip" hidden>跳過本節</button>
     <button type="button" class="tq-btn main" data-do="hush" hidden>我要插話</button>
     <button type="button" class="tq-btn" data-do="pause" hidden>暫停</button>
     <button type="button" class="tq-btn main" data-do="resume" hidden>繼續</button>
     <button type="button" class="tq-btn" data-do="stop" hidden>結束並存筆記</button>
+    <label class="tv-barge" data-do="barge" hidden><input type="checkbox">允許直接插話</label>
     <button type="button" class="tq-btn" data-do="key" hidden>API key</button></div>
 </section>`);
 const $ = s => document.querySelector(s);
@@ -251,6 +253,14 @@ function showGrade(r) {
 }
 
 const TEXT = { idle: '準備好就按開始', connecting: '連線中', live: '換你說，我在聽', paused: '已暫停', ended: '已結束', error: '出了問題' };
+/** 換節的按鈕只出現一個：上完了是「進入下一節」，還沒上完是「跳過本節」。最後一節都沒有，改讓「結束並存筆記」變醒目 */
+function syncMove(state = client?.state) {
+  const on = ['live', 'paused'].includes(state), l = client?.lesson;
+  btn.next.hidden = !client?.offered || !on;
+  btn.skip.hidden = !(on || state === 'connecting') || !btn.next.hidden || !client?.canMove({ skip: true });
+  btn.skip.disabled = !on;
+  btn.stop.classList.toggle('main', !!l && l.section.n === l.records.at(-1).n && l.records.at(-1).status !== 'open');
+}
 function render({ state, detail }) {
   $('.tv-st').textContent = detail && state !== 'error' ? `${TEXT[state]}：${detail}` : TEXT[state];
   const active = ['connecting', 'live', 'paused'].includes(state), retry = state === 'error' && client && client.id;
@@ -260,7 +270,7 @@ function render({ state, detail }) {
   btn.start.hidden = active || !!retry; btn.pause.hidden = !['connecting', 'live'].includes(state);
   btn.resume.hidden = state !== 'paused' && !retry; btn.stop.hidden = !active && !retry;
   say.hidden = state !== 'live'; $('.tv-mic').hidden = state !== 'live' || !!status.mock;
-  btn.next.hidden = !client?.offered || !['live', 'paused'].includes(state);
+  syncMove(state); btn.barge.hidden = !active || auto;
   btn.hush.hidden = true; turnState = null;
   reflow('tv-live', active || !!retry);
   // 面板收起時課還在進行，按鈕要看得出麥克風有沒有開
@@ -315,7 +325,22 @@ setInterval(() => {
   $('.tv-st').textContent = !talking ? TEXT.live : client.duplex ? '家教正在講，可以直接插話' : '家教正在講';
   btn.hush.hidden = !talking || client.duplex; $('.tv-mic').classList.toggle('off', talking && !client.duplex);
 }, 150);
-const setDuplex = async () => { if (client) { client.duplex = await mic.headphones(); client.log(client.duplex ? '耳機：可直接插話' : '喇叭：講話時不收音'); } };
+// 耳機自動允許直接插話。認不出耳機時，使用者可以自己打開；這個選擇記在這個瀏覽器
+const BARGE = 'zt-barge', barge = btn.barge.querySelector('input');
+let auto = false;
+try { barge.checked = localStorage.getItem(BARGE) === '1'; } catch { /* 不准存 */ }
+const setDuplex = async () => {
+  if (!client) return;
+  auto = await mic.headphones();
+  client.forced = !auto && barge.checked; client.duplex = auto || client.forced;
+  btn.barge.hidden = auto || !['connecting', 'live', 'paused'].includes(client.state);
+  client.log(auto ? '耳機：可直接插話' : client.forced ? '喇叭：使用者允許直接插話' : '喇叭：講話時不收音');
+};
+const echoNote = () => note('已允許直接插話。用喇叭時，麥克風可能收到家教的聲音，讓它自己停下來。遇到時請改戴耳機，或取消勾選。');
+barge.addEventListener('change', () => {
+  try { if (barge.checked) localStorage.setItem(BARGE, '1'); else localStorage.removeItem(BARGE); } catch { /* 不准存 */ }
+  setDuplex().then(() => { if (client?.forced) echoNote(); });
+});
 const mic = isClaude || status.mock ? silent : new Mic(), speaker = isClaude ? null : new Speaker();
 // 音量條：看得出麥克風有沒有收到聲音。8 秒完全無聲就直接說是哪一支麥克風
 let quiet = 0, top = 0, frames = 0;
@@ -328,6 +353,7 @@ mic.onLevel = v => {
 const handlers = {
   state: render,
   lesson(l) {
+    syncMove();
     if (where === l.section.n) return;
     const first = where == null;
     where = l.section.n; talk = null; clearPoint();
@@ -336,7 +362,7 @@ const handlers = {
   },
   question: showQuestion, graded: showGrade,
   offer(on) {
-    btn.next.hidden = !on || !['live', 'paused'].includes(client.state);
+    syncMove();
     if (on) { talk = null; note('這一節上完了。還有問題可以繼續問；沒問題的話，按「進入下一節」，或直接說「進下一節」。'); }
   },
   section() { dismissCard(); }, point: pointAt,
@@ -353,6 +379,7 @@ btn.start.addEventListener('click', async () => {
     reflow('tv-live', true); // 先收起頁面上的題目，再捲到要上的那一節
     client = new LiveClient({ api, speaker, mic, on: (t, d) => handlers[t](d) });
     await setDuplex();
+    if (client.forced) echoNote();
     await client.start(pick.value === 'resume' ? { bank, resume: true } : { bank, section: +pick.value });
   } catch (e) {
     note(micError(e), 'err');
@@ -362,6 +389,7 @@ btn.start.addEventListener('click', async () => {
 btn.key.addEventListener('click', showKeyForm);
 btn.hush.addEventListener('click', () => client.hush());
 btn.next.addEventListener('click', () => { userScrollAt = 0; client.advance()?.catch(e => note(e.message, 'err')); }); // 自己按的，畫面就跟過去
+btn.skip.addEventListener('click', () => { userScrollAt = 0; client.skip()?.catch(e => note(e.message, 'err')); });
 btn.pause.addEventListener('click', () => client.pause());
 btn.resume.addEventListener('click', async () => { try { await mic.allow(); await client.resume(); } catch (e) { note(micError(e), 'err'); } });
 btn.stop.addEventListener('click', () => {
