@@ -35,6 +35,10 @@ const btn = Object.fromEntries([...panel.querySelectorAll('[data-do]')].map(b =>
 
 const line = (cls, html) => { const p = document.createElement('p'); p.className = cls; p.innerHTML = html; body.append(p); body.scrollTop = body.scrollHeight; return p; };
 const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = text; body.scrollTop = body.scrollHeight; };
+// 底部的按鈕變成兩行時，對話區會變矮。原本就在最底的話，要繼續停在最底
+let atEnd = true;
+body.addEventListener('scroll', () => { atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 4; }, { passive: true });
+new ResizeObserver(() => { if (atEnd) body.scrollTop = body.scrollHeight; }).observe(body);
 let talk = null; // 字幕是一小段一小段來的，同一個人說的接在同一行
 const caption = (who, text) => {
   if (!talk || talk.who !== who) talk = { who, p: line(who === 'me' ? 'me' : 'ai', '') };

@@ -241,7 +241,9 @@ async function main() {
   const nextBtn = () => v.eval(() => { const e = document.querySelector('[data-do=next]'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return [e.textContent, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e]; });
   c.speak('因為連結器會把它們'); assert.equal(await nextBtn(), null, '答案還沒講完，按鈕先不出現'); c.call('next_section');
   c.speak(`全部連成一個檔。${'理由再說明清楚一點。'.repeat(8)}還有沒有想問的問題？沒問題的話可以按「進入下一節」，或跟我說要進下一節。`); c.turn(); await v.until('進入下一節', () => { const e = document.querySelector('[data-do=next]'); return e && !e.hidden; });
-  assert.ok(await v.eval(() => { const p = [...document.querySelectorAll('.tv-body p')].find(e => e.textContent.startsWith('這一節上完了')); return p.getBoundingClientRect().bottom <= document.querySelector('.tv-body').getBoundingClientRect().bottom + 1; }), '說明文字要整句看得到');
+  // 底部的按鈕折成兩行時，最後的說明也要整句看得到
+  const noteCut = pad => v.eval(async h => { const f = [...document.querySelectorAll('.tv-ft')].at(-1); f.style.paddingBottom = h; await new Promise(r => setTimeout(r, 400)); const p = [...document.querySelectorAll('.tv-body p')].find(e => e.textContent.startsWith('這一節上完了')); return Math.max(0, Math.round(p.getBoundingClientRect().bottom - document.querySelector('.tv-body').getBoundingClientRect().bottom)); }, pad);
+  assert.equal(await noteCut('90px'), 0, '說明文字被按鈕擠掉'); assert.equal(await noteCut(''), 0);
   await sleep(9000); assert.equal(await sec(2), false, '超過 8 秒自己換節了'); assert.equal(mock.log.conns.length, before + 1);
   assert.deepEqual(await nextBtn(), ['進入下一節', true]); await v.view(390, 'light'); assert.deepEqual(await nextBtn(), ['進入下一節', true]); await look(v, 'next');
   await v.eval(() => { document.querySelector('.tv-say input').value = '那 libkernel.a 呢？'; document.querySelector('.tv-say button').click(); });
