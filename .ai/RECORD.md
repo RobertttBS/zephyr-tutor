@@ -2,7 +2,7 @@
 
 ## Current state
 
-- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，**沒有 push、沒有合併、沒有部署**。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive、iPad Safari 和 Cloudflare 部署都未驗證。
+- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，**沒有 push、沒有合併**。2026-12-27 已部署測試版 https://zephyr-tutor.zephyr-tutor.workers.dev（線上檔案、標頭、404 已驗證）。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive、iPad Safari 和 Cloudflare 部署都未驗證。
 
 - 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
 - 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。
@@ -314,7 +314,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話）、Google OAuth client ID、Cloudflare 帳號與網域。
+- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話）、Google OAuth client ID（授權來源填 `https://zephyr-tutor.zephyr-tutor.workers.dev`）。測試版已部署；正式網域未定。
   Priority: 1
   Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
 - DONE: 2026-12-27 加上授權（使用者決定比照 `linux-tutor`）：程式 MIT、教材與題庫 CC BY-SA 4.0，引用的 Zephyr 維持 Apache-2.0。Ch2 引用的 5 個 Python 檔是 BSD-3-Clause 或 ISC，全文與著作權聲明在 `LICENSES/`。之後引用新檔案時，先看它的 SPDX 標示。

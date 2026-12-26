@@ -1,6 +1,6 @@
 # Cloudflare 靜態家教（網頁版 MVP）
 
-依據：使用者 2026-12-26 拍板。branch：`feat/cloudflare-static-tutor`（沒有 push、沒有部署）。設計見 `tutor/SPEC.md` §13。
+依據：使用者 2026-12-26 拍板。branch：`feat/cloudflare-static-tutor`（沒有 push；2026-12-27 已部署測試版）。設計見 `tutor/SPEC.md` §13。
 
 | ID | 條件 | 狀態 | 證據 |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | A7 | 獨立審查 | 8 項要修，已全部修正 | 審查後補了回歸測試；修正後沒有再請人複審 |
 | H1 | 真的 Gemini 語音上完 2 節（桌機 Chrome、iPad Safari） | 未驗證 | 要使用者的金鑰；iPad 要有 https 測試網址 |
 | H2 | 真的 Google 登入、同步、中斷連線 | 未驗證 | 要 OAuth client ID |
-| H3 | 部署到 Cloudflare | 未驗證 | 要帳號、網域和使用者同意 |
+| H3 | 部署到 Cloudflare | 通過（測試版） | https://zephyr-tutor.zephyr-tutor.workers.dev：266 個檔案和 `dist/` 逐檔相同；`.env`、`.ai/`、`pm/` 是 404；標頭和 CSP 有套用；Chrome 開頁沒有 CSP 錯誤。正式網域未定 |
 
 授權已決定（使用者 2026-12-27）：程式 MIT、教材 CC BY-SA 4.0，見 `LICENSE`。
 

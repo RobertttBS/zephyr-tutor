@@ -82,7 +82,7 @@ node tutor/check.js
 node --test tutor/test/*.test.js
 ```
 
-## 網頁版（Cloudflare，還沒部署）
+## 網頁版（Cloudflare，測試版：https://zephyr-tutor.zephyr-tutor.workers.dev）
 
 讀者不用下載 repo：在網站貼上自己的 Gemini API key 就能語音上課，進度存在自己的瀏覽器，也可以同步到自己的 Google Drive。設計和未驗證的項目看 [SPEC.md](SPEC.md) §13。
 
