@@ -12,7 +12,7 @@
 | A6 | 每頁有 CSP，全部頁面沒有 CSP 或程式錯誤 | 通過（Chrome） | e2e |
 | A7 | 獨立審查 | 8 項要修，已全部修正 | 審查後補了回歸測試；修正後沒有再請人複審 |
 | H1 | 真的 Gemini 語音上完 2 節（桌機 Chrome、iPad Safari） | 未驗證 | 要使用者的金鑰；iPad 要有 https 測試網址 |
-| H2 | 真的 Google 登入、同步、中斷連線 | 未驗證 | 要 OAuth client ID |
+| H2 | 真的 Google 登入、同步、中斷連線 | 未驗證 | client ID 已填入，等 Robert 用真的帳號試 |
 | H3 | 部署到 Cloudflare | 通過（測試版） | https://zephyr-tutor.zephyr-tutor.workers.dev：266 個檔案和 `dist/` 逐檔相同；`.env`、`.ai/`、`pm/` 是 404；標頭和 CSP 有套用；Chrome 開頁沒有 CSP 錯誤。正式網域未定 |
 
 授權已決定（使用者 2026-12-27）：程式 MIT、教材 CC BY-SA 4.0，見 `LICENSE`。

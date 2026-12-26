@@ -314,7 +314,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話）、Google OAuth client ID（授權來源填 `https://zephyr-tutor.zephyr-tutor.workers.dev`）。測試版已部署；正式網域未定。
+- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話），並用自己的帳號試 Google 登入和 Drive 同步（client ID 已於 2026-12-27 填入 `site-config.mjs`）。測試版已部署；正式網域未定。
   Priority: 1
   Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
 - DONE: 2026-12-27 加上授權（使用者決定比照 `linux-tutor`）：程式 MIT、教材與題庫 CC BY-SA 4.0，引用的 Zephyr 維持 Apache-2.0。Ch2 引用的 5 個 Python 檔是 BSD-3-Clause 或 ISC，全文與著作權聲明在 `LICENSES/`。之後引用新檔案時，先看它的 SPDX 標示。

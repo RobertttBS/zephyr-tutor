@@ -131,7 +131,7 @@ const ok = msg => console.log(`✓ ${msg}`);
 
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
-  const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace("GOOGLE_CLIENT_ID = ''", "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
+  const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
   const mock = await startMock(); cleanup.push(() => mock.close());
   const google = await startGoogle(mock), [base, device] = await Promise.all([startSite(dist), startChrome(google.port)]);
   const A = await device(), lesson = listLessons()[0], bank = loadBank(lesson.id), url = `${base}/${lesson.page}`;
