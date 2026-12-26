@@ -132,7 +132,7 @@ const ok = msg => console.log(`✓ ${msg}`);
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
   const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
-  const mock = await startMock(); cleanup.push(() => mock.close());
+  const mockOpts = {}, mock = await startMock(mockOpts); cleanup.push(() => mock.close());
   const google = await startGoogle(mock), [base, device] = await Promise.all([startSite(dist), startChrome(google.port)]);
   const A = await device(), lesson = listLessons()[0], bank = loadBank(lesson.id), url = `${base}/${lesson.page}`;
   const correct = id => { const q = bank.sections.flatMap(s => s.confirm).find(q => q.id === id); return 'ABCD'[q.options.findIndex(o => o.correct)]; };
@@ -210,6 +210,23 @@ async function main() {
   await p.go(`${base}/settings.html`); await p.click('#wipe'); await p.until('清除', () => /已清除/.test(document.querySelector('#msg').textContent));
   assert.equal(await p.eval(k => JSON.stringify({ ...localStorage, ...sessionStorage }).includes(k), KEY), false);
   assert.equal(await p.eval(() => document.querySelector('#cloud-del').hidden), true); assert.equal(google.files.size, 1); ok('重設會傳到其他裝置；清除這台裝置不影響雲端');
+
+  // 家教把工具呼叫說成文字、使用者口頭回答探底題：確認題照樣出現，舊題收掉，標籤不顯示
+  mockOpts.manual = true;
+  const v = await (await device())(); await v.go(`${url}?tutor`); await v.until('key 表單', () => !!document.querySelector('.tv .tk'));
+  await v.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await v.click('.tk .tq-btn.main');
+  const before = mock.log.conns.length; await v.click('[data-do=start]');
+  for (let i = 0; i < 100 && !mock.log.conns[before]?.received.some(m => m.clientContent); i++) await sleep(80);
+  const c = mock.log.conns[before], tutor = t => { for (const s of t.match(/[\s\S]{1,3}/g)) c.speak(s); c.turn(); };
+  tutor('先看一題。<tools><tool_call>show_question{kind:probe}</tool_call></tools>'); await nextQ(v, 's1-probe');
+  c.send({ serverContent: { inputTranscription: { text: '我覺得是帶參數' } } });
+  tutor(`標頭檔是 <zephyr/kernel.h>，如果 a<b 而且 c>d 就會切換。${'這裡把這一節的重點講完整。'.repeat(6)}`);
+  tutor('我們來確認。<tools> <tool_call> show_question{kind:confirm} </tool_call> </tools>'); await nextQ(v, 's1-c1');
+  assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq:not([data-done])').length), 1, '畫面上只能有一題在等');
+  const seen = await v.eval(() => document.querySelector('.tv-body').textContent);
+  assert.doesNotMatch(seen, /tool_call|show_question|<\/?tools/); assert.match(seen, /<zephyr\/kernel\.h>，如果 a<b 而且 c>d/); assert.match(seen, /這題沒有作答，已經收掉/);
+  await look(v, 'leak'); await answer(v, 's1-c1', correct('s1-c1')); await v.until('答對', () => /答對了/.test(document.querySelector('.tv [data-qid="s1-c1"] .tq-out').textContent));
+  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示');
 
   // 事後塞進來的 inline script 不會執行
   const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });
