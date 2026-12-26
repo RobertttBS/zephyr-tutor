@@ -5,6 +5,7 @@
 - 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，**沒有 push、沒有合併**。2026-12-27 已部署測試版 https://zephyr-tutor.zephyr-tutor.workers.dev（線上檔案、標頭、404 已驗證）。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
 - 2026-12-27：修好「第二題不出現」（和 `linux-tutor` 的 `c45baa3` 同一個問題）。原因：Gemini 把工具呼叫說成文字時，程式只會補探底題；口頭回答的探底題沒送出作答，會一直擋住確認題。改在 `tutor/web/live-client.mjs`（`makeUp`、`stale`、`untag`）和 `voice.mjs`，本機版和網頁版共用。只用假的 Gemini 重現和測過，真實語音未驗證。
 - 2026-12-27：修好「講解時沒有標示」（和 `linux-tutor` 的 `71acc72` 同一個問題）。原因：作答後自動標示只有 Claude Code 版有，Gemini 版只靠模型呼叫 `point_at`。改成程式標（`core-lesson.mjs` 的 `point_evidence`、`live-client.mjs` 的 `mark`），文字版的 `point_at` 也會執行。真實語音、標示和聲音對不對得上，未驗證。
+- 2026-12-27：修好「講到一半就換節、題目太早彈出」（和 `linux-tutor` 的 `bfd3ab5` 同一個問題）。原因：Gemini 在一句話中間就送出工具呼叫，程式立刻換連線或出題。改在 `live-client.mjs`（`next`、`nextTurn`、`leave`、`spoken`）。一併修好：說完後按插話會吃掉下一輪、口頭作答後題目才彈出、跳過的題目還能按。真實語音未驗證。
 
 - 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
 - 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。

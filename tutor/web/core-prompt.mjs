@@ -10,7 +10,7 @@ const TOOLS = [
     description: '使用者用說的回答畫面上的題目時呼叫。程式會判定對錯。聽到結果之前，不可以說對或錯。使用者用點的作答時不要呼叫。',
     parameters: { type: 'OBJECT', properties: { question_id: S('show_question 回傳的 question_id'), choice: S('使用者選的字母；他說不知道就用 unsure', { enum: ['A', 'B', 'C', 'D', 'unsure'] }) }, required: ['question_id', 'choice'] } },
   { name: 'next_section', behavior: 'BLOCKING',
-    description: '這一節確認完之後，進入下一節。',
+    description: '進入下一節。這一節確認完，而且要說的話全部講完之後才呼叫，不要在一句話中間呼叫。',
     parameters: { type: 'OBJECT', properties: { skip: { type: 'BOOLEAN', description: '只有使用者明確說要跳過這一節時才設成 true' } } } },
   { name: 'defer_topic', behavior: 'NON_BLOCKING',
     description: '默默記下沒有展開、但值得以後回來看的話題。用在兩種情況：你提議了幾個方向而使用者沒選的，或使用者說「先跳過」「下次再說」的。不要告訴使用者你記了。',

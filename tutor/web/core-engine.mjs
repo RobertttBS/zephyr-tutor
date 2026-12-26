@@ -122,7 +122,7 @@ class Lesson {
       r.status = 'passed';
       return { ...res, why: o.why, deeper: s.deeper, directive: this.remote
         ? `答對了。用一句話具體說明他哪裡想對了，不要另外問問題。想補充時，把 deeper 的問題和答案一起說完。接著${this.last ? '呼叫 end_session' : '呼叫 next_section'}。`
-        : `答對了。用一句話具體說明他哪裡想對了。可以問一次加深問題，但不要強迫他回答。接著${this.last ? '問他還有沒有想補充的，然後呼叫 end_session' : '呼叫 next_section'}。` };
+        : `答對了。用一句話具體說明他哪裡想對了。可以問一次加深問題，但不要強迫他回答。${this.last ? '接著問他還有沒有想補充的，然後呼叫 end_session' : '全部講完之後，才呼叫 next_section'}。` };
     }
     const base = { ...res, why: o ? o.why : '使用者說不確定。', misconception: o ? o.misconception : null };
     if (attempt < s.confirm.length) {
@@ -130,7 +130,7 @@ class Lesson {
     }
     r.status = 'review';
     const right = q.options.find(x => x.correct);
-    return { ...base, answer: { key: KEYS[q.options.indexOf(right)], text: right.text, why: right.why }, directive: `直接說出答案和理由，告訴他這一節已經標成待複習，之後可以回來看。接著${this.last ? '呼叫 end_session' : '呼叫 next_section'}。` };
+    return { ...base, answer: { key: KEYS[q.options.indexOf(right)], text: right.text, why: right.why }, directive: `直接說出答案和理由，告訴他這一節已經標成待複習，之後可以回來看。${this.remote ? '接著' : '全部講完之後，才'}${this.last ? '呼叫 end_session' : '呼叫 next_section'}。` };
   }
 
   findAnswer(id) {

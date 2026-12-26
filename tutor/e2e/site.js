@@ -236,7 +236,16 @@ async function main() {
   await v.until('答錯後重新標示', a => { const n = [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join(); return n && n !== a; }, own); await marked(); await look(v, 'point');
   tutor('換個角度再講一次。'.repeat(8)); c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's1-c2');
   await answer(v, 's1-c2', correct('s1-c2')); await v.until('答對', () => /答對了/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
-  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
+  // 講到一半就呼叫 next_section：講完才換節；跳過時，舊題收掉不能再按
+  const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
+  c.speak('因為連結器會把它們'); c.call('next_section'); await sleep(1200); assert.equal(await sec(2), false, '還沒講完就換節');
+  c.speak('全部連成一個檔。'); c.turn(); await v.until('第 2 節', () => document.querySelector('.tv-body').textContent.includes('第 2 節：'));
+  assert.match(await v.eval(() => document.querySelector('.tv-body').textContent), /因為連結器會把它們全部連成一個檔。[\s\S]*第 2 節：/);
+  for (let i = 0; i < 100 && !mock.log.conns[before + 1]?.received.some(m => m.clientContent); i++) await sleep(80);
+  const c2 = mock.log.conns[before + 1]; c2.call('show_question', { kind: 'probe' }); await nextQ(v, 's2-probe'); c2.call('next_section', { skip: true }); c2.turn();
+  await v.until('第 3 節', () => document.querySelector('.tv-body').textContent.includes('第 3 節：'));
+  assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq-opt:not(:disabled)').length), 0, '跳過的題目還能按');
+  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('講完才換節，跳過的題目會收掉'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 
   // 事後塞進來的 inline script 不會執行
   const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });

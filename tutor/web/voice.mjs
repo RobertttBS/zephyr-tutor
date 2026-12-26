@@ -301,7 +301,7 @@ const handlers = {
     note(`第 ${l.section.n} 節：${l.section.title}`);
     document.getElementById('s' + l.section.n)?.scrollIntoView({ behavior: 'smooth' });
   },
-  question: showQuestion, graded: showGrade, section() { card = null; }, point: pointAt,
+  question: showQuestion, graded: showGrade, section() { dismissCard(); }, point: pointAt,
   me: t => caption('me', t), tutor: t => caption('ai', t), turn() { talk = null; },
   ended(e) { clearPoint(); if (cloud) { cloudEnded(e); return; } note(`${e.transcript ? '筆記和逐字稿已存' : '筆記已存'}：${e.file}${e.wip ? '（還沒走完，標成 wip）' : ''}`); if (e.unsaved) note('逐字稿少了最後幾句，沒有存到。', 'err'); mic.release(); card = null; },
 };
