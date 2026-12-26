@@ -138,6 +138,37 @@ const ASKING = () => {
 };
 const ok = msg => console.log(`✓ ${msg}`);
 
+async function redo({ device, url, base, lesson, bank }) {
+  const r = await (await device())(), o = await (await device())(); await r.go(url);
+  const [q1, q2] = bank.sections[0].confirm, at = (q, right) => q.options.findIndex(x => !!x.correct === right);
+  const pick = (id, i) => r.click(`#q-${id} [data-i="${i}"]`), again = id => r.click(`#q-${id} [data-redo]`);
+  const store = p => p.eval(b => JSON.parse(localStorage.getItem(`tutor:${b}`) || '{}'), lesson.id);
+  const fresh = (p, id) => p.eval(i => { const e = document.getElementById(`q-${i}`); return !!e && !e.querySelector('.tq-opt:disabled, .tq-opt.ok, .tq-opt.no, .tq-opt.pick, [aria-pressed]') && !e.querySelector('.tq-out').textContent; }, id);
+  const mark = () => r.eval(() => document.querySelector('nav.toc a[data-s="1"] .tq-mark')?.textContent || '');
+  const shots4 = async (name, sel) => { for (const [w, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) { await r.view(w, theme); await r.eval(s => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }), sel); await sleep(150); const l = await r.eval(LAYOUT); assert.ok(!l.overflowX, `${name} ${w} 橫向溢出`); await r.shot(`${name}-${w}-${theme}`); } await r.view(1440, 'light'); };
+  // 探底題
+  await pick('s1-probe', 0); await again('s1-probe'); assert.deepEqual([await fresh(r, 's1-probe'), await store(r)], [true, {}]);
+  // 第一題就答對
+  await pick('s1-c1', at(q1, true)); assert.equal(await mark(), '已確認'); await shots4('redo-right', '#q-s1-c1 .tq-out');
+  await again('s1-c1'); assert.deepEqual([await fresh(r, 's1-c1'), await store(r), await mark()], [true, {}, '']);
+  // 一錯一對：第二題可以單獨重答；從第一題重答會收掉第二題，重新整理後也不會回來
+  await pick('s1-c1', at(q1, false)); await r.click('#q-s1-c1 .tq-btn.main'); await pick('s1-c2', at(q2, true)); assert.equal(await mark(), '已確認'); await shots4('redo-mixed', '#q-s1-c2');
+  await again('s1-c2'); assert.deepEqual([await fresh(r, 's1-c2'), await store(r), await mark()], [true, { 's1-c1': at(q1, false) }, '']);
+  await pick('s1-c2', at(q2, false)); assert.equal(await mark(), '待複習'); await shots4('redo-wrong', '#q-s1-c2 .tq-out');
+  await r.reload(); assert.equal(await mark(), '待複習'); await again('s1-c1'); assert.equal(await r.eval(() => !!document.getElementById('q-s1-c2')), false); await r.reload();
+  assert.deepEqual([await fresh(r, 's1-c1'), await store(r), await mark()], [true, {}, '']);
+  // 兩台都有作答 → 一台清掉整回 → 另一台帶著舊紀錄同步，兩邊都要是清掉的；之後重答又算數
+  const sync = async p => { await p.go(`${base}/settings.html`); await p.eval(() => { window.E2E_ACCOUNT = 'r'; }); await p.click('#sync'); await p.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。'); };
+  await pick('s1-probe', 1); await pick('s1-c1', at(q1, true)); await sync(r); await sync(o); assert.deepEqual(await store(o), { 's1-probe': 1, 's1-c1': at(q1, true) });
+  await r.go(url); await shots4('redo-sum', '.tq-sum'); r.accept = false; await r.click('.tq-sum button'); assert.equal(Object.keys(await store(r)).length, 2, '按取消不能清'); r.accept = true;
+  await r.click('.tq-sum button'); assert.deepEqual([await store(r), await fresh(r, 's1-probe'), await fresh(r, 's1-c1'), await mark(), await r.eval(() => !!document.querySelector('.tq-sum button'))], [{}, true, true, '', false]);
+  await r.until('回到第一題', () => { const b = document.querySelector('#q-s1-probe').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }); await r.shot('redo-cleared');
+  await sync(o); await sync(r); assert.deepEqual(await store(r), {}, '舊紀錄蓋回來了'); await sync(o); assert.deepEqual(await store(o), {});
+  await o.go(url); assert.equal(await fresh(o, 's1-c1'), true);
+  await r.go(url); await pick('s1-c1', at(q1, true)); await sync(r); await sync(o); assert.deepEqual(await store(o), { 's1-c1': at(q1, true) });
+  assert.deepEqual([...r.problems, ...o.problems], []);
+}
+
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
   const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
@@ -309,6 +340,9 @@ async function main() {
   await browse(1); await backIs(3); await v.click('[data-do=stop]'); await v.until('下課', () => !!document.querySelector('.tv .tk-b')); await sleep(300); assert.equal(await back(), null, '下課後按鈕要收掉'); await asking(v, null); ok('正在等作答的題目有醒目標示，作答、換題、換節、下課後消失');
   ok('捲走後可以回到目前上課位置，換節不搶畫面');
   assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('上完一節會停下來等，按「進入下一節」或口頭說了才換節'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
+
+  // 公開頁的選擇題：對、錯、一對一錯都能重答；清掉的作答同步後不會跑回來
+  await redo({ device, url, base, lesson, bank }); ok('選擇題不管對錯都能重新作答，清除會同步到其他裝置');
 
   // 事後塞進來的 inline script 不會執行
   const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });

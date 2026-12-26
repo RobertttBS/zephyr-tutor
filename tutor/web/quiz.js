@@ -39,6 +39,14 @@ function questionBox(q, { cls, head, note, onPick }) {
 }
 const lock = (box, i, cls) => box.querySelectorAll('.tq-opt').forEach((b, k) => { b.disabled = true; if (k === i) { b.classList.add(cls); b.setAttribute('aria-pressed', 'true'); } });
 const out = box => box.querySelector('.tq-out');
+/* 每一題作答後都能重答，不管對錯。只清這一題（第一題會連帶收掉換題） */
+const REDO = '<button type="button" class="tq-btn" data-redo>重新作答</button>';
+const onRedo = (box, again) => out(box).querySelector('[data-redo]').addEventListener('click', () => { again(); summary(); toBox(box); });
+function unlock(box) {
+  box.querySelectorAll('.tq-opt').forEach(b => { b.disabled = false; b.classList.remove('pick', 'ok', 'no'); b.removeAttribute('aria-pressed'); });
+  out(box).replaceChildren();
+}
+function toBox(box) { box.querySelector('.tq-opt').focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' }); }
 
 function statusOf(s) {
   const [a, b] = s.confirm;
@@ -48,6 +56,7 @@ function statusOf(s) {
   return right(b) === null ? 'open' : 'review';
 }
 
+/** 放上這一節的題目，回傳「清掉這一節作答」的函式 */
 function build(s, sec, next) {
   // 1. 探底：放在標題後面、「目標／問題」前面
   const p = s.probe;
@@ -55,7 +64,8 @@ function build(s, sec, next) {
   function showProbe(i) {
     const o = p.options[i];
     lock(probe, i, 'pick');
-    out(probe).innerHTML = `<div class="tq-fb"><p>${fmt(o.reply)}</p></div>${o.level === 'solid' ? `<a class="tq-btn" href="#q-${esc(s.confirm[0].id)}">已經懂了，直接做確認題</a>` : ''}`;
+    out(probe).innerHTML = `<div class="tq-fb"><p>${fmt(o.reply)}</p></div>${o.level === 'solid' ? `<a class="tq-btn" href="#q-${esc(s.confirm[0].id)}">已經懂了，直接做確認題</a> ` : ''}${REDO}`;
+    onRedo(probe, () => { save([p.id], null); unlock(probe); });
   }
   sec.querySelector('h2').after(probe);
   if (pickOf(p) != null) showProbe(pickOf(p));
@@ -64,7 +74,7 @@ function build(s, sec, next) {
   const [q1, q2] = s.confirm;
   const more = `<details class="tq-more"><summary>再想深一點：${fmt(s.deeper.q)}</summary><p>${fmt(s.deeper.a)}</p></details>`;
   const go = next ? `<a class="tq-btn main" href="#s${next.n}">下一節：${esc(next.title)}</a>` : `<a class="tq-btn main" href="#recap">看本回小結</a>`;
-  const good = o => `<div class="tq-fb ok"><p><b>答對了。</b>${fmt(o.why)}</p></div>${more}${go}`;
+  const good = o => `<div class="tq-fb ok"><p><b>答對了。</b>${fmt(o.why)}</p></div>${more}${go} ${REDO}`;
   const wrong = o => `<p><b>還差一點。</b>這個選項常見的想法是：${fmt(o.misconception)}。</p><p>${fmt(o.why)}</p>`;
 
   const box1 = questionBox(q1, { cls: 'confirm', head: '確認一下', note: '學到這裡，試試看', onPick: i => { save([q1.id], i); show1(i); summary(); } });
@@ -76,24 +86,29 @@ function build(s, sec, next) {
     box1.after(box2);
     if (focus) { box2.scrollIntoView({ behavior: 'smooth', block: 'center' }); box2.querySelector('.tq-opt').focus({ preventScroll: true }); }
   }
+  const redo1 = () => { save([q1.id, q2.id], null); box2?.remove(); box2 = null; unlock(box1); };
+  const redo2 = () => { save([q2.id], null); unlock(box2); };
   function show1(i) {
     const o = q1.options[i];
     lock(box1, i, o.correct ? 'ok' : 'no');
-    if (o.correct) { out(box1).innerHTML = good(o); return; }
-    out(box1).innerHTML = `<div class="tq-fb no">${wrong(o)}</div><div class="tq-fb"><p><b>換個角度看：</b>${fmt(s.reteach)}</p></div><button type="button" class="tq-btn main">換一題再試</button>`;
+    if (o.correct) { out(box1).innerHTML = good(o); onRedo(box1, redo1); return; }
+    out(box1).innerHTML = `<div class="tq-fb no">${wrong(o)}</div><div class="tq-fb"><p><b>換個角度看：</b>${fmt(s.reteach)}</p></div><button type="button" class="tq-btn main">換一題再試</button> ${REDO}`;
+    onRedo(box1, redo1);
     out(box1).querySelector('button').addEventListener('click', ev => { ev.currentTarget.hidden = true; second(true); });
   }
   function show2(i) {
     const o = q2.options[i], r = q2.options.findIndex(x => x.correct);
     lock(box2, i, o.correct ? 'ok' : 'no');
-    if (o.correct) { out(box2).innerHTML = good(o); return; }
+    if (o.correct) { out(box2).innerHTML = good(o); onRedo(box2, redo2); return; }
     box2.querySelectorAll('.tq-opt')[r].classList.add('ok');
-    out(box2).innerHTML = `<div class="tq-fb no">${wrong(o)}</div><div class="tq-fb"><p><b>答案是 ${KEYS[r]}。</b>${fmt(q2.options[r].why)}</p></div><a class="tq-btn" href="#s${s.n}">回到本節開頭再看一次</a> ${go}`;
+    out(box2).innerHTML = `<div class="tq-fb no">${wrong(o)}</div><div class="tq-fb"><p><b>答案是 ${KEYS[r]}。</b>${fmt(q2.options[r].why)}</p></div><a class="tq-btn" href="#s${s.n}">回到本節開頭再看一次</a> ${go} ${REDO}`;
+    onRedo(box2, redo2);
   }
   if (pickOf(q1) != null) {
     show1(pickOf(q1));
     if (pickOf(q2) != null && !q1.options[pickOf(q1)].correct) { second(false); out(box1).querySelector('button').hidden = true; show2(pickOf(q2)); }
   }
+  return () => { unlock(probe); redo1(); };
 }
 
 function summary() {
@@ -107,8 +122,12 @@ function summary() {
   recap.querySelector('.tq-sum')?.remove();
   const pass = st.filter(x => x === 'pass').length;
   const list = k => active.filter((_, i) => st[i] === k).map(({ s }) => `<a href="#q-${esc(s.confirm[0].id)}">${s.n}. ${esc(s.title)}</a>`).join('、');
-  const el = node(`<div class="tq-sum"><p><b>確認題：${pass} / ${st.length} 節通過</b></p>${st.includes('review') ? `<p>待複習：${list('review')}</p>` : ''}${st.includes('open') ? `<p>還沒做完：${list('open')}</p>` : ''}<button type="button" class="tq-btn">清除作答，重新來過</button></div>`);
-  el.querySelector('button').addEventListener('click', () => { save(Object.keys(saved), null); location.reload(); });
+  const el = node(`<div class="tq-sum"><p><b>確認題：${pass} / ${st.length} 節通過</b></p>${st.includes('review') ? `<p>待複習：${list('review')}</p>` : ''}${st.includes('open') ? `<p>還沒做完：${list('open')}</p>` : ''}${Object.keys(saved).length ? '<button type="button" class="tq-btn">清除這一回的作答</button>' : ''}</div>`);
+  el.querySelector('button')?.addEventListener('click', () => {
+    if (!confirm('清除這一回所有選擇題的作答？語音課進度和筆記會留著。')) return;
+    save(Object.keys({ ...saved, ...(stored && load(STORE)) }), null); // 包含別的分頁剛作答的
+    active.forEach(x => x.reset()); summary(); toBox(active[0].sec.querySelector('.tq'));
+  });
   recap.append(el);
 }
 
@@ -120,7 +139,7 @@ for (const s of bank.sections) {
   if (!title || title.textContent !== s.title) { console.warn(`題庫和頁面對不上，略過第 ${s.n} 節`); continue; }
   active.push({ s, sec });
 }
-active.forEach(({ s, sec }, i) => build(s, sec, active[i + 1] && active[i + 1].s));
+active.forEach((x, i) => { x.reset = build(x.s, x.sec, active[i + 1] && active[i + 1].s); });
 if (active.length) summary();
 
 const local = { bank: bank.id, sections: bank.sections.map(s => ({ n: s.n, title: s.title })), fmt, KEYS, root: ROOT };
