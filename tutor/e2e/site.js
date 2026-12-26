@@ -80,7 +80,8 @@ async function startSite(dist) {
 /* Chrome */
 async function startChrome(googlePort) {
   const map = ['generativelanguage.googleapis.com', 'www.googleapis.com', 'accounts.google.com', 'oauth2.googleapis.com'].map(h => `MAP ${h}:443 127.0.0.1:${googlePort}`);
-  const p = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--no-first-run', '--ignore-certificate-errors', `--host-resolver-rules=${map.join(', ')}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`,
+  const p = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/chrome`, '--no-first-run', '--disable-backgrounding-occluded-windows', // 被蓋住的視窗會停掉平滑捲動
+     '--ignore-certificate-errors', `--host-resolver-rules=${map.join(', ')}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`,
     '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   cleanup.push(() => p.kill());
   const url = await new Promise((ok, no) => { let s = ''; p.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); p.on('exit', () => no(new Error('Chrome 沒有啟動'))); });
@@ -221,12 +222,21 @@ async function main() {
   tutor('先看一題。<tools><tool_call>show_question{kind:probe}</tool_call></tools>'); await nextQ(v, 's1-probe');
   c.send({ serverContent: { inputTranscription: { text: '我覺得是帶參數' } } });
   tutor(`標頭檔是 <zephyr/kernel.h>，如果 a<b 而且 c>d 就會切換。${'這裡把這一節的重點講完整。'.repeat(6)}`);
+  // 家教從頭到尾沒有呼叫標示工具，教材上還是要標出正在講的地方，而且看得到
+  const marked = () => v.until('標示在畫面裡', () => [...document.querySelectorAll('#s1 .tv-now')].some(e => { const b = e.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0 && getComputedStyle(e).outlineStyle !== 'none'; }));
+  assert.equal(await v.eval(() => document.visibilityState), 'visible'); await marked();
   tutor('我們來確認。<tools> <tool_call> show_question{kind:confirm} </tool_call> </tools>'); await nextQ(v, 's1-c1');
   assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq:not([data-done])').length), 1, '畫面上只能有一題在等');
   const seen = await v.eval(() => document.querySelector('.tv-body').textContent);
   assert.doesNotMatch(seen, /tool_call|show_question|<\/?tools/); assert.match(seen, /<zephyr\/kernel\.h>，如果 a<b 而且 c>d/); assert.match(seen, /這題沒有作答，已經收掉/);
-  await look(v, 'leak'); await answer(v, 's1-c1', correct('s1-c1')); await v.until('答對', () => /答對了/.test(document.querySelector('.tv [data-qid="s1-c1"] .tq-out').textContent));
-  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示');
+  await look(v, 'leak'); // 家教自己標的會換掉程式標的；答錯後，程式再標出重講要看的地方
+  const now = () => v.eval(() => [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join());
+  const auto = await now(), one = bank.sections[0].confirm[0]; c.call('point_at', { block: 1 }); await v.until('換成家教標的', a => [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join() !== a, auto);
+  const own = await now(); await answer(v, 's1-c1', 'ABCD'[one.options.findIndex(o => !o.correct)]);
+  await v.until('答錯後重新標示', a => { const n = [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join(); return n && n !== a; }, own); await marked(); await look(v, 'point');
+  tutor('換個角度再講一次。'.repeat(8)); c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's1-c2');
+  await answer(v, 's1-c2', correct('s1-c2')); await v.until('答對', () => /答對了/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
+  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 
   // 事後塞進來的 inline script 不會執行
   const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });

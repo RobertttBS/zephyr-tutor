@@ -109,7 +109,7 @@ export function createSiteApi({ cfg, store, load, fetchImpl, warn = () => {}, lo
       try {
         if (x.lesson.ended && name !== 'end_session') throw new ToolError('這堂課已經結束');
         const result = TOOL[name](x, { ...(args && typeof args === 'object' ? args : {}), said });
-        if (name !== 'point_at') await commit(x);
+        if (!name.startsWith('point_')) await commit(x);
         return { result, lesson: x.lesson.snapshot() };
       } catch (e) {
         if (!(e instanceof ToolError)) throw e;

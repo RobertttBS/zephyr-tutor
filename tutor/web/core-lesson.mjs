@@ -1,13 +1,13 @@
 // 一堂課的工具和連線。本機服務和網頁版都用這一份，兩邊的規則才會一致。
 // x 是 { lesson, page }：lesson 是 core-engine.mjs 的 Lesson，page 是教材頁的資料。
-import { pointTarget } from './core-page.mjs';
+import { evidencePoints, pointTarget } from './core-page.mjs';
 import { ToolError } from './core-engine.mjs';
 import { buildSetup } from './core-prompt.mjs';
 import { mintToken, liveUrl } from './core-gemini.mjs';
 
 /** 模型能呼叫的工具。endLesson(x, args) 由使用端提供，因為兩邊存筆記的地方不同 */
 export function createTools(endLesson) {
-  return {
+  const tools = {
     show_question: (x, a) => x.lesson.showQuestion(a),
     submit_answer: (x, a) => x.lesson.submitAnswer({ ...a, source: 'voice' }),
     next_section: (x, a) => x.lesson.nextSection(a),
@@ -35,7 +35,13 @@ export function createTools(endLesson) {
       if (!target) throw new ToolError('沒有這個編號。請用這一節教材裡〔〕的編號。');
       return { target, targets: [target] };
     },
+    // 由程式標出現在該講的地方，不靠模型記得標。只給程式用，不會告訴模型
+    point_evidence: x => {
+      const pointed = evidencePoints(x.page.sections[x.lesson.section.n - 1], x.lesson.evidence);
+      return pointed.length ? { ...tools.point_at(x, { points: pointed }), pointed } : { pointed };
+    },
   };
+  return tools;
 }
 
 /** 換一個新的短期 token，回傳連線需要的資料。400 可能是某個選用設定不被接受，拿掉後再試一次 */
