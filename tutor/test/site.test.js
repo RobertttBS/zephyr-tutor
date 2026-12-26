@@ -109,7 +109,9 @@ test('不靠本機服務走完一回：進度、筆記、逐字稿都有，key �
     const p = await next, c = r.until(isQ('confirm', n), `c${n}`);
     await r.client.pick(p.question_id, 'A'); const q = await c;
     next = n < total ? r.until(isQ('probe', n + 1), `s${n + 1}`) : r.until(t => t === 'ended', '結束');
+    const offer = n < total && r.until((t, d) => t === 'offer' && d, `n${n}`);
     if (n % 2) await r.client.pick(q.question_id, right(r.bank, q)); else r.client.type(right(r.bank, q));
+    if (offer) { await offer; if (n % 2) await r.client.advance(); else r.client.type('進下一節'); }
   }
   const end = await next, doc = await r.s.store.read();
   assert.equal(end.wip, false); assert.deepEqual(r.warns, []);
@@ -121,6 +123,14 @@ test('不靠本機服務走完一回：進度、筆記、逐字稿都有，key �
   assert.ok(r.mock.log.mints.every(m => m.key === KEY));
   const everything = JSON.stringify([doc, files, r.ev, r.urls, r.mock.log.conns.map(c => c.received)]);
   assert.ok(!everything.includes(KEY)); assert.ok(!JSON.stringify(doc).includes('（示範）我依你的想法'), '逐字稿不能進同步資料');
+});
+
+test('上完一節、還沒進下一節就重新整理：接回同一節，按鈕還在', async t => {
+  const a = await rig(t), q = a.until(isQ('probe', 1)); await a.client.start({ bank: BANK, section: 1 });
+  const c = a.until(isQ('confirm', 1)); await a.client.pick((await q).question_id, 'A'); const x = await c, off = a.until((t, d) => t === 'offer' && d, '按鈕');
+  await a.client.pick(x.question_id, right(a.bank, x)); await off; a.client.drop(); a.s.held.clear();
+  const b = await rig(t, { s: a.s }), again = b.until((t, d) => t === 'offer' && d, '接回後的按鈕'); await b.client.start({ bank: BANK, resume: true }); await again; assert.equal(b.client.lesson.section.n, 1);
+  const p2 = b.until(isQ('probe', 2), 's2'); await b.client.advance(); await p2;
 });
 
 test('重新整理後接回同一題；重新開始時，舊的先存成筆記', async t => {

@@ -7,6 +7,7 @@
 - 2026-12-27：修好「講解時沒有標示」（和 `linux-tutor` 的 `71acc72` 同一個問題）。原因：作答後自動標示只有 Claude Code 版有，Gemini 版只靠模型呼叫 `point_at`。改成程式標（`core-lesson.mjs` 的 `point_evidence`、`live-client.mjs` 的 `mark`），文字版的 `point_at` 也會執行。真實語音、標示和聲音對不對得上，未驗證。
 - 2026-12-27：修好「講到一半就換節、題目太早彈出」（和 `linux-tutor` 的 `bfd3ab5` 同一個問題）。原因：Gemini 在一句話中間就送出工具呼叫，程式立刻換連線或出題。改在 `live-client.mjs`（`next`、`nextTurn`、`leave`、`spoken`）。一併修好：說完後按插話會吃掉下一輪、口頭作答後題目才彈出、跳過的題目還能按。真實語音未驗證。
 - 2026-12-27：上課中捲離上課位置時，隨時都有「回到目前上課位置（第 N 節）」；讀者 6 秒內捲動過時換節不搶畫面（對應 `linux-tutor` 的 `d3ae52f`）。面板內的捲動不算。改在 `voice.mjs`，本機版、網頁版、Claude Code 版共用；Claude Code 版用臨時腳本在 Chrome 走過一次，沒有留下自動測試。
+- 2026-12-27：使用者決定：上完一節不自動換節，要他按「進入下一節」或口頭說了才換，讓他有機會發問。取代稍早「講完就換、8 秒保險換節」的做法。只改 API key 版（本機和網頁）；Claude Code 版仍由家教呼叫 `next`。真實語音未驗證，特別是 `agrees` 能不能認出真實逐字稿裡的說法。
 
 - 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
 - 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。

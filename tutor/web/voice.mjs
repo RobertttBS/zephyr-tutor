@@ -22,6 +22,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <form class="tv-ft tv-say" hidden><input type="text" aria-label="用打字的回答" placeholder="也可以打字" autocomplete="off"><button class="tq-btn">送出</button></form>
   <div class="tv-ft"><select aria-label="從哪一節開始">${sections.map(s => `<option value="${s.n}">從第 ${s.n} 節開始：${fmt(s.title)}</option>`).join('')}</select>
     <button type="button" class="tq-btn main" data-do="start">開始</button>
+    <button type="button" class="tq-btn main" data-do="next" hidden>進入下一節</button>
     <button type="button" class="tq-btn main" data-do="hush" hidden>我要插話</button>
     <button type="button" class="tq-btn" data-do="pause" hidden>暫停</button>
     <button type="button" class="tq-btn main" data-do="resume" hidden>繼續</button>
@@ -33,7 +34,7 @@ const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('
 const btn = Object.fromEntries([...panel.querySelectorAll('[data-do]')].map(b => [b.dataset.do, b]));
 
 const line = (cls, html) => { const p = document.createElement('p'); p.className = cls; p.innerHTML = html; body.append(p); body.scrollTop = body.scrollHeight; return p; };
-const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = text; };
+const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = text; body.scrollTop = body.scrollHeight; };
 let talk = null; // 字幕是一小段一小段來的，同一個人說的接在同一行
 const caption = (who, text) => {
   if (!talk || talk.who !== who) talk = { who, p: line(who === 'me' ? 'me' : 'ai', '') };
@@ -250,6 +251,7 @@ function render({ state, detail }) {
   btn.start.hidden = active || !!retry; btn.pause.hidden = !['connecting', 'live'].includes(state);
   btn.resume.hidden = state !== 'paused' && !retry; btn.stop.hidden = !active && !retry;
   say.hidden = state !== 'live'; $('.tv-mic').hidden = state !== 'live' || !!status.mock;
+  btn.next.hidden = !client?.offered || !['live', 'paused'].includes(state);
   btn.hush.hidden = true; turnState = null;
   reflow('tv-live', active || !!retry);
   // 面板收起時課還在進行，按鈕要看得出麥克風有沒有開
@@ -323,7 +325,12 @@ const handlers = {
     note(`第 ${l.section.n} 節：${l.section.title}`);
     showSection(l.section.n, { first });
   },
-  question: showQuestion, graded: showGrade, section() { dismissCard(); }, point: pointAt,
+  question: showQuestion, graded: showGrade,
+  offer(on) {
+    btn.next.hidden = !on || !['live', 'paused'].includes(client.state);
+    if (on) { talk = null; note('這一節上完了。還有問題可以繼續問；沒問題的話，按「進入下一節」，或直接說「進下一節」。'); }
+  },
+  section() { dismissCard(); }, point: pointAt,
   me: t => caption('me', t), tutor: t => caption('ai', t), turn() { talk = null; },
   ended(e) { where = null; clearPoint(); if (cloud) { cloudEnded(e); return; } note(`${e.transcript ? '筆記和逐字稿已存' : '筆記已存'}：${e.file}${e.wip ? '（還沒走完，標成 wip）' : ''}`); if (e.unsaved) note('逐字稿少了最後幾句，沒有存到。', 'err'); mic.release(); card = null; },
 };
@@ -345,6 +352,7 @@ btn.start.addEventListener('click', async () => {
 });
 btn.key.addEventListener('click', showKeyForm);
 btn.hush.addEventListener('click', () => client.hush());
+btn.next.addEventListener('click', () => { userScrollAt = 0; client.advance()?.catch(e => note(e.message, 'err')); }); // 自己按的，畫面就跟過去
 btn.pause.addEventListener('click', () => client.pause());
 btn.resume.addEventListener('click', async () => { try { await mic.allow(); await client.resume(); } catch (e) { note(micError(e), 'err'); } });
 btn.stop.addEventListener('click', () => {

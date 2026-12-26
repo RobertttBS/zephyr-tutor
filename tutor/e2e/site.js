@@ -154,7 +154,7 @@ async function main() {
   await p.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await p.click('.tk .tq-btn.main');
   assert.ok(!(await p.eval(() => JSON.stringify({ ...localStorage }))).includes(KEY), '沒勾選記住，就不能進 localStorage');
   await p.click('[data-do=start]'); await nextQ(p, 's1-probe'); await look(p, 'probe');
-  await answer(p, 's1-probe', 'A'); await nextQ(p, 's1-c1'); await answer(p, 's1-c1', correct('s1-c1'));
+  await answer(p, 's1-probe', 'A'); await nextQ(p, 's1-c1'); await answer(p, 's1-c1', correct('s1-c1')); await p.click('[data-do=next]');
   await nextQ(p, 's2-probe'); ok('貼上 key，上完第 1 節');
 
   // 同一回在另一個分頁開不起來；在那裡清掉 key，這裡也會清掉
@@ -235,14 +235,20 @@ async function main() {
   const own = await now(); await answer(v, 's1-c1', 'ABCD'[one.options.findIndex(o => !o.correct)]);
   await v.until('答錯後重新標示', a => { const n = [...document.querySelectorAll('.tv-now')].map(e => [...e.parentNode.children].indexOf(e)).join(); return n && n !== a; }, own); await marked(); await look(v, 'point');
   tutor('換個角度再講一次。'.repeat(8)); c.call('show_question', { kind: 'confirm' }); await nextQ(v, 's1-c2');
-  await answer(v, 's1-c2', correct('s1-c2')); await v.until('答對', () => /答對了/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
-  // 講到一半就呼叫 next_section：講完才換節；跳過時，舊題收掉不能再按
+  const two = bank.sections[0].confirm[1]; await answer(v, 's1-c2', 'ABCD'[two.options.findIndex(o => !o.correct)]); await v.until('待複習', () => /還差一點/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
+  // 答錯兩次、講完答案：家教自己呼叫 next_section 也不換節，等使用者按按鈕
   const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
-  c.speak('因為連結器會把它們'); c.call('next_section'); await sleep(1200); assert.equal(await sec(2), false, '還沒講完就換節');
-  // 在面板裡捲對話不算捲走正文，換節時正文照樣跟過去
-  await v.eval(() => document.querySelector('.tv-body').dispatchEvent(new WheelEvent('wheel', { bubbles: true })));
-  c.speak('全部連成一個檔。'); c.turn(); await v.until('第 2 節', () => document.querySelector('.tv-body').textContent.includes('第 2 節：'));
-  assert.match(await v.eval(() => document.querySelector('.tv-body').textContent), /因為連結器會把它們全部連成一個檔。[\s\S]*第 2 節：/);
+  const nextBtn = () => v.eval(() => { const e = document.querySelector('[data-do=next]'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return [e.textContent, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e]; });
+  c.speak('因為連結器會把它們'); assert.equal(await nextBtn(), null, '答案還沒講完，按鈕先不出現'); c.call('next_section');
+  c.speak(`全部連成一個檔。${'理由再說明清楚一點。'.repeat(8)}還有沒有想問的問題？沒問題的話可以按「進入下一節」，或跟我說要進下一節。`); c.turn(); await v.until('進入下一節', () => { const e = document.querySelector('[data-do=next]'); return e && !e.hidden; });
+  assert.ok(await v.eval(() => { const p = [...document.querySelectorAll('.tv-body p')].find(e => e.textContent.startsWith('這一節上完了')); return p.getBoundingClientRect().bottom <= document.querySelector('.tv-body').getBoundingClientRect().bottom + 1; }), '說明文字要整句看得到');
+  await sleep(9000); assert.equal(await sec(2), false, '超過 8 秒自己換節了'); assert.equal(mock.log.conns.length, before + 1);
+  assert.deepEqual(await nextBtn(), ['進入下一節', true]); await v.view(390, 'light'); assert.deepEqual(await nextBtn(), ['進入下一節', true]); await look(v, 'next');
+  await v.eval(() => { document.querySelector('.tv-say input').value = '那 libkernel.a 呢？'; document.querySelector('.tv-say button').click(); });
+  for (let i = 0; i < 50 && !JSON.stringify(c.received.at(-1)).includes('libkernel.a 呢'); i++) await sleep(80);
+  tutor('它也一起連進去。'); c.call('next_section'); await v.until('回答', () => document.querySelector('.tv-body').textContent.includes('它也一起連進去。')); await sleep(1000); assert.equal(await sec(2), false, '發問之後換節了');
+  await v.eval(() => dispatchEvent(new WheelEvent('wheel'))); // 剛捲過也一樣：自己按的就要帶過去
+  await v.click('[data-do=next]'); await v.until('第 2 節', () => document.querySelector('.tv-body').textContent.includes('第 2 節：')); assert.equal(await nextBtn(), null);
   for (let i = 0; i < 100 && !mock.log.conns[before + 1]?.received.some(m => m.clientContent); i++) await sleep(80);
   const c2 = mock.log.conns[before + 1]; c2.call('show_question', { kind: 'probe' }); await nextQ(v, 's2-probe');
   const back = () => v.eval(() => { const e = document.querySelector('.tv-back'); return e.hidden ? null : e.textContent; });
@@ -260,17 +266,19 @@ async function main() {
   }
   await v.view(1440, 'light'); assert.equal(heard(c2), quietN, '捲動不能送東西給家教'); assert.equal(mock.log.conns.length, before + 2); assert.equal(await sec(3), false);
   // 有標示時，回到標示的地方
-  c2.call('point_at', { block: 2 }); await v.until('標示', () => !!document.querySelector('#s2 .tv-now')); await browse(3); await backIs(2); await goBack();
+  // 在面板裡捲對話不算捲走正文，標示時正文照樣跟過去
+  await v.eval(() => { document.querySelector('.tv-body').dispatchEvent(new WheelEvent('wheel', { bubbles: true })); document.getElementById('s3').scrollIntoView({ behavior: 'instant' }); });
+  c2.call('point_at', { block: 2 }); await v.until('標示捲進畫面', () => { const r = document.querySelector('#s2 .tv-now')?.getBoundingClientRect(); return !!r && r.top < innerHeight && r.bottom > 64; }); await browse(3); await backIs(2); await goBack();
   await v.until('回到標示', () => { const r = document.querySelector('#s2 .tv-now').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 64; });
   // 正在看別處時家教換節：畫面不動，按鈕改指新的那一節
   await sleep(1000); await browse(1); await sleep(200); const y = await v.eval(() => scrollY);
-  c2.call('next_section', { skip: true }); c2.turn();
+  c2.send({ serverContent: { inputTranscription: { text: '這一節跳過，進下一節' } } }); c2.call('next_section', { skip: true }); c2.turn();
   await v.until('第 3 節', () => document.querySelector('.tv-body').textContent.includes('第 3 節：'));
   assert.equal(await v.eval(() => document.querySelectorAll('.tv .tq-opt:not(:disabled)').length), 0, '跳過的題目還能按');
   await backIs(3); await sleep(500); assert.equal(await v.eval(() => scrollY), y, '換節搶了畫面'); await goBack(); await at(3);
   await browse(1); await backIs(3); await v.click('[data-do=stop]'); await v.until('下課', () => !!document.querySelector('.tv .tk-b')); await sleep(300); assert.equal(await back(), null, '下課後按鈕要收掉');
   ok('捲走後可以回到目前上課位置，換節不搶畫面');
-  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('講完才換節，跳過的題目會收掉'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
+  assert.deepEqual(v.problems, []); mockOpts.manual = false; ok('上完一節會停下來等，按「進入下一節」或口頭說了才換節'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 
   // 事後塞進來的 inline script 不會執行
   const x = await A(); await x.go(url); await x.eval(() => { const s = document.createElement('script'); s.textContent = 'window.HACKED=1'; document.body.append(s); });
