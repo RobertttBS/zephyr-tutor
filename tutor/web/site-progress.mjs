@@ -102,6 +102,23 @@ export function summary(doc) {
   return new Map([...out].sort((a, b) => b[1].at - a[1].at));
 }
 
+/** 選擇題的摘要：Map(題庫 id → { at, picks: { 題目 id: 選項 } })。清掉的不算，全部清掉的回不列 */
+export function quizSummary(doc) {
+  const out = new Map();
+  for (const [bank, qs] of Object.entries(doc.quiz)) {
+    const on = Object.entries(qs).filter(([, a]) => a.i != null);
+    if (on.length) out.set(bank, { at: Math.max(...on.map(([, a]) => a.at)), picks: Object.fromEntries(on.map(([id, a]) => [id, a.i])) });
+  }
+  return out;
+}
+/** 第 n 節的確認題結果，規則和 quiz.js 的 statusOf 相同。key 是兩題的正確選項，例如 '20' */
+export function quizStatus(picks, n, key) {
+  const right = k => { const i = picks[`s${n}-c${k}`]; return i == null ? null : i === Number(key[k - 1]); };
+  if (right(1) === null) return 'open';
+  if (right(1) || right(2)) return 'passed';
+  return right(2) === null ? 'open' : 'review';
+}
+
 export function putNote(doc, id, note, now = Date.now()) { doc.notes[id] = { at: stamp(now, doc.notes[id]?.at), ...note }; }
 export function removeNote(doc, id, now = Date.now()) { doc.notes[id] = { at: stamp(now, doc.notes[id]?.at), del: true }; }
 export const listNotes = doc => Object.entries(doc.notes).filter(([, n]) => !n.del).map(([id, n]) => ({ id, ...n })).sort((a, b) => b.at - a.at);

@@ -2,7 +2,7 @@
 import { LiveClient } from './live-client.mjs';
 import { Mic, Speaker } from './audio.mjs';
 
-const { status, bank, sections, fmt, KEYS } = window.TUTOR_LOCAL;
+const { status, bank, sections, fmt, record } = window.TUTOR_LOCAL;
 const cloud = window.TUTOR_LOCAL.cloud || null; // 網頁版才有
 const isClaude = !cloud && new URLSearchParams(location.search).get('tutor') === 'claude';
 const api = window.TUTOR_LOCAL.api || (async (name, body) => {
@@ -15,24 +15,27 @@ const silent = { allow() {}, start() {}, stop() {}, release() {}, headphones: as
 
 document.body.insertAdjacentHTML('beforeend', `
 <button type="button" class="tv-open">語音家教</button>
-<button type="button" class="tq-btn main tv-back" hidden></button>
+<button type="button" class="tq-btn tv-back" hidden></button>
 <section class="tv" hidden aria-label="語音家教">
   <div class="tv-hd"><b>語音家教</b><span class="tv-st" role="status"></span><span class="tv-mic" hidden aria-hidden="true"><i></i></span><button type="button" class="tv-x" aria-label="收起面板">×</button></div>
   <div class="tv-body"></div>
   <form class="tv-ft tv-say" hidden><input type="text" aria-label="用打字的回答" placeholder="也可以打字" autocomplete="off"><button class="tq-btn">送出</button></form>
+  <div class="tv-menu" id="tv-menu" role="group" aria-label="更多" hidden>
+    <button type="button" class="tq-btn" data-do="skip" hidden>跳過本節</button>
+    <button type="button" class="tq-btn" data-do="stop" hidden>結束並存筆記</button>
+    <label class="tv-barge" data-do="barge" hidden><input type="checkbox">允許直接插話</label></div>
   <div class="tv-ft"><select aria-label="從哪一節開始">${sections.map(s => `<option value="${s.n}">從第 ${s.n} 節開始：${fmt(s.title)}</option>`).join('')}</select>
     <button type="button" class="tq-btn main" data-do="start">開始</button>
-    <button type="button" class="tq-btn main" data-do="next" hidden>進入下一節</button>
-    <button type="button" class="tq-btn" data-do="skip" hidden>跳過本節</button>
-    <button type="button" class="tq-btn main" data-do="hush" hidden>我要插話</button>
+    <button type="button" class="tq-btn" data-do="type" aria-expanded="false" hidden>打字</button>
+    <button type="button" class="tq-btn" data-do="next" hidden>進入下一節</button>
+    <button type="button" class="tq-btn" data-do="hush" hidden>我要插話</button>
+    <button type="button" class="tq-btn" data-do="resume" hidden>繼續</button>
     <button type="button" class="tq-btn" data-do="pause" hidden>暫停</button>
-    <button type="button" class="tq-btn main" data-do="resume" hidden>繼續</button>
-    <button type="button" class="tq-btn" data-do="stop" hidden>結束並存筆記</button>
-    <label class="tv-barge" data-do="barge" hidden><input type="checkbox">允許直接插話</label>
-    <button type="button" class="tq-btn" data-do="key" hidden>API key</button></div>
+    <button type="button" class="tq-btn" data-do="key" hidden>API key</button>
+    <button type="button" class="tq-btn" data-do="more" aria-label="更多" aria-expanded="false" aria-controls="tv-menu" hidden>⋯</button></div>
 </section>`);
 const $ = s => document.querySelector(s);
-const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('.tv-back'), pick = $('.tv select'), say = $('.tv-say');
+const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('.tv-back'), pick = $('.tv select'), say = $('.tv-say'), menu = $('.tv-menu');
 const btn = Object.fromEntries([...panel.querySelectorAll('[data-do]')].map(b => [b.dataset.do, b]));
 
 let card = null; // 正在等作答的題目
@@ -44,7 +47,8 @@ const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = t
 // 底部的按鈕變成兩行時，對話區會變矮。原本就在最底的話，要繼續停在最底
 let atEnd = true;
 body.addEventListener('scroll', () => { atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 4; }, { passive: true });
-new ResizeObserver(() => { if (!atEnd) return; if (card && !card.talked) toCard(card.el); else toEnd(); }).observe(body);
+let bodyWidth = 0; // 手機轉向時文字會重新折行，正在等作答的題目要回到原位
+new ResizeObserver(() => { const turned = body.clientWidth !== bodyWidth; bodyWidth = body.clientWidth; if (card && !card.talked && (turned || atEnd)) toCard(card.el); else if (atEnd && !body.querySelector('.tk')) toEnd(); }).observe(body); // 貼 key 的表單要從輸入框看起
 let talk = null; // 字幕是一小段一小段來的，同一個人說的接在同一行
 const caption = (who, text) => {
   if (who === 'me' && card) card.talked = true;
@@ -65,7 +69,7 @@ function reflow(cls, on) {
 // 講解同步標示：找出目前這一段或那幾行，必要時捲到可見範圍內
 const norm = s => String(s).replace(/`/g, '').replace(/\s+/g, ' ').trim();
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewBounds = () => ({ top: 64, bottom: innerWidth < 900 && !panel.hidden ? panel.getBoundingClientRect().top : innerHeight });
+const viewBounds = () => ({ top: 64, bottom: !panel.hidden && panel.getBoundingClientRect().top > 0 ? panel.getBoundingClientRect().top : innerHeight }); // 面板在側邊時，正文用整個高度
 const inView = el => { const r = el.getBoundingClientRect(), { top, bottom } = viewBounds(); return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= Math.min(r.height, 120); };
 const scrollToEl = el => { moving(); const { top, bottom } = viewBounds(); window.scrollBy({ top: el.getBoundingClientRect().top - (top + Math.max(0, bottom - top) / 4), behavior: reduced() ? 'instant' : 'smooth' }); };
 let nowEl = null, focusEl = null, userScrollAt = 0, backRaf = 0;
@@ -227,7 +231,9 @@ function showQuestion(q) {
   body.append(el); toCard(el);
   card = { q, el };
 }
-function showGrade(r) {
+/** replay：Claude Code 版重新連線後重播的舊紀錄 */
+function showGrade(r, replay = false) {
+  if (!replay && !r.already_answered) record(r.question_id, r.choice); // 頁面上的同一題也要記下來，不管面板裡有沒有這張題目卡
   if (!card || card.q.question_id !== r.question_id) return;
   const { el } = card; el.dataset.done = '1';
   el.querySelectorAll('.tq-opt').forEach(b => {
@@ -253,13 +259,25 @@ function showGrade(r) {
 }
 
 const TEXT = { idle: '準備好就按開始', connecting: '連線中', live: '換你說，我在聽', paused: '已暫停', ended: '已結束', error: '出了問題' };
-/** 換節的按鈕只出現一個：上完了是「進入下一節」，還沒上完是「跳過本節」。最後一節都沒有，改讓「結束並存筆記」變醒目 */
+/** 每個狀態最多一顆實心按鈕。次要的動作收在「⋯」裡，裡面沒有東西時連「⋯」也不出現 */
+function syncMain() {
+  const last = btn.stop.parentElement !== menu, form = !!body.querySelector('.tk'); // 貼 key 的表單有自己的主要按鈕
+  const main = [!form && btn.start, btn.resume, btn.next, last && btn.stop, btn.hush].find(b => b && !b.hidden);
+  for (const b of Object.values(btn)) b.classList.toggle('main', b === main);
+  btn.more.hidden = ![...menu.children].some(e => !e.hidden);
+  if (btn.more.hidden) openMenu(false);
+}
+function openMenu(on) { menu.hidden = !on; btn.more.setAttribute('aria-expanded', on); }
+function openTyping(on) { panel.classList.toggle('typing', on); btn.type.setAttribute('aria-expanded', on); }
+/** 換節的按鈕只出現一個：上完了是「進入下一節」，還沒上完是「⋯」裡的「跳過本節」。最後一節上完時，把「結束並存筆記」拿到外面 */
 function syncMove(state = client?.state) {
   const on = ['live', 'paused'].includes(state), l = client?.lesson;
   btn.next.hidden = !client?.offered || !on;
   btn.skip.hidden = !(on || state === 'connecting') || !btn.next.hidden || !client?.canMove({ skip: true });
   btn.skip.disabled = !on;
-  btn.stop.classList.toggle('main', !!l && l.section.n === l.records.at(-1).n && l.records.at(-1).status !== 'open');
+  const over = !!l && l.section.n === l.records.at(-1).n && l.records.at(-1).status !== 'open', home = over ? btn.next.parentElement : menu;
+  if (btn.stop.parentElement !== home) home.insertBefore(btn.stop, over ? btn.hush : btn.barge);
+  syncMain();
 }
 function render({ state, detail }) {
   $('.tv-st').textContent = detail && state !== 'error' ? `${TEXT[state]}：${detail}` : TEXT[state];
@@ -269,9 +287,10 @@ function render({ state, detail }) {
   if (cloud) btn.start.disabled = !status.hasKey;
   btn.start.hidden = active || !!retry; btn.pause.hidden = !['connecting', 'live'].includes(state);
   btn.resume.hidden = state !== 'paused' && !retry; btn.stop.hidden = !active && !retry;
-  say.hidden = state !== 'live'; $('.tv-mic').hidden = state !== 'live' || !!status.mock;
-  syncMove(state); btn.barge.hidden = !active || auto;
-  btn.hush.hidden = true; turnState = null;
+  say.hidden = btn.type.hidden = state !== 'live'; if (say.hidden) openTyping(false);
+  $('.tv-mic').hidden = state !== 'live' || !!status.mock;
+  btn.barge.hidden = !active || auto; btn.hush.hidden = true; turnState = null;
+  syncMove(state);
   reflow('tv-live', active || !!retry);
   // 面板收起時課還在進行，按鈕要看得出麥克風有沒有開
   opener.textContent = { live: '● 上課中，打開面板', connecting: '家教連線中', paused: '家教已暫停，打開面板', error: '家教出了問題，打開面板' }[state] || '語音家教';
@@ -287,7 +306,7 @@ function showKeyForm() {
     f.remove(); note('API key 已存好。'); render({ state: client?.id && client.state === 'error' ? 'paused' : 'idle' });
     (btn.start.hidden ? btn.resume : btn.start).focus();
   } });
-  body.append(f); f.scrollIntoView({ block: 'nearest' }); f.querySelector('input').focus();
+  body.append(f); syncMain(); toCard(f); f.querySelector('input').focus({ preventScroll: true });
 }
 async function cloudChoices() {
   const [at, next] = await Promise.all([cloud.resumeAt(), cloud.nextSection()]);
@@ -323,7 +342,7 @@ setInterval(() => {
   if (s === turnState) return;
   turnState = s;
   $('.tv-st').textContent = !talking ? TEXT.live : client.duplex ? '家教正在講，可以直接插話' : '家教正在講';
-  btn.hush.hidden = !talking || client.duplex; $('.tv-mic').classList.toggle('off', talking && !client.duplex);
+  btn.hush.hidden = !talking || client.duplex; syncMain(); $('.tv-mic').classList.toggle('off', talking && !client.duplex);
 }, 150);
 // 耳機自動允許直接插話。認不出耳機時，使用者可以自己打開；這個選擇記在這個瀏覽器
 const BARGE = 'zt-barge', barge = btn.barge.querySelector('input');
@@ -333,10 +352,10 @@ const setDuplex = async () => {
   if (!client) return;
   auto = await mic.headphones();
   client.forced = !auto && barge.checked; client.duplex = auto || client.forced;
-  btn.barge.hidden = auto || !['connecting', 'live', 'paused'].includes(client.state);
+  btn.barge.hidden = auto || !['connecting', 'live', 'paused'].includes(client.state); syncMain();
   client.log(auto ? '耳機：可直接插話' : client.forced ? '喇叭：使用者允許直接插話' : '喇叭：講話時不收音');
 };
-const echoNote = () => note('已允許直接插話。用喇叭時，麥克風可能收到家教的聲音，讓它自己停下來。遇到時請改戴耳機，或取消勾選。');
+const echoNote = () => note('已允許直接插話。用喇叭時，麥克風可能收到家教的聲音，讓它自己停下來。遇到時請改戴耳機，或在「⋯」裡取消勾選。');
 barge.addEventListener('change', () => {
   try { if (barge.checked) localStorage.setItem(BARGE, '1'); else localStorage.removeItem(BARGE); } catch { /* 不准存 */ }
   setDuplex().then(() => { if (client?.forced) echoNote(); });
@@ -390,6 +409,11 @@ btn.key.addEventListener('click', showKeyForm);
 btn.hush.addEventListener('click', () => client.hush());
 btn.next.addEventListener('click', () => { userScrollAt = 0; client.advance()?.catch(e => note(e.message, 'err')); }); // 自己按的，畫面就跟過去
 btn.skip.addEventListener('click', () => { userScrollAt = 0; client.skip()?.catch(e => note(e.message, 'err')); });
+btn.more.addEventListener('click', () => { openMenu(menu.hidden); if (!menu.hidden) menu.querySelector('button:not([hidden]):not(:disabled), label:not([hidden]) input')?.focus(); });
+menu.addEventListener('click', ev => { if (ev.target.closest('button')) openMenu(false); });
+document.addEventListener('pointerdown', ev => { if (!ev.target.closest?.('.tv-menu, [data-do=more]')) openMenu(false); });
+panel.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !menu.hidden) { openMenu(false); btn.more.focus(); } });
+btn.type.addEventListener('click', () => { openTyping(!panel.classList.contains('typing')); if (panel.classList.contains('typing')) say.querySelector('input').focus(); });
 btn.pause.addEventListener('click', () => client.pause());
 btn.resume.addEventListener('click', async () => { try { await mic.allow(); await client.resume(); } catch (e) { note(micError(e), 'err'); } });
 btn.stop.addEventListener('click', () => {
@@ -403,7 +427,7 @@ btn.stop.addEventListener('click', () => {
   }
   client.stop().catch(e => note(e.message, 'err'));
 });
-say.addEventListener('submit', ev => { ev.preventDefault(); const i = say.querySelector('input'); const t = i.value.trim(); if (t) client.type(t); i.value = ''; });
+say.addEventListener('submit', ev => { ev.preventDefault(); const i = say.querySelector('input'); const t = i.value.trim(); if (!t) return; client.type(t); i.value = ''; openTyping(false); if (btn.type.offsetParent) btn.type.focus(); }); // 手機上送出後收起輸入框，讓位給對話
 opener.addEventListener('click', () => { panel.hidden = false; opener.hidden = true; reflow('tv-on', true); scheduleBack(); ([...panel.querySelectorAll('.tv-ft button')].find(b => b.offsetParent) || $('.tv-x')).focus(); });
 $('.tv-x').addEventListener('click', () => { panel.hidden = true; opener.hidden = false; reflow('tv-on', false); scheduleBack(); opener.focus(); });
 
@@ -415,7 +439,7 @@ if (isClaude) {
   opener.textContent = '語音上課';
   pick.hidden = true; say.hidden = true; $('.tv-mic').hidden = true;
   Object.values(btn).forEach(b => { b.hidden = true; });
-  ft.hidden = true;
+  ft.hidden = true; ft.append(btn.stop); // 這個模式只有這一顆，不用收進「⋯」
   st.textContent = '等待連線';
   let lastSection = null, claudeEnded = false, movedText = '';
   const syncClaudeControls = () => {
@@ -494,7 +518,7 @@ if (isClaude) {
       } else if (ev.name === 'show_question') {
         if (!claudeEnded) { showQuestion(ev.result); st.textContent = askText(); }
       } else if (ev.name === 'submit_answer') {
-        showGrade(ev.result);
+        showGrade(ev.result, !!ev.replay);
         if (!claudeEnded) st.textContent = receivedText();
       } else if (ev.name === 'next_section' || ev.name === 'goto_section') {
         if (ev.result?.moved) { dismissCard(); if (!claudeEnded) st.textContent = '上課中'; }
@@ -504,28 +528,13 @@ if (isClaude) {
       }
     } else if (ev.type === 'answer') {
       if (l?.section) setClaudeSection(l.section, !!ev.replay);
-      showGrade(ev.result);
+      showGrade(ev.result, !!ev.replay);
       if (!claudeEnded) st.textContent = receivedText();
     }
   });
   opener.click();
 } else {
-  // 讓使用者隨時知道現在輪到誰說話
-  setInterval(() => {
-    if (client?.state !== 'live') return;
-    const talking = speaker.playing(), s = `${talking}${client.duplex}`;
-    if (s === turnState) return;
-    turnState = s;
-    $('.tv-st').textContent = !talking ? TEXT.live : client.duplex ? '家教正在講，可以直接插話' : '家教正在講';
-    btn.hush.hidden = !talking || client.duplex; $('.tv-mic').classList.toggle('off', talking && !client.duplex);
-  }, 150);
   navigator.mediaDevices?.addEventListener('devicechange', setDuplex);
-  mic.onLevel = v => {
-    $('.tv-mic i').style.transform = `scaleX(${Math.min(1, v * 6)})`;
-    top = Math.max(top, v); quiet = v > 0.001 ? 0 : quiet + 1;
-    if (quiet === 200) note(`沒有收到麥克風的聲音。目前用的是「${mic.label}」，請到 Chrome 網址列旁的麥克風設定換一支，或檢查是否靜音。`, 'err');
-    if (++frames % 125 === 0) { client?.log(`麥克風 ${mic.label} 5 秒內最大音量 ${top.toFixed(4)}`); top = 0; }
-  };
   addEventListener('beforeunload', ev => { if (client && ['connecting', 'live', 'paused'].includes(client.state)) ev.preventDefault(); }); // 離開會丟掉還沒存的筆記
   render({ state: 'idle' });
   if (cloud) {

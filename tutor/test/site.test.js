@@ -85,6 +85,24 @@ test('選擇題的舊紀錄（沒有時間）讀得到，清掉之後是刪除�
   assert.deepEqual(readQuiz(ls), { [BANK]: { 's1-probe': { i: 1, at: 1 }, 's1-c1': { i: 2, at: 50 }, 's1-c2': { i: null, at: 60 } } });
 });
 
+test('選擇題摘要：清掉的不算；每一節的結果照題庫判定，第一題答對就不看第二題', () => {
+  const d = P.emptyDoc(), pick = (i, at) => ({ i, at });
+  d.quiz[BANK] = { 's1-probe': pick(0, 5), 's1-c1': pick(null, 99), 's1-c2': pick(1, 7) }; d.quiz[OTHER] = { 's1-c1': pick(null, 50) };
+  assert.deepEqual([...P.quizSummary(d)], [[BANK, { at: 7, picks: { 's1-probe': 0, 's1-c2': 1 } }]]);
+  const st = picks => P.quizStatus(picks, 2, '20');
+  assert.deepEqual([{}, { 's2-c2': 0 }, { 's2-c1': 2 }, { 's2-c1': 1 }, { 's2-c1': 1, 's2-c2': 0 }, { 's2-c1': 1, 's2-c2': 3 }].map(st), ['open', 'open', 'passed', 'open', 'passed', 'review']);
+  P.resetProgress(d); assert.equal(P.quizSummary(d).size, 0);
+});
+
+test('首頁帶著每一節兩題確認題的正確選項，和題庫一致', () => {
+  const html = require('../../tools/build-site').collect().get('index.html'), keys = [...html.matchAll(/data-bank="([^"]+)" data-total="(\d+)" data-key="([\d ]+)"/g)];
+  assert.equal(keys.length, listBanks().length);
+  for (const [, id, total, key] of keys) {
+    const s = loadBank(id).sections; assert.equal(+total, s.length);
+    key.split(' ').forEach((k, i) => { assert.equal(s[i].n, i + 1); s[i].confirm.forEach((q, j) => assert.equal(q.options[+k[j]].correct, true)); });
+  }
+});
+
 /* ---- 上課 ---- */
 async function rig(t, { opts = {}, s = newStore(), bank = BANK, client: extra, key = KEY } = {}) {
   const mock = await startMock(opts), warns = [];
