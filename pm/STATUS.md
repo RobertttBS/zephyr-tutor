@@ -47,6 +47,17 @@
 - 遠端分支：`fix/voice-handoff`（commit `41f5bc1`，8 檔 +99/-35）
 - 注意：`tutor/.env` 存在於本機（已被 `.gitignore` 忽略），禁止讀取、輸出或 commit。
 
+## 後續任務：可調寬度面板與前端改版提案（2026-12-27）
+
+分支 `feat/resizable-panel-and-uiux-plan`，未 push、未合併、未部署。
+
+| ID | 條件 | 狀態 | 證據 |
+|---|---|---|---|
+| R1 | 桌面拖曳調整家教面板寬度：邊界、正文讓位、重新整理記憶、鍵盤與無障礙標籤、手機不受影響 | 通過 | `tutor/test/panel-width.test.js`、`node tutor/e2e/site.js --only resize` |
+| R2 | 既有測試與 `tools/build-site.js` 通過 | 通過 | 222 項測試 0 失敗、`tutor/check.js` 全部通過、`tutor/e2e/site.js` 各段通過 |
+| R3 | 前端吸引力改版提案 | 等 Robert 選 | `pm/specs/frontend-appeal-proposal.md` |
+| R4 | 真的滑鼠、觸控板、iPad Safari 拖曳手感 | 未驗證 | 只用 headless Chrome 測過 |
+
 ## 下一步
 
 已完成（符合結束條件 A）：A1–A5 全部通過，留待主管親自確認 H1（Antigravity 真實語音通話）與 H2（iPad Safari 抽看 GitHub Pages）。
