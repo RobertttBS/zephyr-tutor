@@ -2,6 +2,10 @@
 
 ## Current state
 
+- 2026-12-27：修好線上審查找到的 2 個錯，在 `fix/license-text-and-intro-buttons`，未合併、未部署。
+  - 「授權說明」是亂碼：主機送 `.txt` 時沒註明編碼。`tools/build-site.js` 在 `dist/` 的 7 個 `.txt` 開頭加 UTF-8 BOM。不用 `_headers` 改 `Content-Type`，因為 Cloudflare 文件沒寫 charset 怎麼處理，也會影響 `tutor/e2e/site.js` 讀標頭的方式。
+  - 16 個圖解入門頁有空白按鈕：這些頁的 `ph` 是空字串。改在 `viewer.template.html`，40 個圖解頁換上新版型，頁面資料沒有變。
+  - 已驗證：223 項測試、`tutor/check.js`、建置 `dist/`；用 jsdom 打開 40 頁，按下一步和分段按鈕都正常。未驗證：真的瀏覽器畫面、`tutor/e2e/site.js`（雲端沒有 Chrome）、部署後的線上授權頁。
 - 2026-12-27：可調寬度面板已合併到 `main`（`b09b2f6`）、push 並部署，Version ID `8926871a-b64a-4482-a7ae-8be76c0386b6`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev。線上驗證：268 個檔案和 `dist/` 逐一比對一致，每個檔案的回應都有 `strict-transport-security: max-age=31536000`；不存在的頁面和新舊版本網址都是 404；線上頁面拖曳到 560px，重新整理後仍是 560px，390px 寬的版面不受影響。桌面可以拖曳家教面板左緣調整寬度，規則在 `tutor/SPEC.md` §2「面板寬度」。改版提案在 `pm/specs/frontend-appeal-proposal.md`，還沒實作，等使用者選。決策：不看 `lostpointercapture`，因為 headless Chrome 的模擬滑鼠事件會在還按著時就收回 capture，拖曳提早結束（真的滑鼠會不會這樣未確認）。正文剩不到 712px 時圖改成左右捲，所以視窗寬 900～1111px 用預設寬度時也會這樣。只用 headless Chrome 測過，真的滑鼠、觸控板和 iPad Safari 未驗證。
 - 2026-12-27：網頁版加上 4 項資安防護，已合併到 `main`（`8d62fd5`）、push 並部署，Version ID `5738ce1b-3a22-4cd5-940e-85894bd71c48`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上驗證：267 個檔案和 `dist/` 逐一比對一致，每個回應都有 `strict-transport-security: max-age=31536000`；舊版網址 `5b49c8e4-…` 從 200 變成 404，新版的版本網址也是 404。
 - 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，2026-12-27 合併到 `main`。同一天稍早部署的測試版在 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
