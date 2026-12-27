@@ -2,7 +2,11 @@
 
 ## Current state
 
-- 2026-12-27：修好線上審查找到的 2 個錯，在 `fix/license-text-and-intro-buttons`，使用者同意後已合併到 `main`（`28eefba`），Cloudflare 未部署。
+- 2026-12-27：家教講話時，對話區不再把往上捲的讀者拉回最底。commit `723f36b`，合併遠端後是 `5e37ce7`，已 push `main` 並部署，Version ID `d513d6a1-c7f9-4483-94d3-9801a23e7218`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev。改在 `tutor/web/voice.mjs`（`followBottom`）和 `quiz.css`，規則在 `tutor/SPEC.md` §2「對話區的自動捲動」。這次部署也帶上 `28eefba` 的授權頁和空白按鈕修正。
+  - 已驗證：223 項單元測試、`tutor/check.js`、`tools/build-all.sh`、完整的 `tutor/e2e/site.js`（28 項，含新的 `follow`）。`follow` 對舊程式會紅（「字幕被拉走」）。獨立唯讀審查：第一輪 1 個必修，修正後第二輪通過。線上 268 個公開檔案和 `dist/` 逐一比對一致，不存在的頁面 404。
+  - 未驗證：真的手機觸控和慣性捲動、iPad Safari、螢幕報讀器、真的 Gemini 語音的字幕節奏；線上授權頁和圖解頁只比對過檔案內容，沒有看畫面。
+  - `tools/build-all.sh` 重建的 HTML 只差建置時間和幾處 `abs` 路徑，沒有 commit。目前 commit 的部分頁面，`apps/lab` 的 `abs` 還指向 worktree `uiux-quiz-sync`；刪掉那個 worktree 前要重建並 commit 這些頁面。
+- 2026-12-27：修好線上審查找到的 2 個錯，在 `fix/license-text-and-intro-buttons`，使用者同意後已合併到 `main`（`28eefba`），已隨 Version ID `d513d6a1` 部署。
   - 「授權說明」是亂碼：主機送 `.txt` 時沒註明編碼。`tools/build-site.js` 在 `dist/` 的 7 個 `.txt` 開頭加 UTF-8 BOM。不用 `_headers` 改 `Content-Type`，因為 Cloudflare 文件沒寫 charset 怎麼處理，也會影響 `tutor/e2e/site.js` 讀標頭的方式。
   - 16 個圖解入門頁有空白按鈕：這些頁的 `ph` 是空字串。改在 `viewer.template.html`，40 個圖解頁換上新版型，頁面資料沒有變。
   - 已驗證：223 項測試、`tutor/check.js`、建置 `dist/`；用 jsdom 打開 40 頁，按下一步和分段按鈕都正常。未驗證：真的瀏覽器畫面、`tutor/e2e/site.js`（雲端沒有 Chrome）、部署後的線上授權頁。
@@ -124,6 +128,12 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-27: 對話區只在讀者停在底部時跟隨
+
+- 決定：離底 24px 以內才跟隨；只有讀者自己的動作（開課、作答、打字送出、換節、下課、按「回到最新」）會強制恢復。往上看時出題也不搶畫面，只給按鈕。
+- 口頭回答不算強制恢復，因為收音可能是雜訊。
+- 題目下面還沒有字幕時，按「回到最新」仍停在題目上，否則家教唸題會把題目推走。
 
 ### 2026-12-27: 網頁版不加人類驗證
 
@@ -352,10 +362,9 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
   Priority: 1
 - TODO: 用真的手機看測試網站：直放、橫放、按「打字」叫出鍵盤時，題目和按鈕是否都看得到。
   Priority: 1
-- TODO: `tutor/e2e/site.js` 有 2 個時序問題會讓完整檢查時過時不過，還沒修（2026-12-27 查明，產品行為正確）：
-  - `phone`：按探底題 A 後沒等判定回來就讓假家教開講。判定會把講解字數歸零，出確認題被拒絕（「還沒講解」）。要先等 `c.received` 出現「判定結果」。
-  - `journey`：重設後的首頁斷言期望空白，只在首頁還沒畫好時成立。畫好後是「選擇題 0/3 節」，因為舊分頁在重設後又答了 `s3-c1`。要等首頁畫好，並改期望值。
-  Priority: 2
+- DONE: 2026-12-27 修好 `tutor/e2e/site.js` 的 2 個時序問題：`phone` 等「判定結果」回來才開講，`journey` 等首頁畫好並改期望值（`723f36b`）。
+- TODO: 使用者用真的手機上課，試「往上捲再回來」：慣性捲動時會不會被拉回；往下捲看最後一個選項時，題目會不會被字幕推走。
+  Priority: 1
 
 - TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話），並用自己的帳號試 Google 登入和 Drive 同步（client ID 已於 2026-12-27 填入 `site-config.mjs`）。測試版已部署；正式網域未定。
   Priority: 1
@@ -451,6 +460,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-27：對話區捲動修正已在 `main`，也已部署（Version ID `d513d6a1`）。最優先的下一步：使用者用真的手機試往上捲再回來。
 - 2026-12-27：可調寬度面板已在 `main`，也已部署（Version ID `8926871a`），本機 branch 已刪。等使用者試拖曳手感，並從改版提案選項目。
 - 2026-12-27：網頁版和資安防護已在 `main`，也已部署（當時的 Version ID `5738ce1b`）。已合併的本機 branch 都刪了，只留 `fix/uiux-and-quiz-sync`（worktree `~/orca/workspaces/zephyr_tutor/uiux-quiz-sync`，內容乾淨，可以刪）；`origin` 上只剩 `main`（2026-12-27 用 `git fetch --prune` 確認）。最優先的下一步是使用者用真的手機看網站。
 
