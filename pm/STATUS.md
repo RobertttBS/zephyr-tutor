@@ -49,7 +49,7 @@
 
 ## 後續任務：可調寬度面板與前端改版提案（2026-12-27）
 
-分支 `feat/resizable-panel-and-uiux-plan`，未 push、未合併、未部署。
+2026-12-27 已合併到 `main`（`b09b2f6`）、push 並部署到 Cloudflare（Version ID `8926871a-b64a-4482-a7ae-8be76c0386b6`）。分支已刪。
 
 | ID | 條件 | 狀態 | 證據 |
 |---|---|---|---|
