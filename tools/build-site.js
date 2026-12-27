@@ -68,6 +68,9 @@ const HEADERS = `/*
   Permissions-Policy: microphone=(self), camera=(), geolocation=()
 `;
 
+/** 首頁算選擇題進度用：每一節一組，兩個數字是兩題確認題的正確選項。教材頁本來就公開答案 */
+const answerKey = bank => bank.sections.map(s => s.confirm.map(q => q.options.findIndex(o => o.correct)).join('')).join(' ');
+
 function chapters() {
   const by = new Map();
   for (const l of listLessons()) { const dir = l.id.split('/')[0]; by.set(dir, [...(by.get(dir) || []), l]); }
@@ -77,7 +80,7 @@ function chapters() {
     const order = p => (/intro/.test(p.href) ? 0 : /overview/.test(p.href) ? 1 : 2);
     pages.sort((a, b) => order(a) - order(b));
     return `<details class="card ch" data-count="${ls.length}"${ls[0].ch === 1 ? ' open' : ''}><summary><span>${esc(ls[0].chapter)}</span><span class="st">${ls.length} 回</span></summary>
-<ol>${ls.map(l => `<li data-bank="${esc(l.id)}" data-total="${loadBank(l.id).sections.length}"><a href="/${esc(l.page)}">${l.ch}-${l.no}　${esc(l.title)}</a><span class="st"></span></li>`).join('')}</ol>
+<ol>${ls.map(l => `<li data-bank="${esc(l.id)}" data-total="${loadBank(l.id).sections.length}" data-key="${answerKey(loadBank(l.id))}"><a href="/${esc(l.page)}">${l.ch}-${l.no}　${esc(l.title)}</a><span class="st"></span></li>`).join('')}</ol>
 <div class="viz"><a href="/codestory/${esc(dir)}/index.html">本章簡介</a>${pages.map(p => `<a href="${esc(p.href)}">圖解：${esc(p.title.replace(/^Ch\d+\s*/, ''))}</a>`).join('')}</div></details>`;
   }).join('\n');
 }

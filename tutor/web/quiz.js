@@ -56,7 +56,7 @@ function statusOf(s) {
   return right(b) === null ? 'open' : 'review';
 }
 
-/** 放上這一節的題目，回傳「清掉這一節作答」的函式 */
+/** 放上這一節的題目，回傳「依存好的作答重畫這一節」的函式 */
 function build(s, sec, next) {
   // 1. 探底：放在標題後面、「目標／問題」前面
   const p = s.probe;
@@ -68,7 +68,6 @@ function build(s, sec, next) {
     onRedo(probe, () => { save([p.id], null); unlock(probe); });
   }
   sec.querySelector('h2').after(probe);
-  if (pickOf(p) != null) showProbe(pickOf(p));
 
   // 2. 確認：放在小節最後
   const [q1, q2] = s.confirm;
@@ -104,11 +103,15 @@ function build(s, sec, next) {
     out(box2).innerHTML = `<div class="tq-fb no">${wrong(o)}</div><div class="tq-fb"><p><b>答案是 ${KEYS[r]}。</b>${fmt(q2.options[r].why)}</p></div><a class="tq-btn" href="#s${s.n}">回到本節開頭再看一次</a> ${go} ${REDO}`;
     onRedo(box2, redo2);
   }
-  if (pickOf(q1) != null) {
+  function draw() {
+    unlock(probe); box2?.remove(); box2 = null; unlock(box1);
+    if (pickOf(p) != null) showProbe(pickOf(p));
+    if (pickOf(q1) == null) return;
     show1(pickOf(q1));
     if (pickOf(q2) != null && !q1.options[pickOf(q1)].correct) { second(false); out(box1).querySelector('button').hidden = true; show2(pickOf(q2)); }
   }
-  return () => { unlock(probe); redo1(); };
+  draw();
+  return draw;
 }
 
 function summary() {
@@ -126,7 +129,7 @@ function summary() {
   el.querySelector('button')?.addEventListener('click', () => {
     if (!confirm('清除這一回所有選擇題的作答？語音課進度和筆記會留著。')) return;
     save(Object.keys({ ...saved, ...(stored && load(STORE)) }), null); // 包含別的分頁剛作答的
-    active.forEach(x => x.reset()); summary(); toBox(active[0].sec.querySelector('.tq'));
+    active.forEach(x => x.draw()); summary(); toBox(active[0].sec.querySelector('.tq'));
   });
   recap.append(el);
 }
@@ -139,10 +142,23 @@ for (const s of bank.sections) {
   if (!title || title.textContent !== s.title) { console.warn(`題庫和頁面對不上，略過第 ${s.n} 節`); continue; }
   active.push({ s, sec });
 }
-active.forEach((x, i) => { x.reset = build(x.s, x.sec, active[i + 1] && active[i + 1].s); });
+active.forEach((x, i) => { x.draw = build(x.s, x.sec, active[i + 1] && active[i + 1].s); });
 if (active.length) summary();
 
-const local = { bank: bank.id, sections: bank.sections.map(s => ({ n: s.n, title: s.title })), fmt, KEYS, root: ROOT };
+/** 語音課判定之後，把作答記到頁面上的同一題並重畫，以最近一次為準。choice 是 'A'–'D'，null 是「不確定」 */
+function record(id, choice) {
+  const x = active.find(({ s }) => [s.probe, ...s.confirm].some(q => q.id === id));
+  if (!x) return;
+  const [q1, q2] = x.s.confirm, q = [x.s.probe, q1, q2].find(q => q.id === id);
+  const i = choice ? KEYS.indexOf(choice) : q.options.findIndex(o => o.level === 'unsure'); // 確認題沒有「不確定」，不寫
+  if (!q.options[i]) return;
+  // 第二題只在第一題答錯時才看得到。第一題沒寫進來（說了不確定）時，寫了會變成看不見的作答
+  if (q === q2 && (pickOf(q1) == null || q1.options[pickOf(q1)].correct)) return;
+  if (q === q1) save([q2.id], null); // 重上這一節，舊的第二題不算了
+  save([id], i); x.draw(); summary();
+}
+
+const local = { record, bank: bank.id, sections: bank.sections.map(s => ({ n: s.n, title: s.title })), fmt, KEYS, root: ROOT };
 const loadVoice = file => { const m = document.createElement('script'); m.type = 'module'; m.src = ROOT + 'tutor/web/' + file; document.body.append(m); };
 if (document.querySelector('meta[name="tutor-mode"][content="site"]')) {
   window.TUTOR_LOCAL = local;

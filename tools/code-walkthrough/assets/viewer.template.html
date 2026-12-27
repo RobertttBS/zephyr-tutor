@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code Walkthrough</title>
+<script>try { const t = localStorage.getItem('cs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {} // 沿用章節頁切換的深淺色；放在樣式前，開頁才不會閃</script>
 <style>
 :root{
-  --bg:#f6f7f9; --panel:#fff; --ink:#1c2330; --mute:#6b7585; --line:#dfe3ea;
-  --accent:#2f6fdd; --accent-soft:#e3edff;
+  --bg:#f6f7f9; --panel:#fff; --ink:#1c2330; --mute:#616b7a; --line:#dfe3ea;
+  --accent:#2563c9; --accent-soft:#e3edff;
   --good:#e8f5ec; --good-ink:#1d6b3a; --moved:#dbe8ff; --moved-ink:#1b4fae;
-  --need:#fff0cf; --need-ink:#8a5a00; --ff:#eceef2; --ff-ink:#8f98a6;
+  --need:#fff0cf; --need-ink:#8a5a00; --ff:#eceef2; --ff-ink:#5c6574;
   --bad:#fde3e3; --bad-ink:#b3261e; --pool:#efe4fb; --pool-ink:#6a2fb0;
   --code-bg:#fbfbfd; --active:#fff3bf; --chg:#ffd43b;
   --box:#fbfcfe; --box2:#f1f4f9;
@@ -21,7 +22,7 @@
   --bg:#12151b; --panel:#1b2029; --ink:#e4e8ef; --mute:#93a0b3; --line:#2c3441;
   --accent:#6ea3ff; --accent-soft:#1f2f4d;
   --good:#16321f; --good-ink:#8fdba8; --moved:#1b3157; --moved-ink:#9ec2ff;
-  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#6f7a8a;
+  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#9aa5b6;
   --bad:#42191a; --bad-ink:#ff9d97; --pool:#2f2147; --pool-ink:#cfa8ff;
   --code-bg:#161a21; --active:#4a3f12; --chg:#b8860b;
   --box:#1f2530; --box2:#242b37;
@@ -33,7 +34,7 @@
   --bg:#12151b; --panel:#1b2029; --ink:#e4e8ef; --mute:#93a0b3; --line:#2c3441;
   --accent:#6ea3ff; --accent-soft:#1f2f4d;
   --good:#16321f; --good-ink:#8fdba8; --moved:#1b3157; --moved-ink:#9ec2ff;
-  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#6f7a8a;
+  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#9aa5b6;
   --bad:#42191a; --bad-ink:#ff9d97; --pool:#2f2147; --pool-ink:#cfa8ff;
   --code-bg:#161a21; --active:#4a3f12; --chg:#b8860b;
   --box:#1f2530; --box2:#242b37;
@@ -56,7 +57,7 @@ header a.up{margin-right:10px;font-size:13px;color:var(--accent);text-decoration
 details.stamp summary{cursor:pointer}
 .phases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .phases button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
-.phases button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.phases button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 16px}
 main.haspic{grid-template-columns:minmax(320px,40%) minmax(0,1fr)}
 main:not(.haspic) #right{display:none}
@@ -73,7 +74,7 @@ main.nocode #codeWrap{display:none}
 .ln{display:flex;white-space:pre;padding-right:12px}
 .ln a{flex:0 0 52px;text-align:right;padding-right:10px;color:var(--mute);text-decoration:none;user-select:none}
 .ln a:hover{color:var(--accent);text-decoration:underline}
-.ln.off{opacity:.35}
+.ln.off{opacity:.65}
 .ln.act{background:var(--active);box-shadow:inset 3px 0 0 var(--accent)}
 .gap{color:var(--mute);padding:2px 0 2px 62px;font-size:13px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:2px 0}
 #right{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow:auto}
@@ -87,7 +88,7 @@ main.nocode #codeWrap{display:none}
 #say.ask{border-left-color:var(--need-ink);background:var(--need)}
 #say .hint{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
 #say .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:#fff;text-decoration:none;font-size:13px}
+#say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:var(--panel);text-decoration:none;font-size:13px}
 #say .pend{display:inline-block;padding:3px 10px;border-radius:6px;border:1px dashed var(--mute);color:var(--mute);font-size:13px}
 #say details.qa{margin-top:8px;font-size:13px}
 #say details.qa summary{cursor:pointer;color:var(--need-ink)}
@@ -103,7 +104,7 @@ main.nocode #codeWrap{display:none}
 #say .cite{margin-top:6px;font-size:13px;color:var(--mute);font-family:var(--mono,monospace)}
 .depth{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .depth button{border:0;border-radius:0;padding:3px 9px;font-size:13px;background:var(--panel);color:var(--mute)}
-.depth button.on{background:var(--accent);color:#fff}
+.depth button.on{background:var(--accent);color:var(--panel)}
 .ans{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--good);color:var(--ink);font-size:14px;border-left:4px solid var(--good-ink)}
 .ans b.h{color:var(--good-ink);display:block;font-size:13px}
 #lanes{padding:8px 10px;display:flex}
@@ -253,8 +254,8 @@ td.chg{animation:fl .7s}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:var(--panel)}
 footer button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
 footer button:hover{border-color:var(--accent)}
-footer .lic{flex-basis:100%;font-size:13px;color:var(--mute)} footer .lic a{color:var(--accent)}
-footer button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.lic{margin:0;padding:0 16px 8px;background:var(--panel);font-size:13px;color:var(--mute)} .lic a{color:var(--accent)}
+footer button.pri{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 footer input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
 #count{font:13px Consolas,monospace;color:var(--mute);min-width:70px;text-align:right}
 label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -263,7 +264,17 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   #left>#say{overflow:visible} #left>#codeWrap{flex:none;min-height:0}
   #code{max-height:260px} body{height:auto}
   .wide .kv{grid-template-columns:auto 1fr}
+  /* 按鈕固定在畫面底部，按「下一步」時不用離開說明；列印時不固定 */
+  footer{position:sticky;bottom:0;z-index:5}
+  html{scroll-padding-bottom:120px}
+  footer button,.phases button,.depth button{min-height:40px}
+  .depth button{min-width:40px}
+  #say a.drill{display:inline-flex;align-items:center;min-height:40px}
+  .lic{padding-top:8px}
 }
+/* 橫放的大手機寬度超過 900px，觸控裝置一樣要好按 */
+@media (pointer:coarse){ footer button,.phases button,.depth button,label.tg{min-height:40px} }
+@media print{ footer{position:static} }
 @media (max-width:520px){
   header,main,footer{padding-left:16px;padding-right:16px}
   footer button{padding:5px 8px}
@@ -305,8 +316,8 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   <span id="count"></span>
   <span class="depth" id="depth" hidden title="淺：只看一句話　中：一句話＋機制　深：全部展開（按 D 切換）"><button data-d="1">淺</button><button data-d="2">中</button><button data-d="3">深</button></span>
   <label class="tg"><input type="checkbox" id="predict"> 預測模式</label>
-  <span class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE">授權說明</a></span>
 </footer>
+<p class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE">授權說明</a></p>
 <script>
 const D = /*__TRACE__*/null;
 const S = D.steps, M = D.meta;

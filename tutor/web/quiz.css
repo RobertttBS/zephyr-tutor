@@ -48,7 +48,13 @@ nav.toc a .tq-mark.ok{color:var(--good-ink)} nav.toc a .tq-mark.re{color:var(--n
 .tv .tq .tq-opt:hover:not(:disabled){background:var(--accent-soft)}
 .tv-ft{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
 .tv-ft select{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;padding:4px 8px}
-.tv-ft .tq-btn{margin:0}
+.tv-ft .tq-btn{margin:0;white-space:nowrap}
+/* 主要動作撐滿中間，「暫停」和「⋯」就一直在同一個位置，不會隨狀態跳動 */
+.tv-ft .tq-btn.main:not([data-do=start]){flex:1 0 auto} .tv-ft [data-do=pause]{margin-left:auto}
+.tv-ft [data-do=more]{min-width:40px;padding:6px 0;font-weight:700}
+.tv-ft [data-do=type]{display:none}
+.tv-menu{position:absolute;right:14px;bottom:60px;z-index:2;display:flex;flex-direction:column;gap:8px;min-width:190px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.tv-menu .tq-btn{margin:0}
 .tv-barge{display:inline-flex;gap:6px;align-items:center;min-height:40px;font-size:14px;cursor:pointer} .tv-barge input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 .tv-barge input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media print{.tq,.tv,.tv-open{display:none}}
@@ -63,9 +69,27 @@ body.tv-live article .tq{display:none}
   body.tv-on{padding-right:400px}
 }
 @media(min-width:900px) and (max-width:1359px){body.tv-on .wrap{grid-template-columns:minmax(0,1fr)} body.tv-on nav.toc{display:none}}
+/* 直放手機：下方面板。等作答時增高，讓題目和選項一起看得到；選項停用後恢復 */
 @media(max-width:899px){
-  .tv{left:0;right:0;bottom:0;width:auto;max-height:50vh;border-radius:14px 14px 0 0}
-  body.tv-on{padding-bottom:50vh}
+  body{--tv-h:50vh} body:has(.tv-body .tq-opt:not(:disabled)){--tv-h:65vh}
+  .tv{left:0;right:0;bottom:0;width:auto;max-height:var(--tv-h);border-radius:14px 14px 0 0}
+  body.tv-on{padding-bottom:var(--tv-h)}
+}
+@supports(height:1dvh){@media(max-width:899px){body{--tv-h:50dvh} body:has(.tv-body .tq-opt:not(:disabled)){--tv-h:65dvh}}}
+/* 手機（直放或橫放）空間小：控制列收成一排，輸入框按「打字」才出現 */
+@media(max-width:899px),(max-height:500px){
+  .tv-hd{padding:0 8px 0 14px} .tv-body{padding:6px 14px} .tv-ft{gap:8px;padding:6px 12px} .tv-ft .tq-btn{padding:6px 10px}
+  .tv-ft [data-do=type]:not([hidden]){display:inline-block} .tv:not(.typing) .tv-say{display:none}
+  .tv-menu{right:12px;bottom:54px}
+  .tv .tq:has(.tq-opt:not(:disabled)){margin:4px 0;padding:8px 11px} .tv .tq:has(.tq-opt:not(:disabled)) .tq-h{top:-6px} .tv .tq .tq-q{margin:2px 0 6px;line-height:1.5} .tv .tq-opt{line-height:1.5} .tv .tq-opt+.tq-opt{margin-top:6px}
+}
+/* 橫放手機：下方面板會把正文擠到只剩兩三行，改成右側全高。560px 以下是直放時被鍵盤壓扁，不算橫放 */
+@media(min-width:560px) and (max-width:899px) and (max-height:500px) and (orientation:landscape){
+  body{--tv-w:min(400px,48vw)}
+  .tv{top:0;right:0;bottom:0;left:auto;width:var(--tv-w);max-height:none;border-width:0 0 0 1px;border-radius:0;box-shadow:none}
+  body.tv-on{padding:0 var(--tv-w) 0 0}
+  .tv-body{padding:6px 8px} .tv .tq:has(.tq-opt:not(:disabled)){padding:4px 9px 8px} .tv .tq .tq-q{line-height:1.45}
+  body.tv-on figure.fig .body{overflow-x:auto} body.tv-on figure.fig svg{width:auto;min-width:680px} /* 正文變窄時圖不縮小，改成左右捲 */
 }
 .tv-mic{flex:none;width:48px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .tv-mic.off{opacity:.3}
@@ -75,9 +99,10 @@ body.tv-live article .tq{display:none}
 .tv-now{outline:2px solid var(--accent);outline-offset:6px;border-radius:8px;transition:background-color .25s ease}
 .code .ln.tv-line,.code .ln.fx.tv-line{background:var(--accent-soft);border-left-color:var(--accent)}
 .code:has(.tv-line) .ln:not(.tv-line){opacity:.55}
-.tv-back{position:fixed;left:50%;bottom:16px;z-index:19;transform:translateX(-50%);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.tv-back{position:fixed;left:50%;bottom:16px;z-index:19;transform:translateX(-50%);background:var(--panel);font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 @media(min-width:900px){.tv-on .tv-back{left:calc((100vw - 400px)/2)}}
-@media(max-width:899px){.tv-back{bottom:76px;white-space:nowrap} .tv-on .tv-back{bottom:calc(50vh + 12px)}}
+@media(max-width:899px){.tv-back{bottom:76px;white-space:nowrap} .tv-on .tv-back{bottom:calc(var(--tv-h) + 12px)}}
+@media(min-width:560px) and (max-width:899px) and (max-height:500px) and (orientation:landscape){.tv-on .tv-back{left:calc((100vw - var(--tv-w))/2);bottom:16px}}
 @media(prefers-reduced-motion:reduce){.tv-now{transition:none}}
 /* Claude 模式：狀態提示與多處標示 */
 .tq-note{margin:6px 0 0;font-size:13px;color:var(--mute);line-height:1.5}

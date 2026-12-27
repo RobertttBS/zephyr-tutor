@@ -6,12 +6,12 @@
   const name = e => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : '') + ' ' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 24);
   const all = [...document.querySelectorAll('body *')].filter(seen);
 
-  // 浮動的東西蓋住內容。貼在上緣的窄標題列、面積很小的按鈕、半個畫面以內的滿版下方面板不算，
+  // 浮動的東西蓋住內容。貼在上緣的窄標題列、面積很小的按鈕、滿版下方面板（平常半個畫面，等作答時 65%）不算，
   // 後者的內容可以往上捲出來看，但頁面底部要留同樣高的空白。
   const floats = all.filter(e => getComputedStyle(e).position === 'fixed').filter(e => {
     const r = e.getBoundingClientRect();
     return r.width * r.height > vw * vh * 0.03 && !(r.top <= 0 && r.height < vh * 0.15) &&
-      !(r.width >= vw * 0.95 && r.bottom >= vh - 1 && r.height <= vh * 0.5 + 1);
+      !(r.width >= vw * 0.95 && r.bottom >= vh - 1 && r.height <= vh * 0.65 + 1);
   });
   const text = all.filter(e => e.matches('p,li,h1,h2,h3,td,pre,summary,button,figure') && !e.querySelector('p,li,pre,button,figure'));
   const covered = floats.map(f => {

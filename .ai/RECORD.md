@@ -11,6 +11,11 @@
 - 2026-12-27：面板裡正在等作答的題目加上醒目標示（`quiz.css` 的 `.tq-now` 和 `:has(.tq-opt:not(:disabled))`）；手機上家教唸題目時，字幕不再把題目推走（`voice.mjs` 的 `toEnd`）。Claude Code 版共用同一段程式，沒有另外走過。
 - 2026-12-27：公開頁的選擇題不管對錯都能「重新作答」，本回小結可以清除整回（`quiz.js`）。原因：以前答完就鎖住，只有第一題答錯能換題，清除按鈕只在頁尾。同步沿用 `tutor-at` 的刪除時間，兩台裝置的流程用假的 Drive 測過。
 - 2026-12-27：使用者決定「全修」5 項（API key 版，本機和網頁）：明確說「進下一節」就直接換（`wantsNext`、`move`）；prompt 帶前幾節的重點和術語（`recap`）；最後一節請他按「結束並存筆記」（`ASK_END`）；「允許直接插話」開關；「跳過本節」按鈕。真實語音未驗證，特別是逐字稿的說法認不認得、喇叭回音會不會一直打斷家教。
+- 2026-12-27：`fix/uiux-and-quiz-sync` 做完 4 件事，已 commit，**沒有 push、沒有合併、沒有部署**。只用假的 Gemini 和桌機 Chrome 模擬手機尺寸測過；真的手機、iPad Safari、螢幕鍵盤、真實語音未驗證。
+  - 手機家教面板：橫放改右側全高，直放控制列一排加「⋯」，等作答時 65dvh，最多一顆實心按鈕（`voice.mjs` 的 `syncMain`）。
+  - 色票改用 `linux-tutor` 的值；圖解頁沿用章節頁的深淺色，手機上按鈕固定在底部；全部頁面已重建。
+  - 首頁列出語音課和選擇題進度，主要按鈕指到最近學的那一回。
+  - 課堂作答寫回頁面的選擇題（`quiz.js` 的 `record`），規則在 `tutor/SPEC.md` §2。
 
 - 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
 - 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。
@@ -113,6 +118,14 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-27: 課堂作答寫回頁面，以最近一次為準
+
+Status: Accepted（規則由使用者指定；第二題的條件是實作時補的）
+Decision: 三種家教判定後都呼叫 `quiz.js` 的 `record`。寫第一題時清掉舊的第二題；確認題說「不確定」不寫；重播和重送的不寫。時間記在 `tutor-at`，同步規則不變。
+補充: 第二題只在頁面上的第一題是答錯時才寫。不然會存下頁面看不到的作答，之後在頁面答錯第一題時，會直接被算成通過。
+Impact: 第一題說「不確定」、第二題答對時，語音課記通過，頁面仍是還沒做。
+Verification: `node tutor/e2e/site.js --only writeback`。
 
 ### 2026-12-26: 網頁版做成純靜態，不寫 Worker
 Decision: 使用者拍板用 Cloudflare Workers Static Assets、白名單 `dist/`、本機儲存為主、GIS 加 Drive `appDataFolder` 同步、金鑰預設只留在分頁。
@@ -322,6 +335,9 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 用真的手機看 `fix/uiux-and-quiz-sync`：直放、橫放、按「打字」叫出鍵盤時，題目和按鈕是否都看得到。之後由使用者決定是否合併。
+  Priority: 1
+
 - TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話），並用自己的帳號試 Google 登入和 Drive 同步（client ID 已於 2026-12-27 填入 `site-config.mjs`）。測試版已部署；正式網域未定。
   Priority: 1
   Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
@@ -415,6 +431,8 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 （無）
 
 ## Handoff summary
+
+- 2026-12-27：最優先的下一步是使用者看過 `fix/uiux-and-quiz-sync`，再決定是否合併。push、合併、部署都要先問。
 
 - 2026-12-26：`feat/cloudflare-static-tutor` 有網頁版 MVP，等使用者用真的金鑰試。合併或 push `main`、部署都要先問。
 
