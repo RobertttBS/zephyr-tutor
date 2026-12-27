@@ -4,6 +4,10 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 線上閱讀：https://robertttbs.github.io/zephyr_tutor/
 
+授權：程式（`tools/`、`tutor/`、`apps/`、`verify/`）用 MIT，教材正文與題庫用 CC BY-SA 4.0，範圍見 [LICENSE](https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE)。頁面裡引用的 Zephyr 原始碼版權屬原作者，授權是 Apache-2.0；Ch2 有 5 個檔案是 BSD-3-Clause 或 ISC，文件（`.rst`）是 CC BY 4.0。
+
+本網站為非官方教學筆記，與 Linux Foundation / Zephyr Project 無關；Zephyr 為 Linux Foundation 之商標。
+
 ## 從哪裡開始
 
 - **先懂執行（推薦初學者）**：Ch1 → Ch3 → Ch4 → Ch5 → Ch6 → Ch7 → Ch8 → Ch9 → Ch10 → Ch11 → Ch12 → Ch13 → Ch14 → Ch15，最後再讀 Ch2。Ch2 講 Kconfig 和 devicetree 怎麼產生設定，不影響理解執行緒與排程。
@@ -33,7 +37,7 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 這兩個工具本身就有即時語音，所以**不需要 API key，也不用設定 `tutor/.env`**。家教直接在通話裡和你對話，同時在頁面標出正在講的地方，並出選擇題。Ch1–Ch15 的 88 回都可以上。
 
-需要 Node 22 以上，以及下表其中一個工具。
+需要 Node 22.12 以上，以及下表其中一個工具。
 
 1. 把這個 repo clone 到自己的電腦。
 2. 用其中一個工具開這個資料夾，再開語音：
@@ -52,7 +56,7 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 ## 沒有這兩個工具時：API key 版
 
-用 Claude Code 或 Antigravity 的人不需要這一節。這個版本由網頁自己連到 Gemini，需要 Node 22 以上和自己的 Gemini API key。設定步驟見 [tutor/README.md](https://github.com/RobertttBS/zephyr_tutor/blob/main/tutor/README.md#api-key-版)。
+用 Claude Code 或 Antigravity 的人不需要這一節。這個版本由網頁自己連到 Gemini，需要 Node 22.12 以上和自己的 Gemini API key。設定步驟見 [tutor/README.md](https://github.com/RobertttBS/zephyr_tutor/blob/main/tutor/README.md#api-key-版)。
 
 ## 章節規劃與重跑量測
 

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code Walkthrough</title>
+<script>try { const t = localStorage.getItem('cs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {} // 沿用章節頁切換的深淺色；放在樣式前，開頁才不會閃</script>
 <style>
 :root{
-  --bg:#f6f7f9; --panel:#fff; --ink:#1c2330; --mute:#6b7585; --line:#dfe3ea;
-  --accent:#2f6fdd; --accent-soft:#e3edff;
+  --bg:#f6f7f9; --panel:#fff; --ink:#1c2330; --mute:#616b7a; --line:#dfe3ea;
+  --accent:#2563c9; --accent-soft:#e3edff;
   --good:#e8f5ec; --good-ink:#1d6b3a; --moved:#dbe8ff; --moved-ink:#1b4fae;
-  --need:#fff0cf; --need-ink:#8a5a00; --ff:#eceef2; --ff-ink:#8f98a6;
+  --need:#fff0cf; --need-ink:#8a5a00; --ff:#eceef2; --ff-ink:#5c6574;
   --bad:#fde3e3; --bad-ink:#b3261e; --pool:#efe4fb; --pool-ink:#6a2fb0;
   --code-bg:#fbfbfd; --active:#fff3bf; --chg:#ffd43b;
   --box:#fbfcfe; --box2:#f1f4f9;
@@ -21,7 +22,7 @@
   --bg:#12151b; --panel:#1b2029; --ink:#e4e8ef; --mute:#93a0b3; --line:#2c3441;
   --accent:#6ea3ff; --accent-soft:#1f2f4d;
   --good:#16321f; --good-ink:#8fdba8; --moved:#1b3157; --moved-ink:#9ec2ff;
-  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#6f7a8a;
+  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#9aa5b6;
   --bad:#42191a; --bad-ink:#ff9d97; --pool:#2f2147; --pool-ink:#cfa8ff;
   --code-bg:#161a21; --active:#4a3f12; --chg:#b8860b;
   --box:#1f2530; --box2:#242b37;
@@ -33,7 +34,7 @@
   --bg:#12151b; --panel:#1b2029; --ink:#e4e8ef; --mute:#93a0b3; --line:#2c3441;
   --accent:#6ea3ff; --accent-soft:#1f2f4d;
   --good:#16321f; --good-ink:#8fdba8; --moved:#1b3157; --moved-ink:#9ec2ff;
-  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#6f7a8a;
+  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#9aa5b6;
   --bad:#42191a; --bad-ink:#ff9d97; --pool:#2f2147; --pool-ink:#cfa8ff;
   --code-bg:#161a21; --active:#4a3f12; --chg:#b8860b;
   --box:#1f2530; --box2:#242b37;
@@ -56,7 +57,7 @@ header a.up{margin-right:10px;font-size:13px;color:var(--accent);text-decoration
 details.stamp summary{cursor:pointer}
 .phases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .phases button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
-.phases button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.phases button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 16px}
 main.haspic{grid-template-columns:minmax(320px,40%) minmax(0,1fr)}
 main:not(.haspic) #right{display:none}
@@ -73,7 +74,7 @@ main.nocode #codeWrap{display:none}
 .ln{display:flex;white-space:pre;padding-right:12px}
 .ln a{flex:0 0 52px;text-align:right;padding-right:10px;color:var(--mute);text-decoration:none;user-select:none}
 .ln a:hover{color:var(--accent);text-decoration:underline}
-.ln.off{opacity:.35}
+.ln.off{opacity:.65}
 .ln.act{background:var(--active);box-shadow:inset 3px 0 0 var(--accent)}
 .gap{color:var(--mute);padding:2px 0 2px 62px;font-size:13px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:2px 0}
 #right{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow:auto}
@@ -87,7 +88,7 @@ main.nocode #codeWrap{display:none}
 #say.ask{border-left-color:var(--need-ink);background:var(--need)}
 #say .hint{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
 #say .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:#fff;text-decoration:none;font-size:13px}
+#say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:var(--panel);text-decoration:none;font-size:13px}
 #say .pend{display:inline-block;padding:3px 10px;border-radius:6px;border:1px dashed var(--mute);color:var(--mute);font-size:13px}
 #say details.qa{margin-top:8px;font-size:13px}
 #say details.qa summary{cursor:pointer;color:var(--need-ink)}
@@ -103,7 +104,7 @@ main.nocode #codeWrap{display:none}
 #say .cite{margin-top:6px;font-size:13px;color:var(--mute);font-family:var(--mono,monospace)}
 .depth{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .depth button{border:0;border-radius:0;padding:3px 9px;font-size:13px;background:var(--panel);color:var(--mute)}
-.depth button.on{background:var(--accent);color:#fff}
+.depth button.on{background:var(--accent);color:var(--panel)}
 .ans{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--good);color:var(--ink);font-size:14px;border-left:4px solid var(--good-ink)}
 .ans b.h{color:var(--good-ink);display:block;font-size:13px}
 #lanes{padding:8px 10px;display:flex}
@@ -253,7 +254,8 @@ td.chg{animation:fl .7s}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:var(--panel)}
 footer button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
 footer button:hover{border-color:var(--accent)}
-footer button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.lic{margin:0;padding:0 16px 8px;background:var(--panel);font-size:13px;color:var(--mute)} .lic a{color:var(--accent)}
+footer button.pri{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 footer input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
 #count{font:13px Consolas,monospace;color:var(--mute);min-width:70px;text-align:right}
 label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -262,7 +264,17 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   #left>#say{overflow:visible} #left>#codeWrap{flex:none;min-height:0}
   #code{max-height:260px} body{height:auto}
   .wide .kv{grid-template-columns:auto 1fr}
+  /* 按鈕固定在畫面底部，按「下一步」時不用離開說明；列印時不固定 */
+  footer{position:sticky;bottom:0;z-index:5}
+  html{scroll-padding-bottom:120px}
+  footer button,.phases button,.depth button{min-height:40px}
+  .depth button{min-width:40px}
+  #say a.drill{display:inline-flex;align-items:center;min-height:40px}
+  .lic{padding-top:8px}
 }
+/* 橫放的大手機寬度超過 900px，觸控裝置一樣要好按 */
+@media (pointer:coarse){ footer button,.phases button,.depth button,label.tg{min-height:40px} }
+@media print{ footer{position:static} }
 @media (max-width:520px){
   header,main,footer{padding-left:16px;padding-right:16px}
   footer button{padding:5px 8px}
@@ -305,8 +317,9 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   <span class="depth" id="depth" hidden title="淺：只看一句話　中：一句話＋機制　深：全部展開（按 D 切換）"><button data-d="1">淺</button><button data-d="2">中</button><button data-d="3">深</button></span>
   <label class="tg"><input type="checkbox" id="predict"> 預測模式</label>
 </footer>
+<p class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE">授權說明</a></p>
 <script>
-const D = {"v":3,"kind":"intro","title":"Ch15 當機處理入門：誰發現、誰記錄、誰決定","lanes":null,"panels":[{"id":"map","type":"diagram","title":"當機時的參與者","layout":{"boxes":[{"id":"app","kind":"code","label":"crasher 執行緒","at":[0,0],"span":[3.2,1.6],"value":true},{"id":"cpu","kind":"regs","label":"CPU 暫存器","at":[0,2.6],"span":[3.2,2.2],"fields":[{"id":"ipsr","name":"IPSR","off":""},{"id":"cfsr","name":"CFSR","off":""},{"id":"bp","name":"BASEPRI","off":""}]},{"id":"esf","kind":"struct","label":"crasher 堆疊上的現場","at":[4.4,2.6],"span":[3.2,2.2],"fields":[{"id":"r0","name":"r0","off":"+0"},{"id":"r1","name":"r1","off":"+4"},{"id":"pc","name":"pc","off":"+24"}]},{"id":"fault","kind":"code","label":"ARM fault 層","at":[0,6],"span":[3.2,1.6],"value":true},{"id":"fatal","kind":"code","label":"z_fatal_error","at":[4.4,6],"span":[3.2,1.6],"value":true},{"id":"hdl","kind":"code","label":"處理函式","at":[8.8,6],"span":[3.2,1.6],"value":true},{"id":"ram","kind":"struct","label":"RAM","at":[0,8.8],"span":[3.2,2.2],"fields":[{"id":"th","name":"k_thread ×4","off":""},{"id":"st","name":"執行緒堆疊 ×4","off":""},{"id":"irq","name":"中斷堆疊","off":""}]},{"id":"cd","kind":"code","label":"coredump()","at":[4.4,8.8],"span":[3.2,1.6],"value":true},{"id":"uart","kind":"mem","label":"序列埠輸出","at":[8.8,8.8],"span":[3.2,1.6],"value":true},{"id":"pc","kind":"hw","label":"電腦上的 GDB","at":[8.8,11.8],"span":[3.2,1.6],"value":true}],"links":[{"id":"div","from":"app","to":"cpu","kind":"signal","label":"除以 0"},{"id":"push","from":"cpu","to":"esf","kind":"mem-w","label":"硬體推入"},{"id":"exc","from":"cpu","to":"fault","kind":"irq","label":"例外"},{"id":"rd","from":"fault","to":"cpu","kind":"mmio-r","label":"讀 CFSR"},{"id":"c1","from":"fault","to":"fatal","kind":"call","label":"原因 30"},{"id":"c2","from":"fatal","to":"cd","kind":"call","label":"呼叫"},{"id":"mr","from":"cd","to":"ram","kind":"mem-r","label":"讀"},{"id":"out","from":"cd","to":"uart","kind":"mmio-w","label":"十六進位"},{"id":"c3","from":"fatal","to":"hdl","kind":"call","label":"呼叫"},{"id":"take","from":"uart","to":"pc","kind":"signal","label":"存成檔案"}]},"show":["app","cpu","esf","fault","fatal","hdl","ram","cd","uart","pc","div","push","exc","rd","c1","c2","mr","out","c3","take","cpu.ipsr","cpu.cfsr","cpu.bp","esf.r0","esf.r1","esf.pc","ram.th","ram.st","ram.irq"]},{"id":"glo","type":"kv","title":"名詞表"}],"fns":{},"steps":[{"ph":"","fn":null,"line":null,"text":"左上角是出事的程式：\u003ccode>crasher\u003c/code> 執行緒。它要算平均值，但樣本數是 0。","exec":"concept","short":"出事的程式","simple":"一段普通的程式，做了一件做不到的事。","P":{"map":{"active":[],"focus":["app"],"values":{"app":"count=0"}},"glo":{"執行緒":"可以暫停再繼續的一段程式"}}},{"ph":"","fn":null,"line":null,"text":"它下面是 CPU。它發現除以 0，自己停下手邊工作，跳去處理程式。這種跳轉叫\u003cb>例外\u003c/b>。","exec":"concept","short":"CPU 發現","simple":"最先發現錯誤的是晶片本身。","P":{"map":{"active":["div"],"focus":["cpu"],"values":{"cpu.ipsr":"6","cpu.cfsr":"除以 0 位元"}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器"}}},{"ph":"","fn":null,"line":null,"text":"CPU 右邊是現場。跳轉前，硬體把幾個暫存器存進出事執行緒的\u003cb>堆疊\u003c/b>。","exec":"concept","short":"現場","simple":"出事那一刻手上的數字，先存起來。","P":{"map":{"active":["push"],"focus":["esf"],"values":{"esf.r0":"參數 1","esf.r1":"參數 2","esf.pc":"出事的位置"}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址"}}},{"ph":"","fn":null,"line":null,"text":"中間三個方框是三層處理。左邊懂這顆晶片，把訊號翻成原因代號；中間不分晶片，負責記錄；右邊決定系統怎麼辦。","exec":"concept","short":"三層處理","simple":"一層翻譯，一層記錄，一層做決定。","P":{"map":{"active":["c1","c3"],"focus":["fault","fatal","hdl"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式"}}},{"ph":"","fn":null,"line":null,"text":"再下一排是 \u003cb>coredump\u003c/b>：停住前把挑選過的記憶體和暫存器，用文字印到序列埠。","exec":"concept","short":"coredump","simple":"晶片停住後不能再問它，所以先把現場抄出來。","P":{"map":{"active":["mr","out"],"focus":["cd","ram","uart"],"values":{"uart":"#CD:…"}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道"}}},{"ph":"","fn":null,"line":null,"text":"右下角是你的電腦。它拿序列埠紀錄和 build 時產生的 ELF 檔，用 GDB 重看現場。","exec":"concept","short":"電腦","simple":"回到電腦上，像晶片還停在那裡一樣查變數。","P":{"map":{"active":["take"],"focus":["pc"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}},{"ph":"","fn":null,"line":null,"text":"先猜猜看：除法錯誤是誰發現的？","exec":"concept","ask":"程式沒有任何 if 檢查 count，為什麼還是被發現？","answer":"\u003cb>CPU 發現的\u003c/b>。開機時打開了除以 0 的陷阱，除法指令本身就會觸發例外。","short":"問題 1","simple":"是你的程式自己檢查，還是別人發現？","P":{"map":{"active":[],"focus":["cpu","app"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}},{"ph":"","fn":null,"line":null,"text":"再猜猜看：為什麼要先印現場，才停機？","exec":"concept","ask":"如果先呼叫處理函式停機，再做 coredump，會怎樣？","answer":"\u003cb>coredump 永遠不會執行\u003c/b>：預設處理函式不返回。所以順序是先 coredump，再交給處理函式。","short":"問題 2","simple":"停住和記錄，哪一個要先做？","P":{"map":{"active":[],"focus":["cd","hdl"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}},{"ph":"","fn":null,"line":null,"text":"最後一題：只有現場的數字，電腦怎麼知道函式名稱？","exec":"concept","ask":"coredump 裡沒有任何函式名稱，GDB 為什麼能顯示 average？","answer":"名稱來自同一次 build 的 \u003cb>ELF 檔\u003c/b>。GDB 用現場的位址去 ELF 裡查。build 不同就會對錯。","link":{"href":"overview.html#1","label":"去總覽：一次除以 0"},"short":"問題 3","simple":"一堆數字，怎麼變回函式和變數？","P":{"map":{"active":[],"focus":["pc"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}}],"meta":{"encoding":"utf8","branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-26 00:17","variant":"B6：qemu_cortex_m3 / 本 repo 的 apps/debug，Zephyr 4.5.99（commit f6d6c71e94a）","scale":"概念頁：方框上的值只用來說明角色，實際數值見總覽頁。","gist":"晶片發現錯誤，核心記下原因並把現場印出來，最後由處理函式決定要不要停住。","model":null,"notes":["本頁不引用原始碼行；每個角色在總覽頁都有對應的程式行。"],"up":{"href":"overview.html","label":"去總覽"},"files":[],"config":{"path":"~/zephyrproject/build-debug/zephyr/.config","hash":"32ab60d2d46589d3"},"count":{"run":0,"model":0,"narr":0,"concept":9}}};
+const D = {"v":3,"kind":"intro","title":"Ch15 當機處理入門：誰發現、誰記錄、誰決定","lanes":null,"panels":[{"id":"map","type":"diagram","title":"當機時的參與者","layout":{"boxes":[{"id":"app","kind":"code","label":"crasher 執行緒","at":[0,0],"span":[3.2,1.6],"value":true},{"id":"cpu","kind":"regs","label":"CPU 暫存器","at":[0,2.6],"span":[3.2,2.2],"fields":[{"id":"ipsr","name":"IPSR","off":""},{"id":"cfsr","name":"CFSR","off":""},{"id":"bp","name":"BASEPRI","off":""}]},{"id":"esf","kind":"struct","label":"crasher 堆疊上的現場","at":[4.4,2.6],"span":[3.2,2.2],"fields":[{"id":"r0","name":"r0","off":"+0"},{"id":"r1","name":"r1","off":"+4"},{"id":"pc","name":"pc","off":"+24"}]},{"id":"fault","kind":"code","label":"ARM fault 層","at":[0,6],"span":[3.2,1.6],"value":true},{"id":"fatal","kind":"code","label":"z_fatal_error","at":[4.4,6],"span":[3.2,1.6],"value":true},{"id":"hdl","kind":"code","label":"處理函式","at":[8.8,6],"span":[3.2,1.6],"value":true},{"id":"ram","kind":"struct","label":"RAM","at":[0,8.8],"span":[3.2,2.2],"fields":[{"id":"th","name":"k_thread ×4","off":""},{"id":"st","name":"執行緒堆疊 ×4","off":""},{"id":"irq","name":"中斷堆疊","off":""}]},{"id":"cd","kind":"code","label":"coredump()","at":[4.4,8.8],"span":[3.2,1.6],"value":true},{"id":"uart","kind":"mem","label":"序列埠輸出","at":[8.8,8.8],"span":[3.2,1.6],"value":true},{"id":"pc","kind":"hw","label":"電腦上的 GDB","at":[8.8,11.8],"span":[3.2,1.6],"value":true}],"links":[{"id":"div","from":"app","to":"cpu","kind":"signal","label":"除以 0"},{"id":"push","from":"cpu","to":"esf","kind":"mem-w","label":"硬體推入"},{"id":"exc","from":"cpu","to":"fault","kind":"irq","label":"例外"},{"id":"rd","from":"fault","to":"cpu","kind":"mmio-r","label":"讀 CFSR"},{"id":"c1","from":"fault","to":"fatal","kind":"call","label":"原因 30"},{"id":"c2","from":"fatal","to":"cd","kind":"call","label":"呼叫"},{"id":"mr","from":"cd","to":"ram","kind":"mem-r","label":"讀"},{"id":"out","from":"cd","to":"uart","kind":"mmio-w","label":"十六進位"},{"id":"c3","from":"fatal","to":"hdl","kind":"call","label":"呼叫"},{"id":"take","from":"uart","to":"pc","kind":"signal","label":"存成檔案"}]},"show":["app","cpu","esf","fault","fatal","hdl","ram","cd","uart","pc","div","push","exc","rd","c1","c2","mr","out","c3","take","cpu.ipsr","cpu.cfsr","cpu.bp","esf.r0","esf.r1","esf.pc","ram.th","ram.st","ram.irq"]},{"id":"glo","type":"kv","title":"名詞表"}],"fns":{},"steps":[{"ph":"","fn":null,"line":null,"text":"左上角是出事的程式：\u003ccode>crasher\u003c/code> 執行緒。它要算平均值，但樣本數是 0。","exec":"concept","short":"出事的程式","simple":"一段普通的程式，做了一件做不到的事。","P":{"map":{"active":[],"focus":["app"],"values":{"app":"count=0"}},"glo":{"執行緒":"可以暫停再繼續的一段程式"}}},{"ph":"","fn":null,"line":null,"text":"它下面是 CPU。它發現除以 0，自己停下手邊工作，跳去處理程式。這種跳轉叫\u003cb>例外\u003c/b>。","exec":"concept","short":"CPU 發現","simple":"最先發現錯誤的是晶片本身。","P":{"map":{"active":["div"],"focus":["cpu"],"values":{"cpu.ipsr":"6","cpu.cfsr":"除以 0 位元"}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器"}}},{"ph":"","fn":null,"line":null,"text":"CPU 右邊是現場。跳轉前，硬體把幾個暫存器存進出事執行緒的\u003cb>堆疊\u003c/b>。","exec":"concept","short":"現場","simple":"出事那一刻手上的數字，先存起來。","P":{"map":{"active":["push"],"focus":["esf"],"values":{"esf.r0":"參數 1","esf.r1":"參數 2","esf.pc":"出事的位置"}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址"}}},{"ph":"","fn":null,"line":null,"text":"中間三個方框是三層處理。左邊懂這顆晶片，把訊號翻成原因代號；中間不分晶片，負責記錄；右邊決定系統怎麼辦。","exec":"concept","short":"三層處理","simple":"一層翻譯，一層記錄，一層做決定。","P":{"map":{"active":["c1","c3"],"focus":["fault","fatal","hdl"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式"}}},{"ph":"","fn":null,"line":null,"text":"再下一排是 \u003cb>coredump\u003c/b>：停住前把挑選過的記憶體和暫存器，用文字印到序列埠。","exec":"concept","short":"coredump","simple":"晶片停住後不能再問它，所以先把現場抄出來。","P":{"map":{"active":["mr","out"],"focus":["cd","ram","uart"],"values":{"uart":"#CD:…"}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道"}}},{"ph":"","fn":null,"line":null,"text":"右下角是你的電腦。它拿序列埠紀錄和 build 時產生的 ELF 檔，用 GDB 重看現場。","exec":"concept","short":"電腦","simple":"回到電腦上，像晶片還停在那裡一樣查變數。","P":{"map":{"active":["take"],"focus":["pc"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}},{"ph":"","fn":null,"line":null,"text":"先猜猜看：除法錯誤是誰發現的？","exec":"concept","ask":"程式沒有任何 if 檢查 count，為什麼還是被發現？","answer":"\u003cb>CPU 發現的\u003c/b>。開機時打開了除以 0 的陷阱，除法指令本身就會觸發例外。","short":"問題 1","simple":"是你的程式自己檢查，還是別人發現？","P":{"map":{"active":[],"focus":["cpu","app"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}},{"ph":"","fn":null,"line":null,"text":"再猜猜看：為什麼要先印現場，才停機？","exec":"concept","ask":"如果先呼叫處理函式停機，再做 coredump，會怎樣？","answer":"\u003cb>coredump 永遠不會執行\u003c/b>：預設處理函式不返回。所以順序是先 coredump，再交給處理函式。","short":"問題 2","simple":"停住和記錄，哪一個要先做？","P":{"map":{"active":[],"focus":["cd","hdl"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}},{"ph":"","fn":null,"line":null,"text":"最後一題：只有現場的數字，電腦怎麼知道函式名稱？","exec":"concept","ask":"coredump 裡沒有任何函式名稱，GDB 為什麼能顯示 average？","answer":"名稱來自同一次 build 的 \u003cb>ELF 檔\u003c/b>。GDB 用現場的位址去 ELF 裡查。build 不同就會對錯。","link":{"href":"overview.html#1","label":"去總覽：一次除以 0"},"short":"問題 3","simple":"一堆數字，怎麼變回函式和變數？","P":{"map":{"active":[],"focus":["pc"],"values":{}},"glo":{"執行緒":"可以暫停再繼續的一段程式","例外":"CPU 被事件打斷，跳去固定的處理程式","CFSR":"記錄錯誤種類的暫存器","堆疊":"執行緒放暫時資料的記憶體","pc":"下一條或出事指令的位址","fatal error":"核心無法照常繼續的錯誤","處理函式":"可以由應用程式換掉的函式","coredump":"當機時的記憶體與暫存器副本","序列埠":"開發板印文字的通道","ELF":"含函式名稱和行號的程式檔","GDB":"除錯器"}}}],"meta":{"encoding":"utf8","branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-27 11:34","variant":"B6：qemu_cortex_m3 / 本 repo 的 apps/debug，Zephyr 4.5.99（commit f6d6c71e94a）","scale":"概念頁：方框上的值只用來說明角色，實際數值見總覽頁。","gist":"晶片發現錯誤，核心記下原因並把現場印出來，最後由處理函式決定要不要停住。","model":null,"notes":["本頁不引用原始碼行；每個角色在總覽頁都有對應的程式行。"],"up":{"href":"overview.html","label":"去總覽"},"files":[],"config":{"path":"~/zephyrproject/build-debug/zephyr/.config","hash":"32ab60d2d46589d3"},"count":{"run":0,"model":0,"narr":0,"concept":9}}};
 const S = D.steps, M = D.meta;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

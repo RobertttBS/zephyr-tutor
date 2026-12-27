@@ -1,0 +1,8 @@
+{
+  "name": "zephyr-tutor",
+  "private": true,
+  "description": "只用來鎖定部署工具的版本。教材、建置和測試都不需要安裝套件。",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

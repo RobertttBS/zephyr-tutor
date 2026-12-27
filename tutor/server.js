@@ -7,11 +7,10 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { REPO, loadPage, pointTarget, evidencePoints } = require('./lib/page');
+const { REPO, loadPage, evidencePoints } = require('./lib/page');
 const { listBanks, loadBank, checkBank, listLessons } = require('./lib/bank');
 const { Lesson, ToolError } = require('./lib/engine');
-const { buildSetup } = require('./lib/prompt');
-const { mintToken, liveUrl } = require('./lib/gemini');
+const { createTools, openLive } = require('./web/core-lesson.mjs');
 const { saveNote, saveTranscript } = require('./lib/note');
 const { loadConfig } = require('./lib/config');
 
@@ -124,35 +123,7 @@ function createServer(cfg) {
     return { saved: true, ...x.lesson.ended };
   }
 
-  const TOOL = {
-    show_question: (x, a) => x.lesson.showQuestion(a),
-    submit_answer: (x, a) => x.lesson.submitAnswer({ ...a, source: 'voice' }),
-    next_section: (x, a) => x.lesson.nextSection(a),
-    goto_section: (x, a) => x.lesson.gotoSection(a.section),
-    defer_topic: (x, a) => x.lesson.deferTopic(a),
-    end_session: (x, a) => ({ ...endLesson(x, a), directive: '筆記已經存好。說一句簡短的道別就停下來。' }),
-    point_at: (x, a) => {
-      const sec = x.page.sections[x.lesson.section.n - 1];
-      if (a.points !== undefined) {
-        if (!Array.isArray(a.points) || a.points.length < 1 || a.points.length > 3) {
-          throw new ToolError('points 必須是 1 到 3 處的陣列');
-        }
-        const targets = a.points.map((p, i) => {
-          if (!p || typeof p !== 'object') throw new ToolError(`第 ${i + 1} 處格式不正確`);
-          const target = pointTarget(sec, p.block, p.from, p.to);
-          if (!target) throw new ToolError(`第 ${i + 1} 處沒有這個編號（${p.block}）。請用這一節教材裡〔〕的編號。`);
-          if (target.type === 'code' && p.from != null && !target.lines) {
-            throw new ToolError(`第 ${i + 1} 處的行號不在這個區塊`);
-          }
-          return target;
-        });
-        return { target: targets[0], targets };
-      }
-      const target = pointTarget(sec, a.block, a.from, a.to);
-      if (!target) throw new ToolError('沒有這個編號。請用這一節教材裡〔〕的編號。');
-      return { target, targets: [target] };
-    },
-  };
+  const TOOL = createTools(endLesson);
 
   // Claude 上課：作答後立刻標出接下來要講的地方，並先給下一題，讓 Claude 不用再跑指令就能開口
   function prepareReply(x, result, snap) {
@@ -192,14 +163,7 @@ function createServer(cfg) {
       const x = find(id);
       if (x.lesson.ended) throw new HttpError(409, '這堂課已經結束');
       if (!cfg.key) throw new HttpError(503, '還沒有金鑰。請把 tutor/.env.example 複製成 tutor/.env，填好 GEMINI_API_KEY 後重新啟動。');
-      const mint = p => mintToken({ cfg, setup: buildSetup({ lesson: x.lesson, page: x.page, cfg, plain: p }) });
-      const token = await mint(plain === true).catch(e => {
-        // 400 可能是某個選用設定不被接受，拿掉後再試一次
-        if (e.googleStatus !== 400 || plain === true) throw e;
-        console.warn(`${e.message}。改用最少設定再試一次。`);
-        return mint(true);
-      });
-      return { url: liveUrl(cfg, token), model: `models/${cfg.model}`, lesson: x.lesson.snapshot() };
+      return openLive({ cfg, x, plain });
     },
     // 模型的工具呼叫。規則不允許的動作回傳 error 給模型，不當成伺服器錯誤
     tool({ id, name, args, said }) {

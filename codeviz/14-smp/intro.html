@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code Walkthrough</title>
+<script>try { const t = localStorage.getItem('cs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {} // 沿用章節頁切換的深淺色；放在樣式前，開頁才不會閃</script>
 <style>
 :root{
-  --bg:#f6f7f9; --panel:#fff; --ink:#1c2330; --mute:#6b7585; --line:#dfe3ea;
-  --accent:#2f6fdd; --accent-soft:#e3edff;
+  --bg:#f6f7f9; --panel:#fff; --ink:#1c2330; --mute:#616b7a; --line:#dfe3ea;
+  --accent:#2563c9; --accent-soft:#e3edff;
   --good:#e8f5ec; --good-ink:#1d6b3a; --moved:#dbe8ff; --moved-ink:#1b4fae;
-  --need:#fff0cf; --need-ink:#8a5a00; --ff:#eceef2; --ff-ink:#8f98a6;
+  --need:#fff0cf; --need-ink:#8a5a00; --ff:#eceef2; --ff-ink:#5c6574;
   --bad:#fde3e3; --bad-ink:#b3261e; --pool:#efe4fb; --pool-ink:#6a2fb0;
   --code-bg:#fbfbfd; --active:#fff3bf; --chg:#ffd43b;
   --box:#fbfcfe; --box2:#f1f4f9;
@@ -21,7 +22,7 @@
   --bg:#12151b; --panel:#1b2029; --ink:#e4e8ef; --mute:#93a0b3; --line:#2c3441;
   --accent:#6ea3ff; --accent-soft:#1f2f4d;
   --good:#16321f; --good-ink:#8fdba8; --moved:#1b3157; --moved-ink:#9ec2ff;
-  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#6f7a8a;
+  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#9aa5b6;
   --bad:#42191a; --bad-ink:#ff9d97; --pool:#2f2147; --pool-ink:#cfa8ff;
   --code-bg:#161a21; --active:#4a3f12; --chg:#b8860b;
   --box:#1f2530; --box2:#242b37;
@@ -33,7 +34,7 @@
   --bg:#12151b; --panel:#1b2029; --ink:#e4e8ef; --mute:#93a0b3; --line:#2c3441;
   --accent:#6ea3ff; --accent-soft:#1f2f4d;
   --good:#16321f; --good-ink:#8fdba8; --moved:#1b3157; --moved-ink:#9ec2ff;
-  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#6f7a8a;
+  --need:#3d2f0c; --need-ink:#ffd27a; --ff:#242a34; --ff-ink:#9aa5b6;
   --bad:#42191a; --bad-ink:#ff9d97; --pool:#2f2147; --pool-ink:#cfa8ff;
   --code-bg:#161a21; --active:#4a3f12; --chg:#b8860b;
   --box:#1f2530; --box2:#242b37;
@@ -56,7 +57,7 @@ header a.up{margin-right:10px;font-size:13px;color:var(--accent);text-decoration
 details.stamp summary{cursor:pointer}
 .phases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .phases button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
-.phases button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.phases button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 16px}
 main.haspic{grid-template-columns:minmax(320px,40%) minmax(0,1fr)}
 main:not(.haspic) #right{display:none}
@@ -73,7 +74,7 @@ main.nocode #codeWrap{display:none}
 .ln{display:flex;white-space:pre;padding-right:12px}
 .ln a{flex:0 0 52px;text-align:right;padding-right:10px;color:var(--mute);text-decoration:none;user-select:none}
 .ln a:hover{color:var(--accent);text-decoration:underline}
-.ln.off{opacity:.35}
+.ln.off{opacity:.65}
 .ln.act{background:var(--active);box-shadow:inset 3px 0 0 var(--accent)}
 .gap{color:var(--mute);padding:2px 0 2px 62px;font-size:13px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:2px 0}
 #right{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow:auto}
@@ -87,7 +88,7 @@ main.nocode #codeWrap{display:none}
 #say.ask{border-left-color:var(--need-ink);background:var(--need)}
 #say .hint{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
 #say .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:#fff;text-decoration:none;font-size:13px}
+#say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:var(--panel);text-decoration:none;font-size:13px}
 #say .pend{display:inline-block;padding:3px 10px;border-radius:6px;border:1px dashed var(--mute);color:var(--mute);font-size:13px}
 #say details.qa{margin-top:8px;font-size:13px}
 #say details.qa summary{cursor:pointer;color:var(--need-ink)}
@@ -103,7 +104,7 @@ main.nocode #codeWrap{display:none}
 #say .cite{margin-top:6px;font-size:13px;color:var(--mute);font-family:var(--mono,monospace)}
 .depth{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .depth button{border:0;border-radius:0;padding:3px 9px;font-size:13px;background:var(--panel);color:var(--mute)}
-.depth button.on{background:var(--accent);color:#fff}
+.depth button.on{background:var(--accent);color:var(--panel)}
 .ans{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--good);color:var(--ink);font-size:14px;border-left:4px solid var(--good-ink)}
 .ans b.h{color:var(--good-ink);display:block;font-size:13px}
 #lanes{padding:8px 10px;display:flex}
@@ -253,7 +254,8 @@ td.chg{animation:fl .7s}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:var(--panel)}
 footer button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
 footer button:hover{border-color:var(--accent)}
-footer button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.lic{margin:0;padding:0 16px 8px;background:var(--panel);font-size:13px;color:var(--mute)} .lic a{color:var(--accent)}
+footer button.pri{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 footer input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}
 #count{font:13px Consolas,monospace;color:var(--mute);min-width:70px;text-align:right}
 label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -262,7 +264,17 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   #left>#say{overflow:visible} #left>#codeWrap{flex:none;min-height:0}
   #code{max-height:260px} body{height:auto}
   .wide .kv{grid-template-columns:auto 1fr}
+  /* 按鈕固定在畫面底部，按「下一步」時不用離開說明；列印時不固定 */
+  footer{position:sticky;bottom:0;z-index:5}
+  html{scroll-padding-bottom:120px}
+  footer button,.phases button,.depth button{min-height:40px}
+  .depth button{min-width:40px}
+  #say a.drill{display:inline-flex;align-items:center;min-height:40px}
+  .lic{padding-top:8px}
 }
+/* 橫放的大手機寬度超過 900px，觸控裝置一樣要好按 */
+@media (pointer:coarse){ footer button,.phases button,.depth button,label.tg{min-height:40px} }
+@media print{ footer{position:static} }
 @media (max-width:520px){
   header,main,footer{padding-left:16px;padding-right:16px}
   footer button{padding:5px 8px}
@@ -305,8 +317,9 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   <span class="depth" id="depth" hidden title="淺：只看一句話　中：一句話＋機制　深：全部展開（按 D 切換）"><button data-d="1">淺</button><button data-d="2">中</button><button data-d="3">深</button></span>
   <label class="tg"><input type="checkbox" id="predict"> 預測模式</label>
 </footer>
+<p class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE">授權說明</a></p>
 <script>
-const D = {"v":3,"kind":"intro","title":"Ch14 入門：兩個 CPU 怎麼互相叫人","lanes":null,"panels":[{"id":"map","type":"diagram","title":"誰在跟誰講話","layout":{"boxes":[{"id":"c0","kind":"group","label":"CPU0","at":[0,0],"span":[3,9]},{"id":"low","kind":"code","label":"low","parent":"c0","at":[0,0.2],"span":[3,1.6],"value":true},{"id":"isr","kind":"code","label":"中斷入口","parent":"c0","at":[0,7.2],"span":[3,1.6],"value":true},{"id":"s0","kind":"code","label":"排程器","parent":"c0","at":[0,5],"span":[3,1.6],"value":true},{"id":"high","kind":"code","label":"high","parent":"c0","at":[0,2.6],"span":[3,1.4],"value":true},{"id":"mem","kind":"group","label":"共用記憶體","at":[4,0],"span":[4,9]},{"id":"kern","kind":"struct","label":"_kernel","parent":"mem","at":[0,0.1],"span":[4,2.6],"fields":[{"id":"ipi","name":"pending_ipi","off":""},{"id":"cur0","name":"cpus[0].current","off":""},{"id":"cur1","name":"cpus[1].current","off":""}]},{"id":"rq","kind":"struct","label":"ready_q","parent":"mem","at":[0,3],"span":[4,1.4],"fields":[{"id":"head","name":"排頭","off":""}]},{"id":"thr","kind":"struct","label":"執行緒","parent":"mem","at":[0,4.7],"span":[4,2.6],"fields":[{"id":"hst","name":"high 狀態","off":""},{"id":"lst","name":"low 狀態","off":""},{"id":"sh","name":"low.switch_handle","off":""}]},{"id":"sem","kind":"struct","label":"wake_sem","parent":"mem","at":[0,7.6],"span":[4,1.2],"fields":[{"id":"wq","name":"wait_q","off":""}]},{"id":"c1","kind":"group","label":"CPU1","at":[9,0],"span":[3,9]},{"id":"waker","kind":"code","label":"waker","parent":"c1","at":[0,0.2],"span":[3,1.6],"value":true},{"id":"s1","kind":"code","label":"排程器","parent":"c1","at":[0,3],"span":[3,1.6],"value":true},{"id":"gic","kind":"hw","label":"GIC（中斷控制器）","at":[3.5,9.8],"span":[8.5,1.4],"value":true}],"links":[{"id":"w-sem","from":"waker","to":"sem.wq","kind":"mem-w","label":"取出 high"},{"id":"w-rq","from":"waker","to":"rq.head","kind":"mem-w","label":"放回"},{"id":"w-ipi","from":"waker","to":"kern.ipi","kind":"mem-w","label":"記下"},{"id":"s1-ipi","from":"s1","to":"kern.ipi","kind":"mem-w","label":"取走"},{"id":"s1-gic","from":"s1","to":"gic","kind":"signal","label":"SGI 0"},{"id":"gic-isr","from":"gic","to":"isr","kind":"irq","label":"SGI 0"},{"id":"s0-rq","from":"s0","to":"rq.head","kind":"mem-w","label":"取走 / 放回"},{"id":"s0-cur","from":"s0","to":"kern.cur0","kind":"mem-w","label":"改 current"},{"id":"s0-ipi","from":"s0","to":"kern.ipi","kind":"mem-w","label":"取走"},{"id":"s0-gic","from":"s0","to":"gic","kind":"signal","label":"SGI 0"},{"id":"low-sh","from":"low","to":"thr.sh","kind":"mem-w","label":"存好了"}]},"show":["c0","low","isr","s0","high","mem","kern","rq","thr","sem","c1","waker","s1","gic","w-sem","w-rq","w-ipi","s1-ipi","s1-gic","gic-isr","s0-rq","s0-cur","s0-ipi","s0-gic","low-sh","kern.ipi","kern.cur0","kern.cur1","rq.head","thr.hst","thr.lst","thr.sh","sem.wq"]},{"id":"words","type":"kv","title":"名詞"}],"fns":{},"steps":[{"ph":"","fn":null,"line":null,"text":"左邊是 CPU0、右邊是 CPU1。兩邊同時執行，沒有誰等誰。CPU0 上跑 \u003ccode>low\u003c/code>，CPU1 上跑 \u003ccode>waker\u003c/code>。","exec":"concept","short":"兩個 CPU","simple":"這台機器有兩顆處理器，各自在跑自己的程式。","P":{"map":{"focus":["c0","c1"],"active":[],"values":{"low":"空轉","waker":"執行中"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心"}}},{"ph":"","fn":null,"line":null,"text":"中間這一欄只有一份，兩個 CPU 都能讀寫。\u003ccode>_kernel\u003c/code> 裡替每個 CPU 各留一格 \u003ccode>current\u003c/code>（正在跑誰）。","exec":"concept","short":"共用記憶體","simple":"兩邊看得到同一份資料。","P":{"map":{"focus":["mem","kern"],"active":[],"values":{"kern.cur0":"low","kern.cur1":"waker"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心"}}},{"ph":"","fn":null,"line":null,"text":"\u003ccode>ready_q\u003c/code> 只有一份。正在跑的執行緒不在裡面。現在 \u003ccode>high\u003c/code> 在 \u003ccode>wake_sem\u003c/code> 的 \u003ccode>wait_q\u003c/code> 上睡覺，清單是空的。","exec":"concept","short":"一份清單","simple":"等著上場的人只排一條隊，兩顆處理器都從這裡挑。","P":{"map":{"focus":["rq","sem"],"active":[],"values":{"rq.head":"空","sem.wq":"high","thr.hst":"0x2 PENDING"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份"}}},{"ph":"","fn":null,"line":null,"text":"\u003ccode>GIC\u003c/code> 是中斷控制器。CPU1 寫一個系統暫存器，GIC 就對 CPU0 發出 0 號 SGI。這就是排程用的 IPI；它不帶任何資料。","exec":"concept","short":"敲門","simple":"一顆處理器不能替另一顆換人，只能請硬體去打斷它。","P":{"map":{"focus":["gic"],"active":["s1-gic","gic-isr"],"values":{}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}},{"ph":"","fn":null,"line":null,"text":"想一想：IPI 不帶資料，CPU0 收到之後怎麼知道要換成 \u003ccode>high\u003c/code>？","exec":"concept","ask":"IPI 沒有帶任何資料。CPU0 怎麼知道要換成誰？","answer":"它不需要知道。每個中斷結束前，CPU0 都會自己從共用的 \u003ccode>ready_q\u003c/code> 挑最重要的執行緒。IPI 只是讓它走一次這個流程。","short":"問題一","simple":"被敲的人怎麼知道要做什麼？","P":{"map":{"focus":["isr"],"active":["gic-isr"],"values":{}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}},{"ph":"","fn":null,"line":null,"text":"想一想：如果 CPU1 只把 \u003ccode>high\u003c/code> 放進清單而不敲 CPU0，\u003ccode>high\u003c/code> 要等到什麼時候？","exec":"concept","ask":"清單裡有 high，但沒有人敲 CPU0。high 什麼時候能跑？","answer":"要等 CPU0 因為別的原因進排程，例如 \u003ccode>low\u003c/code> 自己讓出、睡覺，或剛好有別的中斷。時間沒有保證。","short":"問題二","simple":"如果沒有敲，會怎樣？","P":{"map":{"focus":["rq","low"],"active":[],"values":{"low":"空轉（沒有人打斷它）","rq.head":"high"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}},{"ph":"","fn":null,"line":null,"text":"下一頁沿著 \u003ccode>k_sem_give\u003c/code> 走到 \u003ccode>high\u003c/code> 在 CPU0 上執行。","exec":"concept","link":{"href":"overview.html","label":"看總覽"},"short":"看總覽","simple":"接下來照實際執行順序走一次。","P":{"map":{"focus":["waker"],"active":[],"values":{}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}}],"meta":{"encoding":"utf8","branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-26 00:17","variant":"B17：qemu_cortex_a53 雙核 / 本 repo 的 apps/smp，Zephyr 4.5.99（commit f6d6c71e94a）","scale":"地圖只畫本章場景用到的部分：三個執行緒 waker、low、high 和一個 semaphore wake_sem。","gist":"兩個 CPU 共用同一份記憶體，但不能直接指揮對方；要對方換人，只能寫好清單，再敲它一下。","model":null,"notes":[],"up":null,"files":[],"config":{"path":"~/zephyrproject/build-smp-app/zephyr/.config","hash":"8f8beff833be881d"},"count":{"run":0,"model":0,"narr":0,"concept":7}}};
+const D = {"v":3,"kind":"intro","title":"Ch14 入門：兩個 CPU 怎麼互相叫人","lanes":null,"panels":[{"id":"map","type":"diagram","title":"誰在跟誰講話","layout":{"boxes":[{"id":"c0","kind":"group","label":"CPU0","at":[0,0],"span":[3,9]},{"id":"low","kind":"code","label":"low","parent":"c0","at":[0,0.2],"span":[3,1.6],"value":true},{"id":"isr","kind":"code","label":"中斷入口","parent":"c0","at":[0,7.2],"span":[3,1.6],"value":true},{"id":"s0","kind":"code","label":"排程器","parent":"c0","at":[0,5],"span":[3,1.6],"value":true},{"id":"high","kind":"code","label":"high","parent":"c0","at":[0,2.6],"span":[3,1.4],"value":true},{"id":"mem","kind":"group","label":"共用記憶體","at":[4,0],"span":[4,9]},{"id":"kern","kind":"struct","label":"_kernel","parent":"mem","at":[0,0.1],"span":[4,2.6],"fields":[{"id":"ipi","name":"pending_ipi","off":""},{"id":"cur0","name":"cpus[0].current","off":""},{"id":"cur1","name":"cpus[1].current","off":""}]},{"id":"rq","kind":"struct","label":"ready_q","parent":"mem","at":[0,3],"span":[4,1.4],"fields":[{"id":"head","name":"排頭","off":""}]},{"id":"thr","kind":"struct","label":"執行緒","parent":"mem","at":[0,4.7],"span":[4,2.6],"fields":[{"id":"hst","name":"high 狀態","off":""},{"id":"lst","name":"low 狀態","off":""},{"id":"sh","name":"low.switch_handle","off":""}]},{"id":"sem","kind":"struct","label":"wake_sem","parent":"mem","at":[0,7.6],"span":[4,1.2],"fields":[{"id":"wq","name":"wait_q","off":""}]},{"id":"c1","kind":"group","label":"CPU1","at":[9,0],"span":[3,9]},{"id":"waker","kind":"code","label":"waker","parent":"c1","at":[0,0.2],"span":[3,1.6],"value":true},{"id":"s1","kind":"code","label":"排程器","parent":"c1","at":[0,3],"span":[3,1.6],"value":true},{"id":"gic","kind":"hw","label":"GIC（中斷控制器）","at":[3.5,9.8],"span":[8.5,1.4],"value":true}],"links":[{"id":"w-sem","from":"waker","to":"sem.wq","kind":"mem-w","label":"取出 high"},{"id":"w-rq","from":"waker","to":"rq.head","kind":"mem-w","label":"放回"},{"id":"w-ipi","from":"waker","to":"kern.ipi","kind":"mem-w","label":"記下"},{"id":"s1-ipi","from":"s1","to":"kern.ipi","kind":"mem-w","label":"取走"},{"id":"s1-gic","from":"s1","to":"gic","kind":"signal","label":"SGI 0"},{"id":"gic-isr","from":"gic","to":"isr","kind":"irq","label":"SGI 0"},{"id":"s0-rq","from":"s0","to":"rq.head","kind":"mem-w","label":"取走 / 放回"},{"id":"s0-cur","from":"s0","to":"kern.cur0","kind":"mem-w","label":"改 current"},{"id":"s0-ipi","from":"s0","to":"kern.ipi","kind":"mem-w","label":"取走"},{"id":"s0-gic","from":"s0","to":"gic","kind":"signal","label":"SGI 0"},{"id":"low-sh","from":"low","to":"thr.sh","kind":"mem-w","label":"存好了"}]},"show":["c0","low","isr","s0","high","mem","kern","rq","thr","sem","c1","waker","s1","gic","w-sem","w-rq","w-ipi","s1-ipi","s1-gic","gic-isr","s0-rq","s0-cur","s0-ipi","s0-gic","low-sh","kern.ipi","kern.cur0","kern.cur1","rq.head","thr.hst","thr.lst","thr.sh","sem.wq"]},{"id":"words","type":"kv","title":"名詞"}],"fns":{},"steps":[{"ph":"","fn":null,"line":null,"text":"左邊是 CPU0、右邊是 CPU1。兩邊同時執行，沒有誰等誰。CPU0 上跑 \u003ccode>low\u003c/code>，CPU1 上跑 \u003ccode>waker\u003c/code>。","exec":"concept","short":"兩個 CPU","simple":"這台機器有兩顆處理器，各自在跑自己的程式。","P":{"map":{"focus":["c0","c1"],"active":[],"values":{"low":"空轉","waker":"執行中"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心"}}},{"ph":"","fn":null,"line":null,"text":"中間這一欄只有一份，兩個 CPU 都能讀寫。\u003ccode>_kernel\u003c/code> 裡替每個 CPU 各留一格 \u003ccode>current\u003c/code>（正在跑誰）。","exec":"concept","short":"共用記憶體","simple":"兩邊看得到同一份資料。","P":{"map":{"focus":["mem","kern"],"active":[],"values":{"kern.cur0":"low","kern.cur1":"waker"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心"}}},{"ph":"","fn":null,"line":null,"text":"\u003ccode>ready_q\u003c/code> 只有一份。正在跑的執行緒不在裡面。現在 \u003ccode>high\u003c/code> 在 \u003ccode>wake_sem\u003c/code> 的 \u003ccode>wait_q\u003c/code> 上睡覺，清單是空的。","exec":"concept","short":"一份清單","simple":"等著上場的人只排一條隊，兩顆處理器都從這裡挑。","P":{"map":{"focus":["rq","sem"],"active":[],"values":{"rq.head":"空","sem.wq":"high","thr.hst":"0x2 PENDING"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份"}}},{"ph":"","fn":null,"line":null,"text":"\u003ccode>GIC\u003c/code> 是中斷控制器。CPU1 寫一個系統暫存器，GIC 就對 CPU0 發出 0 號 SGI。這就是排程用的 IPI；它不帶任何資料。","exec":"concept","short":"敲門","simple":"一顆處理器不能替另一顆換人，只能請硬體去打斷它。","P":{"map":{"focus":["gic"],"active":["s1-gic","gic-isr"],"values":{}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}},{"ph":"","fn":null,"line":null,"text":"想一想：IPI 不帶資料，CPU0 收到之後怎麼知道要換成 \u003ccode>high\u003c/code>？","exec":"concept","ask":"IPI 沒有帶任何資料。CPU0 怎麼知道要換成誰？","answer":"它不需要知道。每個中斷結束前，CPU0 都會自己從共用的 \u003ccode>ready_q\u003c/code> 挑最重要的執行緒。IPI 只是讓它走一次這個流程。","short":"問題一","simple":"被敲的人怎麼知道要做什麼？","P":{"map":{"focus":["isr"],"active":["gic-isr"],"values":{}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}},{"ph":"","fn":null,"line":null,"text":"想一想：如果 CPU1 只把 \u003ccode>high\u003c/code> 放進清單而不敲 CPU0，\u003ccode>high\u003c/code> 要等到什麼時候？","exec":"concept","ask":"清單裡有 high，但沒有人敲 CPU0。high 什麼時候能跑？","answer":"要等 CPU0 因為別的原因進排程，例如 \u003ccode>low\u003c/code> 自己讓出、睡覺，或剛好有別的中斷。時間沒有保證。","short":"問題二","simple":"如果沒有敲，會怎樣？","P":{"map":{"focus":["rq","low"],"active":[],"values":{"low":"空轉（沒有人打斷它）","rq.head":"high"}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}},{"ph":"","fn":null,"line":null,"text":"下一頁沿著 \u003ccode>k_sem_give\u003c/code> 走到 \u003ccode>high\u003c/code> 在 CPU0 上執行。","exec":"concept","link":{"href":"overview.html","label":"看總覽"},"short":"看總覽","simple":"接下來照實際執行順序走一次。","P":{"map":{"focus":["waker"],"active":[],"values":{}},"words":{"SMP":"幾個相同的 CPU 共用記憶體、跑同一個核心","ready queue":"可以跑但還沒在跑的執行緒清單，全系統一份","IPI":"一個 CPU 對另一個 CPU 發的中斷","GIC":"ARM 的中斷控制器；SGI 是其中由軟體發出的中斷"}}}],"meta":{"encoding":"utf8","branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-27 11:34","variant":"B17：qemu_cortex_a53 雙核 / 本 repo 的 apps/smp，Zephyr 4.5.99（commit f6d6c71e94a）","scale":"地圖只畫本章場景用到的部分：三個執行緒 waker、low、high 和一個 semaphore wake_sem。","gist":"兩個 CPU 共用同一份記憶體，但不能直接指揮對方；要對方換人，只能寫好清單，再敲它一下。","model":null,"notes":[],"up":null,"files":[],"config":{"path":"~/zephyrproject/build-smp-app/zephyr/.config","hash":"8f8beff833be881d"},"count":{"run":0,"model":0,"narr":0,"concept":7}}};
 const S = D.steps, M = D.meta;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

@@ -2,6 +2,22 @@
 
 ## Current state
 
+- 2026-12-27：網頁版加上 4 項資安防護，已 commit 在 `feat/cloudflare-static-tutor`，**還沒 push，也還沒部署**：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上是否生效要部署後才能確認。
+- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，已 push 到同名遠端 branch，**沒有合併到 `main`**。2026-12-27 部署測試版 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
+- 2026-12-27：修好「第二題不出現」（和 `linux-tutor` 的 `c45baa3` 同一個問題）。原因：Gemini 把工具呼叫說成文字時，程式只會補探底題；口頭回答的探底題沒送出作答，會一直擋住確認題。改在 `tutor/web/live-client.mjs`（`makeUp`、`stale`、`untag`）和 `voice.mjs`，本機版和網頁版共用。只用假的 Gemini 重現和測過，真實語音未驗證。
+- 2026-12-27：修好「講解時沒有標示」（和 `linux-tutor` 的 `71acc72` 同一個問題）。原因：作答後自動標示只有 Claude Code 版有，Gemini 版只靠模型呼叫 `point_at`。改成程式標（`core-lesson.mjs` 的 `point_evidence`、`live-client.mjs` 的 `mark`），文字版的 `point_at` 也會執行。真實語音、標示和聲音對不對得上，未驗證。
+- 2026-12-27：修好「講到一半就換節、題目太早彈出」（和 `linux-tutor` 的 `bfd3ab5` 同一個問題）。原因：Gemini 在一句話中間就送出工具呼叫，程式立刻換連線或出題。改在 `live-client.mjs`（`next`、`nextTurn`、`leave`、`spoken`）。一併修好：說完後按插話會吃掉下一輪、口頭作答後題目才彈出、跳過的題目還能按。真實語音未驗證。
+- 2026-12-27：上課中捲離上課位置時，隨時都有「回到目前上課位置（第 N 節）」；讀者 6 秒內捲動過時換節不搶畫面（對應 `linux-tutor` 的 `d3ae52f`）。面板內的捲動不算。改在 `voice.mjs`，本機版、網頁版、Claude Code 版共用；Claude Code 版用臨時腳本在 Chrome 走過一次，沒有留下自動測試。
+- 2026-12-27：使用者決定：上完一節不自動換節，要他按「進入下一節」或口頭說了才換，讓他有機會發問。取代稍早「講完就換、8 秒保險換節」的做法。只改 API key 版（本機和網頁）；Claude Code 版仍由家教呼叫 `next`。真實語音未驗證，特別是 `agrees` 能不能認出真實逐字稿裡的說法。
+- 2026-12-27：面板裡正在等作答的題目加上醒目標示（`quiz.css` 的 `.tq-now` 和 `:has(.tq-opt:not(:disabled))`）；手機上家教唸題目時，字幕不再把題目推走（`voice.mjs` 的 `toEnd`）。Claude Code 版共用同一段程式，沒有另外走過。
+- 2026-12-27：公開頁的選擇題不管對錯都能「重新作答」，本回小結可以清除整回（`quiz.js`）。原因：以前答完就鎖住，只有第一題答錯能換題，清除按鈕只在頁尾。同步沿用 `tutor-at` 的刪除時間，兩台裝置的流程用假的 Drive 測過。
+- 2026-12-27：使用者決定「全修」5 項（API key 版，本機和網頁）：明確說「進下一節」就直接換（`wantsNext`、`move`）；prompt 帶前幾節的重點和術語（`recap`）；最後一節請他按「結束並存筆記」（`ASK_END`）；「允許直接插話」開關；「跳過本節」按鈕。真實語音未驗證，特別是逐字稿的說法認不認得、喇叭回音會不會一直打斷家教。
+- 2026-12-27：`fix/uiux-and-quiz-sync` 做完 4 件事，已合併到 `feat/cloudflare-static-tutor`（`c1240d8`）並部署，沒有合併到 `main`；branch 和 worktree 保留。只用假的 Gemini 和桌機 Chrome 模擬手機尺寸測過；真的手機、iPad Safari、螢幕鍵盤、真實語音未驗證。
+  - 手機家教面板：橫放改右側全高，直放控制列一排加「⋯」，等作答時 65dvh，最多一顆實心按鈕（`voice.mjs` 的 `syncMain`）。
+  - 色票改用 `linux-tutor` 的值；圖解頁沿用章節頁的深淺色，手機上按鈕固定在底部；全部頁面已重建。
+  - 首頁列出語音課和選擇題進度，主要按鈕指到最近學的那一回。
+  - 課堂作答寫回頁面的選擇題（`quiz.js` 的 `record`），規則在 `tutor/SPEC.md` §2。
+
 - 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
 - 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。
 Status: 全部頁面做完並走查過；2026-12-25 push 到 `main`
@@ -103,6 +119,28 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-27: 網頁版不加人類驗證
+
+- 理由：網站沒有後端、資料庫或站主付費的 API，登入、Drive 和 Gemini 都由瀏覽器直接連 Google，沒有東西可以保護。Turnstile 也必須在後端驗證。
+- 重新評估的時機：站主代付 Gemini key、加上會寫入資料的 Worker API，或加上留言、回報表單。
+
+### 2026-12-27: 課堂作答寫回頁面，以最近一次為準
+
+Status: Accepted（規則由使用者指定；第二題的條件是實作時補的）
+Decision: 三種家教判定後都呼叫 `quiz.js` 的 `record`。寫第一題時清掉舊的第二題；確認題說「不確定」不寫；重播和重送的不寫。時間記在 `tutor-at`，同步規則不變。
+補充: 第二題只在頁面上的第一題是答錯時才寫。不然會存下頁面看不到的作答，之後在頁面答錯第一題時，會直接被算成通過。
+Impact: 第一題說「不確定」、第二題答對時，語音課記通過，頁面仍是還沒做。
+Verification: `node tutor/e2e/site.js --only writeback`。
+
+### 2026-12-26: 網頁版做成純靜態，不寫 Worker
+Decision: 使用者拍板用 Cloudflare Workers Static Assets、白名單 `dist/`、本機儲存為主、GIS 加 Drive `appDataFolder` 同步、金鑰預設只留在分頁。
+執行時的選擇（都可以改）：
+- 出題、判題、筆記、換 token 抽成 `tutor/web/core-*.mjs`，本機服務和網頁版共用。Node 因此要 22.12 以上（`require` 載入 `.mjs`）。
+- 筆記會跟進度一起同步；逐字稿和金鑰不會。
+- access token 只留在設定頁的記憶體，所以上完課要自己回設定頁按同步。好處是教材頁不用載入 Google 的程式。
+- 換 Google 帳號時先問再合併，避免共用電腦時混到別人的進度。
+Rejected: 用 Worker 代換 token（金鑰多一個經手的人，瀏覽器端的風險沒有變少）。
 
 ### 2026-12-26: 遠端語音上課，每一輪都留一題在畫面上
 
@@ -303,6 +341,21 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 開放給所有 Google 帳號前，使用者要在後台做：Cloudflare、GitHub、Google 帳號開兩步驟驗證；`main` 設 ruleset；OAuth 改成 In production 並完成品牌驗證（`workers.dev` 能否通過未確認，可能需要自訂網域）。
+  Priority: 1
+- TODO: 用真的手機看測試網站：直放、橫放、按「打字」叫出鍵盤時，題目和按鈕是否都看得到。
+  Priority: 1
+- TODO: `tutor/e2e/site.js` 有 2 個時序問題會讓完整檢查時過時不過，還沒修（2026-12-27 查明，產品行為正確）：
+  - `phone`：按探底題 A 後沒等判定回來就讓假家教開講。判定會把講解字數歸零，出確認題被拒絕（「還沒講解」）。要先等 `c.received` 出現「判定結果」。
+  - `journey`：重設後的首頁斷言期望空白，只在首頁還沒畫好時成立。畫好後是「選擇題 0/3 節」，因為舊分頁在重設後又答了 `s3-c1`。要等首頁畫好，並改期望值。
+  Priority: 2
+
+- TODO: 網頁版上線前，需要使用者提供：Gemini 測試金鑰（自己填，不貼在對話），並用自己的帳號試 Google 登入和 Drive 同步（client ID 已於 2026-12-27 填入 `site-config.mjs`）。測試版已部署；正式網域未定。
+  Priority: 1
+  Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
+- DONE: 2026-12-27 加上授權（使用者決定比照 `linux-tutor`）：程式 MIT、教材與題庫 CC BY-SA 4.0，引用的 Zephyr 維持 Apache-2.0。Ch2 引用的 5 個 Python 檔是 BSD-3-Clause 或 ISC，全文與著作權聲明在 `LICENSES/`。之後引用新檔案時，先看它的 SPDX 標示。
+- DONE: 2026-12-27 補上商標免責聲明（`README.md`、`tutor/site/` 頁尾）和授權表：Zephyr 的 `.rst` 是 CC BY 4.0（依 `REUSE.toml`），`core_cm3.h` 來自 CMSIS（Apache-2.0）。上游 Zephyr 和 CMSIS 都沒有 `NOTICE`（用 `git ls-files` 查過）。測試網站已在 2026-12-27 部署這一版。
+
 - TODO: 重啟 `node tutor/server.js` 後，在 Antigravity 開新對話上一回課，確認講解後不會停住，點選答案後家教會接著講。
   Priority: 1
   Next action: 使用者試用後回報結果。
@@ -390,6 +443,12 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 （無）
 
 ## Handoff summary
+
+- 2026-12-27：資安防護已 commit，等使用者決定 push 和部署。部署後確認首頁有 `strict-transport-security` 標頭，而且 `https://5b49c8e4-zephyr-tutor.zephyr-tutor.workers.dev` 打不開。
+
+- 2026-12-27：`fix/uiux-and-quiz-sync` 已合併到 `feat/cloudflare-static-tutor` 並部署。最優先的下一步是使用者用真的手機看測試網站。合併到 `main`、下次 push 和部署都要先問。
+
+- 2026-12-26：`feat/cloudflare-static-tutor` 有網頁版 MVP，等使用者用真的金鑰試。合併或 push `main`、部署都要先問。
 
 - 2026-12-26：`fix/voice-handoff` 讓遠端語音上課每一輪都以畫面上的題目結束，尚未合併到 `main`。
 - 2026-12-26：`feat/progress` 加上 `progress` 指令和 `.agents/skills.json`，已合併到 `main`。

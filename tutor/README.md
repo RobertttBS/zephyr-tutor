@@ -27,7 +27,7 @@
 
 沒有 Claude Code 或 Antigravity 時才用這個版本。網頁會用你的 Gemini API key 自己連線。
 
-需要 Node 22 以上（`node -v` 可以查），不用安裝其他套件。
+需要 Node 22.12 以上（`node -v` 可以查），不用安裝其他套件。
 
 1. 先不用金鑰，試一次流程。這時的家教是假的，只有字幕：
 
@@ -51,7 +51,7 @@
    node tutor/server.js
    ```
 
-戴耳機時可以隨時開口打斷家教。用喇叭時，家教講話期間不會收音，要打斷就按「我要插話」。
+戴耳機時可以隨時開口打斷家教。用喇叭時，家教講話期間不會收音，要打斷就按「我要插話」，或在「⋯」裡勾選「允許直接插話」（家教可能會聽到自己的聲音而停下來）。
 
 家教沒反應時，先看面板上方的音量條會不會動。終端機也會印出麥克風音量和中斷原因，不會印出你說了什麼。
 
@@ -81,3 +81,20 @@ node tutor/check.js
 ```bash
 node --test tutor/test/*.test.js
 ```
+
+## 網頁版（Cloudflare，測試版：https://zephyr-tutor.zephyr-tutor.workers.dev）
+
+讀者不用下載 repo：在網站貼上自己的 Gemini API key 就能語音上課，進度存在自己的瀏覽器，也可以同步到自己的 Google Drive。設計和未驗證的項目看 [SPEC.md](SPEC.md) §13。
+
+```bash
+node tools/build-site.js      # 產生 dist/
+node tutor/e2e/site.js        # 用 Chrome 和假的 Google 走一遍
+```
+
+用自己的 key 在本機試（不會部署，也不用登入 Cloudflare）：建置後先執行 `npm ci`（安裝 `package-lock.json` 鎖定的版本），再執行 `npx --no-install wrangler dev`，打開它印出的 localhost 網址，選一回，在面板貼上 key。
+
+部署前要做的事：
+
+1. 在 Google Cloud 建立「網頁應用程式」的 OAuth client ID，啟用 Drive API，把網站網址加進「已授權的 JavaScript 來源」。
+2. 把 client ID 填進 `tutor/web/site-config.mjs`。它會公開，不是密碼。**不要**放 client secret 或任何 API key。
+3. 重新建置，執行 `npm ci`，再執行 `npx --no-install wrangler deploy`。不要省略 `--no-install`，否則沒安裝時會臨時下載別的版本。
