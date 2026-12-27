@@ -2,8 +2,8 @@
 
 ## Current state
 
-- 2026-12-27：網頁版加上 4 項資安防護，已 commit 在 `feat/cloudflare-static-tutor`，**還沒 push，也還沒部署**：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上是否生效要部署後才能確認。
-- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，已 push 到同名遠端 branch，**沒有合併到 `main`**。2026-12-27 部署測試版 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
+- 2026-12-27：網頁版加上 4 項資安防護，已合併到 `main`（`8d62fd5`）、push 並部署，Version ID `5738ce1b-3a22-4cd5-940e-85894bd71c48`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上驗證：267 個檔案和 `dist/` 逐一比對一致，每個回應都有 `strict-transport-security: max-age=31536000`；舊版網址 `5b49c8e4-…` 從 200 變成 404，新版的版本網址也是 404。
+- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，2026-12-27 合併到 `main`。同一天稍早部署的測試版在 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
 - 2026-12-27：修好「第二題不出現」（和 `linux-tutor` 的 `c45baa3` 同一個問題）。原因：Gemini 把工具呼叫說成文字時，程式只會補探底題；口頭回答的探底題沒送出作答，會一直擋住確認題。改在 `tutor/web/live-client.mjs`（`makeUp`、`stale`、`untag`）和 `voice.mjs`，本機版和網頁版共用。只用假的 Gemini 重現和測過，真實語音未驗證。
 - 2026-12-27：修好「講解時沒有標示」（和 `linux-tutor` 的 `71acc72` 同一個問題）。原因：作答後自動標示只有 Claude Code 版有，Gemini 版只靠模型呼叫 `point_at`。改成程式標（`core-lesson.mjs` 的 `point_evidence`、`live-client.mjs` 的 `mark`），文字版的 `point_at` 也會執行。真實語音、標示和聲音對不對得上，未驗證。
 - 2026-12-27：修好「講到一半就換節、題目太早彈出」（和 `linux-tutor` 的 `bfd3ab5` 同一個問題）。原因：Gemini 在一句話中間就送出工具呼叫，程式立刻換連線或出題。改在 `live-client.mjs`（`next`、`nextTurn`、`leave`、`spoken`）。一併修好：說完後按插話會吃掉下一輪、口頭作答後題目才彈出、跳過的題目還能按。真實語音未驗證。
@@ -12,7 +12,7 @@
 - 2026-12-27：面板裡正在等作答的題目加上醒目標示（`quiz.css` 的 `.tq-now` 和 `:has(.tq-opt:not(:disabled))`）；手機上家教唸題目時，字幕不再把題目推走（`voice.mjs` 的 `toEnd`）。Claude Code 版共用同一段程式，沒有另外走過。
 - 2026-12-27：公開頁的選擇題不管對錯都能「重新作答」，本回小結可以清除整回（`quiz.js`）。原因：以前答完就鎖住，只有第一題答錯能換題，清除按鈕只在頁尾。同步沿用 `tutor-at` 的刪除時間，兩台裝置的流程用假的 Drive 測過。
 - 2026-12-27：使用者決定「全修」5 項（API key 版，本機和網頁）：明確說「進下一節」就直接換（`wantsNext`、`move`）；prompt 帶前幾節的重點和術語（`recap`）；最後一節請他按「結束並存筆記」（`ASK_END`）；「允許直接插話」開關；「跳過本節」按鈕。真實語音未驗證，特別是逐字稿的說法認不認得、喇叭回音會不會一直打斷家教。
-- 2026-12-27：`fix/uiux-and-quiz-sync` 做完 4 件事，已合併到 `feat/cloudflare-static-tutor`（`c1240d8`）並部署，沒有合併到 `main`；branch 和 worktree 保留。只用假的 Gemini 和桌機 Chrome 模擬手機尺寸測過；真的手機、iPad Safari、螢幕鍵盤、真實語音未驗證。
+- 2026-12-27：`fix/uiux-and-quiz-sync` 做完 4 件事，已合併到 `feat/cloudflare-static-tutor`（`c1240d8`）並部署，之後隨它進 `main`；本機 branch 因為還有 worktree 而保留。只用假的 Gemini 和桌機 Chrome 模擬手機尺寸測過；真的手機、iPad Safari、螢幕鍵盤、真實語音未驗證。
   - 手機家教面板：橫放改右側全高，直放控制列一排加「⋯」，等作答時 65dvh，最多一顆實心按鈕（`voice.mjs` 的 `syncMain`）。
   - 色票改用 `linux-tutor` 的值；圖解頁沿用章節頁的深淺色，手機上按鈕固定在底部；全部頁面已重建。
   - 首頁列出語音課和選擇題進度，主要按鈕指到最近學的那一回。
@@ -33,7 +33,7 @@ Current blocking issue: 無
 - 2026-12-26：「開始學習」改為直接互動（已合併到 `main`；真的語音通話結果未記錄）。
 - 2026-12-26：「開始學習」會先讀下課筆記並給建議（已合併到 `main`；真的語音通話結果未記錄）。
 
-- 2026-12-26：Antigravity 語音上課講完會停住的問題已在 `fix/voice-handoff` 修改，尚未合併；真的語音通話未驗證。
+- 2026-12-26：Antigravity 語音上課講完會停住的問題已在 `fix/voice-handoff` 修改，2026-12-27 隨網頁版合併到 `main`；真的語音通話未驗證。
 
 ## Active goals
 
@@ -444,13 +444,11 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
-- 2026-12-27：資安防護已 commit，等使用者決定 push 和部署。部署後確認首頁有 `strict-transport-security` 標頭，而且 `https://5b49c8e4-zephyr-tutor.zephyr-tutor.workers.dev` 打不開。
+- 2026-12-27：網頁版和資安防護已在 `main`，也已部署（Version ID `5738ce1b`）。已合併的本機 branch 都刪了，只留 `fix/uiux-and-quiz-sync`（worktree `~/orca/workspaces/zephyr_tutor/uiux-quiz-sync`，內容乾淨，可以刪）；遠端 branch 都還在。最優先的下一步是使用者用真的手機看網站。
 
-- 2026-12-27：`fix/uiux-and-quiz-sync` 已合併到 `feat/cloudflare-static-tutor` 並部署。最優先的下一步是使用者用真的手機看測試網站。合併到 `main`、下次 push 和部署都要先問。
+- 網頁版等使用者用真的金鑰試。之後合併或 push `main`、部署仍要先問。
 
-- 2026-12-26：`feat/cloudflare-static-tutor` 有網頁版 MVP，等使用者用真的金鑰試。合併或 push `main`、部署都要先問。
-
-- 2026-12-26：`fix/voice-handoff` 讓遠端語音上課每一輪都以畫面上的題目結束，尚未合併到 `main`。
+- 2026-12-26：`fix/voice-handoff` 讓遠端語音上課每一輪都以畫面上的題目結束，已合併到 `main`。
 - 2026-12-26：`feat/progress` 加上 `progress` 指令和 `.agents/skills.json`，已合併到 `main`。
 - 2026-12-26：`fix/direct-voice-start` 讓「開始學習」在 Claude Code 和 Antigravity 都走直接互動，已合併到 `main`。
 - 2026-12-25：工作位置改為 `~/orca/projects/zephyr_tutor`。build 目錄仍在 `~/zephyrproject`。下次跑 `verify/run.sh` 時，若位址和 `measurements.md` 不同，先確認是否因路徑改變。
