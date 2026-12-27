@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 用真的 Chrome 走一遍網頁版。Google（Gemini、登入、Drive）全部是假的，跑在這台電腦上；
 // Chrome 用 DNS 對應連過來，所以頁面的網址和 CSP 都和正式版一樣，也不會有任何請求送到外面。
-//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>] [--only journey,talk,controls,redo,phone,writeback,pages]
+//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>] [--only journey,talk,controls,redo,phone,resize,writeback,pages]
 // 沒給 --wrangler 時用內建的簡單伺服器；給了就用 wrangler dev（Cloudflare 的本機 runtime）。
 'use strict';
 const assert = require('node:assert/strict');
@@ -112,6 +112,9 @@ async function startChrome(googlePort, name = 'main') {
         /** 收在「⋯」裡的，先打開「⋯」 */
         async click(sel) { await page.until(`可以按 ${sel}`, s => { const e = document.querySelector(s); if (e && !e.hidden && e.closest('.tv-menu[hidden]')) document.querySelector('[data-do=more]').click(); return !!e && !e.disabled && e.offsetParent !== null; }, sel); await page.eval(s => document.querySelector(s).click(), sel); },
         async view(width, theme, height = 900) { await c('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 }); await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] }); await sleep(120); },
+        /** 按住拖曳時的 mouseMoved，clickCount 給 0 */
+        mouse: (type, x, y, clickCount = 1) => c('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && clickCount ? 'none' : 'left', buttons: type === 'mousePressed' || clickCount === 0 ? 1 : 0, clickCount }),
+        async key(key) { for (const type of ['keyDown', 'keyUp']) await c('Input.dispatchKeyEvent', { type, key, code: key }); },
         async preload(source) { await c('Page.addScriptToEvaluateOnNewDocument', { source }); },
         async shot(name) { if (shots) fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await c('Page.captureScreenshot')).data, 'base64')); },
       };
@@ -279,6 +282,57 @@ async function phone({ url, bank }) {
 }
 
 /** 課堂作答寫回頁面：下課和重新整理後，頁面上的選擇題狀態都在 */
+/** 桌面拖曳面板左緣：正文讓位、邊界、鍵盤、記住寬度；手機不受影響 */
+async function resize({ url }) {
+  const { device, enter, useKey, conn } = await world('resize'), dev = await device(), p = await dev();
+  await p.view(1440, 'light'); await enter(p, url);
+  const at = () => p.eval(() => {
+    const t = document.querySelector('.tv').getBoundingClientRect(), g = document.querySelector('.tv-rz'), a = document.querySelector('article').getBoundingClientRect(), vis = s => document.querySelector(s).checkVisibility();
+    return { w: t.width, left: t.left, top: t.top, pad: parseFloat(getComputedStyle(document.body).paddingRight), aria: ['now', 'min', 'max'].map(k => +g.getAttribute(`aria-value${k}`)), text: g.getAttribute('aria-valuetext'), grip: vis('.tv-rz'), toc: vis('nav.toc'), gap: t.left - a.right, saved: localStorage.getItem('zt-panel-w'), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, drag: document.body.classList.contains('tv-drag') };
+  });
+  const is = async (w, saved, what) => { const r = await at(); assert.deepEqual([r.w, r.pad, r.aria[0], r.text, r.saved, r.over, r.drag], [w, w, w, `${w} 像素`, saved, 0, false], `${what}：${JSON.stringify(r)}`); assert.ok(r.gap >= 0, `${what}：面板蓋住正文`); return r; };
+  const dragTo = async x => { const { left } = await at(); await p.mouse('mouseMoved', left, 300); await p.mouse('mousePressed', left, 300); for (const f of [0.3, 0.7, 1]) await p.mouse('mouseMoved', left + (x - left) * f, 320, 0); await p.mouse('mouseReleased', x, 320); await sleep(60); };
+
+  let r = await is(400, null, '預設'); assert.deepEqual([r.aria, r.toc, r.grip], [[400, 320, 720], true, true]);
+  await p.eval(() => document.querySelector('#s2').scrollIntoView({ behavior: 'instant' })); await sleep(100);
+  const place = () => p.eval(() => [...document.querySelectorAll('article h2, article p, article pre, article figure')].findIndex(e => !e.closest('.tq') && e.getBoundingClientRect().top >= 56));
+  const where = await place(), y = i => p.eval(k => document.querySelectorAll('article h2, article p, article pre, article figure')[k].getBoundingClientRect().top, i), y0 = await y(where);
+  await dragTo(1440 - 560); r = await is(560, '560', '拖寬'); assert.equal(r.toc, false); assert.ok(Math.abs(await y(where) - y0) <= 2, '正在看的段落跑掉了'); await p.shot('resize-560');
+  await dragTo(100); await is(720, '720', '超過最大'); await look(p, 'resize-max');
+  await is(720, '720', '看過其他視窗寬度後恢復');
+  await dragTo(1435); await is(320, '320', '低於最小'); await look(p, 'resize-min');
+  ok('拖曳：正文同步讓位、停在 320 和 720、讀者看的段落不跑掉');
+
+  await p.eval(() => document.querySelector('.tv-rz').focus());
+  await p.key('ArrowLeft'); await is(340, '340', '←'); await p.key('ArrowRight'); await is(320, '320', '→');
+  await p.key('End'); await is(720, '720', 'End'); await p.key('Home'); await is(320, '320', 'Home');
+  await dragTo(1440 - 500); await p.reload(); await p.until('面板', () => !!document.querySelector('.tv:not([hidden])')); await is(500, '500', '重新整理');
+  await p.click('.tv-x'); assert.equal((await at()).pad, 0); await p.eval(() => document.querySelector('.tv-open').click()); await is(500, '500', '收起再打開');
+  ok('鍵盤 ←→ Home End；重新整理、收起再打開都記得寬度');
+
+  // 視窗變窄只是暫時縮小，不改掉選好的寬度；再拖到底也一樣
+  await p.view(900, 'light'); await is(420, '500', '900px'); await dragTo(10); await is(420, '500', '900px 拖到底');
+  await p.view(1440, 'light'); await is(500, '500', '視窗恢復');
+  for (const [w, h] of [[390, 664], [844, 390], [932, 430]]) {
+    await p.view(w, 'light', h); r = await at(); assert.equal(r.grip, false); assert.equal(r.over, 0); await p.shot(`resize-phone-${w}`);
+    assert.equal(r.w, w === 390 ? 390 : 400, `手機 ${w}：${JSON.stringify(r)}`); assert.equal(r.pad, w === 390 ? 0 : 400);
+  }
+  await p.view(1440, 'light'); const { left } = await at();
+  for (const n of [1, 2]) { await p.mouse('mousePressed', left, 300, n); await p.mouse('mouseReleased', left, 300, n); }
+  await sleep(60); await is(400, null, '按兩下還原');
+  await p.eval(() => localStorage.setItem('zt-panel-w', 'abc')); await p.reload(); await p.until('面板', () => !!document.querySelector('.tv:not([hidden])')); await is(400, 'abc', '存壞的值');
+  ok('手機直放、橫放不受影響；按兩下還原；存壞的值當成沒存');
+
+  // 上課中有題目在等：最窄和最寬都看得到題目開頭，控制項沒有超出面板
+  await useKey(p); await p.click('[data-do=start]'); (await conn(0)).call('show_question', { kind: 'probe' }); await nextQ(p, 's1-probe');
+  for (const [name, x, w] of [['min', 1435, 320], ['max', 100, 720]]) {
+    await dragTo(x); await is(w, String(w), `上課中 ${name}`); await sleep(100);
+    const bad = await p.eval(() => { const t = document.querySelector('.tv').getBoundingClientRect(), b = document.querySelector('.tv-body').getBoundingClientRect(), q = document.querySelector('.tv .tq-now').getBoundingClientRect(); return [...document.querySelectorAll('.tv button, .tv input')].filter(e => e.checkVisibility()).filter(e => { const r = e.getBoundingClientRect(); return r.left < t.left || r.right > t.right; }).map(e => e.textContent).concat(q.top < b.top - 1 || q.bottom > b.bottom + 1 ? ['看不到「目前作答」'] : []); });
+    assert.deepEqual(bad, [], `上課中 ${name}`); await p.shot(`resize-ask-${name}`);
+  }
+  ok('上課中有題目在等時，最窄和最寬都放得下'); assert.deepEqual(p.problems, []);
+}
+
 async function writeback({ url, base, lesson, bank }) {
   const { device, conn, enter, useKey } = await world('back'), p = await (await device())();
   const [a, b] = bank.sections, [a1, a2] = a.confirm, [b1, b2] = b.confirm, idx = (q, right) => q.options.findIndex(o => !!o.correct === right), unsure = q => q.options.findIndex(o => o.level === 'unsure');
@@ -549,7 +603,7 @@ async function journey({ url, base, lesson, bank }) {
   assert.deepEqual([...p.problems, ...q.problems], []);
 }
 
-const PARTS = { journey, talk, controls, redo, phone, writeback, pages };
+const PARTS = { journey, talk, controls, redo, phone, resize, writeback, pages };
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
   const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));

@@ -2,6 +2,7 @@
 
 ## Current state
 
+- 2026-12-27：`feat/resizable-panel-and-uiux-plan`（未 push、未合併、未部署）：桌面可以拖曳家教面板左緣調整寬度，規則在 `tutor/SPEC.md` §2「面板寬度」。改版提案在 `pm/specs/frontend-appeal-proposal.md`，還沒實作，等使用者選。決策：不看 `lostpointercapture`，因為 headless Chrome 的模擬滑鼠事件會在還按著時就收回 capture，拖曳提早結束（真的滑鼠會不會這樣未確認）。正文剩不到 712px 時圖改成左右捲，所以視窗寬 900～1111px 用預設寬度時也會這樣。只用 headless Chrome 測過。
 - 2026-12-27：網頁版加上 4 項資安防護，已合併到 `main`（`8d62fd5`）、push 並部署，Version ID `5738ce1b-3a22-4cd5-940e-85894bd71c48`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上驗證：267 個檔案和 `dist/` 逐一比對一致，每個回應都有 `strict-transport-security: max-age=31536000`；舊版網址 `5b49c8e4-…` 從 200 變成 404，新版的版本網址也是 404。
 - 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，2026-12-27 合併到 `main`。同一天稍早部署的測試版在 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
 - 2026-12-27：修好「第二題不出現」（和 `linux-tutor` 的 `c45baa3` 同一個問題）。原因：Gemini 把工具呼叫說成文字時，程式只會補探底題；口頭回答的探底題沒送出作答，會一直擋住確認題。改在 `tutor/web/live-client.mjs`（`makeUp`、`stale`、`untag`）和 `voice.mjs`，本機版和網頁版共用。只用假的 Gemini 重現和測過，真實語音未驗證。
@@ -341,6 +342,8 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 使用者從 `pm/specs/frontend-appeal-proposal.md` 選要做的項目，並決定是否合併 `feat/resizable-panel-and-uiux-plan`。
+  Priority: 1
 - TODO: 開放給所有 Google 帳號前，使用者要在後台做：Cloudflare、GitHub、Google 帳號開兩步驟驗證；`main` 設 ruleset；OAuth 改成 In production 並完成品牌驗證（`workers.dev` 能否通過未確認，可能需要自訂網域）。
   Priority: 1
 - TODO: 用真的手機看測試網站：直放、橫放、按「打字」叫出鍵盤時，題目和按鈕是否都看得到。
@@ -444,6 +447,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-27：可調寬度面板已在 `feat/resizable-panel-and-uiux-plan` 做完並測過，等使用者試拖曳手感、決定是否合併。改版提案等使用者選。
 - 2026-12-27：網頁版和資安防護已在 `main`，也已部署（Version ID `5738ce1b`）。已合併的本機 branch 都刪了，只留 `fix/uiux-and-quiz-sync`（worktree `~/orca/workspaces/zephyr_tutor/uiux-quiz-sync`，內容乾淨，可以刪）；遠端 branch 都還在。最優先的下一步是使用者用真的手機看網站。
 
 - 網頁版等使用者用真的金鑰試。之後合併或 push `main`、部署仍要先問。

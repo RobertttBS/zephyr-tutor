@@ -1,6 +1,7 @@
 // 語音家教面板。本機服務在跑時由 quiz.js 載入；網頁版由 site-boot.mjs 載入。
 import { LiveClient } from './live-client.mjs';
 import { Mic, Speaker } from './audio.mjs';
+import { fit, limits, byKey, room } from './panel-width.mjs';
 
 const { status, bank, sections, fmt, record } = window.TUTOR_LOCAL;
 const cloud = window.TUTOR_LOCAL.cloud || null; // 網頁版才有
@@ -16,7 +17,8 @@ const silent = { allow() {}, start() {}, stop() {}, release() {}, headphones: as
 document.body.insertAdjacentHTML('beforeend', `
 <button type="button" class="tv-open">語音家教</button>
 <button type="button" class="tq-btn tv-back" hidden></button>
-<section class="tv" hidden aria-label="語音家教">
+<section class="tv" id="tv-panel" hidden aria-label="語音家教">
+  <div class="tv-rz" role="separator" tabindex="0" aria-orientation="vertical" aria-label="調整家教面板寬度" aria-controls="tv-panel" title="左右拖曳調整寬度，按兩下還原"></div>
   <div class="tv-hd"><b>語音家教</b><span class="tv-st" role="status"></span><span class="tv-mic" hidden aria-hidden="true"><i></i></span><button type="button" class="tv-x" aria-label="收起面板">×</button></div>
   <div class="tv-body"></div>
   <form class="tv-ft tv-say" hidden><input type="text" aria-label="用打字的回答" placeholder="也可以打字" autocomplete="off"><button class="tq-btn">送出</button></form>
@@ -57,14 +59,57 @@ const caption = (who, text) => {
   toEnd();
 };
 
-// 版面重排時，讓讀者正在看的那一段留在原位
-function reflow(cls, on) {
-  if (document.body.classList.contains(cls) === on) return;
+// 版面重排時，讓讀者正在看的那一段留在原位：重排前呼叫 keepPlace()，重排後呼叫它回傳的函式
+function keepPlace() {
   const at = [...document.querySelectorAll('article h2, article p, article pre, article figure')].find(e => !e.closest('.tq') && e.getBoundingClientRect().top >= 56);
   const y = at && at.getBoundingClientRect().top;
-  document.body.classList.toggle(cls, on);
-  if (at) window.scrollBy({ top: at.getBoundingClientRect().top - y, behavior: 'instant' });
+  return () => { if (at) window.scrollBy({ top: at.getBoundingClientRect().top - y, behavior: 'instant' }); };
 }
+function reflow(cls, on) {
+  if (document.body.classList.contains(cls) === on) return;
+  const back = keepPlace();
+  document.body.classList.toggle(cls, on);
+  back();
+}
+
+// 拖曳面板左緣調整寬度。只有桌面的右側面板有；手機的版面由 quiz.css 決定，不看這個值
+const WIDTH = 'zt-panel-w', grip = $('.tv-rz');
+let wanted = null; // 使用者選的寬度。視窗變窄時先縮小，變寬後恢復
+try { wanted = localStorage.getItem(WIDTH); } catch { /* 不准存 */ }
+function applyWidth() {
+  const now = fit(wanted, innerWidth), { min, max } = limits(innerWidth);
+  document.body.style.setProperty('--tv-user', `${now}px`);
+  for (const [k, v] of Object.entries({ valuemin: min, valuemax: max, valuenow: now, valuetext: `${now} 像素` })) grip.setAttribute(`aria-${k}`, v);
+  if (panel.hidden) return; // 收起時量不到，打開時會再算一次
+  const left = room(innerWidth, panel.offsetWidth);
+  document.body.classList.toggle('tv-notoc', !left.toc); document.body.classList.toggle('tv-tight', !left.figure);
+}
+function setWidth(want, back = keepPlace()) {
+  if (want != null && fit(want, innerWidth) === panel.offsetWidth) return; // 已經到底，不要蓋掉在大視窗選的寬度
+  wanted = want == null ? null : fit(want, innerWidth);
+  applyWidth(); back(); scheduleBack();
+}
+const saveWidth = () => { try { if (wanted == null) localStorage.removeItem(WIDTH); else localStorage.setItem(WIDTH, wanted); } catch { /* 不准存 */ } };
+let drag = null;
+grip.addEventListener('pointerdown', ev => {
+  if (ev.button || !ev.isPrimary) return;
+  ev.preventDefault(); // 不要選到文字
+  grip.focus({ preventScroll: true }); grip.setPointerCapture(ev.pointerId);
+  drag = { id: ev.pointerId, x: ev.clientX, w: panel.offsetWidth, back: keepPlace() };
+  document.body.classList.add('tv-drag');
+});
+// 掛在 window，也不看 lostpointercapture：瀏覽器可能在還按著時就收回 capture，這時要繼續拖得動、放得開
+const endDrag = ev => { if (drag?.id !== ev.pointerId) return; drag = null; document.body.classList.remove('tv-drag'); saveWidth(); };
+addEventListener('pointermove', ev => { if (drag?.id !== ev.pointerId) return; if (ev.buttons) setWidth(drag.w + drag.x - ev.clientX, drag.back); else endDrag(ev); }); // 在視窗外放開，回來時按鍵已經不在按
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+grip.addEventListener('dblclick', () => { setWidth(null); saveWidth(); });
+grip.addEventListener('keydown', ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const to = byKey(ev.key, panel.offsetWidth, innerWidth);
+  if (to == null) return;
+  ev.preventDefault(); setWidth(to); saveWidth();
+});
+addEventListener('resize', applyWidth, { passive: true });
 
 // 講解同步標示：找出目前這一段或那幾行，必要時捲到可見範圍內
 const norm = s => String(s).replace(/`/g, '').replace(/\s+/g, ' ').trim();
@@ -428,7 +473,7 @@ btn.stop.addEventListener('click', () => {
   client.stop().catch(e => note(e.message, 'err'));
 });
 say.addEventListener('submit', ev => { ev.preventDefault(); const i = say.querySelector('input'); const t = i.value.trim(); if (!t) return; client.type(t); i.value = ''; openTyping(false); if (btn.type.offsetParent) btn.type.focus(); }); // 手機上送出後收起輸入框，讓位給對話
-opener.addEventListener('click', () => { panel.hidden = false; opener.hidden = true; reflow('tv-on', true); scheduleBack(); ([...panel.querySelectorAll('.tv-ft button')].find(b => b.offsetParent) || $('.tv-x')).focus(); });
+opener.addEventListener('click', () => { panel.hidden = false; opener.hidden = true; applyWidth(); reflow('tv-on', true); scheduleBack(); ([...panel.querySelectorAll('.tv-ft button')].find(b => b.offsetParent) || $('.tv-x')).focus(); });
 $('.tv-x').addEventListener('click', () => { panel.hidden = true; opener.hidden = false; reflow('tv-on', false); scheduleBack(); opener.focus(); });
 
 if (isClaude) {
