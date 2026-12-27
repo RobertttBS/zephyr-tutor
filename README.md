@@ -4,6 +4,8 @@ Zephyr RTOS 核心導讀教材，原始碼固定在 commit `f6d6c71e94a`。
 
 線上閱讀：https://robertttbs.github.io/zephyr-tutor/
 
+線上語音上課（測試版）：https://zephyr-tutor.robertttbs.workers.dev 。不用下載 repo，貼上自己的 Gemini API key 就能上課。
+
 授權：程式（`tools/`、`tutor/`、`apps/`、`verify/`）用 MIT，教材正文與題庫用 CC BY-SA 4.0，範圍見 [LICENSE](https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE)。頁面裡引用的 Zephyr 原始碼版權屬原作者，授權是 Apache-2.0；Ch2 有 5 個檔案是 BSD-3-Clause 或 ISC，文件（`.rst`）是 CC BY 4.0。
 
 本網站為非官方教學筆記，與 Linux Foundation / Zephyr Project 無關；Zephyr 為 Linux Foundation 之商標。
