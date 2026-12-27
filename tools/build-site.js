@@ -108,6 +108,8 @@ function collect() {
   }
   // 網站自己帶授權全文，不必等 GitHub。副檔名 .txt 才會直接在瀏覽器打開
   files.set('LICENSE.txt', fs.readFileSync(path.join(REPO, 'LICENSE'), 'utf8').replace(/LICENSES\/[\w.-]+/g, '$&.txt'));
+  // 主機送 .txt 時不會註明編碼，瀏覽器會把中文顯示成亂碼。檔案開頭放 UTF-8 記號（BOM），瀏覽器一律以它為準
+  for (const [f, text] of files) if (f.endsWith('.txt')) files.set(f, `\uFEFF${text}`);
   const lessons = listLessons();
   for (const l of lessons) {
     const err = [...checkById(l.id), ...(pageState(l.id) === 'current' ? [] : [`${l.id} 頁面裡的題庫是舊的，請執行 node tutor/inject.js`])];

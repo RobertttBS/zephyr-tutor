@@ -259,6 +259,18 @@ test('清除這台裝置：雲端不受影響，再同步會拿回來', async ()
   await sync({ drive: g.drive, store: a.store }); assert.equal(P.sectionStatus(await a.store.read(), BANK, 1), 'passed');
 });
 
+/* ---- 圖解頁 ---- */
+test('圖解頁的分段按鈕都有名稱；沒有分段名稱的入門頁不畫按鈕', () => {
+  const root = path.join(__dirname, '../../codeviz'), pages = fs.readdirSync(root, { recursive: true }).filter(f => f.endsWith('.html'));
+  assert.ok(pages.length);
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(root, f), 'utf8'), { steps } = JSON.parse(html.match(/^const D = (\{.*\});$/m)[1]);
+    const phases = new Function('S', `${html.match(/^const phases = .*$/m)[0]}\nreturn phases;`)(steps);
+    assert.ok(phases.every(p => p.trim()), f);
+    assert.deepEqual(phases, [...new Set(steps.map(s => s.ph))].filter(p => p !== ''), f); // 有名稱的一個都不能少
+  }
+});
+
 /* ---- dist ---- */
 test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資料夾', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'site-')), out = path.join(root, 'dist');
@@ -277,6 +289,7 @@ test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資�
   assert.equal(fs.readFileSync(path.join(out, 'index.html'), 'utf8').match(/<li data-bank=/g).length, listBanks().length);
   const license = fs.readFileSync(path.join(out, 'LICENSE.txt'), 'utf8');
   for (const [f] of license.matchAll(/LICENSES\/[\w.-]+/g)) assert.ok(files.includes(f), f);
+  for (const f of files.filter(f => f.endsWith('.txt'))) assert.equal(fs.readFileSync(path.join(out, f)).subarray(0, 3).toString('hex'), 'efbbbf', `${f} 沒有 UTF-8 記號，中文會變亂碼`);
   for (const f of files.filter(f => f.endsWith('.html'))) assert.match(fs.readFileSync(path.join(out, f), 'utf8'), /Apache-2\.0[\s\S]*href="\/LICENSE\.txt"/, f);
   const mine = path.join(root, 'mine'); fs.mkdirSync(mine); fs.writeFileSync(path.join(mine, 'x'), '1');
   assert.throws(() => build(mine), /沒有動它/); assert.ok(fs.existsSync(path.join(mine, 'x')));
