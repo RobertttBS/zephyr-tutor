@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 用真的 Chrome 走一遍網頁版。Google（Gemini、登入、Drive）全部是假的，跑在這台電腦上；
 // Chrome 用 DNS 對應連過來，所以頁面的網址和 CSP 都和正式版一樣，也不會有任何請求送到外面。
-//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>] [--only journey,talk,controls,redo,phone,resize,writeback,pages]
+//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>] [--only journey,talk,controls,redo,phone,resize,follow,writeback,pages]
 // 沒給 --wrangler 時用內建的簡單伺服器；給了就用 wrangler dev（Cloudflare 的本機 runtime）。
 'use strict';
 const assert = require('node:assert/strict');
@@ -114,6 +114,7 @@ async function startChrome(googlePort, name = 'main') {
         async view(width, theme, height = 900) { await c('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 }); await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] }); await sleep(120); },
         /** 按住拖曳時的 mouseMoved，clickCount 給 0 */
         mouse: (type, x, y, clickCount = 1) => c('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && clickCount ? 'none' : 'left', buttons: type === 'mousePressed' || clickCount === 0 ? 1 : 0, clickCount }),
+        wheel: (x, y, deltaY) => c('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY }),
         async key(key) { for (const type of ['keyDown', 'keyUp']) await c('Input.dispatchKeyEvent', { type, key, code: key }); },
         async preload(source) { await c('Page.addScriptToEvaluateOnNewDocument', { source }); },
         async shot(name) { if (shots) fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await c('Page.captureScreenshot')).data, 'base64')); },
@@ -261,7 +262,9 @@ async function phone({ url, bank }) {
   await p.click('[data-do=more]'); await check('menu', { menu: true }); await p.click('[data-do=more]');
   await p.click('[data-do=type]'); await check('typing', { typing: true }); assert.equal(await p.eval(() => document.activeElement.closest('.tv-say') !== null), true);
   await p.eval(() => { document.querySelector('.tv-say input').value = '我想一下'; }); await p.click('.tv-say button'); await check('typed');
-  await p.click('.tv [data-qid="s1-probe"] [data-k="A"]'); c.speak(LESSON); c.turn(); const after = await check('answered');
+  await p.click('.tv [data-qid="s1-probe"] [data-k="A"]');
+  for (let i = 0; i < 100 && !JSON.stringify(c.received).includes('判定結果'); i++) await sleep(50); // 判定會把講解字數歸零，要等它回來才開講
+  c.speak(LESSON); c.turn(); const after = await check('answered');
   assert.ok(askH > 664 * 0.5 + 1 && after[390].h <= 664 * 0.5 + 1, `面板高度 ${askH} → ${after[390].h}`);
   const [q1] = bank.sections[0].confirm;
   c.call('show_question', { kind: 'confirm' }); await nextQ(p, q1.id); await asking('ask-confirm'); await p.click(`.tv [data-qid="${q1.id}"] [data-k="${keyOf(q1)}"]`);
@@ -281,7 +284,6 @@ async function phone({ url, bank }) {
   ok('手機直放和橫放：控制項都按得到、排成一排、只有一顆實心按鈕，每一題至少露出兩個選項');
 }
 
-/** 課堂作答寫回頁面：下課和重新整理後，頁面上的選擇題狀態都在 */
 /** 桌面拖曳面板左緣：正文讓位、邊界、鍵盤、記住寬度；手機不受影響 */
 async function resize({ url }) {
   const { device, enter, useKey, conn } = await world('resize'), dev = await device(), p = await dev();
@@ -333,6 +335,67 @@ async function resize({ url }) {
   ok('上課中有題目在等時，最窄和最寬都放得下'); assert.deepEqual(p.problems, []);
 }
 
+/** 對話區跟著新內容捲；讀者往上捲就停，捲回底部、按「回到最新」或自己送出東西才恢復 */
+async function follow({ url, bank }) {
+  const { device, conn, enter, useKey } = await world('follow'), p = await (await device())(); await p.view(1440, 'light'); await enter(p, url); await useKey(p);
+  const at = () => p.eval(() => { const b = document.querySelector('.tv-body'); return { top: b.scrollTop, gap: b.scrollHeight - b.scrollTop - b.clientHeight, more: !!document.querySelector('.tv-new button')?.checkVisibility() }; });
+  const has = t => p.until(t, s => document.querySelector('.tv-body').textContent.includes(s), t);
+  let c, n = 0;
+  /** 家教一小段一小段講，講完等畫面穩定 */
+  const stream = async (turns = 1) => { const end = `第${++n}段講完`; for (let i = 0; i < turns; i++) { for (const s of `${LESSON}${i === turns - 1 ? end : ''}`.match(/[\s\S]{1,12}/g)) c.speak(s); c.turn(); } await has(end); await sleep(150); return at(); };
+  /** 真的滾輪；直接設定位置時也會送出 scroll 事件 */
+  const wheel = async dy => { const [x, y] = await p.eval(() => { const b = document.querySelector('.tv-body').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.wheel(x, y, dy); await sleep(300); return at(); };
+  const gapTo = async g => { await p.eval(g => { const b = document.querySelector('.tv-body'); b.scrollTop = b.scrollHeight - b.clientHeight - g; }, g); await sleep(400); return at(); }; // 等「正在往上捲」的 250ms 過去
+  const bottom = (r, what) => assert.ok(r.gap <= 1 && !r.more, `${what}：${JSON.stringify(r)}`);
+  /** 內容變多，但位置沒動，而且有按鈕 */
+  const stay = (from, r, what) => { assert.ok(Math.abs(r.top - from.top) <= 1 && r.gap > from.gap, `${what}被拉走：${JSON.stringify([from, r])}`); assert.equal(r.more, true, `${what}要有「回到最新」`); };
+
+  await p.click('[data-do=start]'); c = await conn(0); c.call('show_question', { kind: 'probe' }); await nextQ(p, 's1-probe'); await answer(p, 's1-probe', 'A');
+  for (let i = 0; i < 100 && !JSON.stringify(c.received).includes('判定結果'); i++) await sleep(50);
+  bottom(await stream(8), '預設跟隨');
+  // 上滑：字幕和系統訊息都不拉回
+  let up = await wheel(-300); assert.ok(up.gap > 24 && !up.more, `還沒有新內容時不用按鈕：${JSON.stringify(up)}`);
+  let r = await stream(2); stay(up, r, '字幕'); up = r;
+  await p.eval(() => document.querySelector('.tv-barge input').click()); await has('已允許直接插話'); await sleep(100); r = await at(); stay(up, r, '系統訊息'); await look(p, 'follow-paused');
+  // 滑回底部：恢復
+  r = await wheel(5000); bottom(r, '滑回底部'); bottom(await stream(2), '滑回底部後跟隨');
+  // 門檻 24px
+  await gapTo(20); bottom(await stream(), '離底 20px 還在跟隨'); up = await gapTo(40); r = await stream(); stay(up, r, '離底 40px 的字幕');
+  // 慢慢往上捲，每次都不到 24px，字幕同時一直來：也要捲得上去
+  await p.click('.tv-new button'); await sleep(100); for (let i = 0; i < 25; i++) { if (i % 3 === 0) c.speak('一邊捲一邊講。'); await p.eval(() => { document.querySelector('.tv-body').scrollTop -= 4; }); await sleep(40); }
+  r = await at(); assert.ok(r.gap >= 90 && r.more, `慢慢往上捲被拉回：${JSON.stringify(r)}`); c.turn();
+  // 按鈕
+  await p.click('.tv-new button'); await sleep(100); bottom(await at(), '按「回到最新」'); assert.equal(await p.eval(() => document.activeElement.className), 'tv-body'); bottom(await stream(2), '按完後跟隨');
+  ok('上滑後字幕和系統訊息不拉回；滑回底部或按「回到最新」恢復跟隨');
+
+  // 打字送出：回到底部
+  up = await wheel(-300); assert.ok(up.gap > 24); await p.eval(() => { document.querySelector('.tv-say input').value = '我想問一下'; document.querySelector('.tv-say button').click(); }); await has('我想問一下'); await sleep(100); bottom(await at(), '打字送出'); bottom(await stream(2), '打字後跟隨');
+  // 往上看時出題也不搶；作答後回到底部
+  const q = bank.sections[0].confirm[0]; up = await wheel(-300); c.call('show_question', { kind: 'confirm' }); await nextQ(p, q.id); await sleep(150); r = await at(); stay(up, r, '出題');
+  await answer(p, q.id, keyOf(q)); await p.until('判定', i => /答對了/.test(document.querySelector(`.tv [data-qid="${i}"] .tq-out`).textContent), q.id); await sleep(150); bottom(await at(), '作答'); bottom(await stream(2), '作答後跟隨');
+  // 自己按換節：回到底部。題目擺在開頭不算讀者捲走，口頭回答後照樣跟隨
+  await wheel(-300); await p.click('[data-do=next]'); c = await conn(1); await has('第 2 節：'); await sleep(150); bottom(await at(), '換節');
+  await p.view(844, 'light', 390); c.call('show_question', { kind: 'probe' }); await nextQ(p, 's2-probe'); await sleep(200); up = await at(); assert.ok(up.gap > 24, `題目要比對話區高，才測得到：${JSON.stringify(up)}`);
+  r = await stream(); assert.ok(Math.abs(r.top - up.top) <= 1 && !r.more, `唸題目時要停在題目上：${JSON.stringify([up, r])}`);
+  c.send({ serverContent: { inputTranscription: { text: '我覺得是第一個' } } }); await has('我覺得是第一個'); bottom(await stream(2), '口頭回答後跟隨');
+  // 題目還沒作答，讀者自己捲到最底：跟著字幕
+  await p.click('[data-do=skip]'); c = await conn(2); await has('第 3 節：'); c.call('show_question', { kind: 'probe' }); await nextQ(p, 's3-probe'); await stream(2);
+  bottom(await wheel(5000), '題目未作答，捲到最底'); bottom(await stream(2), '題目未作答，捲到最底後跟隨');
+  await p.view(1440, 'light');
+  // 跟隨中拖窄面板或收起再打開，還是停在最底；往上看時收起再打開不恢復跟隨
+  await p.eval(() => document.querySelector('.tv-rz').focus()); for (const k of ['Home', 'End']) { await p.key(k); await sleep(200); bottom(await at(), `面板寬度 ${k}`); }
+  const reopen = async () => { await p.click('.tv-x'); await stream(); await p.eval(() => document.querySelector('.tv-open').click()); await sleep(200); return at(); };
+  bottom(await reopen(), '收起再打開'); await wheel(-300); r = await reopen(); assert.ok(r.gap > 24 && r.more, `往上看時收起再打開：${JSON.stringify(r)}`);
+  // 下課後再開課：從最新的看起
+  await p.click('[data-do=stop]'); await p.until('下課', () => !!document.querySelector('.tv .tk-b')); await sleep(150); bottom(await at(), '下課'); await wheel(-300);
+  await p.click('[data-do=start]'); c = await conn(3); await sleep(200); bottom(await at(), '開課'); bottom(await stream(8), '開課後跟隨');
+  // 題目還沒作答，按「回到最新」：跟著字幕
+  c.call('show_question', { kind: 'probe' }); await p.until('題目', () => !!document.querySelector('.tv .tq-opt:not(:disabled)')); await wheel(-300); r = await stream(2); assert.equal(r.more, true);
+  await p.click('.tv-new button'); await sleep(100); bottom(await at(), '題目未作答，按「回到最新」'); bottom(await stream(2), '題目未作答，按「回到最新」後跟隨');
+  assert.deepEqual(p.problems, []); ok('送出回答、換節、下課、開課都回到底部；往上看時出題不搶畫面');
+}
+
+/** 課堂作答寫回頁面：下課和重新整理後，頁面上的選擇題狀態都在 */
 async function writeback({ url, base, lesson, bank }) {
   const { device, conn, enter, useKey } = await world('back'), p = await (await device())();
   const [a, b] = bank.sections, [a1, a2] = a.confirm, [b1, b2] = b.confirm, idx = (q, right) => q.options.findIndex(o => !!o.correct === right), unsure = q => q.options.findIndex(o => o.level === 'unsure');
@@ -377,6 +440,11 @@ async function writeback({ url, base, lesson, bank }) {
   await p.eval((b, r) => window.ES.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type: 'answer', name: 'answer', bank: b, replay: true, result: r }) })), lesson.id, { question_id: a1.id, kind: 'confirm', choice: 'A', correct: false, why: '' }); await sleep(200); await has('重播不記', {});
   await tool('submit_answer', { question_id: a.probe.id, choice: 'A' }); await has('口頭作答記下來', { [a.probe.id]: 0 });
   await tool('show_question', { kind: 'confirm' }); await nextQ(p, a1.id); await p.click(`.tv [data-qid="${a1.id}"] [data-k="${keyOf(a1)}"]`); await has('點選也記下來', { [a.probe.id]: 0, [a1.id]: idx(a1, true) });
+  // 往上看時，系統訊息不拉走畫面；開新的一課從最新的看起
+  await p.until('判定', i => !!document.querySelector(`.tv [data-qid="${i}"]`)?.dataset.done, a1.id); await p.view(1440, 'light', 510); const box = () => p.eval(() => { const b = document.querySelector('.tv-body'); return [b.scrollTop, b.scrollHeight - b.clientHeight, !!document.querySelector('.tv-new button').checkVisibility()]; });
+  await p.eval(() => { document.querySelector('.tv-body').scrollTop = 0; }); await sleep(400); assert.ok((await box())[1] > 24);
+  await p.eval(b => window.ES.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type: 'tool', name: 'next_section', bank: b, result: { finished: true } }) })), lesson.id); await sleep(100); { const [top, , more] = await box(); assert.deepEqual([top, more], [0, true]); }
+  await call('start', { bank: lesson.id, section: 1, remote: true }); await p.until('新的一課', () => !document.querySelector('.tv-body').textContent.includes('這是最後一節')); await sleep(100); assert.equal((await box())[2], false, '開課後恢復跟隨'); await p.view(1440, 'light');
   assert.deepEqual(await p.eval(() => ['stop', 'more'].map(k => document.querySelector(`[data-do=${k}]`).checkVisibility())), [true, false], '這個模式只有一顆結束按鈕');
   ok('課堂作答寫回頁面，下課和重新整理後都在；重播的不記；首頁算進選擇題');
 }
@@ -595,7 +663,8 @@ async function journey({ url, base, lesson, bank }) {
   await old.click('#q-s3-c1 [data-i="0"]'); assert.deepEqual(await old.eval(b => JSON.parse(localStorage.getItem(`tutor:${b}`)), lesson.id), { 's3-c1': 0 }); await old.close();
   await q.click('#sync'); await q.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。');
   await p.click('#sync'); await p.until('同步完成', () => document.querySelector('#msg').textContent === '同步完成。');
-  await p.go(`${base}/`); assert.equal(await p.eval(() => document.querySelector('li[data-bank] .st').textContent), '');
+  // 首頁畫好後，只剩舊分頁在重設之後答的那一題。那一節還沒答完，所以是 0 節
+  await p.go(`${base}/`); await p.until('重設後的首頁', n => document.querySelector('li[data-bank] .st').textContent === `選擇題 0/${n} 節`, bank.sections.length);
   await p.go(`${base}/settings.html`); await p.click('#wipe'); await p.until('清除', () => /已清除/.test(document.querySelector('#msg').textContent));
   assert.equal(await p.eval(k => JSON.stringify({ ...localStorage, ...sessionStorage }).includes(k), KEY), false);
   assert.equal(await p.eval(() => document.querySelector('#cloud-del').hidden), true); assert.equal(google.files.size, 1); ok('重設會傳到其他裝置；清除這台裝置不影響雲端');
@@ -603,7 +672,7 @@ async function journey({ url, base, lesson, bank }) {
   assert.deepEqual([...p.problems, ...q.problems], []);
 }
 
-const PARTS = { journey, talk, controls, redo, phone, resize, writeback, pages };
+const PARTS = { journey, talk, controls, redo, phone, resize, follow, writeback, pages };
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
   const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));

@@ -20,7 +20,8 @@ document.body.insertAdjacentHTML('beforeend', `
 <section class="tv" id="tv-panel" hidden aria-label="語音家教">
   <div class="tv-rz" role="separator" tabindex="0" aria-orientation="vertical" aria-label="調整家教面板寬度" aria-controls="tv-panel" title="左右拖曳調整寬度，按兩下還原"></div>
   <div class="tv-hd"><b>語音家教</b><span class="tv-st" role="status"></span><span class="tv-mic" hidden aria-hidden="true"><i></i></span><button type="button" class="tv-x" aria-label="收起面板">×</button></div>
-  <div class="tv-body"></div>
+  <div class="tv-body" tabindex="0" role="group" aria-label="對話內容"></div>
+  <div class="tv-new" hidden><button type="button" class="tq-btn">↓ 回到最新</button></div>
   <form class="tv-ft tv-say" hidden><input type="text" aria-label="用打字的回答" placeholder="也可以打字" autocomplete="off"><button class="tq-btn">送出</button></form>
   <div class="tv-menu" id="tv-menu" role="group" aria-label="更多" hidden>
     <button type="button" class="tq-btn" data-do="skip" hidden>跳過本節</button>
@@ -41,16 +42,45 @@ const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('
 const btn = Object.fromEntries([...panel.querySelectorAll('[data-do]')].map(b => [b.dataset.do, b]));
 
 let card = null; // 正在等作答的題目
-// 家教唸題目時停在題目上，不讓字幕把它推走。使用者開口之後才跟著對話捲
-const toCard = el => { body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; }; // 從題目開頭看起
-const toEnd = () => { if (!card || card.talked) body.scrollTop = body.scrollHeight; };
+// 對話區的自動捲動都走這裡。讀者往上捲離底部超過 24px 就不再跟，捲回底部、按「回到最新」或自己送出東西才恢復
+const NEAR = 24, latest = $('.tv-new');
+let followBottom = true, placed = null; // placed：程式上次捲到的位置。停在那裡不算讀者捲走
+let bodyWidth = 0, bodyHeight = 0, lastTop = 0, upAt = 0; // upAt：讀者最近一次往上捲的時間
+const nearEnd = () => body.scrollHeight - body.scrollTop - body.clientHeight <= NEAR;
+const setFollow = on => { followBottom = on; if (on) latest.hidden = true; };
+const scrollBody = top => { if (body.clientHeight) { body.scrollTop = top; placed = lastTop = body.scrollTop; } }; // 面板收起時捲不動，打開時由 ResizeObserver 補
+const held = () => placed != null && Math.abs(body.scrollTop - placed) < 1;
+/** 有新內容：跟隨中就捲過去，不然只給按鈕 */
+const added = go => {
+  if (followBottom && Date.now() - upAt < 250) { if (nearEnd()) return; setFollow(false); } // 正在慢慢往上捲，還沒超過 24px，也不要拉回去
+  if (followBottom) go(); else latest.hidden = false;
+};
+/** 讀者自己的動作（開課、作答、送出、換節）：恢復跟隨，接下來的內容會捲到底 */
+const follow = () => { setFollow(true); upAt = 0; placed = lastTop = body.scrollTop; };
+/** 讀者越過題目下面的字幕到最底，表示要看最新的。題目下面還沒有東西時，仍然停在題目上 */
+const passCard = () => { if (card?.el.nextElementSibling) card.talked = true; };
+const toCard = el => scrollBody(body.scrollTop + el.getBoundingClientRect().top - body.getBoundingClientRect().top - 8); // 從題目開頭看起
+const toLast = () => added(() => scrollBody(body.scrollHeight));
+// 家教唸題目時停在題目上，不讓字幕把它推走。使用者開口，或自己捲過題目到最底之後，才跟著對話捲
+const toEnd = () => added(() => { if (!card || card.talked) scrollBody(body.scrollHeight); });
 const line = (cls, html) => { const p = document.createElement('p'); p.className = cls; p.innerHTML = html; body.append(p); toEnd(); return p; };
-const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = text; body.scrollTop = body.scrollHeight; };
-// 底部的按鈕變成兩行時，對話區會變矮。原本就在最底的話，要繼續停在最底
-let atEnd = true;
-body.addEventListener('scroll', () => { atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 4; }, { passive: true });
-let bodyWidth = 0; // 手機轉向時文字會重新折行，正在等作答的題目要回到原位
-new ResizeObserver(() => { const turned = body.clientWidth !== bodyWidth; bodyWidth = body.clientWidth; if (card && !card.talked && (turned || atEnd)) toCard(card.el); else if (atEnd && !body.querySelector('.tk')) toEnd(); }).observe(body); // 貼 key 的表單要從輸入框看起
+const note = (text, cls = 'sys') => { const p = line(cls, ''); p.textContent = text; toLast(); };
+body.addEventListener('scroll', () => {
+  if (body.clientWidth !== bodyWidth || body.clientHeight !== bodyHeight || held()) return; // 重新折行、面板收起或程式自己捲的，不是讀者捲的
+  const gap = body.scrollHeight - body.scrollTop - body.clientHeight;
+  upAt = body.scrollTop < lastTop && gap >= 1 ? Date.now() : 0; // 內容變短時瀏覽器也會往上移，但會貼著底
+  placed = null; lastTop = body.scrollTop; setFollow(nearEnd());
+  if (followBottom && !upAt) passCard();
+}, { passive: true });
+latest.firstElementChild.addEventListener('click', () => { follow(); passCard(); scrollBody(body.scrollHeight); body.focus({ preventScroll: true }); }); // 按鈕會消失，焦點留在對話區
+// 底部的按鈕變成兩行時，對話區會變矮，跟隨中要繼續停在最底。手機轉向時文字會重新折行，正在等作答的題目要回到原位
+new ResizeObserver(() => {
+  const turned = body.clientWidth !== bodyWidth; bodyWidth = body.clientWidth; bodyHeight = body.clientHeight;
+  if (!bodyHeight) return;
+  if (card && !card.talked && (turned || followBottom)) toCard(card.el);
+  else if (followBottom && !body.querySelector('.tk')) toEnd(); // 貼 key 的表單要從輸入框看起
+  if (nearEnd()) setFollow(true); // 對話區變高後已經看得到最底
+}).observe(body);
 let talk = null; // 字幕是一小段一小段來的，同一個人說的接在同一行
 const caption = (who, text) => {
   if (who === 'me' && card) card.talked = true;
@@ -151,7 +181,10 @@ function clearPoint() {
   document.querySelectorAll('.tv-now').forEach(e => e.classList.remove('tv-now'));
   document.querySelectorAll('.tv-line').forEach(e => e.classList.remove('tv-line'));
   document.querySelectorAll('[data-tv-mark]').forEach(e => delete e.dataset.tvMark);
-  document.querySelectorAll('.tv-jumps').forEach(e => e.remove());
+  const jumps = body.querySelectorAll('.tv-jumps'), keep = card && !card.talked && followBottom && held();
+  jumps.forEach(e => e.remove());
+  if (jumps.length && keep) toCard(card.el); // 上面少了一排按鈕，題目要留在原位
+  if (jumps.length && nearEnd()) setFollow(true);
   nowEl = focusEl = null; scheduleBack();
 }
 function findTarget(sec, t) {
@@ -212,8 +245,7 @@ function pointAt(targetOrList) {
       });
       bar.append(b);
     }
-    body.append(bar);
-    body.scrollTop = body.scrollHeight;
+    body.append(bar); toLast();
   }
   nowEl = resolved[0].el; focusEl = resolved[0].focus;
   if (!browsing() && !inView(focusEl)) scrollToEl(focusEl);
@@ -261,6 +293,7 @@ function showQuestion(q) {
   el.innerHTML = `<div class="tq-h"><b>${q.kind === 'probe' ? '先想一想' : '確認一下'}</b><span class="tq-now">目前作答</span><span>${isClaude ? '點選後家教會接著講' : '點選，或直接說出答案'}</span></div><p class="tq-q">${fmt(q.question)}</p>
     <div class="tq-opts">${q.options.map(o => `<button type="button" class="tq-opt" data-k="${o.key}"><span class="k">${o.key}</span><span>${fmt(o.text)}</span></button>`).join('')}</div><div class="tq-out"></div>`;
   el.querySelectorAll('.tq-opt').forEach(b => b.addEventListener('click', async () => {
+    follow();
     el.querySelectorAll('.tq-opt').forEach(x => { x.disabled = true; });
     try {
       if (isClaude) {
@@ -273,7 +306,7 @@ function showQuestion(q) {
     }
     catch (e) { note(e.message, 'err'); if (!el.dataset.done) el.querySelectorAll('.tq-opt').forEach(x => { x.disabled = false; }); }
   }));
-  body.append(el); toCard(el);
+  body.append(el); added(() => toCard(el));
   card = { q, el };
 }
 /** replay：Claude Code 版重新連線後重播的舊紀錄 */
@@ -300,7 +333,7 @@ function showGrade(r, replay = false) {
     out.innerHTML = `${prefix ? '<p class="tq-note"></p>' : ''}<div class="tq-fb ${r.correct ? 'ok' : 'no'}"><p><b>${r.correct ? '答對了。' : '還差一點。'}</b>${fmt(r.why)}</p></div>`;
     if (prefix) out.querySelector('.tq-note').textContent = prefix;
   }
-  talk = null; card = null; body.scrollTop = body.scrollHeight;
+  talk = null; card = null; toLast();
 }
 
 const TEXT = { idle: '準備好就按開始', connecting: '連線中', live: '換你說，我在聽', paused: '已暫停', ended: '已結束', error: '出了問題' };
@@ -351,7 +384,7 @@ function showKeyForm() {
     f.remove(); note('API key 已存好。'); render({ state: client?.id && client.state === 'error' ? 'paused' : 'idle' });
     (btn.start.hidden ? btn.resume : btn.start).focus();
   } });
-  body.append(f); syncMain(); toCard(f); f.querySelector('input').focus({ preventScroll: true });
+  body.append(f); syncMain(); follow(); toCard(f); f.querySelector('input').focus({ preventScroll: true });
 }
 async function cloudChoices() {
   const [at, next] = await Promise.all([cloud.resumeAt(), cloud.nextSection()]);
@@ -369,7 +402,7 @@ function cloudEnded(e) {
   row.insertAdjacentHTML('beforeend', `<a class="tq-btn" href="${cloud.root}settings.html">筆記與同步</a>`);
   body.append(row);
   if (e.transcript) note('逐字稿不會保留，需要的話請在離開這一頁之前下載。');
-  body.scrollTop = body.scrollHeight;
+  toLast();
   mic.release();
   cloudChoices().catch(() => {});
 }
@@ -436,7 +469,7 @@ const handlers = {
 
 btn.start.addEventListener('click', async () => {
   btn.start.disabled = true;
-  body.replaceChildren(); clearPoint(); where = null; card = null; talk = null; client = null;
+  body.replaceChildren(); follow(); clearPoint(); where = null; card = null; talk = null; client = null;
   try {
     await speaker.unlock();
     await mic.allow(); // 先拿到麥克風授權再連線
@@ -452,8 +485,8 @@ btn.start.addEventListener('click', async () => {
 });
 btn.key.addEventListener('click', showKeyForm);
 btn.hush.addEventListener('click', () => client.hush());
-btn.next.addEventListener('click', () => { userScrollAt = 0; client.advance()?.catch(e => note(e.message, 'err')); }); // 自己按的，畫面就跟過去
-btn.skip.addEventListener('click', () => { userScrollAt = 0; client.skip()?.catch(e => note(e.message, 'err')); });
+btn.next.addEventListener('click', () => { userScrollAt = 0; follow(); client.advance()?.catch(e => note(e.message, 'err')); }); // 自己按的，畫面就跟過去
+btn.skip.addEventListener('click', () => { userScrollAt = 0; follow(); client.skip()?.catch(e => note(e.message, 'err')); });
 btn.more.addEventListener('click', () => { openMenu(menu.hidden); if (!menu.hidden) menu.querySelector('button:not([hidden]):not(:disabled), label:not([hidden]) input')?.focus(); });
 menu.addEventListener('click', ev => { if (ev.target.closest('button')) openMenu(false); });
 document.addEventListener('pointerdown', ev => { if (!ev.target.closest?.('.tv-menu, [data-do=more]')) openMenu(false); });
@@ -462,6 +495,7 @@ btn.type.addEventListener('click', () => { openTyping(!panel.classList.contains(
 btn.pause.addEventListener('click', () => client.pause());
 btn.resume.addEventListener('click', async () => { try { await mic.allow(); await client.resume(); } catch (e) { note(micError(e), 'err'); } });
 btn.stop.addEventListener('click', () => {
+  follow();
   if (isClaude) {
     if (!claudeLessonId) return;
     btn.stop.disabled = true;
@@ -472,7 +506,7 @@ btn.stop.addEventListener('click', () => {
   }
   client.stop().catch(e => note(e.message, 'err'));
 });
-say.addEventListener('submit', ev => { ev.preventDefault(); const i = say.querySelector('input'); const t = i.value.trim(); if (!t) return; client.type(t); i.value = ''; openTyping(false); if (btn.type.offsetParent) btn.type.focus(); }); // 手機上送出後收起輸入框，讓位給對話
+say.addEventListener('submit', ev => { ev.preventDefault(); const i = say.querySelector('input'); const t = i.value.trim(); if (!t) return; follow(); client.type(t); i.value = ''; openTyping(false); if (btn.type.offsetParent) btn.type.focus(); }); // 手機上送出後收起輸入框，讓位給對話
 opener.addEventListener('click', () => { panel.hidden = false; opener.hidden = true; applyWidth(); reflow('tv-on', true); scheduleBack(); ([...panel.querySelectorAll('.tv-ft button')].find(b => b.offsetParent) || $('.tv-x')).focus(); });
 $('.tv-x').addEventListener('click', () => { panel.hidden = true; opener.hidden = false; reflow('tv-on', false); scheduleBack(); opener.focus(); });
 
@@ -525,7 +559,7 @@ if (isClaude) {
     old?.remove();
     const p = line('tv-else', '課堂在另一回：<a></a>'), a = p.querySelector('a');
     a.href = href; a.textContent = ev.title || ev.page;
-    body.scrollTop = body.scrollHeight;
+    toLast();
   };
   const es = new EventSource('/api/tutor/events');
   es.addEventListener('open', () => {
@@ -544,7 +578,7 @@ if (isClaude) {
     const l = ev.lesson;
     if (movedText) { movedText = ''; body.querySelector('.tv-else')?.remove(); syncClaudeControls(); }
     if (l?.id && l.id !== claudeLessonId) {
-      body.replaceChildren(); clearPoint(); card = null; talk = null; lastSection = null; where = null;
+      body.replaceChildren(); follow(); clearPoint(); card = null; talk = null; lastSection = null; where = null;
       claudeLessonId = l.id; claudeEnded = false;
       syncClaudeControls();
     }
