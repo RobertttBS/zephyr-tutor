@@ -326,6 +326,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
   Priority: 1
   Next action: 使用者用自己的金鑰，在本機預覽用桌機 Chrome 上完 2 節，步驟在 `tutor/README.md`「網頁版」。iPad 要有 https 才開得了麥克風，所以等測試網址部署後再試。
 - DONE: 2026-12-27 加上授權（使用者決定比照 `linux-tutor`）：程式 MIT、教材與題庫 CC BY-SA 4.0，引用的 Zephyr 維持 Apache-2.0。Ch2 引用的 5 個 Python 檔是 BSD-3-Clause 或 ISC，全文與著作權聲明在 `LICENSES/`。之後引用新檔案時，先看它的 SPDX 標示。
+- DONE: 2026-12-27 補上商標免責聲明（`README.md`、`tutor/site/` 頁尾）和授權表：Zephyr 的 `.rst` 是 CC BY 4.0（依 `REUSE.toml`），`core_cm3.h` 來自 CMSIS（Apache-2.0）。上游 Zephyr 和 CMSIS 都沒有 `NOTICE`（用 `git ls-files` 查過）。測試網站還沒重新部署這一版。
 
 - TODO: 重啟 `node tutor/server.js` 後，在 Antigravity 開新對話上一回課，確認講解後不會停住，點選答案後家教會接著講。
   Priority: 1
