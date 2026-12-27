@@ -2,7 +2,7 @@
 
 ## Current state
 
-- 2026-12-27：修好線上審查找到的 2 個錯，在 `fix/license-text-and-intro-buttons`，未合併、未部署。
+- 2026-12-27：修好線上審查找到的 2 個錯，在 `fix/license-text-and-intro-buttons`，使用者同意後已合併到 `main`（`28eefba`），Cloudflare 未部署。
   - 「授權說明」是亂碼：主機送 `.txt` 時沒註明編碼。`tools/build-site.js` 在 `dist/` 的 7 個 `.txt` 開頭加 UTF-8 BOM。不用 `_headers` 改 `Content-Type`，因為 Cloudflare 文件沒寫 charset 怎麼處理，也會影響 `tutor/e2e/site.js` 讀標頭的方式。
   - 16 個圖解入門頁有空白按鈕：這些頁的 `ph` 是空字串。改在 `viewer.template.html`，40 個圖解頁換上新版型，頁面資料沒有變。
   - 已驗證：223 項測試、`tutor/check.js`、建置 `dist/`；用 jsdom 打開 40 頁，按下一步和分段按鈕都正常。未驗證：真的瀏覽器畫面、`tutor/e2e/site.js`（雲端沒有 Chrome）、部署後的線上授權頁。
