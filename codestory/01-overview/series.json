@@ -176,7 +176,7 @@
   ],
   "lab": {
     "title": "把 semaphore 的初值設得比上限大",
-    "html": "<p>先取得教材的 repo：<code>git clone https://github.com/RobertttBS/zephyr_tutor</code>。下面的 <code>&lt;repo&gt;</code> 就是它的路徑。</p><p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 把 <code>K_SEM_DEFINE(lab_sem, 0, 2)</code> 的初值 0 改成 3，然後 build。哪一個階段會出錯？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\n</pre>",
+    "html": "<p>先取得教材的 repo：<code>git clone https://github.com/RobertttBS/zephyr-tutor</code>。下面的 <code>&lt;repo&gt;</code> 就是它的路徑。</p><p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 把 <code>K_SEM_DEFINE(lab_sem, 0, 2)</code> 的初值 0 改成 3，然後 build。哪一個階段會出錯？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\n</pre>",
     "answer": "<p>編譯失敗，訊息是 <code>static assertion failed</code>，來源是 <code>BUILD_ASSERT</code>。映像沒有產生，錯誤不會留到執行期。</p><p><b>做完請還原</b>：各章的實驗和量測共用同一份 <code>apps/lab</code> 和 <code>build-lab</code>。在教材 repo 執行 <code>git restore apps/lab</code>（或把剛才的改動改回去），再用上面同一條 <code>west build</code> 重建一次。</p>"
   }
 }

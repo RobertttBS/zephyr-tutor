@@ -2,6 +2,11 @@
 
 ## Current state
 
+- 2026-12-28：GitHub repo 改名為 `RobertttBS/zephyr-tutor`，Pages 改為 https://robertttbs.github.io/zephyr-tutor/，Cloudflare 子網域改為 https://zephyr-tutor.robertttbs.workers.dev。本機 `origin` 和專案內的網址已更新並在本機 commit，還沒 push，也還沒部署。
+  - 下文舊紀錄裡的 `zephyr-tutor.zephyr-tutor.workers.dev` 是當時的網址，保留不改。本機資料夾仍叫 `zephyr_tutor`。
+  - 教材 HTML 用字串替換，沒有重建，所以建置時間和 `abs` 路徑不變。產生器模板和 `series.json` 也改了，之後重建不會回到舊網址。
+  - 已驗證：223 項測試、`tutor/check.js`、`tools/build-site.js`（269 個檔案，`dist/` 沒有舊網址）。用 `curl` 看，新的 3 個網址都是 200；舊 Pages 是 404，舊 workers.dev 連不上。
+  - 未驗證：新子網域上的 Google 登入。
 - 2026-12-27：家教講話時，對話區不再把往上捲的讀者拉回最底。commit `723f36b`，合併遠端後是 `5e37ce7`，已 push `main` 並部署，Version ID `d513d6a1-c7f9-4483-94d3-9801a23e7218`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev。改在 `tutor/web/voice.mjs`（`followBottom`）和 `quiz.css`，規則在 `tutor/SPEC.md` §2「對話區的自動捲動」。這次部署也帶上 `28eefba` 的授權頁和空白按鈕修正。
   - 已驗證：223 項單元測試、`tutor/check.js`、`tools/build-all.sh`、完整的 `tutor/e2e/site.js`（28 項，含新的 `follow`）。`follow` 對舊程式會紅（「字幕被拉走」）。獨立唯讀審查：第一輪 1 個必修，修正後第二輪通過。線上 268 個公開檔案和 `dist/` 逐一比對一致，不存在的頁面 404。
   - 未驗證：真的手機觸控和慣性捲動、iPad Safari、螢幕報讀器、真的 Gemini 語音的字幕節奏；線上授權頁和圖解頁只比對過檔案內容，沒有看畫面。
@@ -72,10 +77,10 @@ Current blocking issue: 無
 - Fact: 在 Zephyr 裡，lm3s6965 沒有宣告 MPU，mps2 有宣告（`zephyr/soc/arm/mps2/Kconfig:11`）。所以 userspace 的 build 用 `mps2/an385`。
   Scope: Ch10
   Evidence: 用 grep 查 `CPU_HAS_ARM_MPU`。
-- Fact: 遠端 repo 是 public 的 `https://github.com/RobertttBS/zephyr_tutor`，`origin/main` 追蹤 `main`。commit 用 gmail 作者 email，使用者已確認可以公開（其他 public repo 也用同一個 email）。
+- Fact: 遠端 repo 是 public 的 `https://github.com/RobertttBS/zephyr-tutor`（2026-12-28 前叫 `zephyr_tutor`），`origin/main` 追蹤 `main`。commit 用 gmail 作者 email，使用者已確認可以公開（其他 public repo 也用同一個 email）。
   Scope: 所有 commit 與 push
   Evidence: 2026-12-04 執行 `gh repo create --public --push` 成功。
-- Fact: GitHub Pages 已開啟，來源是 `main` 根目錄（legacy Jekyll build）。網址 `https://robertttbs.github.io/zephyr_tutor/`，例如 `codestory/03-boot/index.html`。用途：在 iPad 用 Safari 閱讀。每次 push `main` 都會重新發佈。線上頁面的原始碼連結指向 GitHub 固定 commit；用 `file:` 開啟時才連 `vscode://`。`README.md` 列出各章連結，Jekyll 把它轉成網站首頁；repo About 欄的 homepage 也設成這個網址。
+- Fact: GitHub Pages 已開啟，來源是 `main` 根目錄（legacy Jekyll build）。網址 `https://robertttbs.github.io/zephyr-tutor/`，例如 `codestory/03-boot/index.html`。用途：在 iPad 用 Safari 閱讀。每次 push `main` 都會重新發佈。線上頁面的原始碼連結指向 GitHub 固定 commit；用 `file:` 開啟時才連 `vscode://`。`README.md` 列出各章連結，Jekyll 把它轉成網站首頁；repo About 欄的 homepage 也設成這個網址。
   Scope: 所有章節的閱讀方式
   Evidence: 2026-12-04 使用者同意後執行 `gh api -X POST .../pages`；build 狀態 `built`；3 頁 HTTP 200；`index.html` 線上與本機 shasum 相同。
 - Fact: `B7`（`~/zephyrproject/build-sync`，`qemu_cortex_m3`，`samples/synchronization`）可以 build，QEMU 上 thread_a、thread_b 輪流印出 `Hello World from cpu 0 on qemu_cortex_m3!`。
@@ -356,6 +361,10 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 使用者 push `main` 並重新部署。push 前，線上 Pages 首頁的章節連結仍指向已失效的舊網址。
+  Priority: 1
+- TODO: 使用者在 Google Cloud 的 OAuth client 確認「已授權的 JavaScript 來源」有 `https://zephyr-tutor.robertttbs.workers.dev`；沒有的話，新網址上不能登入 Google。
+  Priority: 1
 - TODO: 使用者從 `pm/specs/frontend-appeal-proposal.md` 選要做的項目，並用真的滑鼠或觸控板試拖家教面板。
   Priority: 1
 - TODO: 開放給所有 Google 帳號前，使用者要在後台做：Cloudflare、GitHub、Google 帳號開兩步驟驗證；`main` 設 ruleset；OAuth 改成 In production 並完成品牌驗證（`workers.dev` 能否通過未確認，可能需要自訂網域）。
@@ -460,6 +469,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，只在本機 commit。最優先的下一步：使用者同意後 push `main` 並部署。
 - 2026-12-27：對話區捲動修正已在 `main`，也已部署（Version ID `d513d6a1`）。最優先的下一步：使用者用真的手機試往上捲再回來。
 - 2026-12-27：可調寬度面板已在 `main`，也已部署（Version ID `8926871a`），本機 branch 已刪。等使用者試拖曳手感，並從改版提案選項目。
 - 2026-12-27：網頁版和資安防護已在 `main`，也已部署（當時的 Version ID `5738ce1b`）。已合併的本機 branch 都刪了，只留 `fix/uiux-and-quiz-sync`（worktree `~/orca/workspaces/zephyr_tutor/uiux-quiz-sync`，內容乾淨，可以刪）；`origin` 上只剩 `main`（2026-12-27 用 `git fetch --prune` 確認）。最優先的下一步是使用者用真的手機看網站。

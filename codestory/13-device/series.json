@@ -179,7 +179,7 @@
   ],
   "lab": {
     "title": "讓壞掉的裝置初始化成功",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/device\"><code>apps/device</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 找到 <code>broken_uart_init</code>，把 <code>return -EIO;</code> 改成 <code>return 0;</code>。<code>ready:</code> 和 <code>broken:</code> 這幾行輸出會變成什麼？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/device -d build-device-app\nwest build -d build-device-app -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/device\"><code>apps/device</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 找到 <code>broken_uart_init</code>，把 <code>return -EIO;</code> 改成 <code>return 0;</code>。<code>ready:</code> 和 <code>broken:</code> 這幾行輸出會變成什麼？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/device -d build-device-app\nwest build -d build-device-app -t run</pre>",
     "answer": "<p>變成 <code>ready: con=1 ram=1 broken=1</code> 和 <code>broken: init_res=0 binding=1</code>。<code>broken: len=1</code> 不變：原本初始化失敗時，<code>uart_poll_out</code> 就已經照樣寫進去了。</p>"
   }
 }

@@ -182,7 +182,7 @@
   ],
   "lab": {
     "title": "讓 low 不能被換下",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/smp\"><code>apps/smp</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 把 <code>#define LOW_PRIO 10</code> 改成 <code>#define LOW_PRIO K_PRIO_COOP(3)</code>。<code>K_PRIO_COOP</code> 產生一個負的優先級，代表「合作式」：這種執行緒不會被別人搶走 CPU，要自己讓出。<code>low</code> 最多轉 200 ms。最後兩行 <code>wake:</code> 輸出會變成什麼？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_a53/qemu_cortex_a53/smp &lt;repo&gt;/apps/smp -d build-smp-app\nwest build -d build-smp-app -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/smp\"><code>apps/smp</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 把 <code>#define LOW_PRIO 10</code> 改成 <code>#define LOW_PRIO K_PRIO_COOP(3)</code>。<code>K_PRIO_COOP</code> 產生一個負的優先級，代表「合作式」：這種執行緒不會被別人搶走 CPU，要自己讓出。<code>low</code> 最多轉 200 ms。最後兩行 <code>wake:</code> 輸出會變成什麼？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_a53/qemu_cortex_a53/smp &lt;repo&gt;/apps/smp -d build-smp-app\nwest build -d build-smp-app -t run</pre>",
     "answer": "<p>變成 <code>wake: waker_cpu=1 high_cpu=0 low_finished_first=1</code> 和 <code>wake: latency_under_5ms=0</code>。IPI 一樣送到 CPU0，但 CPU0 挑人時發現目前的 <code>low</code> 是合作式，不能換下（<code>should_preempt</code> 回傳否），要等 <code>low</code> 轉完 200 ms 自己結束，<code>high</code> 才上場。IPI 只能請對方重新挑人，不能強迫它換。</p>"
   }
 }

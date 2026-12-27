@@ -211,7 +211,7 @@
   ],
   "lab": {
     "title": "讓兩個等待者的優先級相同",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>範例裡 <code>wait_low</code>（優先級 6）先開始等，<code>wait_high</code>（優先級 5）後到，輸出是 <code>wait_queue: order=HL</code>。在 <code>src/main.c</code> 找到 <code>K_THREAD_DEFINE(wait_low, …)</code>，把 6 改成 5，輸出會變成什麼？下面的 <code>&lt;repo&gt;</code> 是教材 repo 在你電腦上的路徑。</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>範例裡 <code>wait_low</code>（優先級 6）先開始等，<code>wait_high</code>（優先級 5）後到，輸出是 <code>wait_queue: order=HL</code>。在 <code>src/main.c</code> 找到 <code>K_THREAD_DEFINE(wait_low, …)</code>，把 6 改成 5，輸出會變成什麼？下面的 <code>&lt;repo&gt;</code> 是教材 repo 在你電腦上的路徑。</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run</pre>",
     "answer": "<p>變成 <code>wait_queue: order=LH ret=0,0</code>。新來的只有「比較重要」才會插到前面；優先級相同時接在尾端，所以先到的 low 先被叫醒。</p><p><b>做完請還原</b>：各章的實驗和量測共用同一份 <code>apps/lab</code> 和 <code>build-lab</code>。在教材 repo 執行 <code>git restore apps/lab</code>（或把剛才的改動改回去），再用上面同一條 <code>west build</code> 重建一次。</p>"
   }
 }

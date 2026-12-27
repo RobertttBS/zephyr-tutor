@@ -216,7 +216,7 @@
   ],
   "lab": {
     "title": "關掉執行緒名稱，量結構大小",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>把 <code>prj.conf</code> 的 <code>CONFIG_THREAD_NAME=y</code> 改成 <code>n</code>。<code>struct k_thread</code> 會變小嗎？改之前是 160 B。</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\n~/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb -batch -ex 'p sizeof(struct k_thread)' build-lab/zephyr/zephyr.elf</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>把 <code>prj.conf</code> 的 <code>CONFIG_THREAD_NAME=y</code> 改成 <code>n</code>。<code>struct k_thread</code> 會變小嗎？改之前是 160 B。</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\n~/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb -batch -ex 'p sizeof(struct k_thread)' build-lab/zephyr/zephyr.elf</pre>",
     "answer": "<p>變成 128 B，少了 32 B。每個執行緒都省 32 B，因為這個欄位直接嵌在結構裡。</p><p><b>做完請還原</b>：各章的實驗和量測共用同一份 <code>apps/lab</code> 和 <code>build-lab</code>。在教材 repo 執行 <code>git restore apps/lab</code>（或把剛才的改動改回去），再用上面同一條 <code>west build</code> 重建一次。</p>"
   }
 }

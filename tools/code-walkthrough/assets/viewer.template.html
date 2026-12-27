@@ -318,7 +318,7 @@ label.tg{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4p
   <span class="depth" id="depth" hidden title="淺：只看一句話　中：一句話＋機制　深：全部展開（按 D 切換）"><button data-d="1">淺</button><button data-d="2">中</button><button data-d="3">深</button></span>
   <label class="tg"><input type="checkbox" id="predict"> 預測模式</label>
 </footer>
-<p class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE">授權說明</a></p>
+<p class="lic">引用的原始碼：Zephyr，Apache-2.0。說明文字與圖：CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE">授權說明</a></p>
 <script>
 const D = /*__TRACE__*/null;
 const S = D.steps, M = D.meta;
@@ -340,7 +340,7 @@ function srcHref(file, abs, sha, n) {
   // 頁面裡的家目錄寫成 ~，不公開本機路徑；本機開檔時從頁面自己的位置展開
   if (location.protocol === 'file:') return `vscode://file/${encodeURI(abs.replace(/^~/, (decodeURI(location.pathname).match(/^\/(Users|home)\/[^/]+/) || ['~'])[0]))}:${n}`;
   if (file.startsWith('zephyr/') && /^[0-9a-f]{40}$/.test(sha || '')) return `https://github.com/zephyrproject-rtos/zephyr/blob/${sha}/${encodeURI(file.slice(7))}#L${n}`;
-  if (file.startsWith('apps/')) return `https://github.com/RobertttBS/zephyr_tutor/blob/main/${encodeURI(file)}#L${n}`;
+  if (file.startsWith('apps/')) return `https://github.com/RobertttBS/zephyr-tutor/blob/main/${encodeURI(file)}#L${n}`;
   return null;
 }
 const lineLink = (F, n) => { const h = srcHref(F.file, F.abs, M.sha, n); return h ? `<a href="${h}" title="開啟原始碼">${n}</a>` : `<a>${n}</a>`; };

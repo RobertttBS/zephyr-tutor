@@ -342,7 +342,7 @@
   ],
   "lab": {
     "title": "把 broadcast 換成 signal",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/ipc\"><code>apps/ipc</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>第 5 回的範例有兩個執行緒在等同一個 condvar，輸出是 <code>condvar: unlocked_while_waiting=1 woken=2 done=2</code>。在 <code>src/main.c</code> 的 <code>ipc_condvar_demo</code>，把 <code>k_condvar_broadcast</code> 改成 <code>k_condvar_signal</code>。<code>woken</code> 和 <code>done</code> 各會變成多少？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/ipc -d build-ipc\nwest build -d build-ipc -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/ipc\"><code>apps/ipc</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>第 5 回的範例有兩個執行緒在等同一個 condvar，輸出是 <code>condvar: unlocked_while_waiting=1 woken=2 done=2</code>。在 <code>src/main.c</code> 的 <code>ipc_condvar_demo</code>，把 <code>k_condvar_broadcast</code> 改成 <code>k_condvar_signal</code>。<code>woken</code> 和 <code>done</code> 各會變成多少？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/ipc -d build-ipc\nwest build -d build-ipc -t run</pre>",
     "answer": "<p><code>woken=0 done=1</code>。<code>signal</code> 只叫醒排頭一個人，所以 <code>done</code> 是 1。<code>woken</code> 是 0，因為 <code>k_condvar_signal</code> 成功時固定回傳 0，只有 <code>broadcast</code> 回傳叫醒的人數。另一個執行緒還在睡，範例等 50 ms 後把它結束掉。</p>"
   }
 }

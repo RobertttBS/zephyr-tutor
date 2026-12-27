@@ -16,7 +16,7 @@
 | A4 | A | Ch8–Ch15 圖解頁（23 頁）在淺色模式、收合區塊與互動操作下完成自動化檢查，無破版或功能壞掉 | 通過 | Google Chrome headless CDP 檢查 23/23 頁：0 console/page/network 錯誤、淺色模式背景輝度 0.93 / 文字 0.017、1100px 與 500px 皆 0 溢版、36 個可見 `<details>` + 49 個 `details.qa` + 23 個 `details.more` 皆可開關、303 步全數走完（腳本與截圖存於 artifact scratch 目錄） |
 | A5 | A | A1–A4 全過、無刪非 PM 檔案、無花錢、無新金鑰或帳號動作後，合併並 push 到 `main`，確認 GitHub Pages 建置成功 | 通過 | `Final Acceptance Auditor` 審查通過（0 擋住 / 0 要修 / 0 建議）；已合併並 push `main`（`134e336`）；`main` 重跑 `node --test tutor/test/*.test.js` 170 pass / 0 fail、`node tutor/check.js` 全部通過；GitHub Pages `status: built`、`LIVE_HTTP: 200` |
 | H1 | H | 在 Antigravity 真的語音通話試一輪 `fix/voice-handoff`（從「開始學習」進入並試換章），確認講完不會停住且換章正常 | 留給主管 | 驗收後由主管親自試 |
-| H2 | H | 在 iPad Safari 打開 https://robertttbs.github.io/zephyr_tutor/ 抽看 Ch8–Ch15 圖解頁（淺色與深色模式） | 留給主管 | 驗收後由主管親自試 |
+| H2 | H | 在 iPad Safari 打開 https://robertttbs.github.io/zephyr-tutor/ 抽看 Ch8–Ch15 圖解頁（淺色與深色模式） | 留給主管 | 驗收後由主管親自試 |
 
 ## 小目標
 
@@ -39,7 +39,7 @@
 ## 環境檢查（2026-12-26 03:23）
 
 - Node：`v26.0.0`（符合 Node 22+ 需求）
-- `gh`：`2.97.0`；GitHub Pages 目前狀態 `built`（`https://robertttbs.github.io/zephyr_tutor/`，`main` `/`）
+- `gh`：`2.97.0`；GitHub Pages 目前狀態 `built`（`https://robertttbs.github.io/zephyr-tutor/`，`main` `/`）
 - QEMU：`/opt/homebrew/bin/qemu-system-arm`
 - GDB：`~/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb`
 - Zephyr source root：`~/zephyrproject/zephyr` 在 commit `f6d6c71e94a`

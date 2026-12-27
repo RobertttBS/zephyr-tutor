@@ -204,7 +204,7 @@
   ],
   "lab": {
     "title": "改成歸還 D，而不是 C",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/heap\"><code>apps/heap</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 的 <code>lab_fragment</code> 裡，把 <code>sys_heap_free(&amp;lab_sys_heap, pc);</code> 改成歸還 <code>pd</code>。歸還的一樣是兩塊 40 B。第一次要 60 B（輸出的 <code>alloc60=</code>）會成功嗎？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/heap -d build-heap-app\nwest build -d build-heap-app -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/heap\"><code>apps/heap</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 的 <code>lab_fragment</code> 裡，把 <code>sys_heap_free(&amp;lab_sys_heap, pc);</code> 改成歸還 <code>pd</code>。歸還的一樣是兩塊 40 B。第一次要 60 B（輸出的 <code>alloc60=</code>）會成功嗎？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/heap -d build-heap-app\nwest build -d build-heap-app -t run</pre>",
     "answer": "<p>不會，輸出仍是 <code>alloc60=0</code>。D 的右邊是 heap 最後剩下的 1 單位（8 B）空 chunk，兩者合併成 7 單位，最多給 52 B；要 60 B 需要 8 單位。把第一個 <code>60</code> 改成 <code>52</code> 再執行，就會拿到 D 原本的位址 <code>0x20000314</code>。</p>"
   }
 }

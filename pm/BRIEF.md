@@ -7,7 +7,7 @@
 ## 市面上已經有的
 | 名稱 | 怎麼做到的 | 優點 | 缺點 | 價格 | 網址（查的日期） |
 |---|---|---|---|---|---|
-| 現有 `zephyr_tutor` repo（`verify/`、`tutor/`、`codeviz/`、`codestory/`） | 已含 Ch1–Ch15 共 88 回教材、88 回題庫、`verify/run.sh` 量測腳本與 GitHub Pages | 已通過 163 項測試，只需補驗證與收尾 | 搬家後尚未重跑 `verify/run.sh`，且有 `fix/voice-handoff` 與部分視覺互動未驗證 | 免費（自有專案） | https://github.com/RobertttBS/zephyr_tutor （2026-12-26） |
+| 現有 `zephyr_tutor` repo（`verify/`、`tutor/`、`codeviz/`、`codestory/`） | 已含 Ch1–Ch15 共 88 回教材、88 回題庫、`verify/run.sh` 量測腳本與 GitHub Pages | 已通過 163 項測試，只需補驗證與收尾 | 搬家後尚未重跑 `verify/run.sh`，且有 `fix/voice-handoff` 與部分視覺互動未驗證 | 免費（自有專案） | https://github.com/RobertttBS/zephyr-tutor （2026-12-26） |
 
 ## 用現成的還是自己做
 | 功能 | 決定 | 理由 |
@@ -38,7 +38,7 @@ A（PM 能自己證明，附驗證方法）：
 
 H（主管親自確認，附怎麼試）：
 - H1：在 Antigravity 真的語音通話試一輪 `fix/voice-handoff`（從「開始學習」進入並試換章），確認講完不會停住且換章正常。
-- H2：在 iPad Safari 打開 https://robertttbs.github.io/zephyr_tutor/ 抽看 Ch8–Ch15 圖解頁（淺色與深色模式）。
+- H2：在 iPad Safari 打開 https://robertttbs.github.io/zephyr-tutor/ 抽看 Ch8–Ch15 圖解頁（淺色與深色模式）。
 
 ## 限制和不能碰的
 - Zephyr 原始碼固定在 `~/zephyrproject/zephyr`（commit `f6d6c71e94a`），不要改動外部原始碼版本。

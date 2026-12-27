@@ -235,7 +235,7 @@
   ],
   "lab": {
     "title": "從命令列改一個 Kconfig 選項",
-    "html": "<p>這個實驗用的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。<code>&lt;repo&gt;</code> 是教材 repo 在你電腦上的路徑。</p><p>不改任何檔案，只在 build 指令後面加一個設定。<code>.config</code> 和 <code>autoconf.h</code> 會變成多少？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab -- -DCONFIG_MAIN_STACK_SIZE=2048\ngrep MAIN_STACK_SIZE build-lab/zephyr/.config build-lab/zephyr/include/generated/zephyr/autoconf.h</pre>",
+    "html": "<p>這個實驗用的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。<code>&lt;repo&gt;</code> 是教材 repo 在你電腦上的路徑。</p><p>不改任何檔案，只在 build 指令後面加一個設定。<code>.config</code> 和 <code>autoconf.h</code> 會變成多少？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab -- -DCONFIG_MAIN_STACK_SIZE=2048\ngrep MAIN_STACK_SIZE build-lab/zephyr/.config build-lab/zephyr/include/generated/zephyr/autoconf.h</pre>",
     "answer": "<p>兩個檔案都是 2048。命令列設定也是一份片段，排在板子 defconfig 和 <code>prj.conf</code> 後面（只有 build 目錄裡的 <code>*.conf</code> 比它更後面）。這裡沒有別的片段設過這個選項，所以它取代的是 Kconfig 的預設值 1024。</p><p><b>做完請還原</b>：各章的實驗和量測共用 <code>build-lab</code>。拿掉 <code>-DCONFIG_MAIN_STACK_SIZE=2048</code>，再 build 一次。要保留 <code>-p always</code>：這個值會記在 build 目錄的 <code>CMakeCache.txt</code> 裡，不清空就會繼續生效。</p>"
   }
 }

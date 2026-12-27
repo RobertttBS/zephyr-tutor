@@ -50,7 +50,7 @@ function withCsp(html, kind) {
   return out;
 }
 
-const LICENSE_URL = 'https://github.com/RobertttBS/zephyr_tutor/blob/main/LICENSE';
+const LICENSE_URL = 'https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE';
 /** 教材頁原本只連到該章目錄。網頁版多一個回首頁的連結，只加在輸出檔，不改產生器 */
 function withHome(html, file) {
   const [at, link] = file.startsWith('codestory/') ? ['<span class="sp"></span>', '<a href="/" style="white-space:nowrap">全部章節</a>'] : ['<header>', '<a class="up" href="/">全部章節</a>'];

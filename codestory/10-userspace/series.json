@@ -174,7 +174,7 @@
   ],
   "lab": {
     "title": "多給 alice 一把鑰匙",
-    "html": "<p>這個實驗改的是本教材的範例 <a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/userspace\"><code>apps/userspace</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 的 <code>k_object_access_grant(&amp;granted_sem, &amp;alice_thread);</code> 下面加一行 <code>k_object_access_grant(&amp;other_sem, &amp;alice_thread);</code>。alice 的輸出和 main 的 <code>other count</code> 會變成什麼？bob 會不會也跟著沒事？</p><pre>cd ~/zephyrproject\nwest build -p always -b mps2/an385 &lt;repo&gt;/apps/userspace -d build-user-app\nwest build -d build-user-app -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 <a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/userspace\"><code>apps/userspace</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 的 <code>k_object_access_grant(&amp;granted_sem, &amp;alice_thread);</code> 下面加一行 <code>k_object_access_grant(&amp;other_sem, &amp;alice_thread);</code>。alice 的輸出和 main 的 <code>other count</code> 會變成什麼？bob 會不會也跟著沒事？</p><pre>cd ~/zephyrproject\nwest build -p always -b mps2/an385 &lt;repo&gt;/apps/userspace -d build-user-app\nwest build -d build-user-app -t run</pre>",
     "answer": "<p><code>access_check(other_sem)</code> 從 <code>-1</code> 變成 <code>0</code>，多出 <code>alice: still alive</code>，<code>main: other count=1</code>。bob 照樣被中止：權限位元只管系統呼叫能用哪些核心物件，它直接寫記憶體時擋它的是 MPU。</p>"
   }
 }

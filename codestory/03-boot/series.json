@@ -183,7 +183,7 @@
   ],
   "lab": {
     "title": "在 main() 之前印一行字",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 的 <code>main</code> 前面加上：</p><pre>static int lab_hello(void)\n{\n    printk(\"hello from init\\n\");\n    return 0;\n}\nSYS_INIT(lab_hello, APPLICATION, 99);</pre><p>沒有任何地方呼叫 <code>lab_hello</code>。它會執行嗎？會在開機 banner 之前還是之後？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>在 <code>src/main.c</code> 的 <code>main</code> 前面加上：</p><pre>static int lab_hello(void)\n{\n    printk(\"hello from init\\n\");\n    return 0;\n}\nSYS_INIT(lab_hello, APPLICATION, 99);</pre><p>沒有任何地方呼叫 <code>lab_hello</code>。它會執行嗎？會在開機 banner 之前還是之後？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run</pre>",
     "answer": "<p>會執行，順序是：開機 banner、<code>hello from init</code>、<code>main()</code> 的第一行輸出。banner 也在 <code>APPLICATION</code> 等級，優先級數字比 99 小。</p><p><b>做完請還原</b>：各章的實驗和量測共用同一份 <code>apps/lab</code> 和 <code>build-lab</code>。在教材 repo 執行 <code>git restore apps/lab</code>（或把剛才的改動改回去），再用上面同一條 <code>west build</code> 重建一次。</p>"
   }
 }

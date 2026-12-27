@@ -206,7 +206,7 @@
   ],
   "lab": {
     "title": "把最深狀態的門檻提高",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/pm\"><code>apps/pm</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>原本 D 行是 <code>D sleep 800 ms -&gt; standby</code>。在 <code>app.overlay</code> 把 <code>deep</code> 的 <code>min-residency-us</code> 從 <code>500000</code> 改成 <code>900000</code>，A 到 F 哪幾行會變？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/pm -d build-pm-app\nwest build -d build-pm-app -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/pm\"><code>apps/pm</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>原本 D 行是 <code>D sleep 800 ms -&gt; standby</code>。在 <code>app.overlay</code> 把 <code>deep</code> 的 <code>min-residency-us</code> 從 <code>500000</code> 改成 <code>900000</code>，A 到 F 哪幾行會變？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/pm -d build-pm-app\nwest build -d build-pm-app -t run</pre>",
     "answer": "<p>只有 D 變成 <code>D sleep 800 ms -&gt; suspend-to-idle</code>。門檻變成 920 ms（92 個 tick），大於剩下的 81 個。E 和 F 本來就因為限制而沒有用到 <code>deep</code>。</p>"
   }
 }

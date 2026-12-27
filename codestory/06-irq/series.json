@@ -211,7 +211,7 @@
   ],
   "lab": {
     "title": "在 ISR 裡把同一件工作送出兩次",
-    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr_tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>把 <code>lab_timer_isr</code> 裡送出工作的那一行換成：</p><pre>submit_ret = k_work_submit(&amp;lab_work);\nsubmit_ret = submit_ret * 10 + k_work_submit(&amp;lab_work);</pre><p>原本輸出 <code>ret=1</code>。現在十位數是第一次的回傳值，個位數是第二次的。會印出多少？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run</pre>",
+    "html": "<p>這個實驗改的是本教材的範例 app：<a href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\"><code>apps/lab</code></a>。先猜結果，再執行。QEMU 按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>X</kbd> 離開。</p><p>把 <code>lab_timer_isr</code> 裡送出工作的那一行換成：</p><pre>submit_ret = k_work_submit(&amp;lab_work);\nsubmit_ret = submit_ret * 10 + k_work_submit(&amp;lab_work);</pre><p>原本輸出 <code>ret=1</code>。現在十位數是第一次的回傳值，個位數是第二次的。會印出多少？</p><pre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run</pre>",
     "answer": "<p>印出 <code>ret=10</code>：第一次回傳 1（已排入），第二次回傳 0（已經在排隊，不重複加入）。ISR 還沒結束，工作執行緒沒有機會把它取走。</p><p><b>做完請還原</b>：各章的實驗和量測共用同一份 <code>apps/lab</code> 和 <code>build-lab</code>。在教材 repo 執行 <code>git restore apps/lab</code>（或把剛才的改動改回去），再用上面同一條 <code>west build</code> 重建一次。</p>"
   }
 }
