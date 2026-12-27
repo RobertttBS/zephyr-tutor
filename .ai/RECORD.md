@@ -2,7 +2,8 @@
 
 ## Current state
 
-- 2026-12-28：GitHub repo 改名為 `RobertttBS/zephyr-tutor`，Pages 改為 https://robertttbs.github.io/zephyr-tutor/，Cloudflare 子網域改為 https://zephyr-tutor.robertttbs.workers.dev。本機 `origin` 和專案內的網址已更新並在本機 commit，還沒 push，也還沒部署。
+- 2026-12-28：GitHub repo 改名為 `RobertttBS/zephyr-tutor`，Pages 改為 https://robertttbs.github.io/zephyr-tutor/，Cloudflare 子網域改為 https://zephyr-tutor.robertttbs.workers.dev。本機 `origin` 和專案內的網址已更新（`3506126`），`README.md` 補上網頁版網址（`e7dcece`），已 push `main` 並部署，Version ID `edc8aa1e-f088-4b26-8a51-04ba7cfab351`。
+  - 線上驗證：首頁 200，不存在的頁面和 `.env` 是 404，268 個公開檔案和 `dist/` 逐一比對一致；GitHub Pages 已用 `e7dcece` 建好。部署後約 1 分鐘內比對會有部分頁面不一致，再比一次就全部一致（推測是新版還沒傳到所有節點，未確認）。
   - 下文舊紀錄裡的 `zephyr-tutor.zephyr-tutor.workers.dev` 是當時的網址，保留不改。本機資料夾仍叫 `zephyr_tutor`。
   - 教材 HTML 用字串替換，沒有重建，所以建置時間和 `abs` 路徑不變。產生器模板和 `series.json` 也改了，之後重建不會回到舊網址。
   - 已驗證：223 項測試、`tutor/check.js`、`tools/build-site.js`（269 個檔案，`dist/` 沒有舊網址）。用 `curl` 看，新的 3 個網址都是 200；舊 Pages 是 404，舊 workers.dev 連不上。
@@ -361,8 +362,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- TODO: 使用者 push `main` 並重新部署。push 前，線上 Pages 首頁的章節連結仍指向已失效的舊網址。
-  Priority: 1
+- DONE: 2026-12-28 push `main` 並重新部署（`e7dcece`，Version ID `edc8aa1e`）。
 - TODO: 使用者在 Google Cloud 的 OAuth client 確認「已授權的 JavaScript 來源」有 `https://zephyr-tutor.robertttbs.workers.dev`；沒有的話，新網址上不能登入 Google。
   Priority: 1
 - TODO: 使用者從 `pm/specs/frontend-appeal-proposal.md` 選要做的項目，並用真的滑鼠或觸控板試拖家教面板。
@@ -469,7 +469,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
-- 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，只在本機 commit。最優先的下一步：使用者同意後 push `main` 並部署。
+- 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，已 push `main` 並部署（`e7dcece`，Version ID `edc8aa1e`）。最優先的下一步：使用者確認 OAuth 的「已授權的 JavaScript 來源」有新網址，並試一次 Google 登入。
 - 2026-12-27：對話區捲動修正已在 `main`，也已部署（Version ID `d513d6a1`）。最優先的下一步：使用者用真的手機試往上捲再回來。
 - 2026-12-27：可調寬度面板已在 `main`，也已部署（Version ID `8926871a`），本機 branch 已刪。等使用者試拖曳手感，並從改版提案選項目。
 - 2026-12-27：網頁版和資安防護已在 `main`，也已部署（當時的 Version ID `5738ce1b`）。已合併的本機 branch 都刪了，只留 `fix/uiux-and-quiz-sync`（worktree `~/orca/workspaces/zephyr_tutor/uiux-quiz-sync`，內容乾淨，可以刪）；`origin` 上只剩 `main`（2026-12-27 用 `git fetch --prune` 確認）。最優先的下一步是使用者用真的手機看網站。
