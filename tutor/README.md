@@ -91,10 +91,10 @@ node tools/build-site.js      # 產生 dist/
 node tutor/e2e/site.js        # 用 Chrome 和假的 Google 走一遍
 ```
 
-用自己的 key 在本機試（不會部署，也不用登入 Cloudflare）：建置後執行 `npx wrangler dev`，打開它印出的 localhost 網址，選一回，在面板貼上 key。
+用自己的 key 在本機試（不會部署，也不用登入 Cloudflare）：建置後先執行 `npm ci`（安裝 `package-lock.json` 鎖定的版本），再執行 `npx --no-install wrangler dev`，打開它印出的 localhost 網址，選一回，在面板貼上 key。
 
 部署前要做的事：
 
 1. 在 Google Cloud 建立「網頁應用程式」的 OAuth client ID，啟用 Drive API，把網站網址加進「已授權的 JavaScript 來源」。
 2. 把 client ID 填進 `tutor/web/site-config.mjs`。它會公開，不是密碼。**不要**放 client secret 或任何 API key。
-3. 重新建置，再執行 `npx wrangler deploy`。
+3. 重新建置，執行 `npm ci`，再執行 `npx --no-install wrangler deploy`。不要省略 `--no-install`，否則沒安裝時會臨時下載別的版本。

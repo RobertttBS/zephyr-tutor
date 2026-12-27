@@ -9,3 +9,4 @@ tutor/.claude-lesson
 # 網頁版的建置輸出，用 node tools/build-site.js 重做
 dist/
 .wrangler/
+node_modules/

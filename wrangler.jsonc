@@ -2,6 +2,8 @@
   // 純靜態網站：沒有 main，所以沒有任何伺服器端程式。先執行 node tools/build-site.js 產生 dist/
   "name": "zephyr-tutor",
   "compatibility_date": "2026-12-26",
+  // 不公開舊版本的網址，修掉的問題才不會從那裡打開
+  "preview_urls": false,
   "assets": {
     "directory": "./dist/",
     "not_found_handling": "404-page"

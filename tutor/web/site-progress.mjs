@@ -42,6 +42,9 @@ export function merge(a, b) {
 /** 欄位順序不影響結果 */
 export const same = (a, b) => { const c = d => JSON.stringify(merge(emptyDoc(), d), (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v)); return c(a) === c(b); };
 
+/** 下載筆記用的檔名：只留文字、數字和常見標點，結尾一定是 .md，匯入的檔案才不能指定別的副檔名 */
+const noteFile = s => `${[...String(s ?? '').replace(/\.md$/i, '').replace(/[^\p{L}\p{M}\p{N} ._()（）「」，、：？！-]/gu, '-').replace(/^[. ]+/, '')].slice(0, 197).join('') || '筆記'}.md`;
+
 /** 檔案來自別的裝置或使用者匯入，所以每個欄位都要檢查。看不懂的項目略過 */
 export function parseDoc(input) {
   if (!input || typeof input !== 'object' || input.app !== APP) throw new Error('這不是 Zephyr 家教的進度檔');
@@ -66,7 +69,7 @@ export function parseDoc(input) {
   for (const [id, n] of entries(input.notes)) {
     if (!NOTE.test(id) || !n || !time(n.at)) continue;
     if (n.del) out.notes[id] = { at: n.at, del: true };
-    else if (BANK.test(n.bank)) out.notes[id] = { at: n.at, bank: n.bank, title: text(n.title, 200), name: text(n.name, 200), text: text(n.text, 200000) };
+    else if (BANK.test(n.bank)) out.notes[id] = { at: n.at, bank: n.bank, title: text(n.title, 200), name: noteFile(n.name), text: text(n.text, 200000) };
   }
   return out;
 }

@@ -79,6 +79,17 @@ test('外來的進度檔：看不懂的略過，較新版本拒絕，不會污�
   }
 });
 
+test('外來筆記的下載檔名只留安全字元，結尾一定是 .md；正常檔名不變', () => {
+  const parsed = name => P.parseDoc({ ...P.emptyDoc(), notes: { aaaaaaaa: { at: 1, bank: BANK, title: 't', name, text: 'x' } } }).notes.aaaaaaaa.name;
+  for (const [name, want] of [['../../evil.command', '-..-evil.command.md'], ['a.html', 'a.html.md'], ['x\u202Edm.exe', 'x-dm.exe.md'], ['a\r\n\0<b>.MD', 'a----b-.md'], ['C:\\x|y.md', 'C--x-y.md'], ['.md', '筆記.md'], [undefined, '筆記.md']]) assert.equal(parsed(name), want);
+  const long = parsed('長'.repeat(500)); assert.equal(long.length, 200); assert.equal(parsed(long), long);
+  const { noteName } = require('../web/core-note.mjs');
+  for (const id of listBanks()) { // 每一回真正會產生的檔名，同步後不能變
+    const bank = { id, ...loadBank(id) }, name = `${noteName({ lesson: { bank }, page: loadPage(bank.page) })}.md`;
+    assert.equal(parsed(name), name);
+  }
+});
+
 test('選擇題的舊紀錄（沒有時間）讀得到，清掉之後是刪除標記', () => {
   const { ls } = newStore();
   ls.setItem(`tutor:${BANK}`, '{"s1-probe":1,"s1-c1":2}'); ls.setItem(`tutor-at:${BANK}`, '{"s1-c1":50,"s1-c2":60}'); ls.setItem('cs-theme', 'dark');
@@ -256,6 +267,7 @@ test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資�
   const disk = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(out, path.join(e.parentPath, e.name)));
   assert.deepEqual(disk.filter(f => !['.assetsignore', '.zephyr-tutor-dist'].includes(f)).sort(), files.sort());
   for (const f of files) assert.match(f, /^(_headers|[\w-]+\.(html|css)|LICENSE\.txt|LICENSES\/[\w.-]+\.txt|(codestory|codeviz)\/[\w-]+\/[\w-]+\.html|tutor\/bank\/[\w-]+\/[\w-]+\.json|tutor\/web\/[\w-]+\.(js|mjs|css))$/);
+  assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /^\/\*\n(?: {2}.+\n)* {2}Strict-Transport-Security: max-age=31536000\n/); // 套用到每一頁
   assert.equal(files.filter(f => f.startsWith('tutor/bank/')).length, listBanks().length);
   for (const f of files.filter(f => f.endsWith('.html'))) {
     const csp = fs.readFileSync(path.join(out, f), 'utf8').match(/Content-Security-Policy" content="([^"]*)"/)[1];

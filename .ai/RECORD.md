@@ -2,6 +2,7 @@
 
 ## Current state
 
+- 2026-12-27：網頁版加上 4 項資安防護，已 commit 在 `feat/cloudflare-static-tutor`，**還沒 push，也還沒部署**：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上是否生效要部署後才能確認。
 - 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，已 push 到同名遠端 branch，**沒有合併到 `main`**。2026-12-27 部署測試版 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
 - 2026-12-27：修好「第二題不出現」（和 `linux-tutor` 的 `c45baa3` 同一個問題）。原因：Gemini 把工具呼叫說成文字時，程式只會補探底題；口頭回答的探底題沒送出作答，會一直擋住確認題。改在 `tutor/web/live-client.mjs`（`makeUp`、`stale`、`untag`）和 `voice.mjs`，本機版和網頁版共用。只用假的 Gemini 重現和測過，真實語音未驗證。
 - 2026-12-27：修好「講解時沒有標示」（和 `linux-tutor` 的 `71acc72` 同一個問題）。原因：作答後自動標示只有 Claude Code 版有，Gemini 版只靠模型呼叫 `point_at`。改成程式標（`core-lesson.mjs` 的 `point_evidence`、`live-client.mjs` 的 `mark`），文字版的 `point_at` 也會執行。真實語音、標示和聲音對不對得上，未驗證。
@@ -118,6 +119,11 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-27: 網頁版不加人類驗證
+
+- 理由：網站沒有後端、資料庫或站主付費的 API，登入、Drive 和 Gemini 都由瀏覽器直接連 Google，沒有東西可以保護。Turnstile 也必須在後端驗證。
+- 重新評估的時機：站主代付 Gemini key、加上會寫入資料的 Worker API，或加上留言、回報表單。
 
 ### 2026-12-27: 課堂作答寫回頁面，以最近一次為準
 
@@ -335,6 +341,8 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 開放給所有 Google 帳號前，使用者要在後台做：Cloudflare、GitHub、Google 帳號開兩步驟驗證；`main` 設 ruleset；OAuth 改成 In production 並完成品牌驗證（`workers.dev` 能否通過未確認，可能需要自訂網域）。
+  Priority: 1
 - TODO: 用真的手機看測試網站：直放、橫放、按「打字」叫出鍵盤時，題目和按鈕是否都看得到。
   Priority: 1
 - TODO: `tutor/e2e/site.js` 有 2 個時序問題會讓完整檢查時過時不過，還沒修（2026-12-27 查明，產品行為正確）：
@@ -435,6 +443,8 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 （無）
 
 ## Handoff summary
+
+- 2026-12-27：資安防護已 commit，等使用者決定 push 和部署。部署後確認首頁有 `strict-transport-security` 標頭，而且 `https://5b49c8e4-zephyr-tutor.zephyr-tutor.workers.dev` 打不開。
 
 - 2026-12-27：`fix/uiux-and-quiz-sync` 已合併到 `feat/cloudflare-static-tutor` 並部署。最優先的下一步是使用者用真的手機看測試網站。合併到 `main`、下次 push 和部署都要先問。
 
