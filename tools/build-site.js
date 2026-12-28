@@ -8,7 +8,6 @@ const crypto = require('crypto');
 const { REPO, loadPage } = require('../tutor/lib/page');
 const { listLessons, loadBank, checkById } = require('../tutor/lib/bank');
 const { pageState } = require('../tutor/inject');
-const { SCRIPT } = require('../tutor/web/demo-script.mjs');
 
 const MARK = '.zephyr-tutor-dist'; // 有這個檔案才敢清掉舊的輸出
 /** [來源資料夾, 檔名規則, 輸出位置]。只看一般檔案，不跟 symlink，也不收點開頭的檔案 */
@@ -60,8 +59,8 @@ function withHome(html, file) {
   return html.replace(at, `${at}${link}`).replaceAll(LICENSE_URL, '/LICENSE.txt');
 }
 
-/** 第一次來的讀者（tutor/web/intro.js）：首頁放在 <head>，畫面出現前就決定要不要顯示介紹卡片；教材頁放在最後 */
-const DEMO = `/${SCRIPT.page}?demo`, INTRO = `<script src="/tutor/web/intro.js" data-key="zt-intro" data-demo="${DEMO}"></script>`;
+/** 使用導覽（tutor/web/tour.js）：放在首頁和教材頁最後。圖解、設定和隱私說明沒有 */
+const TOUR = first => `<script src="/tutor/web/tour-steps.js"></script>\n<script src="/tutor/web/tour.js" data-key="zt-tour" data-home="/" data-first="/${first}"></script>`;
 const beforeEnd = (html, tag) => { const i = html.lastIndexOf('</body>'); return `${html.slice(0, i)}${tag}\n${html.slice(i)}`; };
 
 const HEADERS = `/*
@@ -120,8 +119,9 @@ function collect() {
     const err = [...checkById(l.id), ...(pageState(l.id) === 'current' ? [] : [`${l.id} 頁面裡的題庫是舊的，請執行 node tutor/inject.js`])];
     if (err.length) throw new Error(err.join('\n'));
   }
-  files.set('index.html', files.get('index.html').replace('<!--chapters-->', () => chapters()).replaceAll('<!--first-->', `/${lessons[0].page}`).replaceAll('<!--demo-->', DEMO).replace('<!--count-->', lessons.length).replace('<!--intro-->', INTRO));
-  for (const l of lessons) files.set(l.page, beforeEnd(files.get(l.page), INTRO));
+  const tour = TOUR(lessons[0].page);
+  files.set('index.html', files.get('index.html').replace('<!--tour-->', tour).replace('<!--chapters-->', () => chapters()).replace('<!--first-->', `/${lessons[0].page}`));
+  for (const l of lessons) files.set(l.page, beforeEnd(files.get(l.page), tour));
   for (const [f, text] of files) {
     if (f.endsWith('.html')) files.set(f, withCsp(f.includes('/') ? withHome(text, f) : text, f === 'settings.html' ? 'settings' : f.startsWith('codestory/') ? 'lesson' : 'plain'));
   }

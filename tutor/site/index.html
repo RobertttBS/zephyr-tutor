@@ -6,29 +6,18 @@
 <title>Zephyr 核心導讀</title>
 <link rel="stylesheet" href="/tutor/web/quiz.css">
 <link rel="stylesheet" href="/site.css">
-<!--intro-->
 <script>try { const t = localStorage.getItem('cs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
-<header class="bar"><nav aria-label="網站"><a href="/">Zephyr 核心導讀</a><a class="usual" href="<!--demo-->">看示範</a><a href="/settings.html">設定與同步</a></nav></header>
+<header class="bar"><nav aria-label="網站"><a href="/">Zephyr 核心導讀</a><a href="#tour=start" data-tour="start">使用導覽</a><a href="/settings.html">設定與同步</a></nav></header>
 <main>
 <h1>Zephyr 核心導讀</h1>
-<section class="card intro" aria-labelledby="intro-h">
-<h2 id="intro-h">對照真正的原始碼，一小節一小節看懂 Zephyr 核心</h2>
-<ul class="caps">
-<li><b>讀教材</b><span><!--count--> 回，附原始碼和圖解</span><span class="need">不用登入</span></li>
-<li><b>做選擇題</b><span>答錯會說明錯在哪，再換一題</span><span class="need">不用登入</span></li>
-<li><b>語音家教（測試中）</b><span>邊講邊標出原始碼和圖</span><span class="need">要自己的 Gemini API key，須滿 18 歲</span></li>
-</ul>
-<p class="row"><a class="tq-btn main" data-intro-done href="<!--demo-->">試一節示範，約 2 分鐘</a><a class="tq-btn" data-intro-done href="<!--first-->">直接從第 1 章開始</a></p>
-</section>
-<p class="lead usual">讀教材、做選擇題，或貼上自己的 Gemini API key，讓家教用語音帶你走一遍。</p>
-<p class="row usual"><a class="tq-btn main" id="go" href="<!--first-->">從第 1 章開始</a></p>
+<p class="lead">讀教材、做選擇題，或貼上自己的 Gemini API key，讓家教用語音帶你走一遍。</p>
+<p class="row"><a class="tq-btn main" id="go" href="<!--first-->">從第 1 章開始</a></p>
 <p class="muted">初學者可以先跳過 Ch2（建置與組態），最後再讀。</p>
-<div id="chapters">
 <!--chapters-->
-</div>
 </main>
+<!--tour-->
 <script type="module" src="/tutor/web/site-home.mjs"></script>
 <footer>教材引用的 Zephyr 原始碼來自 <a href="https://github.com/zephyrproject-rtos/zephyr">Zephyr Project</a>，版權屬原作者，授權為 Apache-2.0，個別檔案以其 SPDX 標示為準。說明文字、圖與題庫 CC BY-SA 4.0，程式 MIT。　<a href="/LICENSE.txt">授權說明</a>　<a href="/privacy.html">隱私說明</a>　<a href="https://github.com/RobertttBS/zephyr-tutor">GitHub</a><br>本網站為非官方教學筆記，與 Linux Foundation / Zephyr Project 無關；Zephyr 為 Linux Foundation 之商標。</footer>
 </body>

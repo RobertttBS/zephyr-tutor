@@ -33,8 +33,7 @@ async function render() {
   // 最近學的那一回（語音課或選擇題）還沒完成就繼續，不然是它後面第一個沒完成的回
   const at = b => Math.max(voice.get(b)?.at || 0, quiz.get(b)?.at || 0);
   const i = route.reduce((best, x, k) => (at(x.bank) > (best < 0 ? 0 : at(route[best].bank)) ? k : best), -1);
-  if (i < 0) return;
-  if (window.TutorIntro && !window.TutorIntro.seen) { window.TutorIntro.done(); document.documentElement.dataset.intro = 'seen'; } // 只上過語音課的人，進度在 IndexedDB，intro.js 看不到
+  if (i < 0) return void window.TutorTour?.auto(); // 語音課的進度在 IndexedDB，讀過才知道是不是第一次來
   const last = route[i], next = !done.has(last.bank) ? last : route.slice(i + 1).find(x => !done.has(x.bank)) || route.find(x => !done.has(x.bank));
   go.hidden = !next;
   if (!next) return;

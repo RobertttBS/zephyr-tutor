@@ -103,6 +103,7 @@ async function startChrome(googlePort, name = 'main') {
         if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !/favicon/.test(m.params.entry.url || '')) problems.push(m.params.entry.text);
       });
       await Promise.all(['Page', 'Runtime', 'Log'].map(d => c(`${d}.enable`)));
+      if (name !== 'tour') await c('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('zt-tour', '1'); } catch {}" }); // 其他段落都當成看過使用導覽
       const page = {
         problems, accept: true, close: () => cdp('Target.closeTarget', { targetId }),
         async go(to) { const done = new Promise(r => { loaded = r; }); await c('Page.navigate', { url: to }); await done; },
@@ -672,24 +673,32 @@ async function journey({ url, base, lesson, bank }) {
   assert.deepEqual([...p.problems, ...q.problems], []);
 }
 
-/** 第一次來：介紹卡片、示範課、三個出口。走完只多一筆「看過了」，沒有作答和進度 */
-async function intro({ base }) {
-  const { device } = await world('intro'), p = await (await device())(), { SCRIPT } = require('../web/demo-script.mjs');
-  const sec = loadBank(SCRIPT.bank).sections[SCRIPT.section - 1], key = q => 'ABCD'[q.options.findIndex(o => o.correct)], [c1, c2] = sec.confirm;
-  const shown = () => p.eval(() => [...document.querySelectorAll('.tq-btn.main')].filter(e => e.offsetParent).map(e => e.textContent));
-  await p.go(`${base}/`); await look(p, 'intro-home'); assert.deepEqual(await shown(), ['試一節示範，約 2 分鐘'], '第一次來，只有一顆主要按鈕');
-  const url = await p.eval(() => document.querySelector('.intro .tq-btn.main').href);
-  await p.go(`${base}/${listLessons()[0].page}`); await look(p, 'intro-hint'); assert.equal(await p.eval(() => document.querySelector('.tq-hint a').href), url);
-  await p.go(url); await nextQ(p, sec.probe.id); await look(p, 'demo-probe'); await answer(p, sec.probe.id, 'A');
-  await p.until('標出程式碼', () => !!document.querySelector('.tv-line')); await p.shot('demo-point');
-  await nextQ(p, c1.id); await answer(p, c1.id, key(c1) === 'A' ? 'B' : 'A'); await nextQ(p, c2.id); await look(p, 'demo-retry'); await answer(p, c2.id, key(c2));
-  await p.until('三個出口', () => document.querySelectorAll('.tv-exits a').length === 3); await look(p, 'demo-end');
-  assert.deepEqual(await p.eval(() => Object.keys(localStorage)), ['zt-intro']);
-  await p.go(`${base}/`); assert.deepEqual(await shown(), ['從第 1 章開始']); await look(p, 'home-after'); assert.equal(await p.eval(() => !!document.querySelector('nav .usual').offsetParent), true, '頂列看得到「看示範」');
-  assert.deepEqual(p.problems, []); ok('第一次來看到介紹；示範走得完，不留作答；之後改回平常的首頁');
+/** 使用導覽：從首頁走到教材頁，再把 key 設定好；每一步的彈窗都在畫面裡，也沒有蓋住它指的按鈕 */
+async function tour({ base, bank }) {
+  const { device } = await world('tour'), p = await (await device())();
+  const step = async (title, name) => {
+    await p.until(title, t => document.querySelector('.tour h2')?.textContent === t, title);
+    for (const [w, theme, h] of [[1440, 'light', 900], [1440, 'dark', 900], [390, 'light', 844], [390, 'dark', 664]]) {
+      await p.view(w, theme, h); await sleep(700);
+      const r = await p.eval(() => { const b = document.querySelector('.tour').getBoundingClientRect(), t = document.querySelector('.tour-ring').getBoundingClientRect(), f = document.querySelector('.tv:not([hidden])')?.getBoundingClientRect(); return { inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1, ring: t.width > 0 && t.top < innerHeight && t.bottom > 0, side: document.querySelector('.tour').dataset.side, small: [...document.querySelectorAll('.tour button')].filter(e => e.offsetParent && e.offsetHeight < 40).length, over: document.documentElement.scrollWidth > innerWidth, covers: !!f && b.right > f.left + 1 && b.bottom > f.top + 1 }; });
+      await p.shot(`tour-${name}-${w}-${theme}`); assert.ok(r.inside && r.ring && (r.side || name === 'quiz') && /* 小手機上題目比較長，彈窗貼在畫面底部 */ !r.small && !r.over && !r.covers, `${name} ${w}x${h}：${JSON.stringify(r)}`);
+    }
+    await p.view(1440, 'light');
+  };
+  const next = () => p.click('.tour-next');
+  await p.go(`${base}/`); await step('從這裡開始讀', 'start'); await next(); await step('進度存在這個瀏覽器', 'settings');
+  await next(); await step('每一節先猜一題', 'quiz'); assert.equal(await p.eval(() => location.hash), '');
+  await next(); await step('想用說的上課，按這裡', 'voice'); await next(); await step('先拿一把 API key', 'get-key');
+  await next(); await step('把 key 貼在這裡', 'paste-key');
+  await p.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await p.click('.tk .tq-btn.main'); await step('存好 key，就按「開始」', 'begin');
+  await next(); assert.equal(await p.eval(() => !!document.querySelector('.tour, .tour-ring')), false);
+  // 只出現一次；可以重開；Esc 關掉
+  await p.go(`${base}/`); await sleep(800); assert.equal(await p.eval(() => !!document.querySelector('.tour')), false, '第二次來不再跳出來');
+  await p.click('[data-tour=start]'); await p.until('重開', () => !!document.querySelector('.tour')); await p.key('Escape'); await p.until('關掉', () => !document.querySelector('.tour'));
+  assert.deepEqual(p.problems, []); ok('使用導覽從首頁走到設定好 key；四種畫面都看得到；只自動出現一次');
 }
 
-const PARTS = { intro, journey, talk, controls, redo, phone, resize, follow, writeback, pages };
+const PARTS = { tour, journey, talk, controls, redo, phone, resize, follow, writeback, pages };
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
   const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
