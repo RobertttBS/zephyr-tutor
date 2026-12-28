@@ -59,6 +59,10 @@ function withHome(html, file) {
   return html.replace(at, `${at}${link}`).replaceAll(LICENSE_URL, '/LICENSE.txt');
 }
 
+/** 使用導覽（tutor/web/tour.js）：放在首頁和教材頁最後。圖解、設定和隱私說明沒有 */
+const TOUR = first => `<script src="/tutor/web/tour-steps.js"></script>\n<script src="/tutor/web/tour.js" data-key="zt-tour" data-home="/" data-first="/${first}"></script>`;
+const beforeEnd = (html, tag) => { const i = html.lastIndexOf('</body>'); return `${html.slice(0, i)}${tag}\n${html.slice(i)}`; };
+
 const HEADERS = `/*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
@@ -115,7 +119,9 @@ function collect() {
     const err = [...checkById(l.id), ...(pageState(l.id) === 'current' ? [] : [`${l.id} 頁面裡的題庫是舊的，請執行 node tutor/inject.js`])];
     if (err.length) throw new Error(err.join('\n'));
   }
-  files.set('index.html', files.get('index.html').replace('<!--chapters-->', () => chapters()).replace('<!--first-->', `/${lessons[0].page}`));
+  const tour = TOUR(lessons[0].page);
+  files.set('index.html', files.get('index.html').replace('<!--tour-->', tour).replace('<!--chapters-->', () => chapters()).replace('<!--first-->', `/${lessons[0].page}`));
+  for (const l of lessons) files.set(l.page, beforeEnd(files.get(l.page), tour));
   for (const [f, text] of files) {
     if (f.endsWith('.html')) files.set(f, withCsp(f.includes('/') ? withHome(text, f) : text, f === 'settings.html' ? 'settings' : f.startsWith('codestory/') ? 'lesson' : 'plain'));
   }

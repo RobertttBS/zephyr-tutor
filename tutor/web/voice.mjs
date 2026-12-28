@@ -384,6 +384,7 @@ function showKeyForm() {
     f.remove(); note('API key 已存好。'); render({ state: client?.id && client.state === 'error' ? 'paused' : 'idle' });
     (btn.start.hidden ? btn.resume : btn.start).focus();
   } });
+  if (!status.hasKey && window.TutorTour) f.insertAdjacentHTML('beforeend', '<p class="tk-help"><a class="tq-btn" href="#tour=get-key" data-tour="get-key">不知道怎麼弄？一步一步帶我設定</a></p>');
   body.append(f); syncMain(); follow(); toCard(f); f.querySelector('input').focus({ preventScroll: true });
 }
 async function cloudChoices() {

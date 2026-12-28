@@ -2,6 +2,11 @@
 
 ## Current state
 
+- 2026-12-28：使用者要求的新手引導，使用者在預覽看過並同意後，`feat/intro-demo` 已合併到 `main`，還沒部署到 Cloudflare。第一版是首頁卡片加示範課；使用者看過後改方向，要「引導配置和使用的小彈窗」，所以拿掉示範課（舊內容在這個 branch 的前一個 commit），改做使用導覽。規則在 `tutor/SPEC.md` §13「第一次來：使用導覽」。下一步改照建議的閱讀順序。
+  - `tutor/web/tour.js` 和 `linux-tutor` 逐字相同，改一邊就要改另一邊。
+  - 已驗證：229 項測試、`tutor/check.js`、`tools/build-site.js`；用 jsdom 走過自動出現、跨頁、上一步、略過、直接按真的按鈕、存好 key、重開；用算的看過 1440、1024、390、320 寬的彈窗位置。
+  - 未驗證：真的瀏覽器畫面和手機（雲端沒有 Chrome）；`tutor/e2e/site.js` 新加的 `tour` 段還沒跑過；導覽寫的 Google AI Studio 步驟只對過官方文件，沒有用新帳號走過。
+  - 1-1 的「先猜一題」加上 B7 的說明；`series.json` 和兩頁 HTML 都用字串替換，沒有重建。
 - 2026-12-28：GitHub repo 改名為 `RobertttBS/zephyr-tutor`，Pages 改為 https://robertttbs.github.io/zephyr-tutor/，Cloudflare 子網域改為 https://zephyr-tutor.robertttbs.workers.dev。本機 `origin` 和專案內的網址已更新（`3506126`），`README.md` 補上網頁版網址（`e7dcece`），已 push `main` 並部署，Version ID `edc8aa1e-f088-4b26-8a51-04ba7cfab351`。
   - 線上驗證：首頁 200，不存在的頁面和 `.env` 是 404，268 個公開檔案和 `dist/` 逐一比對一致；GitHub Pages 已用 `e7dcece` 建好。部署後約 1 分鐘內比對會有部分頁面不一致，再比一次就全部一致（推測是新版還沒傳到所有節點，未確認）。
   - 下文舊紀錄裡的 `zephyr-tutor.zephyr-tutor.workers.dev` 是當時的網址，保留不改。本機資料夾仍叫 `zephyr_tutor`。
@@ -362,6 +367,8 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 在有 Chrome 的電腦跑 `node tutor/e2e/site.js --shots <資料夾>`，看過 `tour-*` 截圖，再部署使用導覽（部署要先問使用者）。`linux-tutor` 一起。
+  Priority: 1
 - DONE: 2026-12-28 push `main` 並重新部署（`e7dcece`，Version ID `edc8aa1e`）。
 - TODO: 使用者在 Google Cloud 的 OAuth client 確認「已授權的 JavaScript 來源」有 `https://zephyr-tutor.robertttbs.workers.dev`；沒有的話，新網址上不能登入 Google。
   Priority: 1
@@ -469,6 +476,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-28：使用導覽已合併到 `main`，還沒部署到 Cloudflare。最優先的下一步：在有 Chrome 的電腦跑 `tutor/e2e/site.js`，再由使用者部署。
 - 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，已 push `main` 並部署（`e7dcece`，Version ID `edc8aa1e`）。最優先的下一步：使用者確認 OAuth 的「已授權的 JavaScript 來源」有新網址，並試一次 Google 登入。
 - 2026-12-27：對話區捲動修正已在 `main`，也已部署（Version ID `d513d6a1`）。最優先的下一步：使用者用真的手機試往上捲再回來。
 - 2026-12-27：可調寬度面板已在 `main`，也已部署（Version ID `8926871a`），本機 branch 已刪。等使用者試拖曳手感，並從改版提案選項目。
