@@ -93,7 +93,7 @@
         "B7 只有一個位址空間：thread_a 和 thread_b 用同一個 0x20000040 存取 thread_a_sem，各自的 SP 則在自己的堆疊裡。"
       ],
       "predict": {
-        "q": "在 <code>B7</code> 裡，應用程式呼叫 <code>k_sem_take</code> 會變成一般的函式呼叫，還是像 Linux 那樣的系統呼叫？",
+        "q": "<code>B7</code> 是第 1 章和第 5 章用的範例程式：在 <code>qemu_cortex_m3</code> 上執行的 <code>samples/synchronization</code>。在 <code>B7</code> 裡，應用程式呼叫 <code>k_sem_take</code> 會變成一般的函式呼叫，還是像 Linux 那樣的系統呼叫？",
         "a": "一般的函式呼叫，一條 <code>bl</code>。<code>B7</code> 沒有開使用者模式，應用程式和核心又連在同一個映像裡，所以不需要經過例外。"
       }
     },

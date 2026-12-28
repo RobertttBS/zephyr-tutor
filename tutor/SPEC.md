@@ -286,6 +286,16 @@ Cloudflare 靜態檔（dist/，沒有 Worker 程式）
 - 匯出檔和 Drive 上的檔案是同一種格式。
 - 首頁分開列出語音課和選擇題的進度，任一種全部通過就算完成。主要按鈕指到最近學的那一回；那一回沒上過語音課時，不自動打開家教。
 
+### 第一次來：介紹卡片和示範課
+
+- **介紹卡片**：首頁第一次打開時，章節目錄上面是一張卡片，寫能做的三件事，主要按鈕是「試一節示範」。這時平常的主要按鈕和頂列「看示範」先不出現（`.usual`）。
+- **什麼時候不再出現**：按過卡片上任一顆按鈕、打開過示範、關掉教材頁那一行，或這個瀏覽器已經有作答、進度、key 或設定。狀態是 localStorage 的 `zt-intro`，不同步，清除這台裝置的資料時一起清掉。瀏覽器不准存時，按過之後那一頁仍會換回平常的版面。
+- **示範課**：`codestory/05-sched/01-priority-numbers.html?demo`。用真正的教材頁、題庫和課堂程式，只把家教的連線換成預先寫好的講稿（`demo-live.mjs`）。不用 key、不連 Gemini、不開麥克風；作答、進度和筆記都不存。面板上方一直寫明是示範，沒有連到 AI。
+- **其他入口**：首頁頂列「看示範」、家教面板的 key 表單上面、第一次來時教材頁上方的一行。
+- **講稿是教材**：`demo-script.mjs` 只寫開場、講解、收尾和要標示的位置，題目和回應用題庫的。改那一節的內容時要一起核對。
+- **兩個網站共用**：`tutor/web/demo-live.mjs` 和 `tutor/web/intro.js` 在 zephyr-tutor 和 linux-tutor 要逐字相同；講稿各自寫。
+- 首頁的下一步照建議的閱讀順序：Ch2 排在最後（`site-home.mjs` 的 `route`）。
+
 ### Google 同步
 
 - 用 Google Identity Services 的 token model，只要求 `drive.appdata`。沒有 client secret，沒有 refresh token。access token 只在設定頁的記憶體裡，所以要讀者自己按同步。

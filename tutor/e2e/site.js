@@ -672,7 +672,24 @@ async function journey({ url, base, lesson, bank }) {
   assert.deepEqual([...p.problems, ...q.problems], []);
 }
 
-const PARTS = { journey, talk, controls, redo, phone, resize, follow, writeback, pages };
+/** 第一次來：介紹卡片、示範課、三個出口。走完只多一筆「看過了」，沒有作答和進度 */
+async function intro({ base }) {
+  const { device } = await world('intro'), p = await (await device())(), { SCRIPT } = require('../web/demo-script.mjs');
+  const sec = loadBank(SCRIPT.bank).sections[SCRIPT.section - 1], key = q => 'ABCD'[q.options.findIndex(o => o.correct)], [c1, c2] = sec.confirm;
+  const shown = () => p.eval(() => [...document.querySelectorAll('.tq-btn.main')].filter(e => e.offsetParent).map(e => e.textContent));
+  await p.go(`${base}/`); await look(p, 'intro-home'); assert.deepEqual(await shown(), ['試一節示範，約 2 分鐘'], '第一次來，只有一顆主要按鈕');
+  const url = await p.eval(() => document.querySelector('.intro .tq-btn.main').href);
+  await p.go(`${base}/${listLessons()[0].page}`); await look(p, 'intro-hint'); assert.equal(await p.eval(() => document.querySelector('.tq-hint a').href), url);
+  await p.go(url); await nextQ(p, sec.probe.id); await look(p, 'demo-probe'); await answer(p, sec.probe.id, 'A');
+  await p.until('標出程式碼', () => !!document.querySelector('.tv-line')); await p.shot('demo-point');
+  await nextQ(p, c1.id); await answer(p, c1.id, key(c1) === 'A' ? 'B' : 'A'); await nextQ(p, c2.id); await look(p, 'demo-retry'); await answer(p, c2.id, key(c2));
+  await p.until('三個出口', () => document.querySelectorAll('.tv-exits a').length === 3); await look(p, 'demo-end');
+  assert.deepEqual(await p.eval(() => Object.keys(localStorage)), ['zt-intro']);
+  await p.go(`${base}/`); assert.deepEqual(await shown(), ['從第 1 章開始']); await look(p, 'home-after'); assert.equal(await p.eval(() => !!document.querySelector('nav .usual').offsetParent), true, '頂列看得到「看示範」');
+  assert.deepEqual(p.problems, []); ok('第一次來看到介紹；示範走得完，不留作答；之後改回平常的首頁');
+}
+
+const PARTS = { intro, journey, talk, controls, redo, phone, resize, follow, writeback, pages };
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
   const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));

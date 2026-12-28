@@ -2,10 +2,12 @@
 import { LiveClient } from './live-client.mjs';
 import { Mic, Speaker } from './audio.mjs';
 import { fit, limits, byKey, room } from './panel-width.mjs';
+import { backTo, demoExits } from './demo-live.mjs';
 
 const { status, bank, sections, fmt, record } = window.TUTOR_LOCAL;
 const cloud = window.TUTOR_LOCAL.cloud || null; // 網頁版才有
-const isClaude = !cloud && new URLSearchParams(location.search).get('tutor') === 'claude';
+const demo = window.TUTOR_LOCAL.demo || null, demoRoot = new URL('../../', import.meta.url).href; // 示範課（?demo），只有網頁版才有
+const isClaude = !cloud && !demo && new URLSearchParams(location.search).get('tutor') === 'claude';
 const api = window.TUTOR_LOCAL.api || (async (name, body) => {
   const r = await fetch(`/api/tutor/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -40,6 +42,14 @@ document.body.insertAdjacentHTML('beforeend', `
 const $ = s => document.querySelector(s);
 const panel = $('.tv'), opener = $('.tv-open'), body = $('.tv-body'), back = $('.tv-back'), pick = $('.tv select'), say = $('.tv-say'), menu = $('.tv-menu');
 const btn = Object.fromEntries([...panel.querySelectorAll('[data-do]')].map(b => [b.dataset.do, b]));
+
+if (demo) {
+  panel.classList.add('demo');
+  $('.tv-hd b').textContent = '語音家教示範';
+  $('.tv-hd').insertAdjacentHTML('afterend', '<div class="tv-demo"><span>示範：預先寫好的對話，沒有連到 AI</span><a class="tq-btn">離開示範</a></div>');
+  $('.tv-demo a').href = backTo(document.referrer, location.href, new URL('./', demoRoot).href);
+  btn.start.textContent = '重新開始示範';
+}
 
 let card = null; // 正在等作答的題目
 // 對話區的自動捲動都走這裡。讀者往上捲離底部超過 24px 就不再跟，捲回底部、按「回到最新」或自己送出東西才恢復
@@ -372,6 +382,7 @@ function render({ state, detail }) {
   reflow('tv-live', active || !!retry);
   // 面板收起時課還在進行，按鈕要看得出麥克風有沒有開
   opener.textContent = { live: '● 上課中，打開面板', connecting: '家教連線中', paused: '家教已暫停，打開面板', error: '家教出了問題，打開面板' }[state] || '語音家教';
+  if (demo) opener.textContent = '打開示範';
   if (state === 'error') { clearPoint(); note(detail, 'err'); }
   if (state === 'paused' || state === 'error') mic.release(); // 暫停時不佔用麥克風
 }
@@ -384,6 +395,7 @@ function showKeyForm() {
     f.remove(); note('API key 已存好。'); render({ state: client?.id && client.state === 'error' ? 'paused' : 'idle' });
     (btn.start.hidden ? btn.resume : btn.start).focus();
   } });
+  if (!status.hasKey && window.TutorIntro) f.insertAdjacentHTML('afterbegin', `<p class="tk-demo"><a class="tq-btn" href="${window.TutorIntro.demo}">先看示範</a><span>約 2 分鐘，不用 key</span></p>`);
   body.append(f); syncMain(); follow(); toCard(f); f.querySelector('input').focus({ preventScroll: true });
 }
 async function cloudChoices() {
@@ -416,6 +428,7 @@ let client = null, turnState = null;
 // 讓使用者隨時知道現在輪到誰說話
 setInterval(() => {
   if (client?.state !== 'live') return;
+  if (demo) return void demoStatus();
   const talking = speaker.playing(), s = `${talking}${client.duplex}`;
   if (s === turnState) return;
   turnState = s;
@@ -429,7 +442,7 @@ try { barge.checked = localStorage.getItem(BARGE) === '1'; } catch { /* 不准�
 const setDuplex = async () => {
   if (!client) return;
   auto = await mic.headphones();
-  client.forced = !auto && barge.checked; client.duplex = auto || client.forced;
+  client.forced = !auto && barge.checked && !demo; client.duplex = auto || client.forced;
   btn.barge.hidden = auto || !['connecting', 'live', 'paused'].includes(client.state); syncMain();
   client.log(auto ? '耳機：可直接插話' : client.forced ? '喇叭：使用者允許直接插話' : '喇叭：講話時不收音');
 };
@@ -438,7 +451,18 @@ barge.addEventListener('change', () => {
   try { if (barge.checked) localStorage.setItem(BARGE, '1'); else localStorage.removeItem(BARGE); } catch { /* 不准存 */ }
   setDuplex().then(() => { if (client?.forced) echoNote(); });
 });
-const mic = isClaude || status.mock ? silent : new Mic(), speaker = isClaude ? null : new Speaker();
+let demoOver = false;
+const demoSay = t => { const st = $('.tv-st'); if (st.textContent !== t) st.textContent = t; };
+const demoStatus = () => demoSay(demoOver ? '示範結束' : card ? '換你，點選答案' : '家教正在講');
+/** 示範走完：給三個出口 */
+function endDemo() {
+  demoOver = true; demoStatus(); clearPoint();
+  const el = demoExits({ root: demoRoot, first: demo.script.first });
+  body.append(el); follow(); toLast();
+  if (!panel.hidden) el.querySelector('a').focus({ preventScroll: true });
+}
+const demoWith = demo?.options({ onEnd: endDemo });
+const mic = isClaude || status.mock ? silent : new Mic(), speaker = demoWith?.speaker || (isClaude ? null : new Speaker());
 // 音量條：看得出麥克風有沒有收到聲音。8 秒完全無聲就直接說是哪一支麥克風
 let quiet = 0, top = 0, frames = 0;
 mic.onLevel = v => {
@@ -459,6 +483,7 @@ const handlers = {
   },
   question: showQuestion, graded: showGrade,
   offer(on) {
+    if (demo) return;
     syncMove();
     if (on) { talk = null; note('這一節上完了。還有問題可以繼續問；沒問題的話，按「進入下一節」，或直接說「進下一節」。'); }
   },
@@ -468,13 +493,13 @@ const handlers = {
 };
 
 btn.start.addEventListener('click', async () => {
-  btn.start.disabled = true;
+  btn.start.disabled = true; demoOver = false;
   body.replaceChildren(); follow(); clearPoint(); where = null; card = null; talk = null; client = null;
   try {
     await speaker.unlock();
     await mic.allow(); // 先拿到麥克風授權再連線
     reflow('tv-live', true); // 先收起頁面上的題目，再捲到要上的那一節
-    client = new LiveClient({ api, speaker, mic, on: (t, d) => handlers[t](d) });
+    client = new LiveClient({ api, speaker, mic, on: (t, d) => handlers[t](d), ...demoWith });
     await setDuplex();
     if (client.forced) echoNote();
     await client.start(pick.value === 'resume' ? { bank, resume: true } : { bank, section: +pick.value });
@@ -614,9 +639,10 @@ if (isClaude) {
   opener.click();
 } else {
   navigator.mediaDevices?.addEventListener('devicechange', setDuplex);
-  addEventListener('beforeunload', ev => { if (client && ['connecting', 'live', 'paused'].includes(client.state)) ev.preventDefault(); }); // 離開會丟掉還沒存的筆記
+  addEventListener('beforeunload', ev => { if (!demo && client && ['connecting', 'live', 'paused'].includes(client.state)) ev.preventDefault(); }); // 離開會丟掉還沒存的筆記
   render({ state: 'idle' });
-  if (cloud) {
+  if (demo) { pick.value = demo.script.section; opener.click(); btn.start.click(); body.focus({ preventScroll: true }); }
+  else if (cloud) {
     cloud.onWarn = m => note(m, 'err');
     await cloudChoices().catch(() => {});
     if (!cloud.persistent) note('這個瀏覽器現在不能存資料（可能是無痕模式）。課可以上，但關掉頁面後進度就沒了，下課後請下載筆記。', 'err');
