@@ -144,7 +144,7 @@ function summary() {
   // 上課中頁面上的題目是收起來的（quiz.css 的 tv-live），改帶到那一節
   el.addEventListener('click', e => {
     const x = document.body.classList.contains('tv-live') && active.find(({ s }) => e.target.closest('a')?.getAttribute('href') === `#q-${s.confirm[0].id}`);
-    if (x) { e.preventDefault(); location.hash = `s${x.s.n}`; }
+    if (x) { e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); /* 網址已是同一節時也要捲 */ location.hash = `s${x.s.n}`; }
   });
   recap.append(el);
 }
