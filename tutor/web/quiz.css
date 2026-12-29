@@ -22,7 +22,8 @@
 .tq-btn.main{background:var(--accent);color:var(--panel)}
 .tq-sum{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .tq-sum p{margin:4px 0}
-nav.toc a .tq-mark{margin-left:6px;font-size:12px;font-weight:700}
+.tq-btn.tq-clear{padding-inline:0;border-color:transparent;color:var(--mute);font-weight:400;text-decoration:underline}
+nav.toc a .tq-mark{margin-left:6px;font-size:13px;font-weight:700;white-space:nowrap}
 nav.toc a .tq-mark.ok{color:var(--good-ink)} nav.toc a .tq-mark.re{color:var(--need-ink)}
 
 /* 語音家教：只在 localhost 出現 */

@@ -14,10 +14,11 @@ h1{margin:0 0 8px;font-size:28px;line-height:1.35} h2{margin:0 0 8px;font-size:2
 .lead{margin:0 0 16px;color:var(--ink2)}
 .card{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .card p{margin:8px 0} .muted{color:var(--mute);font-size:14px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0} .row .tq-btn{margin:0} .tq-btn:hover:not(:disabled){text-decoration:underline}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 0} .row .tq-btn{margin:0} .tq-btn:hover:not(:disabled){text-decoration:underline}
 .danger{border-color:var(--bad-ink)!important;color:var(--bad-ink)!important}
 .msg{padding:8px 12px;border-radius:8px;background:var(--good);color:var(--good-ink)} .msg.err{background:var(--bad);color:var(--bad-ink)} .msg:empty{display:none}
 .ch summary{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;font-weight:600} .ch summary::before{content:"▸";color:var(--mute)} .ch[open] summary::before{content:"▾"} .ch summary::-webkit-details-marker{display:none}
+.ch summary small{display:block;color:var(--mute);font-size:14px;font-weight:400;line-height:1.6}
 .ch{margin:8px 0;padding:4px 16px} .ch summary span:first-of-type{flex:1;min-width:0}
 .ch ol,.notes{list-style:none;margin:0 0 8px;padding:0} .ch li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line)}
 .ch li a{flex:1;min-width:0;padding:10px 0;text-decoration:none} .ch li a:hover{text-decoration:underline}

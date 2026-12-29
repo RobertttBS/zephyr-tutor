@@ -27,4 +27,4 @@ if (box) settingsPage({ stats, box, clientId: GOOGLE_CLIENT_ID, google: async ()
   return window.google?.accounts?.id || null;
 } });
 else if (bank) lessonPage({ stats, id: bank.id, settings: SETTINGS, done: async () => (await finished()).length > 0, onProgress: f => document.addEventListener('tutor:progress', f) });
-else listPage({ stats, settings: SETTINGS, card: document.querySelector('main > .row'), rows: [...document.querySelectorAll('li[data-bank]')].map(li => [li.dataset.bank, li.querySelector('a')]) });
+else listPage({ stats, settings: SETTINGS, card: [...document.querySelectorAll('main > .ch')].at(-1), rows: [...document.querySelectorAll('li[data-bank]')].map(li => [li.dataset.bank, li.querySelector('a')]) });

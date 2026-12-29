@@ -115,6 +115,14 @@ function build(s, sec, next) {
 }
 
 const changed = () => document.dispatchEvent(new Event('tutor:progress')); // 網頁版的人數和排名會聽（stats-site.mjs）
+/** 小結只有一個主要動作：先複習，全過就往下走。還沒做完時不放，免得擋住只想讀的人 */
+function nextStep(st) {
+  const k = st.indexOf('review'), a = document.querySelector('.pn a.r');
+  if (k >= 0) return `<p><a class="tq-btn main" href="#q-${esc(active[k].s.confirm[0].id)}">複習第 ${active[k].s.n} 節：${esc(active[k].s.title)}</a></p>`;
+  if (!a || st.some(x => x !== 'pass')) return '';
+  const [head, title] = [a.querySelector('small').textContent.replace(' →', ''), a.lastChild.textContent.replace(/^第\S+回 /, '')]; // 本章最後一回的「下一個」是下一章
+  return `<p><a class="tq-btn main" href="${esc(a.getAttribute('href'))}">${esc(head)}：${esc(title)}</a></p>`;
+}
 function summary() {
   changed();
   const st = active.map(({ s }) => statusOf(s));
@@ -127,7 +135,7 @@ function summary() {
   recap.querySelector('.tq-sum')?.remove();
   const pass = st.filter(x => x === 'pass').length;
   const list = k => active.filter((_, i) => st[i] === k).map(({ s }) => `<a href="#q-${esc(s.confirm[0].id)}">${s.n}. ${esc(s.title)}</a>`).join('、');
-  const el = node(`<div class="tq-sum"><p><b>確認題：${pass} / ${st.length} 節通過</b></p>${st.includes('review') ? `<p>待複習：${list('review')}</p>` : ''}${st.includes('open') ? `<p>還沒做完：${list('open')}</p>` : ''}${Object.keys(saved).length ? '<button type="button" class="tq-btn">清除這一回的作答</button>' : ''}</div>`);
+  const el = node(`<div class="tq-sum"><p><b>確認題：${pass} / ${st.length} 節通過</b></p>${st.includes('review') ? `<p>待複習：${list('review')}</p>` : ''}${st.includes('open') ? `<p>還沒做完：${list('open')}</p>` : ''}${nextStep(st)}${Object.keys(saved).length ? '<button type="button" class="tq-btn tq-clear">清除這一回的作答</button>' : ''}</div>`);
   el.querySelector('button')?.addEventListener('click', () => {
     if (!confirm('清除這一回所有選擇題的作答？語音課進度和筆記會留著。')) return;
     save(Object.keys({ ...saved, ...(stored && load(STORE)) }), null); // 包含別的分頁剛作答的

@@ -17,7 +17,8 @@ function line(name, states, total) {
   return { el, done: passed >= total };
 }
 
-async function render() {
+/** first：剛打開頁面。之後重畫時，不動讀者自己開關過的章 */
+async function render(first) {
   const doc = await store.read(), voice = summary(doc), quiz = quizSummary(doc), done = new Set();
   for (const { li, bank, total, key } of items) {
     const v = voice.get(bank), q = quiz.get(bank), lines = [];
@@ -30,6 +31,8 @@ async function render() {
     const n = [...d.querySelectorAll('li[data-bank]')].filter(li => done.has(li.dataset.bank)).length;
     d.querySelector('summary .st').textContent = n ? `完成 ${n}/${d.dataset.count}` : `${d.dataset.count} 回`;
   }
+  const total = document.getElementById('total');
+  total.textContent = `已完成 ${done.size} / ${items.length} 回`; total.hidden = !done.size;
   // 最近學的那一回（語音課或選擇題）還沒完成就繼續，不然是它後面第一個沒完成的回
   const at = b => Math.max(voice.get(b)?.at || 0, quiz.get(b)?.at || 0);
   const i = route.reduce((best, x, k) => (at(x.bank) > (best < 0 ? 0 : at(route[best].bank)) ? k : best), -1);
@@ -39,7 +42,7 @@ async function render() {
   if (!next) return;
   go.textContent = `${next === last ? '繼續' : '接著學'}：${next.a.textContent}`;
   go.href = next.a.getAttribute('href') + (voice.has(last.bank) ? '?tutor' : ''); // 只做選擇題的人，不要自動打開家教
-  next.li.closest('details').open = true;
+  if (first) for (const d of document.querySelectorAll('.ch')) d.open = d.contains(next.li);
 }
-await render();
+await render(true);
 addEventListener('pageshow', ev => { if (ev.persisted) render(); }); // 從教材頁按上一頁回來
