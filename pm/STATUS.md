@@ -55,7 +55,7 @@
 |---|---|---|---|
 | R1 | 桌面拖曳調整家教面板寬度：邊界、正文讓位、重新整理記憶、鍵盤與無障礙標籤、手機不受影響 | 通過 | `tutor/test/panel-width.test.js`、`node tutor/e2e/site.js --only resize` |
 | R2 | 既有測試與 `tools/build-site.js` 通過 | 通過 | 222 項測試 0 失敗、`tutor/check.js` 全部通過、`tutor/e2e/site.js` 各段通過 |
-| R3 | 前端吸引力改版提案 | 等 Robert 選 | `pm/specs/frontend-appeal-proposal.md` |
+| R3 | 前端吸引力改版提案 | 已拍板，未實作 | `pm/DECISIONS.md` 2026-12-30；做的部分在 `pm/specs/ui-review-2026-12-30.md` |
 | R4 | 真的滑鼠、觸控板、iPad Safari 拖曳手感 | 未驗證 | 只用 headless Chrome 測過 |
 
 ## 後續任務：Cloudflare 用量優化（2026-12-29）
@@ -82,6 +82,20 @@
 | Q5 | 圖解頁逐步走完 | 通過 | 40 頁 522 步；空白按鈕、最後一步壞掉都會紅 |
 | Q6 | `verify/run.sh` 核對 Zephyr commit；README 部署步驟 | 通過 | 63 組 ok；預期值改錯一碼會紅 |
 
+## 後續任務：網站 UI 檢查（2026-12-30）
+
+只檢查和拍板，沒有改網站。spec：`pm/specs/ui-review-2026-12-30.md`。
+
+| ID | 任務 | 狀態 |
+|---|---|---|
+| U1 | 讀完一回的收尾 | 待做 |
+| U2 | 首頁看得出進度和每章的問題 | 待做 |
+| U3 | 圖解頁：說明不被切、最後一步有出口、手機頁首、對比 | 待做 |
+| U4 | 章節首頁順序、課文手機頂列、對比 | 待做 |
+
 ## 下一步
+
+UI 檢查：從 U1 開始，等 Robert 說開始實作。其餘：
+
 
 已完成（符合結束條件 A）：A1–A5 全部通過，留待主管親自確認 H1（Antigravity 真實語音通話）與 H2（iPad Safari 抽看 GitHub Pages）。
