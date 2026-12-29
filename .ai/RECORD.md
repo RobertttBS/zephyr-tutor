@@ -2,6 +2,7 @@
 
 ## Current state
 
+- 2026-12-30：`gemini-frontend-design` skill 原樣複製到 `.claude/skills/`，`.claude/agents/pm.md` 的 UI/UX 設計師改成同時載入它，動工前檢查方案、做完後對照畫面。網站畫面沒變，沒有部署。未驗證：還沒有實際跑過 PM agent 派設計師。
 - 2026-12-30：測試補強（PM 拍板的 6 項）做完，只改測試工具和文件，網站內容沒變，沒有部署。用法在 `tutor/README.md`「測試」。
   - 新增 `tools/check.sh`（總入口，`--release` 用 wrangler）和 `tools/check-live.js`（部署後比對線上，只送 GET）。
   - 兩支教材 `check.js` 的 `apps/` 改從這個 repo 讀，不看頁面記的 `abs`；圖解頁找不到原始碼或 `.config` 從警告改成錯誤。原本 Ch5–Ch15 有 11 章誤報紅，圖解頁有 4 處沒檢查到。
