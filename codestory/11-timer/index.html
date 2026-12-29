@@ -49,7 +49,8 @@ p code,li code,.aside code,.conclude code,td code,.q code{background:var(--accen
 small{font-size:max(13px,.85em)}
 a{color:var(--accent)}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px}
-.top a{text-decoration:none}
+.top a{text-decoration:none} .top [hidden]{display:none}
+#crumb{display:flex;min-width:0;white-space:nowrap} #crumb>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} #crumb>:not(:first-child){flex:none;white-space:pre}
 .top .sp{flex:1}
 .top button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
 .wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;max-width:1180px;margin:0 auto;padding:24px 16px 80px}
@@ -84,7 +85,7 @@ b,strong{font-weight:700}
 .code .ln{display:flex;padding:0 14px 0 0;min-width:max-content;border-left:3px solid transparent}
 .code .ln .no{flex:none;width:52px;text-align:right;padding-right:14px;color:var(--ff-ink);user-select:none}
 .code .ln .tx{white-space:pre;flex:1}
-.code .ln.off{opacity:.65}
+.code .ln.off .no,.code .ln.off .tx,.code .ln.off .tx *{color:var(--mute)}
 .code .ln.fx{background:var(--active);border-left-color:var(--chg)}
 .code .ln .tag{flex:none;margin-left:18px;font:600 13px/1.6 "Segoe UI",sans-serif;color:var(--need-ink);background:var(--need);border-radius:4px;padding:0 6px;align-self:center}
 .code .gap{padding:2px 0 2px 66px;color:var(--mute);font:italic 13px "Segoe UI",sans-serif}
@@ -124,7 +125,7 @@ span[data-ref].lit{background:var(--active)}
 .chain .it .fl{font-family:Consolas,monospace;font-size:13px;color:var(--mute)}
 .chain .it .nt{color:var(--ink2);font-size:13.5px}
 .chain .it.d1,.chain .it.d2,.chain .it.d3,.chain .it.d4,.chain .it.d5{border-left:2px solid var(--line);border-radius:0 6px 6px 0}
-.chain .it.cl-hot{background:var(--active)} .chain .it.cl-ok{background:var(--good)} .chain .it.cl-bad{background:var(--bad)} .chain .it.cl-dim{opacity:.55} .chain .it.cl-info{background:var(--need)}
+.chain .it.cl-hot{background:var(--active)} .chain .it.cl-ok{background:var(--good)} .chain .it.cl-bad{background:var(--bad)} .chain .it.cl-dim,.chain .it.cl-dim *{color:var(--mute)} .chain .it.cl-info{background:var(--need)}
 .structs{display:flex;gap:14px;flex-wrap:wrap}
 .struct{border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:240px;flex:1 1 280px;font-size:13.5px}
 .struct .sn{background:var(--code-f);padding:5px 10px;font-family:Consolas,monospace;font-weight:700;border-bottom:1px solid var(--line)}
@@ -135,12 +136,12 @@ span[data-ref].lit{background:var(--active)}
 .struct .fr .vl{grid-column:1/-1;font-family:Consolas,monospace;color:var(--moved-ink)}
 .struct .fr .no{grid-column:1/-1;color:var(--ink2);font-size:13px;line-height:1.5}
 .struct .fr.gap{color:var(--mute);font-style:italic;display:block}
-.struct .fr.cl-hot{background:var(--active)} .struct .fr.cl-ok{background:var(--good)} .struct .fr.cl-bad{background:var(--bad)} .struct .fr.cl-info{background:var(--need)} .struct .fr.cl-data{background:var(--moved)} .struct .fr.cl-meta{background:var(--pool)} .struct .fr.cl-dim{opacity:.55}
+.struct .fr.cl-hot{background:var(--active)} .struct .fr.cl-ok{background:var(--good)} .struct .fr.cl-bad{background:var(--bad)} .struct .fr.cl-info{background:var(--need)} .struct .fr.cl-data{background:var(--moved)} .struct .fr.cl-meta{background:var(--pool)} .struct .fr.cl-dim,.struct .fr.cl-dim *{color:var(--mute)}
 .tbl{overflow-x:auto}
 .tbl table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6}
 .tbl th{text-align:left;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);padding:6px 10px}
 .tbl td{border-bottom:1px solid var(--line);padding:6px 10px;vertical-align:top}
-.tbl tr.cl-ok td{background:var(--good)} .tbl tr.cl-bad td{background:var(--bad)} .tbl tr.cl-hot td{background:var(--active)} .tbl tr.cl-info td{background:var(--need)} .tbl tr.cl-data td{background:var(--moved)} .tbl tr.cl-meta td{background:var(--pool)} .tbl tr.cl-dim td{opacity:.55}
+.tbl tr.cl-ok td{background:var(--good)} .tbl tr.cl-bad td{background:var(--bad)} .tbl tr.cl-hot td{background:var(--active)} .tbl tr.cl-info td{background:var(--need)} .tbl tr.cl-data td{background:var(--moved)} .tbl tr.cl-meta td{background:var(--pool)} .tbl tr.cl-dim td{color:var(--mute)}
 /* asides and conclusions */
 .aside{margin:18px 0;padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
 .aside .lb{font-weight:700;font-size:14px;margin-bottom:2px}
@@ -187,7 +188,7 @@ details.aside.deep{border-style:dashed;background:transparent} details.aside.dee
 .ch .h .no{font-weight:700;color:var(--accent);font-size:13px;flex:none}
 .ch .h .tt{font-weight:700;font-size:18px}
 .ch .h .st{margin-left:auto;font-size:13px;border-radius:999px;padding:0 10px;border:1px solid var(--line);color:var(--mute)}
-.ch .h .st.w{background:var(--good);color:var(--good-ink);border-color:transparent}
+.ch .h .st.w{padding:0;border:0}
 .ch .q{color:var(--ink2);margin-top:2px}
 .ch .a{color:var(--mute);font-size:14px;margin-top:4px}
 .ch.plan{opacity:.72}
@@ -202,8 +203,11 @@ svg g.go{cursor:pointer}
   nav.toc details a{border-left:0;padding:4px 0}
   .hero h1{font-size:26px} .ix-hero h1{font-size:28px}
   .pn{grid-template-columns:1fr}
+  /* 手指按的地方至少 40px 高 */
+  .top a{line-height:40px} .top button{min-width:40px;min-height:40px}
+  .aside summary,.ch details.cl summary{padding:8px 0} nav.toc summary,.conclude details.proof summary{padding:10px 0}
 }
-@media (max-width:640px){ .tbl th{min-width:4.5em} figure.fig .body{overflow-x:auto} figure.fig svg{width:auto;min-width:680px} }
+@media (max-width:640px){ #crumb .of{display:none} .tbl th{min-width:4.5em} figure.fig .body{overflow-x:auto} figure.fig svg{width:auto;min-width:680px} }
 @media print{ .top,nav.toc{display:none} .wrap{display:block} body{background:#fff} }
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -215,7 +219,7 @@ svg g.go{cursor:pointer}
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
 <script>
-const D = {"v":1,"kind":"index","nav":{"prev":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"next":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"viz":[{"title":"Ch11 計時器入門：一個鬧鐘怎麼服務很多人","href":"../../codeviz/11-timer/intro.html"},{"title":"Ch11 計時器總覽：三個鬧鐘，一個硬體","href":"../../codeviz/11-timer/overview.html"},{"title":"Ch11 細看：差分串列怎麼插入、到期、取消","href":"../../codeviz/11-timer/delta.html"}]},"lab":{"title":"讓兩個計時器在同一個 tick 到期","html":"\u003cp>這個實驗改的是本章的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/timeout\">\u003ccode>apps/timeout\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>原本的輸出是 \u003ccode>three: order=BAC at=3,5,10 ipsr=15\u003c/code>。在 \u003ccode>src/main.c\u003c/code> 的 \u003ccode>lab_start_three\u003c/code>，把 \u003ccode>tm_a\u003c/code> 的 \u003ccode>K_MSEC(40)\u003c/code> 改成 \u003ccode>K_MSEC(20)\u003c/code>，和 B 一樣。到期順序和 tick 會變成什麼？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/timeout -d build-timeout\nwest build -d build-timeout -t run\u003c/pre>","answer":"\u003cp>變成 \u003ccode>three: order=ABC at=3,3,10 ipsr=15\u003c/code>。A 先啟動，B 的到期時間相同，只有「比較早」才會插到前面，所以 B 接在 A 後面、記 0。同一個 tick 到期的兩個，在同一次中斷裡依串列順序執行。\u003c/p>"},"series":{"title":"Ch11：時間管理與計時器子系統","subtitle":"核心沒有固定的鬧鐘，那它怎麼知道下一次什麼時候要醒？","count":5},"gist":"所有要「過一段時間才做」的事排成一條只記差值的串列；硬體計時器只定在排頭到期的時間；中斷進來後扣掉經過的時間、執行到期的函式，再定下一次。","intro":"\u003cp>這一章用本教材自製的範例 \u003ccode>B12\u003c/code>（\u003ccode>apps/timeout\u003c/code>）：啟動三個到期時間不同的 \u003ccode>k_timer\u003c/code>，A 是 40 ms、B 是 20 ms、C 是 90 ms。核心用的硬體計時器是 Cortex-M 內建的 SysTick。多核的情況留到 \u003ca href=\"../14-smp/index.html\">Ch14\u003c/a>，省電留到 \u003ca href=\"../12-pm/index.html\">Ch12\u003c/a>。\u003c/p>","map":{"type":"flow","id":"map","nodes":[{"id":"tick","label":"tick 與 SysTick","sub":"沒事就不中斷","kind":"hw","col":0,"row":0,"ch":1},{"id":"list","label":"timeout_list","sub":"只記差值","kind":"mem","col":1,"row":0,"ch":2},{"id":"arm","label":"排下一次中斷","sub":"看排頭","kind":"code","col":1,"row":1,"ch":3},{"id":"ann","label":"到期處理","sub":"扣時間、取出","kind":"code","col":0,"row":1,"ch":4},{"id":"cb","label":"k_timer 回呼","sub":"週期與等待","kind":"ok","col":0,"row":2,"ch":5}],"edges":[{"from":"tick","to":"list","kind":"call"},{"from":"list","to":"arm","kind":"data"},{"from":"arm","to":"ann","kind":"call"},{"from":"ann","to":"cb","kind":"call"}],"caption":"沿著箭頭讀：先把要做的事排好，再看時間到了怎麼處理。點任何一格可以跳到該回。"},"chapters":[{"n":1,"slug":"tickless","title":"沒事的時候，就不要叫醒 CPU","goal":"知道核心用什麼單位量時間，以及 tickless 省掉了什麼。","done":"1 tick 是 10 ms（SysTick 的 120000 個 cycle）。main 睡 1 秒期間，計時器中斷只進來 2 次；關掉 tickless 的對照組進來 101 次，兩邊量到的睡眠時間都是 101 tick。","status":"written","predict":{"q":"main 睡 1 秒，tick 是 10 ms。tickless 核心在這 1 秒內要進幾次計時器中斷？","a":"很少，在 QEMU 上是 2 次，不是 100 次。沒有事情到期時，硬體直接定得很遠。"},"minutes":6,"conclusions":["tick 是核心量時間的單位；B12 的 1 tick 是 10 ms，也就是硬體的 120,000 個 cycle。","開機時核心把 SysTick 設成倒數、數完發中斷；之後要多久中斷一次，就靠改 LOAD 決定。","tickless 核心只在有事到期（或硬體倒數的上限到了）時中斷；睡 1 秒只進 2 次，量到的時間和每 tick 中斷的版本相同。"],"href":"01-tickless.html","ready":true},{"n":2,"slug":"delta-list","title":"三個鬧鐘排成一條串列","goal":"看懂核心怎麼記住「還有誰在等時間到」。","done":"啟動 A（40 ms）、B（20 ms）、C（90 ms）之後，timeout_list 是 B=3、A=2、C=5，每個數字是和前一個的差；取消 A 之後是 B=3、C=7。","status":"written","predict":{"q":"串列裡依序是 B、A、C，它們分別在 3、5、10 個 tick 後到期。如果每一格只記「和前一格差幾個 tick」，三格各是多少？","a":"3、2、5。把前面的數字加起來，就是自己還要等多久。"},"minutes":6,"conclusions":["相對時間換成 tick 後再加 1：A、B、C 分別是 5、3、10 個 tick 後到期。","timeout_list 依到期順序排列，每個 dticks 只記和前一個的差；A、B、C 依序插入後是 B=3、A=2、C=5。","取消節點時，把它的 dticks 加給下一個，其他節點的到期時間不變。"],"href":"02-delta-list.html","ready":true},{"n":3,"slug":"next-irq","title":"下一次中斷定在什麼時候","goal":"看懂核心怎麼從串列算出 SysTick 要倒數多久。","done":"插入 A、B 時排頭改變，核心呼叫 sys_clock_set_timeout(5)、(3)；插入 C 時排頭沒變，不重設。定時器最後定在 B 到期的那個 tick。","status":"written","predict":{"q":"依序插入 40 ms、20 ms、90 ms 的計時器。硬體計時器要重新設定幾次？","a":"2 次。只有新來的排到最前面時才需要改；90 ms 的排在後面，不用改。"},"minutes":5,"conclusions":["只有新節點成為排頭時才重設硬體；插入 A、B 各重設一次，插入 C 不重設。","next_timeout 回傳「排頭的 dticks 減掉已經過的格數」，串列空的時候回傳上限值。","硬體倒數值是「目標時刻減掉已經走掉的 cycle」，超過上限就分段；插入 B 後 LOAD 約等於 3 個 tick。"],"href":"03-next-irq.html","ready":true},{"n":4,"slug":"announce","title":"中斷來了，扣時間、取出到期的","goal":"看懂一次計時器中斷怎麼讓到期的 timeout 離開串列。","done":"每次 SysTick 中斷先算出經過幾個 tick（3、2、5、6），curr_tick 跟著前進，排頭的 dticks 扣到 0 就取下並執行；最後重新定下一次。","status":"written","predict":{"q":"中斷進來，發現過了 3 個 tick。串列是 B=3、A=2、C=5。要把每一格都減 3 嗎？","a":"不用，只減排頭。其他格記的是和前一格的差，排頭扣掉之後它們自然正確。"},"minutes":7,"conclusions":["中斷裡先把經過的 cycle 換成整數個 tick，再通報核心；第一次到期中斷通報 3。","每一圈只扣排頭、讓 curr_tick 走到下一個到期點，摘下 dticks 為 0 的節點並呼叫它的函式。","每次到期處理完都依新的排頭重定硬體；四次中斷通報 3、2、5、6，串列清空後定到上限。"],"href":"04-announce.html","ready":true},{"n":5,"slug":"callback","title":"到期之後：回呼、週期與等待（大完結）","goal":"看懂 k_timer 到期後做的三件事：重排自己、執行回呼、叫醒等它的執行緒。","done":"回呼在 SysTick 中斷裡執行（IPSR=15）；30 ms 的週期計時器在第 4、7、10 個 tick 到期，不會越來越晚；k_timer_status_sync 的執行緒在到期時被放回 ready queue。","status":"written","predict":{"q":"週期 30 ms 的計時器，回呼執行前就先排好下一次，還是回呼做完才排？","a":"回呼之前就排好。下一次的時間從「這次應該到期的 tick」起算，回呼花多久不會讓週期越拖越長。"},"minutes":6,"conclusions":["到期函式用 CONTAINER_OF 找回 k_timer，解鎖後呼叫 expiry_fn；它在 SysTick 中斷裡執行。","週期計時器在回呼之前就用絕對時刻排好下一次，之後每隔 3 個 tick 到期一次，不累積誤差。","status_sync 讓執行緒睡在計時器的 wait_q 上，到期函式取出它、放回 ready queue。"],"href":"05-callback.html","ready":true}],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B12 (qemu_cortex_m3 / apps/timeout)","generated":"2026-12-27 03:34"};
+const D = {"v":1,"kind":"index","nav":{"prev":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"next":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"viz":[{"title":"Ch11 計時器入門：一個鬧鐘怎麼服務很多人","href":"../../codeviz/11-timer/intro.html"},{"title":"Ch11 計時器總覽：三個鬧鐘，一個硬體","href":"../../codeviz/11-timer/overview.html"},{"title":"Ch11 細看：差分串列怎麼插入、到期、取消","href":"../../codeviz/11-timer/delta.html"}]},"lab":{"title":"讓兩個計時器在同一個 tick 到期","html":"\u003cp>這個實驗改的是本章的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/timeout\">\u003ccode>apps/timeout\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>原本的輸出是 \u003ccode>three: order=BAC at=3,5,10 ipsr=15\u003c/code>。在 \u003ccode>src/main.c\u003c/code> 的 \u003ccode>lab_start_three\u003c/code>，把 \u003ccode>tm_a\u003c/code> 的 \u003ccode>K_MSEC(40)\u003c/code> 改成 \u003ccode>K_MSEC(20)\u003c/code>，和 B 一樣。到期順序和 tick 會變成什麼？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/timeout -d build-timeout\nwest build -d build-timeout -t run\u003c/pre>","answer":"\u003cp>變成 \u003ccode>three: order=ABC at=3,3,10 ipsr=15\u003c/code>。A 先啟動，B 的到期時間相同，只有「比較早」才會插到前面，所以 B 接在 A 後面、記 0。同一個 tick 到期的兩個，在同一次中斷裡依串列順序執行。\u003c/p>"},"series":{"title":"Ch11：時間管理與計時器子系統","subtitle":"核心沒有固定的鬧鐘，那它怎麼知道下一次什麼時候要醒？","count":5},"gist":"所有要「過一段時間才做」的事排成一條只記差值的串列；硬體計時器只定在排頭到期的時間；中斷進來後扣掉經過的時間、執行到期的函式，再定下一次。","intro":"\u003cp>這一章用本教材自製的範例 \u003ccode>B12\u003c/code>（\u003ccode>apps/timeout\u003c/code>）：啟動三個到期時間不同的 \u003ccode>k_timer\u003c/code>，A 是 40 ms、B 是 20 ms、C 是 90 ms。核心用的硬體計時器是 Cortex-M 內建的 SysTick。多核的情況留到 \u003ca href=\"../14-smp/index.html\">Ch14\u003c/a>，省電留到 \u003ca href=\"../12-pm/index.html\">Ch12\u003c/a>。\u003c/p>","map":{"type":"flow","id":"map","nodes":[{"id":"tick","label":"tick 與 SysTick","sub":"沒事就不中斷","kind":"hw","col":0,"row":0,"ch":1},{"id":"list","label":"timeout_list","sub":"只記差值","kind":"mem","col":1,"row":0,"ch":2},{"id":"arm","label":"排下一次中斷","sub":"看排頭","kind":"code","col":1,"row":1,"ch":3},{"id":"ann","label":"到期處理","sub":"扣時間、取出","kind":"code","col":0,"row":1,"ch":4},{"id":"cb","label":"k_timer 回呼","sub":"週期與等待","kind":"ok","col":0,"row":2,"ch":5}],"edges":[{"from":"tick","to":"list","kind":"call"},{"from":"list","to":"arm","kind":"data"},{"from":"arm","to":"ann","kind":"call"},{"from":"ann","to":"cb","kind":"call"}],"caption":"沿著箭頭讀：先把要做的事排好，再看時間到了怎麼處理。點任何一格可以跳到該回。"},"chapters":[{"n":1,"slug":"tickless","title":"沒事的時候，就不要叫醒 CPU","goal":"知道核心用什麼單位量時間，以及 tickless 省掉了什麼。","done":"1 tick 是 10 ms（SysTick 的 120000 個 cycle）。main 睡 1 秒期間，計時器中斷只進來 2 次；關掉 tickless 的對照組進來 101 次，兩邊量到的睡眠時間都是 101 tick。","status":"written","predict":{"q":"main 睡 1 秒，tick 是 10 ms。tickless 核心在這 1 秒內要進幾次計時器中斷？","a":"很少，在 QEMU 上是 2 次，不是 100 次。沒有事情到期時，硬體直接定得很遠。"},"minutes":6,"conclusions":["tick 是核心量時間的單位；B12 的 1 tick 是 10 ms，也就是硬體的 120,000 個 cycle。","開機時核心把 SysTick 設成倒數、數完發中斷；之後要多久中斷一次，就靠改 LOAD 決定。","tickless 核心只在有事到期（或硬體倒數的上限到了）時中斷；睡 1 秒只進 2 次，量到的時間和每 tick 中斷的版本相同。"],"href":"01-tickless.html","ready":true},{"n":2,"slug":"delta-list","title":"三個鬧鐘排成一條串列","goal":"看懂核心怎麼記住「還有誰在等時間到」。","done":"啟動 A（40 ms）、B（20 ms）、C（90 ms）之後，timeout_list 是 B=3、A=2、C=5，每個數字是和前一個的差；取消 A 之後是 B=3、C=7。","status":"written","predict":{"q":"串列裡依序是 B、A、C，它們分別在 3、5、10 個 tick 後到期。如果每一格只記「和前一格差幾個 tick」，三格各是多少？","a":"3、2、5。把前面的數字加起來，就是自己還要等多久。"},"minutes":6,"conclusions":["相對時間換成 tick 後再加 1：A、B、C 分別是 5、3、10 個 tick 後到期。","timeout_list 依到期順序排列，每個 dticks 只記和前一個的差；A、B、C 依序插入後是 B=3、A=2、C=5。","取消節點時，把它的 dticks 加給下一個，其他節點的到期時間不變。"],"href":"02-delta-list.html","ready":true},{"n":3,"slug":"next-irq","title":"下一次中斷定在什麼時候","goal":"看懂核心怎麼從串列算出 SysTick 要倒數多久。","done":"插入 A、B 時排頭改變，核心呼叫 sys_clock_set_timeout(5)、(3)；插入 C 時排頭沒變，不重設。定時器最後定在 B 到期的那個 tick。","status":"written","predict":{"q":"依序插入 40 ms、20 ms、90 ms 的計時器。硬體計時器要重新設定幾次？","a":"2 次。只有新來的排到最前面時才需要改；90 ms 的排在後面，不用改。"},"minutes":5,"conclusions":["只有新節點成為排頭時才重設硬體；插入 A、B 各重設一次，插入 C 不重設。","next_timeout 回傳「排頭的 dticks 減掉已經過的格數」，串列空的時候回傳上限值。","硬體倒數值是「目標時刻減掉已經走掉的 cycle」，超過上限就分段；插入 B 後 LOAD 約等於 3 個 tick。"],"href":"03-next-irq.html","ready":true},{"n":4,"slug":"announce","title":"中斷來了，扣時間、取出到期的","goal":"看懂一次計時器中斷怎麼讓到期的 timeout 離開串列。","done":"每次 SysTick 中斷先算出經過幾個 tick（3、2、5、6），curr_tick 跟著前進，排頭的 dticks 扣到 0 就取下並執行；最後重新定下一次。","status":"written","predict":{"q":"中斷進來，發現過了 3 個 tick。串列是 B=3、A=2、C=5。要把每一格都減 3 嗎？","a":"不用，只減排頭。其他格記的是和前一格的差，排頭扣掉之後它們自然正確。"},"minutes":7,"conclusions":["中斷裡先把經過的 cycle 換成整數個 tick，再通報核心；第一次到期中斷通報 3。","每一圈只扣排頭、讓 curr_tick 走到下一個到期點，摘下 dticks 為 0 的節點並呼叫它的函式。","每次到期處理完都依新的排頭重定硬體；四次中斷通報 3、2、5、6，串列清空後定到上限。"],"href":"04-announce.html","ready":true},{"n":5,"slug":"callback","title":"到期之後：回呼、週期與等待（大完結）","goal":"看懂 k_timer 到期後做的三件事：重排自己、執行回呼、叫醒等它的執行緒。","done":"回呼在 SysTick 中斷裡執行（IPSR=15）；30 ms 的週期計時器在第 4、7、10 個 tick 到期，不會越來越晚；k_timer_status_sync 的執行緒在到期時被放回 ready queue。","status":"written","predict":{"q":"週期 30 ms 的計時器，回呼執行前就先排好下一次，還是回呼做完才排？","a":"回呼之前就排好。下一次的時間從「這次應該到期的 tick」起算，回呼花多久不會讓週期越拖越長。"},"minutes":6,"conclusions":["到期函式用 CONTAINER_OF 找回 k_timer，解鎖後呼叫 expiry_fn；它在 SysTick 中斷裡執行。","週期計時器在回呼之前就用絕對時刻排好下一次，之後每隔 3 個 tick 到期一次，不累積誤差。","status_sync 讓執行緒睡在計時器的 wait_q 上，到期函式取出它、放回 ready queue。"],"href":"05-callback.html","ready":true}],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B12 (qemu_cortex_m3 / apps/timeout)","generated":"2026-12-29 18:06"};
 /*__END__*/
 (function () {
 'use strict';
@@ -509,7 +513,8 @@ const walkHtml = w => (w ? `<a class="blk-walk" href="${esc(w.href)}">→ ${esc(
 
 function chapter() {
   document.title = `第${cn(D.n)}回 ${D.title} · ${D.series.title}`;
-  $('#crumb').innerHTML = `<a href="index.html">${esc(D.series.title)}</a> · 第${cn(D.n)}回 / 共 ${D.series.count} 回`;
+  $('#crumb').innerHTML = `<a href="index.html">${esc(D.series.title)}</a><span> · 第${cn(D.n)}回</span><span class="of"> / 共 ${D.series.count} 回</span>`;
+  $('#home').hidden = true; // 旁邊的章名就連到同一頁
   const wrap = $('#wrap');
   const toc = document.createElement('nav'); toc.className = 'toc';
   const items = D.sections.map((s, i) => `<a href="#s${i + 1}" data-s="${i + 1}">${i + 1}. ${esc(s.title)}</a>`).join('') + (D.verify ? `<a href="#verify" data-s="verify">驗收</a>` : '') + `<a href="#recap" data-s="recap">本回小結</a>`;
@@ -554,11 +559,11 @@ function chapter() {
 
 function index() {
   document.title = D.series.title;
-  $('#crumb').textContent = D.series.title;
+  $('#crumb').innerHTML = `<span>${esc(D.series.title)}</span>`;
   $('#home').href = '../../';
   const wrap = $('#wrap'); wrap.style.gridTemplateColumns = 'minmax(0,1fr)';
   const art = document.createElement('article'); art.style.width = '100%'; art.style.maxWidth = '900px'; art.style.margin = '0 auto';
-  art.innerHTML = `<div class="ix-hero"><h1>${esc(D.series.title)}</h1>${D.series.subtitle ? `<div class="sub">${esc(D.series.subtitle)}</div>` : ''}${D.gist ? `<div class="gist">${D.gist}</div>` : ''}</div>${D.intro ? `<div class="tbl" style="overflow-x:auto">${D.intro}</div>` : ''}`;
+  art.innerHTML = `<div class="ix-hero"><h1>${esc(D.series.title)}</h1>${D.series.subtitle ? `<div class="sub">${esc(D.series.subtitle)}</div>` : ''}${D.gist ? `<div class="gist">${D.gist}</div>` : ''}</div>`;
   const byN = Object.fromEntries(D.chapters.map(c => [c.n, c]));
   if (D.map) {
     const sec = document.createElement('section'); sec.className = 'sec'; sec.style.marginTop = '28px';
@@ -570,11 +575,11 @@ function index() {
     art.appendChild(sec);
   }
   const list = D.chapters.map(c => {
-    const head = `<div class="h"><span class="no">第${cn(c.n)}回</span>${c.ready ? `<a class="tt" href="${esc(c.href)}">${esc(c.title)}</a>` : `<span class="tt">${esc(c.title)}</span>`}<span class="st${c.ready ? ' w' : ''}">${c.ready ? `已寫 · 約 ${c.minutes || '?'} 分鐘` : '規劃中'}</span></div><div class="q">${c.goal || c.question}</div>${c.done || c.answer ? `<div class="a">${esc(c.done || c.answer)}</div>` : ''}`;
+    const head = `<div class="h"><span class="no">第${cn(c.n)}回</span>${c.ready ? `<a class="tt" href="${esc(c.href)}">${esc(c.title)}</a>` : `<span class="tt">${esc(c.title)}</span>`}<span class="st${c.ready ? ' w' : ''}">${c.ready ? `約 ${c.minutes || '?'} 分鐘` : '規劃中'}</span></div><div class="q">${c.goal || c.question}</div>${c.done || c.answer ? `<div class="a">${esc(c.done || c.answer)}</div>` : ''}`;
     const cl = c.ready && c.conclusions && c.conclusions.length ? `<details class="cl"><summary>各節結果（${c.conclusions.length}）</summary><ol>${c.conclusions.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
     return `<div class="ch${c.ready ? '' : ' plan'}">${head}${cl}</div>`;
   }).join('');
-  art.insertAdjacentHTML('beforeend', `<section class="sec" style="margin-top:28px"><h2><span>目錄</span></h2><div class="chs">${list}</div></section>${labHtml()}${navHtml()}<div class="stamp">${D.variant ? `組態：${esc(D.variant)}<br>` : ''}目錄產生於 ${esc(D.generated)}<br>引用的原始碼版權屬原作者，Zephyr 為 Apache-2.0，個別檔案以其 SPDX 標示為準。說明文字與圖 CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE">授權說明</a></div>`);
+  art.insertAdjacentHTML('beforeend', `<section class="sec" style="margin-top:28px"><h2><span>目錄</span></h2><div class="chs">${list}</div></section>${D.intro ? `<section class="sec" id="env"><h2><span>量測環境</span></h2><div class="tbl" style="overflow-x:auto">${D.intro}</div></section>` : ''}${labHtml()}${navHtml()}<div class="stamp">${D.variant ? `組態：${esc(D.variant)}<br>` : ''}目錄產生於 ${esc(D.generated)}<br>引用的原始碼版權屬原作者，Zephyr 為 Apache-2.0，個別檔案以其 SPDX 標示為準。說明文字與圖 CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE">授權說明</a></div>`);
   wrap.appendChild(art);
 }
 
