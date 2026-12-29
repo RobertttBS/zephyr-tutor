@@ -6,6 +6,9 @@
 cd "$(dirname "$0")" || exit 1
 ZP=${ZEPHYR_ROOT:-$HOME/zephyrproject}
 GDB=${GDB:-$HOME/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb}
+# 教材固定用這個 Zephyr commit（SPEC.md §1）。換了版本，量到的值就不能拿來比
+WANT=f6d6c71e94a; have=$(git -C "$ZP/zephyr" rev-parse HEAD 2>/dev/null)
+case "$have" in "$WANT"*) ;; *) echo "FAIL  Zephyr commit 是 ${have:-讀不到}，應該是 $WANT"; exit 1 ;; esac
 tmp=$(mktemp -d); port=${PORT:-23450}
 all=; [ $# -gt 0 ] || all=1
 [ $# -gt 0 ] || set -- $(ls *.gdb | sed 's/\.gdb$//')

@@ -19,7 +19,9 @@ const F = m => { fail++; console.log('  FAIL ' + m); };
 const W = m => { warn++; console.log('  warn ' + m); };
 const cache = {};
 const home = p => p.replace(/^~(?=\/)/, require('os').homedir());
-const lines = p => { const abs = home(p); return (cache[abs] ??= fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8').split(/\r?\n/).map(l => l.replace(/\t/g, '    ')) : null); };
+// "apps/…" is this repo's own code: read it from this checkout, not from wherever the page was generated
+const REPO = path.resolve(__dirname, '..', '..', '..');
+const lines = ({ file, abs: p }) => { const abs = file.startsWith('apps/') ? path.join(REPO, file) : home(p); return (cache[abs] ??= fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8').split(/\r?\n/).map(l => l.replace(/\t/g, '    ')) : null); };
 
 // Balance of #if/#endif and braces over the lines a block shows (skipped gaps are not shown, so a skip that eats an #if leaves an orphan).
 const PARTIAL = /前半|後半|節錄|片段|開頭|只列/;
@@ -69,7 +71,7 @@ for (const p of pages) {
   for (const m of JSON.stringify(D).matchAll(/<a href=\\"(\.\.\/[^"\\]+)\\"/g)) if (!fs.existsSync(path.join(dir, m[1]))) F(`cross-chapter link ${m[1]} is broken`);
   D.sections.forEach((s, si) => s.blocks.forEach(b => {
     if (b.type === 'code') {
-      const L = lines(b.abs);
+      const L = lines(b);
       if (!L) { F(`§${si + 1} ${b.file}: file is gone`); return; }
       let moved = 0, gone = 0;
       for (const l of b.lines) {
@@ -81,7 +83,7 @@ for (const p of pages) {
       for (const m of balance(b)) W(`§${si + 1} ${b.title}: ${m} — fix from/to/skip, or mark the title 前半/節錄`);
     }
     for (const c of b.cite || []) {
-      const L = lines(c.abs);
+      const L = lines(c);
       if (!L) { F(`cite ${c.file}: file is gone`); continue; }
       if ((L[c.line - 1] || '').includes(c.has)) continue;
       if (L.some(x => x.includes(c.has))) W(`cite "${c.has}" moved in ${c.file} — regenerate`);

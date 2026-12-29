@@ -71,6 +71,17 @@
 | C5 | 掃描程式亂試的網址不執行 Worker | 沒做 | 要和 `linux-tutor` 一起改，見 `.ai/RECORD.md` |
 | C6 | 真的 Google 登入後的名次 | 等 Robert 試 | 只用假憑證測過 |
 
+## 後續任務：測試補強（2026-12-30）
+
+| ID | 條件 | 狀態 | 證據 |
+|---|---|---|---|
+| Q1 | 兩支教材 `check.js` 不再誤報，也不再略過 | 通過 | 15 章、40 頁全綠；改掉引用行、改名檔案都會紅 |
+| Q2 | `tools/check-live.js` | 通過 | 線上 430 項全過；弄壞內容、BOM、快取、HSTS、轉址、404、兩支 API 都會紅 |
+| Q3 | `tools/check.sh` | 通過 | 全部通過；6 關各弄壞都會紅並點名 |
+| Q4 | e2e `rank` 段 | 通過 | 弄壞登入 callback、設定連結、改名後的暫存都會紅；`--wrangler` 時不測加入流程 |
+| Q5 | 圖解頁逐步走完 | 通過 | 40 頁 522 步；空白按鈕、最後一步壞掉都會紅 |
+| Q6 | `verify/run.sh` 核對 Zephyr commit；README 部署步驟 | 通過 | 63 組 ok；預期值改錯一碼會紅 |
+
 ## 下一步
 
 已完成（符合結束條件 A）：A1–A5 全部通過，留待主管親自確認 H1（Antigravity 真實語音通話）與 H2（iPad Safari 抽看 GitHub Pages）。

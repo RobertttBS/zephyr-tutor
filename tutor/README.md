@@ -78,9 +78,28 @@ node tutor/check.js
 
 ## 測試
 
+| 什麼時候 | 指令 |
+|---|---|
+| 說「完成」之前 | `tools/check.sh`（約 1 分鐘） |
+| 部署之前 | `tools/check.sh --release`：工作區要乾淨、不准有跳過的測試，瀏覽器測試改用 `wrangler dev` |
+| 部署之後 | `node tools/check-live.js`：在部署的那個 commit 上執行，比對線上每個檔案、標頭、轉址、404、中文編碼和 API。只送 GET |
+| 改了 `verify/` 或 `apps/` | `verify/run.sh`：重跑 GDB 量測 |
+
+`tools/check.sh` 包含單元測試、題庫、章節頁、圖解頁和瀏覽器測試，不重建也不改檔案。需要 `~/zephyrproject` 和 Google Chrome。只跑其中一種：
+
 ```bash
 node --test tutor/test/*.test.js
+node tutor/e2e/site.js --only rank,pages   # 段落名稱寫在檔案開頭
 ```
+
+兩種瀏覽器測試都要跑過才算完整：加入排名只有平常那種會測，因為 `wrangler dev` 會向真的 Google 拿公鑰；真的 Cloudflare 轉址和標頭只有 `--release` 會測。
+
+自動測試測不到，改版後要人工試：
+
+- 真的手機上完一節課，包含往上捲、叫出鍵盤。
+- Safari（iPad）打開一回和一個圖解頁。
+- 真的 Google 帳號加入排名，再同步一次 Drive。
+- 真的 Gemini 語音上完一節。
 
 ## 網頁版（Cloudflare，測試版：https://zephyr-tutor.robertttbs.workers.dev）
 
@@ -123,4 +142,6 @@ npx --no-install wrangler dev
 
 1. 在 Google Cloud 建立「網頁應用程式」的 OAuth client ID，啟用 Drive API，把網站網址加進「已授權的 JavaScript 來源」。
 2. 把 client ID 填進 `tutor/web/site-config.mjs`。它會公開，不是密碼。**不要**放 client secret 或任何 API key。
-3. 重新建置，執行 `npm ci`，再執行 `npx --no-install wrangler deploy`。不要省略 `--no-install`，否則沒安裝時會臨時下載別的版本。
+3. `worker/migrations` 有新檔案時，先執行 `npx --no-install wrangler d1 migrations list tutor-stats --remote`。還有沒套用的就先不要部署。
+4. 執行 `npm ci`，再執行 `tools/check.sh --release`，要全部通過。
+5. 重新建置（`node tools/build-site.js`），再執行 `npx --no-install wrangler deploy`。不要省略 `--no-install`，否則沒安裝時會臨時下載別的版本。

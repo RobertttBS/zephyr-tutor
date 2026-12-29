@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { readTrace, layoutIndex, diagramErrors, dsErrors, layerErrors, lengthWarnings, similarity, sha1, EXEC } = require('./gen-lib.js');
 // below this overlap a drill step's simple and the step it lands on probably say different things
+const REPO = path.resolve(__dirname, '..', '..', '..');
 const LADDER_MIN = 0.3;  // measured: matching pairs 0.4-0.9, unrelated pairs ~0
 
 const strip = h => String(h || '').replace(/<[^>]*>/g, '');
@@ -65,7 +66,9 @@ function checkPage(file) {
   const enc = D.meta.encoding || 'latin1';
   const srcCache = {};
   const home = p => p.replace(/^~(?=\/)/, require('os').homedir());
-  const srcLines = p => { const abs = home(p); return (srcCache[abs] ??= fs.existsSync(abs) ? fs.readFileSync(abs, enc).split(/\r?\n/) : null); };
+  // "apps/…" is this repo's own code: read it from this checkout, not from wherever the page was generated
+  const absOf = ({ file, abs }) => (file.startsWith('apps/') ? path.join(REPO, file) : home(abs));
+  const srcLines = src => { const abs = absOf(src); return (srcCache[abs] ??= fs.existsSync(abs) ? fs.readFileSync(abs, enc).split(/\r?\n/) : null); };
   let cites = 0;
 
   D.steps.forEach((s, i) => {
@@ -83,8 +86,8 @@ function checkPage(file) {
     if (!s.text) errs.push(`${at}: empty text`);
     for (const e of layerErrors(s)) errs.push(`${at}: ${e}`);
     for (const c of s.cite || []) {
-      const L = srcLines(c.abs);
-      if (!L) { warns.push(`${at}: cite source not found, not checked: ${c.abs}`); continue; }
+      const L = srcLines(c);
+      if (!L) { errs.push(`${at}: cite source not found, cannot check: ${absOf(c)}`); continue; }
       cites++;
       const has = enc === 'latin1' ? Buffer.from(c.has, 'utf8').toString('latin1') : c.has;
       if ((L[c.line - 1] || '').includes(has)) continue;
@@ -122,8 +125,8 @@ function checkPage(file) {
 
   let stale = 0, checked = 0;
   for (const F of Object.values(D.fns)) {
-    if (!fs.existsSync(home(F.abs))) { warns.push(`source not found, staleness not checked: ${F.abs}`); continue; }
-    const cur = fs.readFileSync(home(F.abs), enc).split(/\r?\n/);
+    if (!fs.existsSync(absOf(F))) { errs.push(`source not found, cannot check staleness: ${absOf(F)}`); continue; }
+    const cur = fs.readFileSync(absOf(F), enc).split(/\r?\n/);
     for (const [n, text] of Object.entries(F.lines)) {
       checked++;
       if ((cur[n - 1] || '').replace(/\t/g, '    ') !== text) { if (stale++ < 3) errs.push(`stale: ${F.file}:${n} no longer matches the page`); }
@@ -132,7 +135,7 @@ function checkPage(file) {
   if (stale > 3) errs.push(`stale: ${stale} embedded source lines differ in total — regenerate the page`);
   const C = D.meta.config;
   if (C) {
-    if (!fs.existsSync(home(C.path))) warns.push(`.config not found, greying not re-checked: ${C.path}`);
+    if (!fs.existsSync(home(C.path))) errs.push(`.config not found, cannot re-check greying: ${C.path}`);
     else if (sha1(home(C.path)) !== C.hash) errs.push(`stale: ${C.path} changed since the page was generated — regenerate (greyed #if blocks may differ)`);
   }
 

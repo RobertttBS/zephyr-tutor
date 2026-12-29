@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 用真的 Chrome 走一遍網頁版。Google（Gemini、登入、Drive）全部是假的，跑在這台電腦上；
 // Chrome 用 DNS 對應連過來，所以頁面的網址和 CSP 都和正式版一樣，也不會有任何請求送到外面。
-//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>] [--only journey,talk,controls,redo,phone,resize,follow,writeback,pages]
-// 沒給 --wrangler 時用內建的簡單伺服器；給了就用 wrangler dev（Cloudflare 的本機 runtime）。
+//   node tutor/e2e/site.js [--wrangler <wrangler 執行檔>] [--shots <資料夾>] [--only journey,talk,controls,redo,phone,resize,follow,writeback,rank,pages,live]
+// 沒給 --wrangler 時用內建的簡單伺服器；給了就用 wrangler dev（Cloudflare 的本機 runtime），並多跑 live 段（tools/check-live.js）。
 'use strict';
 const assert = require('node:assert/strict');
 const { execFileSync, spawn } = require('child_process');
@@ -13,6 +13,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { build } = require('../../tools/build-site');
+const { checkLive } = require('../../tools/check-live');
 const { startMock } = require('../mock/live');
 const { createServer } = require('../server');
 const { listLessons, loadBank } = require('../lib/bank');
@@ -25,7 +26,7 @@ const cleanup = [];
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 /* 假的 Google */
-const FAKE_GIS = `window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,revoke:(t,f)=>f({successful:true}),initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'tok-'+(window.E2E_ACCOUNT||'a'),expires_in:3600,scope:c.scope}),20)})}}};`;
+const FAKE_GIS = `window.google={accounts:{id:{initialize:o=>{window.E2E_GSI=o},renderButton:e=>{const b=document.createElement('button');b.id='gsi';b.textContent='使用 Google 帳號繼續';b.style.height='40px';b.onclick=()=>window.E2E_GSI.callback({credential:window.E2E_ID});e.append(b)}},oauth2:{hasGrantedAllScopes:()=>true,revoke:(t,f)=>f({successful:true}),initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'tok-'+(window.E2E_ACCOUNT||'a'),expires_in:3600,scope:c.scope}),20)})}}};`;
 async function startGoogle(mock, name = 'main') {
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=e2e', '-keyout', `${tmp}/${name}-k.pem`, '-out', `${tmp}/${name}-c.pem`], { stdio: 'ignore' });
   const files = new Map(), log = [], mockPort = Number(new URL(mock.httpBase).port); let n = 0;
@@ -123,6 +124,8 @@ async function startChrome(googlePort, name = 'main') {
         mouse: (type, x, y, clickCount = 1) => c('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && clickCount ? 'none' : 'left', buttons: type === 'mousePressed' || clickCount === 0 ? 1 : 0, clickCount }),
         wheel: (x, y, deltaY) => c('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY }),
         async key(key) { for (const type of ['keyDown', 'keyUp']) await c('Input.dispatchKeyEvent', { type, key, code: key }); },
+        /** 這一頁之後連不到符合的網址；空陣列就恢復 */
+        async block(urls) { await c('Network.enable'); await c('Network.setBlockedURLs', { urls }); },
         async preload(source) { await c('Page.addScriptToEvaluateOnNewDocument', { source }); },
         async shot(name) { if (shots) fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await c('Page.captureScreenshot')).data, 'base64')); },
       };
@@ -573,6 +576,63 @@ async function talk({ url, bank }) {
   assert.deepEqual(v.problems, []); ok('上完一節會停下來等，按「進入下一節」或口頭說了才換節'); ok('工具呼叫變成文字時，確認題照樣出現，標籤不顯示'); ok('家教沒有標示時，由程式標出正在講的地方；家教自己標的優先');
 }
 
+/** 測試用的 Google 登入憑證。內建伺服器在這個程序裡執行 worker/app.mjs，所以攔下它向 Google 拿公鑰的請求就好，簽章照樣會驗 */
+async function fakeSignIn() {
+  const { CLIENT_ID } = require('../../worker/site.mjs'), b64 = x => Buffer.from(x).toString('base64url'), alg = 'RSASSA-PKCS1-v1_5', real = globalThis.fetch;
+  const { publicKey, privateKey } = await crypto.subtle.generateKey({ name: alg, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = { ...await crypto.subtle.exportKey('jwk', publicKey), kid: 'e2e' };
+  globalThis.fetch = (url, ...a) => (url === 'https://www.googleapis.com/oauth2/v3/certs' ? Promise.resolve(Response.json({ keys: [jwk] })) : real(url, ...a));
+  cleanup.push(() => { globalThis.fetch = real; });
+  return async sub => {
+    const n = Math.floor(Date.now() / 1000), text = `${b64(JSON.stringify({ alg: 'RS256', kid: 'e2e' }))}.${b64(JSON.stringify({ iss: 'https://accounts.google.com', aud: CLIENT_ID, sub, iat: n, exp: n + 3600 }))}`;
+    return `${text}.${b64(new Uint8Array(await crypto.subtle.sign(alg, privateKey, new TextEncoder().encode(text))))}`;
+  };
+}
+
+/** 每堂課的人數和學習排名：上過、上完、加入、改名、登出、換裝置、退出；統計連不上時教材照常 */
+async function rank({ base }) {
+  const lesson = listLessons().at(-1), bank = loadBank(lesson.id), url = `${base}/${lesson.page.replace(/\.html$/, '')}`; // 其他段落不碰這一回，人數才會剛好
+  const { device } = await world('rank'), A = await device(), p = await A(), settings = `${base}/settings#rank`;
+  const text = (q, sel) => q.eval(s => document.querySelector(s)?.innerText || '', sel), has = (q, sel, t) => q.until(`${sel} 有「${t}」`, (s, t) => !!document.querySelector(s)?.innerText.includes(t), sel, t);
+  const finish = async q => { for (const s of bank.sections) await q.click(`#q-${s.confirm[0].id} [data-i="${s.confirm[0].options.findIndex(o => o.correct)}"]`); };
+  // 統計連不上：人數和排名不出現，教材、作答和首頁進度照常
+  const d = await (await device())(); await d.block(['*/api/*']); await d.go(url); await finish(d); await d.until('照樣判定', () => document.querySelectorAll('article .tq-opt.ok').length > 0);
+  await d.go(settings); await has(d, '#rank-box', '排名暫時連不上'); await d.go(`${base}/`); await d.until('首頁進度', () => [...document.querySelectorAll('li[data-bank] .st')].at(-1).textContent !== ''); await sleep(500);
+  assert.deepEqual(await d.eval(() => [document.querySelectorAll('.sc-card, .sc').length]), [0], '連不上時不能留下空的排名'); assert.deepEqual(d.problems.filter(m => !/Failed to load resource/.test(m)), []); await d.close();
+  ok('統計連不上時，人數和排名不出現，教材和作答照常');
+
+  await p.go(url); assert.equal(await p.eval(() => !!document.querySelector('.hero .sc')?.checkVisibility()), false, '沒有人上過時不顯示');
+  await finish(p); await has(p, '.hero .sc', '這一回：1 人上過，1 人上完'); await has(p, '#recap', '想知道自己排第幾？');
+  const to = await p.eval(() => document.querySelector('#recap .sc-now a').href); assert.equal(to, settings);
+  await p.go(`${base}/`); await has(p, '.sc-card', '加入學習排名'); assert.equal(await p.eval(id => document.querySelector(`li[data-bank="${id}"] .sc`)?.textContent, lesson.id), '1 人上過，1 人上完'); assert.equal(await p.eval(() => document.querySelector('.sc-card a').href), settings); await look(p, 'rank-home-out');
+  await p.go(to); await p.until('Google 登入按鈕', () => !!document.querySelector('#rank-box #gsi')); assert.equal(await p.eval(() => window.E2E_GSI.client_id), 'e2e.apps.googleusercontent.com'); await look(p, 'rank-out');
+  if (arg('--wrangler')) { assert.deepEqual(p.problems, []); return ok('每堂課的人數和還沒加入的排名畫面（加入流程未測：wrangler 會向真的 Google 拿公鑰，用內建伺服器時才測）'); }
+
+  const sign = await fakeSignIn(), as = async (q, sub) => { await q.until('Google 登入按鈕', () => !!document.querySelector('#rank-box #gsi')); const id = await sign(sub); await q.eval(t => { window.E2E_ID = t; }, id); };
+  const name = (q, v) => q.eval(v => { document.querySelector('.sc-name input').value = v; }, v), press = async (q, t) => { await q.until(`可以按「${t}」`, t => [...document.querySelectorAll('#rank-box button')].some(b => b.textContent === t && !b.disabled && b.checkVisibility()), t); await q.eval(t => [...document.querySelectorAll('#rank-box button')].find(b => b.textContent === t).click(), t); };
+  const msg = (q, t) => has(q, '.sc-msg', t), me = '你上完 1 堂。目前只有你參加。';
+  // 忘了填暱稱：不用重新登入，補上就好
+  await as(p, '10001'); await p.click('#gsi'); await msg(p, '請先取一個暱稱'); await name(p, '阿明'); await press(p, '用這個暱稱加入'); await has(p, '#rank-box', me); await has(p, '#rank-box .sc-top', '阿明（你）'); await look(p, 'rank-in');
+  await p.go(`${base}/`); await has(p, '.sc-card', me); await p.click('.sc-card summary'); await has(p, '.sc-top', '阿明（你）'); await look(p, 'rank-home-in');
+  // 改名後首頁馬上是新的，不能拿到暫存的舊名字
+  await p.go(settings); await has(p, '#rank-box', me); await name(p, '小明 2'); await press(p, '改暱稱'); await msg(p, '暱稱改好了'); await p.go(`${base}/`); await has(p, '.sc-card', me); await p.click('.sc-card summary'); await has(p, '.sc-top', '小明 2（你）');
+  await p.go(settings); await press(p, '在這台登出'); await msg(p, '已經登出'); await p.go(`${base}/`); await has(p, '.sc-card', '加入學習排名');
+  ok('人數、加入排名、改名和登出，教材頁、首頁和設定頁都跟著變');
+
+  // 另一個人：暱稱重複要換；第一個人換裝置登入還是同一個人
+  const q = await (await device())(); await q.go(settings); await as(q, '10002'); await name(q, '小明2'); await q.click('#gsi'); await msg(q, '有人用了'); await name(q, '小華'); await press(q, '用這個暱稱加入'); await has(q, '#rank-box', '你還沒上完任何一堂。目前有 2 人參加。');
+  const r = await (await device())(); await r.go(settings); await as(r, '10001'); await r.click('#gsi'); await has(r, '#rank-box', '你上完 1 堂，排第 1 名，共 2 人。'); await has(r, '#rank-box .sc-top', '小明 2（你）');
+  // 退出要按兩次；退出後伺服器不記得他
+  await press(r, '退出排名'); assert.match(await text(r, '#rank-box'), /確定退出排名？再按一次/); await press(r, '確定退出排名？再按一次'); await msg(r, '已經退出'); await as(r, '10001'); await r.click('#gsi'); await msg(r, '請先取一個暱稱');
+  assert.deepEqual([p, q, r].flatMap(x => x.problems).filter(m => !/status of 409/.test(m)), []); ok('暱稱重複、換裝置登入和退出排名');
+}
+
+/** 只在 --wrangler 時跑：部署後的檢查腳本，先對本機的 Cloudflare runtime 跑一次 */
+async function live({ base, files }) {
+  const conf = 'tutor/web/site-config.mjs', { count, bad } = await checkLive({ base, files: new Map(files).set(conf, withClient(files.get(conf))), retries: 0 });
+  assert.deepEqual(bad, []); ok(`check-live：檔案、標頭、轉址、404 和 API 共 ${count} 項`);
+}
+
 /** 每一頁都打得開，圖解頁在手機上好按 */
 async function pages({ url, base, files }) {
   // 事後塞進來的 inline script 不會執行
@@ -591,6 +651,23 @@ async function pages({ url, base, files }) {
   }
   await p.view(1440, 'light'); await p.shot('viz-1440'); await p.go(url); await p.click('#theme'); await p.go(`${base}/${viz}`);
   assert.deepEqual(await p.eval(() => [document.documentElement.dataset.theme, getComputedStyle(document.querySelector('footer .pri')).color]), ['dark', 'rgb(27, 32, 41)']); await p.shot('viz-1440-dark'); ok('圖解頁在手機上按鈕固定在底部，深淺色沿用章節頁');
+
+  // 每一個圖解頁都從頭按到尾，再退一步。「先想再看」打開時，有些步驟要按兩次
+  const walk = [...files.keys()].filter(f => f.startsWith('codeviz/') && f.endsWith('.html') && !f.endsWith('/index.html')), broken = []; let steps = 0; assert.ok(walk.length);
+  await Promise.all(Array.from({ length: 4 }, async () => { const t = await A(); for (let f; (f = walk.pop());) {
+    await t.go(`${base}/${f}`);
+    const r = await t.eval(() => {
+      const bad = new Set(), $ = s => document.querySelector(s), at = () => $('#count').textContent.split('/').map(Number), [, n] = at();
+      const look = () => { if (!$('#say').innerText.trim()) bad.add(`第 ${at()[0]} 步沒有說明`); for (const b of document.querySelectorAll('button, a')) if (b.checkVisibility() && !b.textContent.trim() && !b.getAttribute('aria-label')) bad.add(`第 ${at()[0]} 步有空白的按鈕或連結`); };
+      if (at()[0] !== 1 || !(n > 1)) bad.add(`開頭是 ${$('#count').textContent}`);
+      look();
+      for (let i = 2; i <= n; i++) { const was = $('#say').innerHTML; $('#bNext').click(); if (at()[0] === i - 1 && $('#say').innerHTML !== was) $('#bNext').click(); if (at()[0] !== i) { bad.add(`按下一步到不了第 ${i} 步`); break; } look(); }
+      $('#bPrev').click(); if (at()[0] !== n - 1) bad.add('按上一步沒有退回');
+      return { n, bad: [...bad] };
+    });
+    steps += r.n; await sleep(30); for (const m of [...r.bad, ...t.problems.splice(0)]) broken.push(`${f}：${m}`);
+  } }));
+  assert.deepEqual(broken, []); ok(`圖解頁每一步都走得到，沒有空白按鈕（共 ${steps} 步）`);
 
   // 每一頁都打得開，沒有錯誤
   const all = [...files.keys()].filter(f => f.endsWith('.html') && f !== '404.html'), bad = [];
@@ -706,10 +783,12 @@ async function tour({ base, bank }) {
   assert.deepEqual(p.problems, []); ok('使用導覽從首頁走到設定好 key；四種畫面都看得到；只自動出現一次');
 }
 
-const PARTS = { tour, journey, talk, controls, redo, phone, resize, follow, writeback, pages };
+const PARTS = { tour, journey, talk, controls, redo, phone, resize, follow, writeback, rank, pages, ...(arg('--wrangler') && { live }) };
+/** 換成測試用的 client ID */
+const withClient = text => text.replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'");
 async function main() {
   const dist = path.join(tmp, 'dist'), files = build(dist);
-  const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, fs.readFileSync(conf, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, "GOOGLE_CLIENT_ID = 'e2e.apps.googleusercontent.com'"));
+  const conf = path.join(dist, 'tutor/web/site-config.mjs'); fs.writeFileSync(conf, withClient(fs.readFileSync(conf, 'utf8')));
   const base = await startSite(dist), lesson = listLessons()[0], ctx = { files, base, lesson, bank: loadBank(lesson.id), url: `${base}/${lesson.page}` };
   // 每一段有自己的 Chrome 和假的 Google，互不影響，所以同時跑
   const only = arg('--only')?.split(',') || Object.keys(PARTS), done = await Promise.allSettled(only.map(k => PARTS[k](ctx)));
