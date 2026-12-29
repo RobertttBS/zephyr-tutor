@@ -488,7 +488,28 @@ async function redo({ url, base, lesson, bank }) {
   await sync(o); await sync(r); assert.deepEqual(await store(r), {}, '舊紀錄蓋回來了'); await sync(o); assert.deepEqual(await store(o), {});
   await o.go(url); assert.equal(await fresh(o, 's1-c1'), true);
   await r.go(url); await pick('s1-c1', at(q1, true)); await sync(r); await sync(o); assert.deepEqual(await store(o), { 's1-c1': at(q1, true) });
-  assert.deepEqual([...r.problems, ...o.problems], []);
+  // 小結只有一個主要動作：還沒做完時沒有，有待複習就去複習，全過就到下一回；本章最後一回接下一章，全書最後一回沒有
+  const f = await (await device())(), all = listLessons(), last = all.filter(l => l.ch === lesson.ch).at(-1), nextCh = all.find(l => l.ch === lesson.ch + 1), next = all.find(l => l.ch === lesson.ch && l.no === lesson.no + 1);
+  const main = () => f.eval(() => [...document.querySelectorAll('.tq-sum .main')].map(a => [a.textContent, new URL(a.href).pathname.replace(/\.html$/, '') + new URL(a.href).hash])), clean = p => `/${p.replace(/\.html$/, '')}`;
+  const doAll = async (b, wrong) => { for (const s of b.sections) await f.click(`#q-${s.confirm[0].id} [data-i="${at(s.confirm[0], s.n !== wrong)}"]`); };
+  await f.go(url); assert.deepEqual(await main(), [], '還沒作答'); await f.click(`#q-${q1.id} [data-i="${at(q1, true)}"]`); assert.deepEqual(await main(), [], '還沒做完');
+  await f.eval(() => { localStorage.clear(); localStorage.setItem('zt-tour', '1'); }); await f.go(url); await doAll(bank, 1); await f.click(`#q-${q1.id} .tq-btn.main`); await f.click(`#q-${q2.id} [data-i="${at(q2, false)}"]`);
+  assert.deepEqual(await main(), [[`複習第 1 節：${bank.sections[0].title}`, `${clean(lesson.page)}#q-${q1.id}`]]);
+  await f.click(`#q-${q2.id} [data-redo]`); await f.click(`#q-${q2.id} [data-i="${at(q2, true)}"]`); assert.deepEqual(await main(), [[`下一回：${next.title}`, clean(next.page)]]);
+  for (const [w, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) {
+    await f.view(w, theme); await f.eval(() => document.querySelector('.tq-sum').scrollIntoView({ block: 'center', behavior: 'instant' })); await f.shot(`recap-${w}-${theme}`);
+    const s = await f.eval(() => ({ over: document.documentElement.scrollWidth - innerWidth, clear: document.querySelectorAll('.tq-sum button').length, small: [...document.querySelectorAll('.tq-sum .tq-btn')].filter(b => b.getBoundingClientRect().height < 40).length, marks: [...document.querySelectorAll('nav.toc > a .tq-mark')].filter(m => m.checkVisibility() && (m.getClientRects().length > 1 || parseFloat(getComputedStyle(m).fontSize) < 13)).length }));
+    assert.deepEqual(s, { over: Math.min(0, s.over), clear: 1, small: 0, marks: 0 }, `${w} ${theme}`);
+  }
+  await f.view(1440, 'light'); await f.go(`${base}/${last.page}`); await doAll(loadBank(last.id)); { const [[text, to]] = await main(); assert.match(text, new RegExp(`^下一章：Ch${nextCh.ch}`)); assert.ok(to.startsWith(`/codestory/${nextCh.id.split('/')[0]}/`), to); }
+  await f.go(`${base}/${all.at(-1).page}`); await doAll(loadBank(all.at(-1).id)); assert.deepEqual(await main(), [], '全書最後一回沒有下一步');
+  // 首頁：總進度、只展開下一步那一章；讀者自己打開的章，按上一頁回來時不動
+  await f.go(`${base}/`); await f.until('總進度', () => !document.querySelector('#total').hidden); assert.equal(await f.eval(() => document.querySelector('#total').textContent), `已完成 3 / ${all.length} 回`);
+  const open = () => f.eval(() => [...document.querySelectorAll('.ch[open]')].map(d => d.contains([...d.querySelectorAll('li a')].find(a => a.getAttribute('href') === document.querySelector('#go').getAttribute('href')))));
+  assert.deepEqual(await open(), [true]); await f.eval(() => { document.querySelectorAll('.ch')[9].open = true; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await sleep(300); assert.equal((await open()).length, 2);
+  ok('小結的主要按鈕跟著作答走；首頁有總進度，只展開下一步那一章');
+
+  assert.deepEqual([...r.problems, ...o.problems, ...f.problems], []);
   ok('選擇題不管對錯都能重新作答，清除會同步到其他裝置');
 }
 
@@ -652,19 +673,36 @@ async function pages({ url, base, files }) {
   await p.view(1440, 'light'); await p.shot('viz-1440'); await p.go(url); await p.click('#theme'); await p.go(`${base}/${viz}`);
   assert.deepEqual(await p.eval(() => [document.documentElement.dataset.theme, getComputedStyle(document.querySelector('footer .pri')).color]), ['dark', 'rgb(27, 32, 41)']); await p.shot('viz-1440-dark'); ok('圖解頁在手機上按鈕固定在底部，深淺色沿用章節頁');
 
+  // 章節首頁：先地圖和目錄，再來才是量測環境；教材頁在手機上頂列只有一行，手指按的地方至少 40px
+  const index = [...files.keys()].filter(f => /^codestory\/[^/]+\/index\.html$/.test(f)); assert.ok(index.length);
+  for (const f of index) {
+    await p.view(390, 'light'); await p.go(`${base}/${f}`);
+    const r = await p.eval(() => { const top = s => document.querySelector(s)?.getBoundingClientRect().top; return { order: top('.chs') < (top('#env') ?? Infinity), draft: [...document.querySelectorAll('.chs .st')].some(e => !/^約 \d+ 分鐘$/.test(e.textContent)), env: document.querySelector('#env')?.textContent.trim().length > 20, bar: document.querySelector('.top').offsetHeight, over: document.documentElement.scrollWidth > innerWidth }; });
+    assert.ok(r.order && !r.draft && r.env && r.bar <= 58 && !r.over, `${f}：${JSON.stringify(r)}`);
+  }
+  await Promise.all(Array.from({ length: 4 }, async (_, k) => { const t = await A(); await t.view(390, 'light'); for (const l of listLessons().filter((_, i) => i % 4 === k)) {
+    await t.go(`${base}/${l.page}`);
+    const r = await t.eval(() => ({ bar: document.querySelector('.top').offsetHeight, home: document.querySelector('#home').checkVisibility(), over: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('.top a, .top button, nav.toc summary, .aside summary, .conclude summary')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 40).map(e => `${e.textContent} ${e.getBoundingClientRect().height}`) }));
+    assert.ok(r.bar <= 58 && !r.home && !r.over && !r.small.length, `${l.page}：${JSON.stringify(r)}`);
+  } }));
+  ok('章節首頁先看到地圖和目錄；手機頂列只有一行，都好按');
+
   // 每一個圖解頁都從頭按到尾，再退一步。「先想再看」打開時，有些步驟要按兩次
   const walk = [...files.keys()].filter(f => f.startsWith('codeviz/') && f.endsWith('.html') && !f.endsWith('/index.html')), broken = []; let steps = 0; assert.ok(walk.length);
   await Promise.all(Array.from({ length: 4 }, async () => { const t = await A(); for (let f; (f = walk.pop());) {
-    await t.go(`${base}/${f}`);
+    await t.view(1280, 'light', 800); await t.go(`${base}/${f}`);
     const r = await t.eval(() => {
       const bad = new Set(), $ = s => document.querySelector(s), at = () => $('#count').textContent.split('/').map(Number), [, n] = at();
-      const look = () => { if (!$('#say').innerText.trim()) bad.add(`第 ${at()[0]} 步沒有說明`); for (const b of document.querySelectorAll('button, a')) if (b.checkVisibility() && !b.textContent.trim() && !b.getAttribute('aria-label')) bad.add(`第 ${at()[0]} 步有空白的按鈕或連結`); };
+      const look = () => { const cut = $('#say').scrollHeight - $('#say').clientHeight; if (cut > 4) bad.add(`第 ${at()[0]} 步的說明被切掉 ${cut}px`); if (!$('#say').innerText.trim()) bad.add(`第 ${at()[0]} 步沒有說明`); for (const b of document.querySelectorAll('button, a')) if (b.checkVisibility() && !b.textContent.trim() && !b.getAttribute('aria-label')) bad.add(`第 ${at()[0]} 步有空白的按鈕或連結`); };
       if (at()[0] !== 1 || !(n > 1)) bad.add(`開頭是 ${$('#count').textContent}`);
       look();
       for (let i = 2; i <= n; i++) { const was = $('#say').innerHTML; $('#bNext').click(); if (at()[0] === i - 1 && $('#say').innerHTML !== was) $('#bNext').click(); if (at()[0] !== i) { bad.add(`按下一步到不了第 ${i} 步`); break; } look(); }
-      $('#bPrev').click(); if (at()[0] !== n - 1) bad.add('按上一步沒有退回');
+      const home = `/codestory/${location.pathname.split('/')[2]}/`; if (!$('#bNext').disabled || ![...document.querySelectorAll('#say a.drill')].some(a => a.pathname === home && a.textContent.includes('回本章連載'))) bad.add('最後一步沒有出口');
+      $('#bPrev').click(); if ($('#bNext').disabled) bad.add('退回後下一步還是停用'); if (at()[0] !== n - 1) bad.add('按上一步沒有退回');
       return { n, bad: [...bad] };
     });
+    await t.view(390, 'light', 844); await t.go('about:blank'); await t.go(`${base}/${f}#${r.n}`);
+    const m = await t.eval(() => { const on = document.querySelector('.phases .on')?.getBoundingClientRect(); return { head: document.querySelector('header').offsetHeight, seen: !on || (on.left >= 0 && on.left < innerWidth - 40), y: scrollY, over: document.documentElement.scrollWidth > innerWidth }; }); if (m.head > 240 || !m.seen || m.y || m.over) r.bad.push(`手機頁首 ${JSON.stringify(m)}`);
     steps += r.n; await sleep(30); for (const m of [...r.bad, ...t.problems.splice(0)]) broken.push(`${f}：${m}`);
   } }));
   assert.deepEqual(broken, []); ok(`圖解頁每一步都走得到，沒有空白按鈕（共 ${steps} 步）`);
@@ -683,7 +721,10 @@ async function journey({ url, base, lesson, bank }) {
   // 首頁
   const p = await A(); await p.go(`${base}/`);
   assert.equal(await p.eval(() => document.querySelectorAll('li[data-bank]').length), listLessons().length);
-  await look(p, 'home'); ok('首頁列出所有的回');
+  const ch = await p.eval(() => ({ asks: [...document.querySelectorAll('.ch summary small')].map(e => e.textContent.trim().length), open: [...document.querySelectorAll('.ch')].findIndex(d => d.open), n: document.querySelectorAll('.ch[open]').length, total: document.querySelector('#total').hidden, go: document.querySelector('#go').textContent }));
+  assert.equal(ch.asks.length, new Set(listLessons().map(l => l.ch)).size); assert.ok(ch.asks.every(n => n > 10)); assert.deepEqual([ch.open, ch.n, ch.total, ch.go], [0, 1, true, '從第 1 章開始']);
+  await p.until('排名卡片', () => !!document.querySelector('.sc-card')); assert.equal(await p.eval(() => document.querySelector('.sc-card').previousElementSibling === [...document.querySelectorAll('.ch')].at(-1)), true, '排名放在章節目錄後面');
+  await look(p, 'home'); ok('首頁列出所有的回，每一章說出要回答的問題');
 
   // 沒有 key → 貼 key → 上課
   await p.go(`${url}?tutor`); await p.until('key 表單', () => !!document.querySelector('.tv .tk'));
