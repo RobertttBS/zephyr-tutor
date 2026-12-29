@@ -546,6 +546,9 @@ async function talk({ url, bank }) {
   c.send({ serverContent: { inputTranscription: { text: '等一下，我想一想' } } }); tutor('好，慢慢想，不急。'); await has('不急。'); await sleep(300); await v.shot('talk-390');
   assert.deepEqual([await inBody('.tv-body p.ai'), await inBody(`${cardSel} .tq-now`)], [true, true], '開口後要跟著對話，標示還看得到'); await asking(v, 's1-c2');
   const two = bank.sections[0].confirm[1]; await answer(v, 's1-c2', 'ABCD'[two.options.findIndex(o => !o.correct)]); await v.until('待複習', () => /還差一點/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
+  // 上課中頁面上的題目收起來，小結的「複習第 N 節」要帶到那一節，不能按了沒反應
+  const y0 = await v.eval(() => scrollY); await v.click('.tq-sum .main'); await sleep(300);
+  assert.deepEqual(await v.eval(() => [location.hash, Math.abs(document.querySelector('#s1').getBoundingClientRect().top) < 120]), ['#s1', true], '上課中按複習沒有反應'); await v.eval(y => { history.replaceState(null, '', location.pathname + location.search); scrollTo(0, y); }, y0);
   // 答錯兩次、講完答案：家教自己呼叫 next_section 也不換節，等使用者按按鈕
   const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
   const skipBtn = () => v.eval(() => { const e = document.querySelector('[data-do=skip]'); return !e.hidden && !e.disabled; });
@@ -682,8 +685,8 @@ async function pages({ url, base, files }) {
   }
   await Promise.all(Array.from({ length: 4 }, async (_, k) => { const t = await A(); await t.view(390, 'light'); for (const l of listLessons().filter((_, i) => i % 4 === k)) {
     await t.go(`${base}/${l.page}`);
-    const r = await t.eval(() => ({ bar: document.querySelector('.top').offsetHeight, home: document.querySelector('#home').checkVisibility(), over: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('.top a, .top button, nav.toc summary, .aside summary, .conclude summary')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 40).map(e => `${e.textContent} ${e.getBoundingClientRect().height}`) }));
-    assert.ok(r.bar <= 58 && !r.home && !r.over && !r.small.length, `${l.page}：${JSON.stringify(r)}`);
+    const r = await t.eval(() => ({ skew: (([a, b]) => Math.abs(a - b))([...document.querySelectorAll('#crumb > *')].slice(0, 2).map(e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(); return b.top + b.height / 2; })), bar: document.querySelector('.top').offsetHeight, home: document.querySelector('#home').checkVisibility(), over: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('.top a, .top button, nav.toc summary, .aside summary, .conclude summary')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 40).map(e => `${e.textContent} ${e.getBoundingClientRect().height}`) }));
+    assert.ok(r.skew <= 2 && r.bar <= 58 && !r.home && !r.over && !r.small.length, `${l.page}：${JSON.stringify(r)}`);
   } }));
   ok('章節首頁先看到地圖和目錄；手機頂列只有一行，都好按');
 
@@ -696,7 +699,7 @@ async function pages({ url, base, files }) {
       const look = () => { const cut = $('#say').scrollHeight - $('#say').clientHeight; if (cut > 4) bad.add(`第 ${at()[0]} 步的說明被切掉 ${cut}px`); if (!$('#say').innerText.trim()) bad.add(`第 ${at()[0]} 步沒有說明`); for (const b of document.querySelectorAll('button, a')) if (b.checkVisibility() && !b.textContent.trim() && !b.getAttribute('aria-label')) bad.add(`第 ${at()[0]} 步有空白的按鈕或連結`); };
       if (at()[0] !== 1 || !(n > 1)) bad.add(`開頭是 ${$('#count').textContent}`);
       look();
-      for (let i = 2; i <= n; i++) { const was = $('#say').innerHTML; $('#bNext').click(); if (at()[0] === i - 1 && $('#say').innerHTML !== was) $('#bNext').click(); if (at()[0] !== i) { bad.add(`按下一步到不了第 ${i} 步`); break; } look(); }
+      for (let i = 2; i <= n; i++) { const was = $('#say').innerHTML; $('#left').scrollTop = 1e4; $('#bNext').click(); if ($('#left').scrollTop) bad.add(`第 ${i} 步的左欄沒有回到最上面`); if (at()[0] === i - 1 && $('#say').innerHTML !== was) $('#bNext').click(); if (at()[0] !== i) { bad.add(`按下一步到不了第 ${i} 步`); break; } look(); }
       const home = `/codestory/${location.pathname.split('/')[2]}/`; if (!$('#bNext').disabled || ![...document.querySelectorAll('#say a.drill')].some(a => a.pathname === home && a.textContent.includes('回本章連載'))) bad.add('最後一步沒有出口');
       $('#bPrev').click(); if ($('#bNext').disabled) bad.add('退回後下一步還是停用'); if (at()[0] !== n - 1) bad.add('按上一步沒有退回');
       return { n, bad: [...bad] };

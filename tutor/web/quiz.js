@@ -141,6 +141,11 @@ function summary() {
     save(Object.keys({ ...saved, ...(stored && load(STORE)) }), null); // 包含別的分頁剛作答的
     active.forEach(x => x.draw()); summary(); toBox(active[0].sec.querySelector('.tq'));
   });
+  // 上課中頁面上的題目是收起來的（quiz.css 的 tv-live），改帶到那一節
+  el.addEventListener('click', e => {
+    const x = document.body.classList.contains('tv-live') && active.find(({ s }) => e.target.closest('a')?.getAttribute('href') === `#q-${s.confirm[0].id}`);
+    if (x) { e.preventDefault(); location.hash = `s${x.s.n}`; }
+  });
   recap.append(el);
 }
 

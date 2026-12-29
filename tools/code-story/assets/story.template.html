@@ -50,7 +50,7 @@ small{font-size:max(13px,.85em)}
 a{color:var(--accent)}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px}
 .top a{text-decoration:none} .top [hidden]{display:none}
-#crumb{display:flex;min-width:0;white-space:nowrap} #crumb>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} #crumb>:not(:first-child){flex:none;white-space:pre}
+#crumb{display:flex;align-items:center;min-width:0;white-space:nowrap} #crumb>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis} #crumb>:not(:first-child){flex:none;white-space:pre}
 .top .sp{flex:1}
 .top button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:6px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
 .wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;max-width:1180px;margin:0 auto;padding:24px 16px 80px}
@@ -562,8 +562,9 @@ function index() {
   $('#crumb').innerHTML = `<span>${esc(D.series.title)}</span>`;
   $('#home').href = '../../';
   const wrap = $('#wrap'); wrap.style.gridTemplateColumns = 'minmax(0,1fr)';
+  const primer = /讀前地圖/.test(D.intro || ''); // 只有 Ch1 有：新手要先看得到
   const art = document.createElement('article'); art.style.width = '100%'; art.style.maxWidth = '900px'; art.style.margin = '0 auto';
-  art.innerHTML = `<div class="ix-hero"><h1>${esc(D.series.title)}</h1>${D.series.subtitle ? `<div class="sub">${esc(D.series.subtitle)}</div>` : ''}${D.gist ? `<div class="gist">${D.gist}</div>` : ''}</div>`;
+  art.innerHTML = `<div class="ix-hero"><h1>${esc(D.series.title)}</h1>${D.series.subtitle ? `<div class="sub">${esc(D.series.subtitle)}</div>` : ''}${D.gist ? `<div class="gist">${D.gist}</div>` : ''}${primer ? '<p class="lead">第一次學 RTOS？先看<a href="#env">讀前地圖</a>，認識 6 個基本概念。</p>' : ''}</div>`;
   const byN = Object.fromEntries(D.chapters.map(c => [c.n, c]));
   if (D.map) {
     const sec = document.createElement('section'); sec.className = 'sec'; sec.style.marginTop = '28px';
@@ -579,7 +580,7 @@ function index() {
     const cl = c.ready && c.conclusions && c.conclusions.length ? `<details class="cl"><summary>各節結果（${c.conclusions.length}）</summary><ol>${c.conclusions.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
     return `<div class="ch${c.ready ? '' : ' plan'}">${head}${cl}</div>`;
   }).join('');
-  art.insertAdjacentHTML('beforeend', `<section class="sec" style="margin-top:28px"><h2><span>目錄</span></h2><div class="chs">${list}</div></section>${D.intro ? `<section class="sec" id="env"><h2><span>量測環境</span></h2><div class="tbl" style="overflow-x:auto">${D.intro}</div></section>` : ''}${labHtml()}${navHtml()}<div class="stamp">${D.variant ? `組態：${esc(D.variant)}<br>` : ''}目錄產生於 ${esc(D.generated)}<br>引用的原始碼版權屬原作者，Zephyr 為 Apache-2.0，個別檔案以其 SPDX 標示為準。說明文字與圖 CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE">授權說明</a></div>`);
+  art.insertAdjacentHTML('beforeend', `<section class="sec" style="margin-top:28px"><h2><span>目錄</span></h2><div class="chs">${list}</div></section>${D.intro ? `<section class="sec" id="env"><h2><span>${primer ? '讀前地圖與量測環境' : '量測環境'}</span></h2><div class="tbl" style="overflow-x:auto">${D.intro}</div></section>` : ''}${labHtml()}${navHtml()}<div class="stamp">${D.variant ? `組態：${esc(D.variant)}<br>` : ''}目錄產生於 ${esc(D.generated)}<br>引用的原始碼版權屬原作者，Zephyr 為 Apache-2.0，個別檔案以其 SPDX 標示為準。說明文字與圖 CC BY-SA 4.0。<a href="https://github.com/RobertttBS/zephyr-tutor/blob/main/LICENSE">授權說明</a></div>`);
   wrap.appendChild(art);
 }
 

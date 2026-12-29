@@ -92,6 +92,7 @@ main.nocode #codeWrap{display:none}
 #say .hint{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
 #say .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #say a.drill{display:inline-block;padding:4px 12px;border-radius:6px;background:var(--accent);color:var(--panel);text-decoration:none;font-size:13px}
+#say a.drill.sub{background:none;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #say .pend{display:inline-block;padding:3px 10px;border-radius:6px;border:1px dashed var(--mute);color:var(--mute);font-size:13px}
 #say details.qa{margin-top:8px;font-size:13px}
 #say details.qa summary{cursor:pointer;color:var(--need-ink)}
@@ -1032,7 +1033,7 @@ function render() {
   $('main').classList.toggle('nocode', !s.fn);
   const say = $('say');
   say.className = 'panel' + (pending ? ' ask' : '');
-  say.scrollTop = 0;
+  say.scrollTop = $('left').scrollTop = 0; // 桌機捲的是左欄
   const ex = EXEC[s.exec] || EXEC.narr;
   const bdg = (D.lanes && s.lane != null ? `<span class="bdg lane">${esc(D.lanes[s.lane])}</span>` : '') +
     `<span class="bdg ${esc(s.exec)}" title="${esc(ex[1])}">${ex[0]}</span>`;
@@ -1047,7 +1048,7 @@ function render() {
     if (s.link) acts.push(`<a class="drill" href="${esc(s.link.href)}">${esc(s.link.label)} →</a>`);
     if (s.drill) acts.push(s.drill.href ? `<a class="drill" href="${esc(s.drill.href)}">展開：${esc(s.drill.label)} →</a>`
       : `<span class="pend" title="這一步有細節頁可以做，但還沒產生">可展開：請 agent 展開「${esc(s.drill.label)}」</span>`);
-    if (cur === S.length - 1 && topic) acts.push(`<a class="drill" href="../../codestory/${topic}/index.html">看完了，回本章連載 →</a>`);
+    if (cur === S.length - 1 && topic) acts.push(`<a class="drill${acts.length ? ' sub' : ''}" href="../../codestory/${topic}/index.html">看完了，回本章連載 →</a>`);
     if (acts.length) body += `<div class="acts">${acts.join('')}</div>`;
   }
   say.innerHTML = `<span class="ph">${esc(s.ph)}${bdg}</span>` + body;
