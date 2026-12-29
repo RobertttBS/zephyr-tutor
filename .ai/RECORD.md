@@ -2,12 +2,14 @@
 
 ## Current state
 
-- 2026-12-29：每堂課的人數和學習排名（使用者要求），在 `feat/learner-stats`，**還沒合併、沒建資料庫、沒部署**。規格在 `tutor/SPEC.md` §14，部署步驟在 `tutor/README.md`「網頁版」。
+- 2026-12-29：每堂課的人數和學習排名（使用者要求）已上線。`feat/learner-stats` 已合併到 `main`（`55816d0`）、push 並部署，Version ID `5de740c2-58cc-4226-bc13-3d0447377080`，網址 https://zephyr-tutor.robertttbs.workers.dev。規格在 `tutor/SPEC.md` §14，部署步驟在 `tutor/README.md`「網頁版」。
   - 和 `linux-tutor` 的同名 branch 一起改，共用的檔案逐字相同，`tutor/test/stats.test.js` 會比對。
-  - `wrangler.jsonc` 的 `database_id` 還是 `REPLACE_WITH_DATABASE_ID`，沒換掉之前 `wrangler deploy` 會失敗。
-  - 獨立唯讀審查過一輪：沒有找到越權、XSS、SQL 注入或 CSRF；15 個問題都已修，各有測試或直接改文字。未驗證：真的 Cloudflare Workers、D1、每日排程、rate limit 設定、Google 登入按鈕，以及真的瀏覽器和手機版面。測試用 Node 的 SQLite、自己產生的金鑰和 jsdom。
-  - `tutor/e2e/site.js` 的測試伺服器改成會回應 `/api/*`，`--wrangler` 模式會先建立本機資料表。這兩處還沒跑過（雲端沒有 Chrome 和 wrangler）。
-- 2026-12-28：使用者要求的新手引導，使用者在預覽看過並同意後，`feat/intro-demo` 已合併到 `main`，同一天已部署（最新是本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`；第一次是 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`；都沒有 push），網址 https://zephyr-tutor.robertttbs.workers.dev。第一版是首頁卡片加示範課；使用者看過後改方向，要「引導配置和使用的小彈窗」，所以拿掉示範課（舊內容在這個 branch 的前一個 commit），改做使用導覽。規則在 `tutor/SPEC.md` §13「第一次來：使用導覽」。下一步改照建議的閱讀順序。
+  - 共用 D1 資料庫 `tutor-stats`（APAC），`database_id` 是 `a69d92ec-0570-4322-88f5-35b5c5caa203`，已填進 `wrangler.jsonc`。migrations 已在 `linux-tutor` 執行（`0001_init.sql`，建立 6 張表與 2 個索引），這裡不用再跑。
+  - 獨立唯讀審查過一輪：沒有找到越權、XSS、SQL 注入或 CSRF；15 個問題都已修，各有測試或直接改文字。
+  - 已驗證（部署前）：`npm ci`（49 個套件，0 個漏洞）、`node tutor/check.js`（88 回通過）、`node --test tutor/test/*.test.js`（248 項通過）、`node tools/build-site.js`（275 個檔案，14.7 MB）、`node tutor/e2e/site.js`（29 項通過）、同一支加 `--wrangler`（29 項通過，用本機 D1）。
+  - 已驗證（線上）：`GET /api/stats` 回 200 `{"lessons":{}}`；未登入的 `GET /api/rank` 回 401。部署後 1 分鐘用瀏覽器檢查首頁與 `/codestory/01-overview/01-one-image`，沒有主控台錯誤；停留 35 秒後 `POST /api/stats` 回 200，標題下出現「這一回：1 人上過」。
+  - 未驗證：Google 登入與加入排名（由使用者自行測試）、每日排程、線上的 rate limit、真的手機版面。
+- 2026-12-28：使用者要求的新手引導，使用者在預覽看過並同意後，`feat/intro-demo` 已合併到 `main`，同一天已部署（最新是本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`；第一次是 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`；之後都已 push），網址 https://zephyr-tutor.robertttbs.workers.dev。第一版是首頁卡片加示範課；使用者看過後改方向，要「引導配置和使用的小彈窗」，所以拿掉示範課（舊內容在這個 branch 的前一個 commit），改做使用導覽。規則在 `tutor/SPEC.md` §13「第一次來：使用導覽」。下一步改照建議的閱讀順序。
   - `tutor/web/tour.js` 和 `linux-tutor` 逐字相同，改一邊就要改另一邊。
   - 已驗證：229 項測試、`tutor/check.js`、`tools/build-site.js`；用 jsdom 走過自動出現、跨頁、上一步、略過、直接按真的按鈕、存好 key、重開；用算的看過 1440、1024、390、320 寬的彈窗位置。
   - 線上驗證：首頁 200，不存在的頁面和 `.env` 是 404，271 個公開檔案和 `dist/` 逐一比對一致。
@@ -383,10 +385,11 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- TODO（等使用者）: 建立 D1 資料庫、把 `database_id` 填進兩個 repo、同意合併 `feat/learner-stats`、在 Mac 部署，再用真的 Google 帳號加入一次排名。合併前先跑 `node tutor/e2e/site.js`。
+- TODO（等使用者）: 在線上網站用真的 Google 帳號登入並加入一次排名，確認看得到自己的名次。
   Priority: 1
-- DONE: 2026-12-28 修好使用導覽跳過「先拿一把 API key」並重新部署（本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`），沒有 push。
-- DONE: 2026-12-28 部署使用導覽（本機 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`），沒有 push。
+- DONE: 2026-12-29 建立共用 D1、填入 `database_id`、合併 `feat/learner-stats`（`55816d0`）、push 並部署（Version ID `5de740c2-58cc-4226-bc13-3d0447377080`）。
+- DONE: 2026-12-28 修好使用導覽跳過「先拿一把 API key」並重新部署（本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`），之後已 push。
+- DONE: 2026-12-28 部署使用導覽（本機 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`），之後已 push。
 - DONE: 2026-12-28 push `main` 並重新部署（`e7dcece`，Version ID `edc8aa1e`）。
 - TODO: 使用者在 Google Cloud 的 OAuth client 確認「已授權的 JavaScript 來源」有 `https://zephyr-tutor.robertttbs.workers.dev`；沒有的話，新網址上不能登入 Google。
   Priority: 1
@@ -494,7 +497,8 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
-- 2026-12-28：使用導覽已在 `main`，也已部署（Version ID `08717b18`），跳過「先拿一把 API key」的問題已修好。本機 `main` 還沒 push。最優先的下一步：使用者決定是否 push `main`。
+- 2026-12-29：每堂課的人數和學習排名已在 `main`（`55816d0`），已 push 並部署（Version ID `5de740c2`），線上記錄人數正常。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名。
+- 2026-12-28：使用導覽已在 `main`，也已部署（Version ID `08717b18`），跳過「先拿一把 API key」的問題已修好，`main` 已 push。
 - 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，已 push `main` 並部署（`e7dcece`，Version ID `edc8aa1e`）。最優先的下一步：使用者確認 OAuth 的「已授權的 JavaScript 來源」有新網址，並試一次 Google 登入。
 - 2026-12-27：對話區捲動修正已在 `main`，也已部署（Version ID `d513d6a1`）。最優先的下一步：使用者用真的手機試往上捲再回來。
 - 2026-12-27：可調寬度面板已在 `main`，也已部署（Version ID `8926871a`），本機 branch 已刪。等使用者試拖曳手感，並從改版提案選項目。
