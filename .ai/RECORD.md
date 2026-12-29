@@ -2,6 +2,12 @@
 
 ## Current state
 
+- 2026-12-30：網站 UI 改版 U1–U4 已上線（使用者核准）。`feat/ui-review` 已合併到 `main`（`46506d2`）、push 並部署，Version ID `478a9202-b912-4138-ab50-41641fa16df8`（回滾用上一版 `67da9402-66cd-4ced-9878-bd28b5899e33`）。做法在 `pm/specs/ui-review-2026-12-30.md`，調整在 `pm/DECISIONS.md`，證據在 `pm/STATUS.md`。
+  - 改了什麼：小結給一個主要的下一步；首頁顯示每章的問題和總進度；圖解頁說明不再被切、最後一步有出口；章節首頁先看地圖和目錄；手機頂列一行；淡化文字達 WCAG AA。
+  - 143 頁教材已重建，只有樣板不同，教材資料和題庫沒變。舊 worktree 的 `abs` 路徑也已消失。
+  - 已驗證：`tools/check.sh --release` 全過；獨立審查兩輪；線上 `tools/check-live.js` 430 項通過，用真的 Chrome 走過主要畫面。
+  - 測試注意：前一次捲動還沒停就觸發平滑捲動，Chrome 會丟掉新的捲動，e2e 會間歇失敗；先等捲動停住。
+  - 未驗證：真的手機、Safari、真的語音課。
 - 2026-12-30：`gemini-frontend-design` skill 原樣複製到 `.claude/skills/`，`.claude/agents/pm.md` 的 UI/UX 設計師改成同時載入它，動工前檢查方案、做完後對照畫面。網站畫面沒變，沒有部署。未驗證：還沒有實際跑過 PM agent 派設計師。
 - 2026-12-30：測試補強（PM 拍板的 6 項）做完，只改測試工具和文件，網站內容沒變，沒有部署。用法在 `tutor/README.md`「測試」。
   - 新增 `tools/check.sh`（總入口，`--release` 用 wrangler）和 `tools/check-live.js`（部署後比對線上，只送 GET）。
@@ -9,7 +15,7 @@
   - `tutor/e2e/site.js` 新增 `rank` 段（加入、改名、登出、換裝置、退出、統計連不上）和 `live` 段（只在 `--wrangler`）；`pages` 段把 40 個圖解頁共 522 步走完。
   - `verify/run.sh` 先核對 Zephyr commit，不符就停。
   - 已驗證：`tools/check.sh` 全過（256 項單元測試、0 跳過）；`site.js --wrangler` 全過；`verify/run.sh` 63 組 ok；`tools/check-live.js` 對線上 430 項全過。每個新檢查都在暫存副本故意弄壞過，都會變紅。
-  - 未處理：頁面裡 66 處 `abs` 仍指向已刪除的 worktree `uiux-quiz-sync`，只影響用 `file:` 打開時的 `vscode://` 連結；下次重建頁面會更正。`AGENTS.md` 的「指令」還沒提到 `tools/check.sh`。
+  - 未處理：`AGENTS.md` 的「指令」還沒提到 `tools/check.sh`。
   - 未驗證：真的手機、Safari、真的 Google 和 Gemini；線上 D1 的 migration 清單；加入排名在 workerd 上的流程。
 - 2026-12-29：Cloudflare 用量優化已上線。`perf/cloudflare-usage` 已合併到 `main`（`6aec39f`）、push 並部署，Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`（回滾用上一版 `5de740c2-58cc-4226-bc13-3d0447377080`）。方案由 PM agent 拍板並驗收，決定在 `pm/DECISIONS.md`，規則在 `tutor/SPEC.md` §13「請求與快取」和 §14「暫存」。Worker、D1 結構、`wrangler.jsonc` 和共用檔都沒有改。
   - 已驗證（本機，真的 Chrome 加 `wrangler dev`；首頁、上完 2 回、回首頁、第 3 回）：`/api` 8 → 5（GET 4 → 1，POST 4 → 4），307 從 3 → 0，304 從 75 → 2，200 從 32 → 33，瀏覽器快取 1 → 77。只有 `/api` 影響 Worker 額度，其他是載入速度。
@@ -402,6 +408,9 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- DONE: 2026-12-30 網站 UI 改版 U1–U4 並部署（`46506d2`，Version ID `478a9202-b912-4138-ab50-41641fa16df8`）。
+- TODO（等使用者）: 用真的手機看改版後的首頁、一回課文和一個圖解頁。
+  Priority: 2
 - TODO: 和 `linux-tutor` 一起在 `run_worker_first` 加負向規則，讓不存在的網址不執行 Worker；兩邊的 `tutor/test/stats.test.js` 要一起改。
   Priority: 3
 - DONE: 2026-12-29 Cloudflare 用量優化並部署（`6aec39f`，Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`）。
@@ -517,6 +526,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-30：UI 改版 U1–U4 已上線（`478a9202`），「以後再做」的項目在 `pm/DECISIONS.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-30：測試補強在 `main`。說「完成」前跑 `tools/check.sh`，部署前加 `--release`，部署後跑 `node tools/check-live.js`。最優先的下一步不變：使用者用真的 Google 帳號加入一次排名。
 - 2026-12-29：Cloudflare 用量優化已上線（`67da9402`），數字見 `Current state`。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名，確認換頁後名次正確。
 - 2026-12-29：每堂課的人數和學習排名已在 `main`（`55816d0`），已 push 並部署（Version ID `5de740c2`），線上記錄人數正常。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名。
