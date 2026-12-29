@@ -69,14 +69,15 @@ async function startSite(dist) {
     const p = spawn(wrangler, ['dev', '--config', `${tmp}/wrangler.jsonc`, '--port', String(port), '--ip', '127.0.0.1'], { cwd: tmp, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore', detached: true });
     cleanup.push(() => { try { process.kill(-p.pid); } catch { /* 已經停了 */ } });
   } else {
-    const head = Object.fromEntries(fs.readFileSync(`${dist}/_headers`, 'utf8').split('\n').filter(l => /^ {2}/.test(l)).map(l => { const i = l.indexOf(':'); return [l.slice(2, i), l.slice(i + 1).trim()]; }));
+    const rules = fs.readFileSync(`${dist}/_headers`, 'utf8').trim().split('\n\n').map(b => { const [at, ...ls] = b.split('\n'); return [at.replace('*', ''), ls.map(l => { const i = l.indexOf(':'); return [l.slice(2, i), l.slice(i + 1).trim()]; })]; });
+    const head = p => Object.fromEntries(rules.filter(([at]) => p.startsWith(at)).flatMap(([, h]) => h));
     const TYPE = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
     const api = require('../test/fake-d1').fakeWorker(); // 每堂課的人數和排名
     const s = http.createServer(async (req, res) => {
       if (await api(req, res)) return;
       const u = new URL(req.url, base); let f = path.join(dist, u.pathname.endsWith('/') ? `${u.pathname}index.html` : u.pathname);
       if (!fs.existsSync(f)) f += '.html';
-      const ok = f.startsWith(dist) && fs.existsSync(f); res.writeHead(ok ? 200 : 404, { ...head, 'content-type': TYPE[path.extname(f)] || 'text/plain' }); res.end(ok ? fs.readFileSync(f) : '');
+      const ok = f.startsWith(dist) && fs.existsSync(f); res.writeHead(ok ? 200 : 404, { ...head(u.pathname), 'content-type': TYPE[path.extname(f)] || 'text/plain' }); res.end(ok ? fs.readFileSync(f) : '');
     });
     await new Promise(r => s.listen(port, '127.0.0.1', r)); cleanup.push(() => { s.closeAllConnections(); s.close(); });
   }
@@ -412,8 +413,8 @@ async function writeback({ url, base, lesson, bank }) {
   // 以前在頁面上作答過：第一題錯、第二題對
   await p.go(url); await p.click(`#q-${a1.id} [data-i="${idx(a1, false)}"]`); await p.click(`#q-${a1.id} .tq-btn.main`); await p.click(`#q-${a2.id} [data-i="${idx(a2, true)}"]`); assert.equal(await mark(1), '已確認');
   const homePage = async () => { await p.go(`${base}/`); await p.until('首頁進度', () => !!document.querySelector('li[data-bank] .st').textContent); };
-  await homePage(); assert.deepEqual(await p.eval(() => [document.querySelector('li[data-bank] .st').textContent, document.querySelector('#go').textContent.slice(0, 2), document.querySelector('#go').getAttribute('href')]), [`選擇題 1/${bank.sections.length} 節`, '繼續', `/${lesson.page}`], '只做選擇題，不自動打開家教');
-  const far = listLessons()[5]; await p.go(`${base}/${far.page}`); await p.click('article .tq [data-i="0"]'); await homePage(); assert.ok((await p.eval(() => document.querySelector('#go').getAttribute('href'))) === `/${far.page}`, '主要按鈕要指到最近學的那一回');
+  await homePage(); assert.deepEqual(await p.eval(() => [document.querySelector('li[data-bank] .st').textContent, document.querySelector('#go').textContent.slice(0, 2), document.querySelector('#go').getAttribute('href')]), [`選擇題 1/${bank.sections.length} 節`, '繼續', `/${lesson.page.replace(/\.html$/, '')}`], '只做選擇題，不自動打開家教');
+  const far = listLessons()[5]; await p.go(`${base}/${far.page}`); await p.click('article .tq [data-i="0"]'); await homePage(); assert.ok((await p.eval(() => document.querySelector('#go').getAttribute('href'))) === `/${far.page.replace(/\.html$/, '')}`, '主要按鈕要指到最近學的那一回');
   // 上課：探底題口頭說不確定
   await enter(p, url); await useKey(p); await p.click('[data-do=start]'); let c = await conn(0);
   c.call('show_question', { kind: 'probe' }); await nextQ(p, a.probe.id); c.call('submit_answer', { question_id: a.probe.id, choice: 'unsure' });
@@ -435,7 +436,7 @@ async function writeback({ url, base, lesson, bank }) {
   const seen = async () => { assert.deepEqual([await page(), await mark(1), await mark(2)], [want, '待複習', '']); assert.equal(await p.eval(i => document.getElementById(`q-${i}`).checkVisibility(), a1.id), true); };
   await seen(); await p.eval(i => document.getElementById(`q-${i}`).scrollIntoView({ block: 'center', behavior: 'instant' }), a2.id); await p.shot('writeback'); await p.reload(); await seen();
   await p.click(`#q-${a1.id} [data-redo]`); await has('之後在頁面上重答，也以最近一次為準', { [a.probe.id]: unsure(a.probe), [b.probe.id]: 1 });
-  await homePage(); const home = await p.eval(() => [document.querySelector('li[data-bank] .st').textContent, document.querySelector('#go').getAttribute('href')]); assert.match(home[0], /^語音課 1\/3 節，1 節待複習選擇題 0\/3 節$/); assert.equal(home[1], `/${lesson.page}?tutor`); await look(p, 'home-both');
+  await homePage(); const home = await p.eval(() => [document.querySelector('li[data-bank] .st').textContent, document.querySelector('#go').getAttribute('href')]); assert.match(home[0], /^語音課 1\/3 節，1 節待複習選擇題 0\/3 節$/); assert.equal(home[1], `/${lesson.page.replace(/\.html$/, '')}?tutor`); await look(p, 'home-both');
   assert.deepEqual(p.problems, []);
   // Claude Code 版：即時的作答記下來，重新連線後重播的不記
   const server = createServer({ key: '', model: 'x', lang: 'zh-Hant', voice: '', notesDir: fs.mkdtempSync(`${tmp}/notes-`), apiVersion: 'v1beta', httpBase: 'http://127.0.0.1:0', wsBase: 'ws://127.0.0.1:0' });
@@ -697,6 +698,8 @@ async function tour({ base, bank }) {
   await next(); await step('把 key 貼在這裡', 'paste-key');
   await p.eval(k => { document.querySelector('#tk-key').value = k; }, KEY); await p.click('.tk .tq-btn.main'); await step('存好 key，就按「開始」', 'begin');
   await next(); assert.equal(await p.eval(() => !!document.querySelector('.tour, .tour-ring')), false);
+  // 從教材頁開始的新讀者：人數已經暫存，回首頁時導覽還是會自己出現
+  const q = await (await device())(); await q.go(`${base}/codestory/${bank.id}`); await q.until('人數已經暫存', () => !!localStorage.getItem('study-cache')); await q.go(`${base}/`); await q.until('導覽自己出現', () => !!document.querySelector('.tour')); await q.close();
   // 只出現一次；可以重開；Esc 關掉
   await p.go(`${base}/`); await sleep(800); assert.equal(await p.eval(() => !!document.querySelector('.tour')), false, '第二次來不再跳出來');
   await p.click('[data-tour=start]'); await p.until('重開', () => !!document.querySelector('.tour')); await p.key('Escape'); await p.until('關掉', () => !document.querySelector('.tour'));
@@ -719,6 +722,6 @@ async function main() {
   const { google, device } = await world('nocid'), n = google.log.length, z = await (await device())();
   for (let i = 0; i < 20; i++) { await z.go(`${base}/settings.html`); await sleep(250); if (await z.eval(() => /還沒開放/.test(document.querySelector('#sync-state').textContent))) break; }
   assert.deepEqual(await z.eval(() => [/還沒開放/.test(document.querySelector('#sync-state').textContent), document.querySelector('#sync').hidden, !!document.querySelector('.tk'), !!document.querySelector('script[src*="gsi"]')]), [true, true, true, false]);
-  assert.deepEqual(z.problems, []); assert.ok(google.log.slice(n).length <= 1); await look(z, 'no-client-id'); ok('沒有 client ID 時說明還沒開放，不擋其他功能');
+  assert.deepEqual(z.problems, []); assert.ok(google.log.slice(n).length <= 1, JSON.stringify(google.log.slice(n).map(r => `${r.method} ${r.host}${r.path}`))); await look(z, 'no-client-id'); ok('沒有 client ID 時說明還沒開放，不擋其他功能');
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => { for (const f of cleanup.reverse()) f(); await sleep(500); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(); });

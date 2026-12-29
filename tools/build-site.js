@@ -71,6 +71,21 @@ const LESSONS_FILE = path.join(REPO, 'worker', 'lessons.mjs');
 /** 伺服器只收這份清單裡的回，免得資料庫被塞進別的東西 */
 const lessonsModule = () => `// 由 node tools/build-site.js --lessons 產生，不要手改\nexport default ${JSON.stringify(listLessons().map(l => l.id), null, 1)};\n`;
 
+/** 不存在的網址會執行 Worker。瀏覽器固定會來要圖示，所以給真的檔案 */
+const ICON = Buffer.from('00000100010001010000010020003000000016000000' + '280000000100000002000000010020000000000004000000' + '00'.repeat(24), 'hex'); // 1x1 透明
+
+/** 主機會把 .html 轉到沒有副檔名的網址，多一次來回。連結直接寫轉過去之後的網址；舊網址照樣能用 */
+const cleanLinks = text => text.replace(/((?:href|data-first)(?:=\\?"|":"))(?![a-z]+:)([^"\\#?]*?)(index)?\.html(?=["\\#?])/g, (m, at, dir, index) => (!index ? at + dir : /(^|\/)$/.test(dir) ? `${at}${dir || './'}` : `${at}${dir}index`));
+
+/** tutor/web 的引用都加上內容雜湊，瀏覽器才能暫存，改版後又會馬上拿新的。所有檔案用同一個雜湊，同一個模組不會載入兩次 */
+function versioned(files) {
+  const web = [...files.keys()].filter(f => f.startsWith('tutor/web/')).sort(), sum = crypto.createHash('sha256');
+  for (const f of web) sum.update(`${f}\0${files.get(f)}\0`);
+  const v = `?v=${sum.digest('hex').slice(0, 12)}`;
+  for (const f of web) files.set(f, files.get(f).replace(/(['"])(\.\/[\w-]+\.m?js)\1/g, `$1$2${v}$1`).replace("'tutor/web/' + file", `'tutor/web/' + file + '${v}'`));
+  for (const [f, text] of files) if (f.endsWith('.html')) files.set(f, text.replace(/((?:src|href)="[./]*\/tutor\/web\/[\w-]+\.(?:m?js|css))"/g, `$1${v}"`));
+}
+
 const HEADERS = `/*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
@@ -79,6 +94,9 @@ const HEADERS = `/*
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: microphone=(self), camera=(), geolocation=()
+
+/tutor/web/*
+  Cache-Control: public, max-age=600, stale-while-revalidate=3600
 `;
 
 /** 首頁算選擇題進度用：每一節一組，兩個數字是兩題確認題的正確選項。教材頁本來就公開答案 */
@@ -103,10 +121,10 @@ function brokenLinks(files) {
   const has = new Set(files.keys()), bad = [];
   for (const [file, text] of files) {
     if (!file.endsWith('.html')) continue;
-    for (const [, href] of text.matchAll(/(?:href|src)=\\?"([^"\\#?$]+)(?:[#?][^"\\]*)?\\?"/g)) {
+    for (const [, href] of text.matchAll(/(?:(?:href|src)=\\?"|"href":")([^"\\#?$]+)(?:[#?][^"\\]*)?\\?"/g)) {
       if (/^[a-z]+:/i.test(href)) continue;
       const to = href.startsWith('/') ? href.slice(1) : path.posix.join(path.posix.dirname(file), href);
-      if (!has.has(to || 'index.html')) bad.push(`${file} → ${href}`);
+      if (![to, `${to}.html`, `${to}index.html`].some(f => has.has(f))) bad.push(`${file} → ${href}`);
     }
   }
   return bad;
@@ -132,10 +150,13 @@ function collect() {
   files.set('index.html', files.get('index.html').replace('<!--tour-->', tour).replace('<!--chapters-->', () => chapters()).replace('<!--first-->', `/${lessons[0].page}`));
   for (const f of ['index.html', 'settings.html']) files.set(f, beforeEnd(files.get(f), totals));
   for (const l of lessons) files.set(l.page, beforeEnd(beforeEnd(files.get(l.page), tour), STATS()));
+  for (const [f, text] of files) if (f.endsWith('.html')) files.set(f, f.includes('/') ? withHome(text, f) : text);
+  for (const [f, text] of files) if (/\.(html|m?js)$/.test(f)) files.set(f, cleanLinks(text));
+  versioned(files);
   for (const [f, text] of files) {
-    if (f.endsWith('.html')) files.set(f, withCsp(f.includes('/') ? withHome(text, f) : text, f === 'settings.html' ? 'settings' : f.startsWith('codestory/') ? 'lesson' : 'plain'));
+    if (f.endsWith('.html')) files.set(f, withCsp(text, f === 'settings.html' ? 'settings' : f.startsWith('codestory/') ? 'lesson' : 'plain'));
   }
-  files.set('_headers', HEADERS);
+  files.set('_headers', HEADERS); files.set('favicon.ico', ICON);
   const leaks = [...files].flatMap(([f, t]) => SECRETS.filter(re => re.test(t)).map(re => `${f}：像是金鑰或本機路徑（${re}）`));
   if (leaks.length) throw new Error(leaks.join('\n'));
   const bad = brokenLinks(files);

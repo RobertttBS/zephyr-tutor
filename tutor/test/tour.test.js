@@ -50,7 +50,7 @@ test('兩個網站的 tour.js 要逐字相同（只在兩個 repo 放在一起�
 });
 test('導覽放在首頁和每一回；設定、隱私說明和圖解頁沒有', () => {
   const files = [...collect()].filter(([f]) => f.endsWith('.html')), has = files.filter(([, t]) => t.includes('/tutor/web/tour.js')).map(([f]) => f);
-  assert.ok(has.includes('index.html')); assert.equal(has.length, files.filter(([, t]) => t.includes('tutor/web/quiz.js"')).length + 1);
+  assert.ok(has.includes('index.html')); assert.equal(has.length, files.filter(([, t]) => t.includes('tutor/web/quiz.js?v=')).length + 1);
   assert.ok(!has.some(f => /^(settings|privacy|404|codeviz)/.test(f)));
   assert.match(files.find(([f]) => f === 'index.html')[1], /data-tour="start">使用導覽</);
 });

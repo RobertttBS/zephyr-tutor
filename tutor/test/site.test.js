@@ -278,8 +278,16 @@ test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資�
   build(out); const files = [...build(out).keys()]; // 重做一次也可以
   const disk = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(out, path.join(e.parentPath, e.name)));
   assert.deepEqual(disk.filter(f => !['.assetsignore', '.zephyr-tutor-dist'].includes(f)).sort(), files.sort());
-  for (const f of files) assert.match(f, /^(_headers|[\w-]+\.(html|css)|LICENSE\.txt|LICENSES\/[\w.-]+\.txt|(codestory|codeviz)\/[\w-]+\/[\w-]+\.html|tutor\/bank\/[\w-]+\/[\w-]+\.json|tutor\/web\/[\w-]+\.(js|mjs|css))$/);
+  for (const f of files) assert.match(f, /^(_headers|[\w-]+\.(html|css)|LICENSE\.txt|favicon\.ico|LICENSES\/[\w.-]+\.txt|(codestory|codeviz)\/[\w-]+\/[\w-]+\.html|tutor\/bank\/[\w-]+\/[\w-]+\.json|tutor\/web\/[\w-]+\.(js|mjs|css))$/);
   assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /^\/\*\n(?: {2}.+\n)* {2}Strict-Transport-Security: max-age=31536000\n/); // 套用到每一頁
+  // tutor/web 可以暫存，所以每一處引用都要帶同一個版本；連結不寫 .html，免得主機多轉一次
+  const text = f => fs.readFileSync(path.join(out, f), 'utf8'), code = files.filter(f => /\.(html|m?js)$/.test(f)), v = new Set();
+  assert.match(text('_headers'), /\n\n\/tutor\/web\/\*\n {2}Cache-Control: public, max-age=600, stale-while-revalidate=3600\n$/); assert.equal(text('_headers').match(/Cache-Control/g).length, 1, 'HTML 要每次驗證');
+  for (const f of code) {
+    for (const [ref, q] of text(f).matchAll(/["'](?:\.\/|[./]*tutor\/web\/)[\w-]+\.(?:m?js|css)(\?v=\w{12})?["']/g)) { assert.ok(q, `${f}：${ref} 沒有版本`); v.add(q); }
+    assert.doesNotMatch(text(f), /(?:href|data-first)(?:=\\?"|":")(?![a-z]+:)[^"\\#?]*\.html/, `${f}：連結有 .html`);
+  }
+  assert.equal(v.size, 1); assert.ok(text('tutor/web/quiz.js').includes(`'tutor/web/' + file + '${[...v][0]}'`));
   assert.equal(files.filter(f => f.startsWith('tutor/bank/')).length, listBanks().length);
   for (const f of files.filter(f => f.endsWith('.html'))) {
     const csp = fs.readFileSync(path.join(out, f), 'utf8').match(/Content-Security-Policy" content="([^"]*)"/)[1];

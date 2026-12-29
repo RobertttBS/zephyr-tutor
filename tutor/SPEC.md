@@ -264,6 +264,15 @@ Cloudflare 靜態檔（dist/）。只有 /api/* 會執行 Worker，見 §14
 - 授權全文會放進 `dist/`（`/LICENSE.txt`、`/LICENSES/`），每一頁都連得到。
 - GitHub Pages 照舊，仍然只有選擇題。
 
+### 請求與快取
+
+只有執行 Worker 的請求會算進免費額度，靜態檔不算。下面前兩項是為了載入快，第三項是為了少用額度。改寫只在 `dist/`，原始檔不變。
+
+- **連結**：主機會把 `.html` 轉到沒有副檔名的網址。`dist/` 的站內連結直接寫沒有 `.html` 的網址，少一次來回。舊網址照樣能用。
+- **JS 和 CSS**：`/tutor/web/` 的每一處引用都帶同一個內容雜湊 `?v=…`，瀏覽器暫存 10 分鐘，之後 1 小時內先用舊的、同時在背景更新。不用一年或 `immutable`，因為剛部署時各節點可能還是舊版，暫存太久會把錯的留住。HTML 和題庫每次都驗證。
+- **不存在的網址**：會執行 Worker。所以放了真的 `favicon.ico`。不放 `robots.txt`，因為線上那份是 Cloudflare 代送的內容授權聲明，自己放可能會取代它。掃描程式亂試的網址仍然會用掉額度；可以在 `run_worker_first` 加 `!` 規則擋掉，但共用的 `stats.test.js` 寫死了設定，要和 `linux-tutor` 一起改。
+- 不開 Workers Caching：打開後連靜態檔的請求都會算進額度。
+
 ### 金鑰
 
 - 預設放 `sessionStorage`，關掉分頁就沒了。讀者勾選「記住」才放 `localStorage`。兩者都沒有加密。
@@ -347,9 +356,17 @@ Cloudflare 靜態檔（dist/）。只有 /api/* 會執行 Worker，見 §14
 | `worker/site.mjs`、`worker/lessons.mjs` | 這個網站的代號、client ID 和認得的回。增減一回後執行 `node tools/build-site.js --lessons` |
 | `tutor/web/stats.mjs`、`stats-ui.mjs`、`stats.css` | 瀏覽器的紀錄、補送和畫面。兩個 repo 逐字相同 |
 | `tutor/web/stats-site.mjs` | 這個網站的頁面怎麼接上去 |
+| `tutor/web/stats-cache.mjs` | 這個網站自己的暫存，少送重複的請求 |
 
 - `tutor/test/stats.test.js` 會比對兩個 repo（放在同一個資料夾下時）。改一邊就要改另一邊。
 - 頁面上的標籤由 `tools/build-site.js` 加進 `dist/`，所以 GitHub Pages 和本機服務沒有這個功能，教材 HTML 也不用重建。
+
+### 暫存
+
+- 人數 30 分鐘內、名次 5 分鐘內換頁不重問，放在 `localStorage` 的 `study-cache`。別人的數字最多晚這麼久看到；自己送出的紀錄、改名會馬上更新。
+- 登出、退出、改名、登入過期或被停用時，名次的暫存會刪掉。只存通行碼的前 8 碼，用來分辨是不是同一次登入。「清除這台裝置的資料」會全部清掉。
+- 一樣的請求還沒回來時，共用同一個。
+- key 不能用 `zt-` 開頭，不然使用導覽會以為讀者不是第一次來。
 
 ### 登入
 

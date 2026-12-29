@@ -1,6 +1,7 @@
 // 存在使用者自己瀏覽器裡的進度。語音課和筆記放 IndexedDB；選擇題由 quiz.js 放在 localStorage，這裡只負責轉換。
 import { emptyDoc, parseDoc, merge } from './site-progress.mjs';
 import { wipeStats } from './stats.mjs';
+import { CACHE } from './stats-cache.mjs';
 
 const DB = 'zephyr-tutor', KV = 'kv', ACTIVE = 'active:';
 const ask = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -98,7 +99,7 @@ export function createStore({ backend, ls }) {
     /** 只清這台裝置，不留刪除紀錄，所以不會影響雲端和其他裝置 */
     async wipe() {
       if (ls) for (const k of Array.from({ length: ls.length }, (_, i) => ls.key(i))) if (/^(tutor|tutor-at):|^zt-/.test(k)) ls.removeItem(k);
-      if (ls) wipeStats(ls);
+      if (ls) { wipeStats(ls); ls.removeItem(CACHE); }
       await backend.clear();
     },
   };

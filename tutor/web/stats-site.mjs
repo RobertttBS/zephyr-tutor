@@ -3,9 +3,10 @@ import { GOOGLE_CLIENT_ID } from './site-config.mjs';
 import { quizStatus, quizSummary, sectionStatus } from './site-progress.mjs';
 import { openStore } from './site-store.mjs';
 import { createStats } from './stats.mjs';
+import { cachedFetch } from './stats-cache.mjs';
 import { lessonPage, listPage, settingsPage } from './stats-ui.mjs';
 
-const bank = window.TUTOR_BANK, SETTINGS = '/settings.html#rank';
+const bank = window.TUTOR_BANK, SETTINGS = '/settings#rank';
 /** 回 → 每一節兩題確認題的正確選項。教材頁只有自己這一回 */
 const keys = window.TUTOR_LESSONS || (bank ? { [bank.id]: bank.sections.map(s => s.confirm.map(q => q.options.findIndex(o => o.correct)).join('')).join(' ') } : {});
 const store = await openStore();
@@ -18,7 +19,7 @@ async function finished() {
   }).map(([id]) => id);
 }
 let ls = null; try { ls = window.localStorage; } catch { /* 不准存：只看得到人數 */ }
-const stats = createStats({ ls, finished });
+const stats = createStats({ ls, finished, fetchImpl: cachedFetch({ ls }) });
 
 const box = document.getElementById('rank-box');
 if (box) settingsPage({ stats, box, clientId: GOOGLE_CLIENT_ID, google: async () => {
