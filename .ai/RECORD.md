@@ -2,6 +2,14 @@
 
 ## Current state
 
+- 2026-12-29：Cloudflare 用量優化已上線。`perf/cloudflare-usage` 已合併到 `main`（`6aec39f`）、push 並部署，Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`（回滾用上一版 `5de740c2-58cc-4226-bc13-3d0447377080`）。方案由 PM agent 拍板並驗收，決定在 `pm/DECISIONS.md`，規則在 `tutor/SPEC.md` §13「請求與快取」和 §14「暫存」。Worker、D1 結構、`wrangler.jsonc` 和共用檔都沒有改。
+  - 已驗證（本機，真的 Chrome 加 `wrangler dev`；首頁、上完 2 回、回首頁、第 3 回）：`/api` 8 → 5（GET 4 → 1，POST 4 → 4），307 從 3 → 0，304 從 75 → 2，200 從 32 → 33，瀏覽器快取 1 → 77。只有 `/api` 影響 Worker 額度，其他是載入速度。
+  - 已驗證（本機）：256 項測試、`tutor/check.js`、`tools/build-site.js`（277 個檔案）、`tutor/e2e/site.js` 和加 `--wrangler` 各 29 項；147 個站內連結都直接 200，146 個舊 `.html` 網址都轉對。
+  - 已驗證（線上）：276 個公開檔案和 `dist/` 逐一比對一致；同一路線設「不要算我」後，`/api` 只有 1 次 GET、沒有 307、沒有主控台錯誤；未登入的 `GET /api/rank` 回 401。
+  - 估算：這條路線的 D1 讀取最多少 3 × 88 列，寫入不變。
+  - 未確認：機器負載約 200 時，內建伺服器版 e2e 有一次在「沒有 client ID」那段失敗（假 Google 收到超過 1 個請求），低負載重跑通過。再失敗時會印出是哪些請求。
+  - 未解決：掃描程式亂試不存在的網址仍會執行 Worker。
+  - 未驗證：真的 Google 登入後的名次暫存、真的手機。
 - 2026-12-29：每堂課的人數和學習排名（使用者要求）已上線。`feat/learner-stats` 已合併到 `main`（`55816d0`）、push 並部署，Version ID `5de740c2-58cc-4226-bc13-3d0447377080`，網址 https://zephyr-tutor.robertttbs.workers.dev。規格在 `tutor/SPEC.md` §14，部署步驟在 `tutor/README.md`「網頁版」。
   - 和 `linux-tutor` 的同名 branch 一起改，共用的檔案逐字相同，`tutor/test/stats.test.js` 會比對。
   - 共用 D1 資料庫 `tutor-stats`（APAC），`database_id` 是 `a69d92ec-0570-4322-88f5-35b5c5caa203`，已填進 `wrangler.jsonc`。migrations 已在 `linux-tutor` 執行（`0001_init.sql`，建立 6 張表與 2 個索引），這裡不用再跑。
@@ -385,6 +393,9 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO: 和 `linux-tutor` 一起在 `run_worker_first` 加負向規則，讓不存在的網址不執行 Worker；兩邊的 `tutor/test/stats.test.js` 要一起改。
+  Priority: 3
+- DONE: 2026-12-29 Cloudflare 用量優化並部署（`6aec39f`，Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`）。
 - TODO（等使用者）: 在線上網站用真的 Google 帳號登入並加入一次排名，確認看得到自己的名次。
   Priority: 1
 - DONE: 2026-12-29 建立共用 D1、填入 `database_id`、合併 `feat/learner-stats`（`55816d0`）、push 並部署（Version ID `5de740c2-58cc-4226-bc13-3d0447377080`）。
@@ -497,6 +508,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-29：Cloudflare 用量優化已上線（`67da9402`），數字見 `Current state`。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名，確認換頁後名次正確。
 - 2026-12-29：每堂課的人數和學習排名已在 `main`（`55816d0`），已 push 並部署（Version ID `5de740c2`），線上記錄人數正常。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-28：使用導覽已在 `main`，也已部署（Version ID `08717b18`），跳過「先拿一把 API key」的問題已修好，`main` 已 push。
 - 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，已 push `main` 並部署（`e7dcece`，Version ID `edc8aa1e`）。最優先的下一步：使用者確認 OAuth 的「已授權的 JavaScript 來源」有新網址，並試一次 Google 登入。

@@ -4,7 +4,7 @@
 
 依據：`pm/BRIEF.md`（確認日期：2026-12-26）
 工作分支：`pm/zephyr_tutor`
-最後更新：2026-12-26 03:28 (Asia/Taipei)
+最後更新：2026-12-29 23:58 (Asia/Taipei)
 
 ## 驗收條件表
 
@@ -57,6 +57,19 @@
 | R2 | 既有測試與 `tools/build-site.js` 通過 | 通過 | 222 項測試 0 失敗、`tutor/check.js` 全部通過、`tutor/e2e/site.js` 各段通過 |
 | R3 | 前端吸引力改版提案 | 等 Robert 選 | `pm/specs/frontend-appeal-proposal.md` |
 | R4 | 真的滑鼠、觸控板、iPad Safari 拖曳手感 | 未驗證 | 只用 headless Chrome 測過 |
+
+## 後續任務：Cloudflare 用量優化（2026-12-29）
+
+已合併到 `main`（`6aec39f`）、push 並部署（Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`）。PM agent 拍板方案並獨立驗收；第一輪退回（e2e 未過、`robots.txt` 要拿掉），修正後放行。
+
+| ID | 條件 | 狀態 | 證據 |
+|---|---|---|---|
+| C1 | 同一路線 `/api` 降到 5 次以下，沒有 307 | 通過 | 本機實測 8 → 5、307 3 → 0、304 75 → 2；線上不寫入時只有 1 次 GET |
+| C2 | 自己的紀錄馬上更新；登出、退出、清除後不留暫存；使用導覽不受影響 | 通過 | `tutor/test/stats-cache.test.js`、`tutor/e2e/site.js --only tour` |
+| C3 | 既有測試全過，沒有弱化 | 通過 | 256 項測試、`tutor/check.js`、e2e 兩種模式各 29 項 |
+| C4 | 線上和 `dist/` 一致 | 通過 | 276 個檔案逐一比對，0 個不一致 |
+| C5 | 掃描程式亂試的網址不執行 Worker | 沒做 | 要和 `linux-tutor` 一起改，見 `.ai/RECORD.md` |
+| C6 | 真的 Google 登入後的名次 | 等 Robert 試 | 只用假憑證測過 |
 
 ## 下一步
 
