@@ -548,8 +548,8 @@ async function talk({ url, bank }) {
   const two = bank.sections[0].confirm[1]; await answer(v, 's1-c2', 'ABCD'[two.options.findIndex(o => !o.correct)]); await v.until('待複習', () => /還差一點/.test(document.querySelector('.tv [data-qid="s1-c2"] .tq-out').textContent));
   // 上課中頁面上的題目收起來，小結的「複習第 N 節」要帶到那一節，不能按了沒反應
   const y0 = await v.eval(() => scrollY); for (const nth of ['第一次', '捲回小結再']) {
-  await v.click('.tq-sum .main'); await sleep(300);
-  assert.deepEqual(await v.eval(() => [location.hash, Math.abs(document.querySelector('#s1').getBoundingClientRect().top) < 120]), ['#s1', true], `上課中${nth}按複習沒有反應`); await v.eval(() => document.querySelector('.tq-sum').scrollIntoView({ behavior: 'instant' })); }
+  await v.click('.tq-sum .main'); await v.until(`上課中${nth}按複習，捲到那一節`, () => location.hash === '#s1' && Math.abs(document.querySelector('#s1').getBoundingClientRect().top) < 120); // 平滑捲動約 1 秒
+  await v.eval(() => document.querySelector('.tq-sum').scrollIntoView({ behavior: 'instant' })); }
   await v.eval(y => { history.replaceState(null, '', location.pathname + location.search); scrollTo(0, y); }, y0);
   // 答錯兩次、講完答案：家教自己呼叫 next_section 也不換節，等使用者按按鈕
   const sec = n => v.eval(k => document.querySelector('.tv-body').textContent.includes(`第 ${k} 節：`), n);
