@@ -2,6 +2,11 @@
 
 ## Current state
 
+- 2026-12-29：每堂課的人數和學習排名（使用者要求），在 `feat/learner-stats`，**還沒合併、沒建資料庫、沒部署**。規格在 `tutor/SPEC.md` §14，部署步驟在 `tutor/README.md`「網頁版」。
+  - 和 `linux-tutor` 的同名 branch 一起改，共用的檔案逐字相同，`tutor/test/stats.test.js` 會比對。
+  - `wrangler.jsonc` 的 `database_id` 還是 `REPLACE_WITH_DATABASE_ID`，沒換掉之前 `wrangler deploy` 會失敗。
+  - 未驗證：真的 Cloudflare Workers、D1、rate limit 設定、Google 登入按鈕，以及真的瀏覽器和手機版面。測試用 Node 的 SQLite、自己產生的金鑰和 jsdom。
+  - `tutor/e2e/site.js` 的測試伺服器改成會回應 `/api/*`，`--wrangler` 模式會先建立本機資料表。這兩處還沒跑過（雲端沒有 Chrome 和 wrangler）。
 - 2026-12-28：使用者要求的新手引導，使用者在預覽看過並同意後，`feat/intro-demo` 已合併到 `main`，同一天已部署（最新是本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`；第一次是 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`；都沒有 push），網址 https://zephyr-tutor.robertttbs.workers.dev。第一版是首頁卡片加示範課；使用者看過後改方向，要「引導配置和使用的小彈窗」，所以拿掉示範課（舊內容在這個 branch 的前一個 commit），改做使用導覽。規則在 `tutor/SPEC.md` §13「第一次來：使用導覽」。下一步改照建議的閱讀順序。
   - `tutor/web/tour.js` 和 `linux-tutor` 逐字相同，改一邊就要改另一邊。
   - 已驗證：229 項測試、`tutor/check.js`、`tools/build-site.js`；用 jsdom 走過自動出現、跨頁、上一步、略過、直接按真的按鈕、存好 key、重開；用算的看過 1440、1024、390、320 寬的彈窗位置。
@@ -141,6 +146,15 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-29: 加上 Worker 和 D1，只做每堂課的人數和排名
+
+取代「2026-12-26: 網頁版做成純靜態，不寫 Worker」和「2026-12-27: 不加人類驗證」裡「沒有後端」的前提。
+決定（使用者 2026-12-29 說「照這樣做第一版」；細節是實作時選的，都可以改）：
+- 一支 Worker 只管 `/api/*`，加一個 D1 `tutor-stats`，兩個網站共用。每堂課人數不用登入；排名自己選擇加入，只顯示暱稱和堂數，不存 email。
+- 上過＝看滿 30 秒或做一題；上完＝沿用網站原本的「完成」。前 10 名只有參加的人看得到。
+- 用 Google 的 ID token 驗證身分，不把 Drive 的 token 送到伺服器。
+- 已照 2026-12-27 的資安決定重新評估：加了每個網路、每個帳號、每個網站的上限和頻率限制，費用靠免費方案封頂。不加 Turnstile，因為擋不住謊報成績。成績由瀏覽器回報，沒辦法證明是真的。
 
 ### 2026-12-27: 對話區只在讀者停在底部時跟隨
 
@@ -369,6 +383,8 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- TODO（等使用者）: 建立 D1 資料庫、把 `database_id` 填進兩個 repo、同意合併 `feat/learner-stats`、在 Mac 部署，再用真的 Google 帳號加入一次排名。合併前先跑 `node tutor/e2e/site.js`。
+  Priority: 1
 - DONE: 2026-12-28 修好使用導覽跳過「先拿一把 API key」並重新部署（本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`），沒有 push。
 - DONE: 2026-12-28 部署使用導覽（本機 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`），沒有 push。
 - DONE: 2026-12-28 push `main` 並重新部署（`e7dcece`，Version ID `edc8aa1e`）。

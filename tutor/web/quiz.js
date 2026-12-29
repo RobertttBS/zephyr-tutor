@@ -115,6 +115,7 @@ function build(s, sec, next) {
 }
 
 function summary() {
+  document.dispatchEvent(new Event('tutor:progress')); // 網頁版的人數和排名會聽（stats-site.mjs）
   const st = active.map(({ s }) => statusOf(s));
   active.forEach(({ s }, k) => document.querySelectorAll(`nav.toc a[data-s="${s.n}"]`).forEach(a => {
     a.querySelector('.tq-mark')?.remove();

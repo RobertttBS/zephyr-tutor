@@ -93,7 +93,33 @@ node tutor/e2e/site.js        # 用 Chrome 和假的 Google 走一遍
 
 用自己的 key 在本機試（不會部署，也不用登入 Cloudflare）：建置後先執行 `npm ci`（安裝 `package-lock.json` 鎖定的版本），再執行 `npx --no-install wrangler dev`，打開它印出的 localhost 網址，選一回，在面板貼上 key。
 
-部署前要做的事：
+### 人數和排名的資料庫（只做一次）
+
+兩個網站共用一個資料庫。沒建好之前，`wrangler deploy` 會失敗，不會弄壞線上的版本。
+
+```bash
+npm ci
+npx --no-install wrangler d1 create tutor-stats --location apac
+```
+
+把印出來的 `database_id` 填進 `zephyr-tutor` 和 `linux-tutor` 的 `wrangler.jsonc`，取代 `REPLACE_WITH_DATABASE_ID`。ID 不是密碼，可以 commit。再建立資料表（在其中一個 repo 執行就好）：
+
+```bash
+npx --no-install wrangler d1 migrations apply tutor-stats --remote
+```
+
+想先在自己的電腦試，不碰線上的資料庫：
+
+```bash
+node tools/build-site.js
+npx --no-install wrangler d1 migrations apply tutor-stats --local
+npx --no-install wrangler dev
+```
+
+- 在本機試 Google 登入，要在 Google Cloud 的 client 加上 `http://localhost` 和 `http://localhost:8787` 兩個 JavaScript 來源。
+- 不要升級成付費方案來解決額度用完：免費方案會停下來，付費方案會收錢。
+
+### 部署前要做的事
 
 1. 在 Google Cloud 建立「網頁應用程式」的 OAuth client ID，啟用 Drive API，把網站網址加進「已授權的 JavaScript 來源」。
 2. 把 client ID 填進 `tutor/web/site-config.mjs`。它會公開，不是密碼。**不要**放 client secret 或任何 API key。

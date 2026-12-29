@@ -62,13 +62,18 @@ async function startSite(dist) {
   const probe = http.createServer(); await new Promise(r => probe.listen(0, '127.0.0.1', r)); const { port } = probe.address(); await new Promise(r => probe.close(r));
   const base = `http://127.0.0.1:${port}`, wrangler = arg('--wrangler');
   if (wrangler) {
-    fs.writeFileSync(`${tmp}/wrangler.jsonc`, JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(__dirname, '../../wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')), assets: { directory: dist, not_found_handling: '404-page' } }));
+    const conf = JSON.parse(fs.readFileSync(path.join(__dirname, '../../wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+    fs.writeFileSync(`${tmp}/wrangler.jsonc`, JSON.stringify({ ...conf, assets: { ...conf.assets, directory: dist } }));
+    for (const d of ['worker', 'tutor/web']) fs.cpSync(path.join(__dirname, '../..', d), `${tmp}/${d}`, { recursive: true }); // 設定裡的路徑是相對的
+    execFileSync(wrangler, ['d1', 'migrations', 'apply', conf.d1_databases[0].database_name, '--local', '--config', `${tmp}/wrangler.jsonc`], { cwd: tmp, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore' });
     const p = spawn(wrangler, ['dev', '--config', `${tmp}/wrangler.jsonc`, '--port', String(port), '--ip', '127.0.0.1'], { cwd: tmp, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore', detached: true });
     cleanup.push(() => { try { process.kill(-p.pid); } catch { /* 已經停了 */ } });
   } else {
     const head = Object.fromEntries(fs.readFileSync(`${dist}/_headers`, 'utf8').split('\n').filter(l => /^ {2}/.test(l)).map(l => { const i = l.indexOf(':'); return [l.slice(2, i), l.slice(i + 1).trim()]; }));
     const TYPE = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-    const s = http.createServer((req, res) => {
+    const api = require('../test/fake-d1').fakeWorker(); // 每堂課的人數和排名
+    const s = http.createServer(async (req, res) => {
+      if (await api(req, res)) return;
       const u = new URL(req.url, base); let f = path.join(dist, u.pathname.endsWith('/') ? `${u.pathname}index.html` : u.pathname);
       if (!fs.existsSync(f)) f += '.html';
       const ok = f.startsWith(dist) && fs.existsSync(f); res.writeHead(ok ? 200 : 404, { ...head, 'content-type': TYPE[path.extname(f)] || 'text/plain' }); res.end(ok ? fs.readFileSync(f) : '');

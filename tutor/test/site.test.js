@@ -286,6 +286,8 @@ test('dist 只有白名單的檔案，每頁都有 CSP，不清掉別人的資�
     const script = csp.match(/script-src ([^;]*)/)[1]; assert.doesNotMatch(script, /unsafe/);
     assert.equal(/accounts\.google/.test(csp), f === 'settings.html', f); assert.equal(/generativelanguage/.test(csp), f.startsWith('codestory/'), f);
   }
+  for (const f of files.filter(f => f.endsWith('.html'))) assert.equal(fs.readFileSync(path.join(out, f), 'utf8').includes('stats-site.mjs'), /^(index|settings)\.html$/.test(f) || listBanks().some(id => f === `codestory/${id}.html`), `人數和排名：${f}`);
+  assert.ok(!fs.readFileSync(path.join(__dirname, '../../codestory', `${BANK}.html`), 'utf8').includes('stats'), 'GitHub Pages 用的原檔沒有');
   assert.equal(fs.readFileSync(path.join(out, 'index.html'), 'utf8').match(/<li data-bank=/g).length, listBanks().length);
   const license = fs.readFileSync(path.join(out, 'LICENSE.txt'), 'utf8');
   for (const [f] of license.matchAll(/LICENSES\/[\w.-]+/g)) assert.ok(files.includes(f), f);

@@ -13,7 +13,7 @@
 
 不做的事：
 
-- 不在公開網站放我們的金鑰，也不架雲端後端。讀者的金鑰只留在讀者的瀏覽器，不經過我們。
+- 不在公開網站放我們的金鑰。讀者的金鑰只留在讀者的瀏覽器，不經過我們。雲端後端只做每堂課的人數和排名（§14）。
 - 不改 code-story 和 code-walkthrough 的產生器（`tools/`）。
 - 不改教材正文。
 
@@ -249,7 +249,7 @@ Ch5 第 5 回原型的條件：
 ## 13. 網頁版（Cloudflare 靜態網站）
 
 ```text
-Cloudflare 靜態檔（dist/，沒有 Worker 程式）
+Cloudflare 靜態檔（dist/）。只有 /api/* 會執行 Worker，見 §14
       ▼
 讀者的瀏覽器：出題、判題、筆記、進度
       ├─ 讀者的金鑰 ─> Google 換短期 token ─> Gemini Live
@@ -260,7 +260,7 @@ Cloudflare 靜態檔（dist/，沒有 Worker 程式）
 
 - `node tools/build-site.js` 產生 `dist/`。只複製程式裡 `ALLOW` 白名單的檔案，所以 `.ai/`、`pm/`、`.env`、筆記和產生器都不會發佈。`dist/` 不進 git。
 - 建置時會檢查題庫、站內連結，以及像金鑰或本機路徑的字串。有問題就不寫檔。
-- `wrangler.jsonc` 沒有 `main`。發佈指令是 `wrangler deploy`，要使用者同意才執行。
+- `wrangler.jsonc` 的 `main` 是人數和排名的 Worker（§14），其他都是靜態檔。發佈指令是 `wrangler deploy`，要使用者同意才執行。
 - 授權全文會放進 `dist/`（`/LICENSE.txt`、`/LICENSES/`），每一頁都連得到。
 - GitHub Pages 照舊，仍然只有選擇題。
 
@@ -321,3 +321,75 @@ Cloudflare 靜態檔（dist/，沒有 Worker 程式）
 ### 公開前要處理
 
 - Gemini 條款寫明用途是「專業或商業，不供消費者使用」、使用者須滿 18 歲，歐洲經濟區、瑞士和英國只能用付費層（2026-12-26 查）。公開給一般學習者是否符合，未確認。
+
+## 14. 每堂課的人數和學習排名（只有網頁版）
+
+2026-12-29 使用者要求並同意方案。目的是讓讀者看到別人的上課狀況，更有動力往下上。
+
+```text
+瀏覽器 ──/api/stats（不用登入）──> Worker ──> D1 tutor-stats（兩個網站共用，用 site 欄分開）
+      └─/api/rank/*（Google 登入）─> Worker：用 Google 的公鑰驗證憑證，再發自己的通行碼
+```
+
+### 定義
+
+- **上過**：打開一回，頁面看得見滿 30 秒，或做了任何一題，或按了語音課的「開始」。
+- **上完**：和首頁的「已完成」相同，語音課或選擇題任一種全部通過。
+- **人數**：一個瀏覽器算一個人，換裝置會算成兩人。從上線那天開始累計，以前的不補。清掉作答不會扣。
+- **排名**：依上完的回數，多的在前，同分同名次。加入時會補上這個瀏覽器以前上完的回，之後換裝置登入會合在一起。
+- **顯示**：首頁每一回的旁邊、教材頁標題下面；沒有人上過的回不顯示。上完一回時，本回小結下面顯示名次。前 10 名的暱稱和堂數只有參加的人看得到。
+
+### 程式
+
+| 檔案 | 內容 |
+|---|---|
+| `worker/app.mjs`、`worker/index.mjs`、`worker/migrations/` | API 和資料表。兩個 repo 逐字相同 |
+| `worker/site.mjs`、`worker/lessons.mjs` | 這個網站的代號、client ID 和認得的回。增減一回後執行 `node tools/build-site.js --lessons` |
+| `tutor/web/stats.mjs`、`stats-ui.mjs`、`stats.css` | 瀏覽器的紀錄、補送和畫面。兩個 repo 逐字相同 |
+| `tutor/web/stats-site.mjs` | 這個網站的頁面怎麼接上去 |
+
+- `tutor/test/stats.test.js` 會比對兩個 repo（放在同一個資料夾下時）。改一邊就要改另一邊。
+- 頁面上的標籤由 `tools/build-site.js` 加進 `dist/`，所以 GitHub Pages 和本機服務沒有這個功能，教材 HTML 也不用重建。
+
+### 登入
+
+- 用「使用 Google 帳號登入」的 ID token，和 Drive 同步的授權分開。Worker 檢查簽章、`aud`、`iss`、期限，才相信 `sub`。不把 Drive 的 token 送到伺服器，因為那樣伺服器就能讀寫讀者的 Drive。
+- 沿用同一個 client ID，不用加 scope。Google 文件說只要求姓名、email 和個人資料的登入，不受 Testing 狀態的 100 人名單限制（2026-12-29 查）。
+- 憑證裡的 email 和姓名驗完就丟。資料庫只存 `sub` 的雜湊、暱稱、上完哪幾回、最後增加的時間。
+- 之後用隨機通行碼（資料庫只存雜湊，180 天，最多 10 台）。放在 `localStorage`，用標頭送，所以別的網站沒辦法借讀者的瀏覽器操作。
+
+### 連不上或額度用完
+
+- 免費方案超過額度會擋下請求，不會收費。只有 `/api/*` 執行 Worker（`run_worker_first`），教材頁是靜態檔，照常打開。
+- 人數和排名整塊不出現。還沒送的紀錄留在 `localStorage` 的 `study-count`、`study-rank`，照伺服器說的時間再送，沒說就 15 分鐘後。
+
+### 防灌水與用量上限
+
+2026-12-27 的資安決定要求：加上會寫入資料的 API 之前，先做配額、頻率限制和費用上限。
+
+| 對象 | 上限 |
+|---|---|
+| 同一個網路 | 每分鐘 120 次；每天 60 個新瀏覽器、600 筆 |
+| 一個網站 | 每天 8,000 筆上過或上完、300 人加入、3,000 筆排名紀錄 |
+| 一個 Google 帳號 | 每天 20 次登入或改暱稱、300 筆紀錄；一個帳號一個名次 |
+| 費用 | 用 Workers Free。兩個網站都用滿上限，資料庫每天寫入低於 9 萬列（免費 10 萬列） |
+
+- 用 IP 限量時，先和當天的隨機值一起做雜湊，不存 IP。隨機值換日後刪掉。IPv6 只看前 64 位元。
+- 只收自己網站送來的 JSON，只收 `worker/lessons.mjs` 裡的回。暱稱 2 到 16 個字，放不進網址和 email，不分大小寫不能重複，顯示時一律當成純文字。
+- **擋不住的**：上完了沒由瀏覽器回報，而且題庫的答案本來就公開，所以有心人可以謊報自己的成績，或換網路灌人數。只能限制量，不能證明是真的。有人大量呼叫 API 時，也可能用光當天的額度，讓人數和排名暫停到隔天早上 8 點（台灣時間）。
+- 不加 Turnstile：它要多載入一段外部程式，也擋不住謊報成績。真的有人灌水時再評估。
+
+### 站主的操作
+
+停用一個人（名次消失，也不能再加入）：
+
+```bash
+npx --no-install wrangler d1 execute tutor-stats --remote --command "UPDATE players SET blocked = 1 WHERE site = 'zephyr' AND nickname = '暱稱'"
+```
+
+### 未驗證
+
+- 真的 Cloudflare Workers 和 D1。測試用 Node 內建的 SQLite 跑同一份 SQL。
+- 真的 Google 登入按鈕和憑證。測試用自己產生的金鑰簽。
+- 真的瀏覽器和手機的版面。只用 jsdom 走過流程。
+- Workers Free 能不能用 rate limit 設定：Cloudflare 文件沒有寫限制，要部署才知道。不能用時拿掉 `wrangler.jsonc` 的 `ratelimits` 就好，每天的上限不受影響。

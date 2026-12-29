@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 產生網頁版（Cloudflare 靜態檔）到 dist/。只複製下面白名單裡的檔案，其他一律不發佈。
 //   node tools/build-site.js [輸出資料夾]
+//   node tools/build-site.js --lessons   新增或改名一回之後，更新 worker/lessons.mjs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -63,6 +64,12 @@ function withHome(html, file) {
 const TOUR = first => `<script src="/tutor/web/tour-steps.js"></script>\n<script src="/tutor/web/tour.js" data-key="zt-tour" data-home="/" data-first="/${first}"></script>`;
 const beforeEnd = (html, tag) => { const i = html.lastIndexOf('</body>'); return `${html.slice(0, i)}${tag}\n${html.slice(i)}`; };
 
+/** 每堂課的人數和排名（tutor/web/stats-site.mjs）：放在首頁、設定和教材頁。totals 是算「上完了沒」要的資料 */
+const STATS = totals => `<link rel="stylesheet" href="/tutor/web/stats.css">${totals ? `\n<script>window.TUTOR_LESSONS = ${JSON.stringify(totals)};</script>` : ''}\n<script type="module" src="/tutor/web/stats-site.mjs"></script>`;
+const LESSONS_FILE = path.join(REPO, 'worker', 'lessons.mjs');
+/** 伺服器只收這份清單裡的回，免得資料庫被塞進別的東西 */
+const lessonsModule = () => `// 由 node tools/build-site.js --lessons 產生，不要手改\nexport default ${JSON.stringify(listLessons().map(l => l.id), null, 1)};\n`;
+
 const HEADERS = `/*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
@@ -119,9 +126,11 @@ function collect() {
     const err = [...checkById(l.id), ...(pageState(l.id) === 'current' ? [] : [`${l.id} 頁面裡的題庫是舊的，請執行 node tutor/inject.js`])];
     if (err.length) throw new Error(err.join('\n'));
   }
-  const tour = TOUR(lessons[0].page);
+  if (!fs.existsSync(LESSONS_FILE) || fs.readFileSync(LESSONS_FILE, 'utf8') !== lessonsModule()) throw new Error('worker/lessons.mjs 是舊的，請執行 node tools/build-site.js --lessons');
+  const tour = TOUR(lessons[0].page), totals = STATS(Object.fromEntries(lessons.map(l => [l.id, answerKey(loadBank(l.id))])));
   files.set('index.html', files.get('index.html').replace('<!--tour-->', tour).replace('<!--chapters-->', () => chapters()).replace('<!--first-->', `/${lessons[0].page}`));
-  for (const l of lessons) files.set(l.page, beforeEnd(files.get(l.page), tour));
+  for (const f of ['index.html', 'settings.html']) files.set(f, beforeEnd(files.get(f), totals));
+  for (const l of lessons) files.set(l.page, beforeEnd(beforeEnd(files.get(l.page), tour), STATS()));
   for (const [f, text] of files) {
     if (f.endsWith('.html')) files.set(f, withCsp(f.includes('/') ? withHome(text, f) : text, f === 'settings.html' ? 'settings' : f.startsWith('codestory/') ? 'lesson' : 'plain'));
   }
@@ -146,7 +155,7 @@ function build(out = path.join(REPO, 'dist')) {
 }
 
 if (require.main === module) {
-  try {
+  if (process.argv[2] === '--lessons') { fs.writeFileSync(LESSONS_FILE, lessonsModule()); console.log('✓ worker/lessons.mjs'); } else try {
     const files = build(process.argv[2] && path.resolve(process.argv[2]));
     console.log(`dist：${files.size} 個檔案，${(([...files.values()].reduce((n, t) => n + Buffer.byteLength(t), 0)) / 1e6).toFixed(1)} MB`);
   } catch (e) { console.error(e.message); process.exitCode = 1; }

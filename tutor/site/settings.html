@@ -15,11 +15,15 @@
 <p class="msg" id="msg" role="status"></p>
 <section class="card" aria-labelledby="h-key"><h2 id="h-key">語音家教的 API key</h2><div id="key"></div></section>
 <section class="card" aria-labelledby="h-sync"><h2 id="h-sync">用 Google 帳號同步進度</h2>
-  <p>進度、選擇題作答和筆記會存進你自己的 Google Drive，換裝置也能接著上。我們的網站收不到這些資料，也看不到你 Drive 裡的其他檔案。</p>
+  <p>進度、選擇題作答和筆記會存進你自己的 Google Drive，換裝置也能接著上。這些不會送到我們的伺服器，我們也看不到你 Drive 裡的其他檔案。</p>
   <p class="muted">API key 和逐字稿不會同步。登入 Google 不能代替 API key，語音家教仍要用上面的 key。</p>
   <p id="sync-state" class="muted"></p>
   <p class="row"><button type="button" class="tq-btn main" id="sync" disabled>用 Google 帳號登入並同步</button><button type="button" class="tq-btn" id="switch" hidden disabled>換帳號</button><button type="button" class="tq-btn" id="revoke" hidden disabled>中斷連線</button><button type="button" class="tq-btn danger" id="cloud-del" hidden disabled>刪除雲端進度</button></p>
 </section>
+<section class="card" id="rank" aria-labelledby="h-rank"><h2 id="h-rank">學習排名</h2>
+<p>自己選擇要不要加入。其他參加的人看得到你的暱稱和上完幾堂課，看不到你的 email、Google 名稱，也看不到你上了哪幾堂。</p>
+<p class="muted">這裡的登入只用來確認是同一個人，和上面的進度同步是兩件事。上完幾堂由你的瀏覽器回報，清除作答不會扣回來。</p>
+<div id="rank-box"></div></section>
 <section class="card" aria-labelledby="h-notes"><h2 id="h-notes">上課筆記</h2><p id="no-notes" class="muted">還沒有筆記。上完一堂語音課就會出現在這裡。</p><ul class="notes" id="notes"></ul></section>
 <section class="card" aria-labelledby="h-data"><h2 id="h-data">備份與清除</h2>
   <p>進度存在這個瀏覽器。清除瀏覽資料，或 Safari 太久沒開這個網站，都可能讓它消失，所以請同步或匯出備份。</p>

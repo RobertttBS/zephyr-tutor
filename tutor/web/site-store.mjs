@@ -96,7 +96,7 @@ export function createStore({ backend, ls }) {
     async dropActive() { for (const b of await this.activeBanks()) await this.update(() => {}, { active: { [b]: null } }); },
     /** 只清這台裝置，不留刪除紀錄，所以不會影響雲端和其他裝置 */
     async wipe() {
-      if (ls) for (const k of Array.from({ length: ls.length }, (_, i) => ls.key(i))) if (/^(tutor|tutor-at):|^zt-/.test(k)) ls.removeItem(k);
+      if (ls) for (const k of Array.from({ length: ls.length }, (_, i) => ls.key(i))) if (/^(tutor|tutor-at):|^zt-|^study-/.test(k)) ls.removeItem(k);
       await backend.clear();
     },
   };
