@@ -5,7 +5,7 @@
 - 2026-12-29：每堂課的人數和學習排名（使用者要求），在 `feat/learner-stats`，**還沒合併、沒建資料庫、沒部署**。規格在 `tutor/SPEC.md` §14，部署步驟在 `tutor/README.md`「網頁版」。
   - 和 `linux-tutor` 的同名 branch 一起改，共用的檔案逐字相同，`tutor/test/stats.test.js` 會比對。
   - `wrangler.jsonc` 的 `database_id` 還是 `REPLACE_WITH_DATABASE_ID`，沒換掉之前 `wrangler deploy` 會失敗。
-  - 未驗證：真的 Cloudflare Workers、D1、rate limit 設定、Google 登入按鈕，以及真的瀏覽器和手機版面。測試用 Node 的 SQLite、自己產生的金鑰和 jsdom。
+  - 獨立唯讀審查過一輪：沒有找到越權、XSS、SQL 注入或 CSRF；15 個問題都已修，各有測試或直接改文字。未驗證：真的 Cloudflare Workers、D1、每日排程、rate limit 設定、Google 登入按鈕，以及真的瀏覽器和手機版面。測試用 Node 的 SQLite、自己產生的金鑰和 jsdom。
   - `tutor/e2e/site.js` 的測試伺服器改成會回應 `/api/*`，`--wrangler` 模式會先建立本機資料表。這兩處還沒跑過（雲端沒有 Chrome 和 wrangler）。
 - 2026-12-28：使用者要求的新手引導，使用者在預覽看過並同意後，`feat/intro-demo` 已合併到 `main`，同一天已部署（最新是本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`；第一次是 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`；都沒有 push），網址 https://zephyr-tutor.robertttbs.workers.dev。第一版是首頁卡片加示範課；使用者看過後改方向，要「引導配置和使用的小彈窗」，所以拿掉示範課（舊內容在這個 branch 的前一個 commit），改做使用導覽。規則在 `tutor/SPEC.md` §13「第一次來：使用導覽」。下一步改照建議的閱讀順序。
   - `tutor/web/tour.js` 和 `linux-tutor` 逐字相同，改一邊就要改另一邊。
@@ -392,7 +392,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
   Priority: 1
 - TODO: 使用者從 `pm/specs/frontend-appeal-proposal.md` 選要做的項目，並用真的滑鼠或觸控板試拖家教面板。
   Priority: 1
-- TODO: 開放給所有 Google 帳號前，使用者要在後台做：Cloudflare、GitHub、Google 帳號開兩步驟驗證；`main` 設 ruleset；OAuth 改成 In production 並完成品牌驗證（`workers.dev` 能否通過未確認，可能需要自訂網域）。
+- TODO: 開放給所有 Google 帳號前，使用者要在後台做：Cloudflare、GitHub、Google 帳號開兩步驟驗證；`main` 設 ruleset；完成 OAuth 品牌驗證（使用者 2026-12-29 說已正式發佈，不在 Testing）（`workers.dev` 能否通過未確認，可能需要自訂網域）。
   Priority: 1
 - TODO: 用真的手機看測試網站：直放、橫放、按「打字」叫出鍵盤時，題目和按鈕是否都看得到。
   Priority: 1

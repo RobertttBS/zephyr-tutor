@@ -114,8 +114,9 @@ function build(s, sec, next) {
   return draw;
 }
 
+const changed = () => document.dispatchEvent(new Event('tutor:progress')); // 網頁版的人數和排名會聽（stats-site.mjs）
 function summary() {
-  document.dispatchEvent(new Event('tutor:progress')); // 網頁版的人數和排名會聽（stats-site.mjs）
+  changed();
   const st = active.map(({ s }) => statusOf(s));
   active.forEach(({ s }, k) => document.querySelectorAll(`nav.toc a[data-s="${s.n}"]`).forEach(a => {
     a.querySelector('.tq-mark')?.remove();
@@ -148,6 +149,7 @@ if (active.length) summary();
 
 /** 語音課判定之後，把作答記到頁面上的同一題並重畫，以最近一次為準。choice 是 'A'–'D'，null 是「不確定」 */
 function record(id, choice) {
+  changed(); // 下面不寫回頁面的作答，也可能讓這一節通過
   const x = active.find(({ s }) => [s.probe, ...s.confirm].some(q => q.id === id));
   if (!x) return;
   const [q1, q2] = x.s.confirm, q = [x.s.probe, q1, q2].find(q => q.id === id);

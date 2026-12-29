@@ -46,7 +46,8 @@ function withCsp(html, kind) {
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
   const rules = [`default-src 'none'`, `script-src 'self' ${[...hashes, script].join(' ')}`, `style-src 'self' 'unsafe-inline' ${style}`, `img-src 'self' data:`, `connect-src 'self' ${connect}`, ...(frame ? [`frame-src ${frame}`] : []), `base-uri 'none'`, `form-action 'none'`];
   const meta = `<meta http-equiv="Content-Security-Policy" content="${rules.map(r => r.trim()).join('; ')}">${kind === 'lesson' ? '\n<meta name="tutor-mode" content="site">' : ''}`;
-  const out = html.replace(/<meta charset="utf-8">/i, m => `${m}\n${meta}`);
+  const icon = '<link rel="icon" href="data:,">'; // 沒有圖示時，瀏覽器會自己去要 /favicon.ico，每次都用掉一次 Worker 的額度
+  const out = html.replace(/<meta charset="utf-8">/i, m => `${m}\n${meta}\n${icon}`);
   if (out === html) throw new Error('頁面沒有 <meta charset="utf-8">，放不進 CSP');
   return out;
 }
