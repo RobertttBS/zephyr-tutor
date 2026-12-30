@@ -138,13 +138,13 @@ async function audit(b, pages, o, log = () => {}) {
     const steps = await b.js(`(()=>{try{return typeof D==='object'&&D&&D.steps?D.steps.length:0}catch{return 0}})()`);
     for (let i = 1; i < steps; i++) { await b.js(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))`); await look('第 ' + (i + 1) + ' 步'); }
     // 應有幾個動畫、各幾步，從頁面資料算：播放器沒掛上、按不動、圖沒顯示都算問題，不會安靜地少看
-    const D = steps ? null : S.readPage(p), want = D && D.sections ? [...D.sections.flatMap(s => s.blocks).map(x => x.fig), D.verifyFig].filter(f => f && f.type === 'anim') : [];
+    const D = steps ? null : S.readPage(p.replace(/[?#].*$/, '')), want = D && D.sections ? [...D.sections.flatMap(s => s.blocks).map(x => x.fig), D.verifyFig].filter(f => f && f.type === 'anim') : [];
     if (want.length) { await b.js(`document.querySelectorAll('details').forEach(d=>{d.open=true})`); await look('收合區塊打開後'); }
     // open() 設了 prefers-reduced-motion，按「下一步」會直接到定位，量到的是停住的畫面，不是轉場中間
     for (const f of want) {
       const all = f.steps.length, box = JSON.stringify(`#fig-${f.id} .af-fig`);
       for (let i = 1; i <= all; i++) {
-        const got = await b.js(`(()=>{const h=document.querySelector(${box});if(!h||!h.afApi||!h.querySelector('.af-svg').getBoundingClientRect().width)return '沒有顯示';if(${i}>1)h.querySelector('.af-next').click();return h.querySelector('.af-count').textContent})()`);
+        const got = await b.js(`(()=>{const h=document.querySelector(${box});if(!h||!h.afApi||!h.querySelector('.af-svg').checkVisibility({visibilityProperty:true,opacityProperty:true})||[...h.querySelectorAll('.af-stage,.af-svg')].some(e=>{const r=e.getBoundingClientRect();return !r.width||!r.height}))return '沒有顯示';if(${i}>1)h.querySelector('.af-next').click();return h.querySelector('.af-count').textContent})()`);
         if (got !== `${i} / ${all}`) { seen.set(`應該是 ${i} / ${all}，實際是 ${got}`, `動畫 ${f.id} 第 ${i} 步`); break; }
         await look(`動畫 ${f.id} 第 ${i} 步`); walked++;
       }
@@ -161,21 +161,24 @@ async function selftest(b) {
   const S = require('./code-story/scripts/story-lib.js'), A = require('./code-story/assets/anim-player.js');
   const src = path.join(__dirname, '../codestory/07-sync/05-pend-curr.html'), html = fs.readFileSync(src, 'utf8'), k = 1; // k 從 0 算，也就是第 2 步
   const page = edit => { const D = S.readPage(src), f = D.sections.flatMap(s => s.blocks).map(x => x.fig).find(x => x && x.type === 'anim'); edit(f); return html.replace(S.DATA_RE, m => m.replace(/\{.*\}(?=;)/s, () => JSON.stringify(D).replace(/</g, '\\u003c'))); };
+  const fold = '<script>for(const h of document.querySelectorAll("figure.fig")){const d=document.createElement("details");h.before(d);d.append(h)}</script></body>';
   const only = (f, id, at) => { const was = A.stateAt(f, k).items[id], next = f.steps[k + 1].set ||= {}, set = f.steps[k].set ||= {}; next[id] = { ...Object.fromEntries(Object.keys(at).map(n => [n, was[n]])), ...next[id] }; set[id] = { ...set[id], ...at }; };
   const labels = f => Object.entries(A.stateAt(f, k).items).filter(([, x]) => x.visible && x.label && x.shape === 'box');
   const cases = [
     ['沒有弄壞', () => html, null],
     ['第 2 步兩個方塊疊在一起', () => page(f => { const [[a], [, to]] = labels(f); only(f, a, { x: to.x, y: to.y }); }), /^SVG 文字重疊/],
     ['第 2 步的方塊跑出圖框', () => page(f => only(f, labels(f)[0][0], { x: f.width })), /^文字超出圖框/],
+    ['收合區塊裡的動畫，第 2 步疊在一起', () => page(f => { const [[a], [, to]] = labels(f); only(f, a, { x: to.x, y: to.y }); }).replace('</body>', () => fold), /^SVG 文字重疊/],
+    ['圖被藏起來', () => html.replace('</head>', '<style>.af-stage{visibility:hidden}</style></head>'), /沒有顯示$/, 1],
     ['「下一步」按了沒反應', () => html.replace("nextBtn.addEventListener('click'", "nextBtn.addEventListener('nope'"), /^應該是 2 \//],
   ];
   const tmp = path.join(os.tmpdir(), `zt-selftest-${process.pid}.html`); let bad = 0;
   try {
-    for (const [name, make, want] of cases) {
+    for (const [name, make, want, at = 2] of cases) {
       const text = make(); if (want && text === html) throw new Error(`「${name}」沒有真的弄壞頁面`);
       fs.writeFileSync(tmp, text);
       const { found, walked } = await audit(b, [tmp], { width: 390, height: 900, theme: 'light' });
-      const ok = want ? found.some(x => want.test(x.msg)) && found.every(x => / 第 2 步$/.test(x.tag)) : !found.length && walked > 2;
+      const ok = want ? found.some(x => want.test(x.msg)) && found.every(x => x.tag.endsWith(` 第 ${at} 步`)) : !found.length && walked > 2;
       if (!ok) bad++;
       console.log(`${ok ? '✓' : '✗'} ${name}：${found.length ? found.map(x => `[${x.tag}] ${x.msg}`).join('；') : `沒有問題，看了 ${walked} 步`}`);
     }
