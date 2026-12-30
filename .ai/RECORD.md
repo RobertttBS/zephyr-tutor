@@ -2,6 +2,10 @@
 
 ## Current state
 
+- 2026-12-31：教學影片的製作 prompt 寫好了，在 `video/`（branch `docs/video-prompts`，還沒 push）。這次只寫 prompt，沒有做影片，沒有呼叫付費 API；教材和網站程式沒變。
+  - 88 回都能做成影片。15 章拆成 48 集，一章一份 prompt（`video/prompts/ch01.md`–`ch15.md`），共用規格在 `video/COMMON.md`，評估表和派工訊息在 `video/README.md`。
+  - 已驗證（腳本）：88 回各被涵蓋一次、356 節；prompt 引用的 repo 檔案都存在；沒有本機家目錄的絕對路徑。
+  - 未驗證：還沒有 agent 實際照 prompt 做過；影片長度和配音次數是估計。
 - 2026-12-31：動畫逐步稽核收進 `tools/check.sh`（`feat/sharpen-followups`，PM agent 拍板並驗收）。教材和網站程式沒變。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。
   - `tools/shot.js audit` 會走完連載頁 84 個動畫的 544 步；`check.sh` 跑 390 和 1280 兩種寬度，加上 `selftest`（故意弄壞 1 步要變紅）。做法比較在 `pm/DECISIONS.md`。
   - `AGENTS.md`「指令」已補上 `tools/check.sh`、`tools/check-live.js` 和 `audit`。
@@ -191,6 +195,11 @@ Current blocking issue: 無
   Evidence: 2026-12-25 `codestory/14-smp/measurements.md`。
 
 ## Architecture and decisions
+
+### 2026-12-31: 教學影片一章拆成多集，共用工具先做
+
+- 決定（Claude 選的預設，使用者還沒確認）：一章 2–5 集；先由 `video/prompts/00-kit.md` 做共用工具和樣片，使用者看過樣片後，15 章才同時開工；旁白單人；影片、音檔和工具放 `~/Desktop/youtube-videos/zephyr/`，不進 repo。
+- 理由：使用者要講解，不要摘要，一章 15–40 節做成一支會變成摘要或太長。先有共用工具，風格才會一致，渲染和配音才能排隊。
 
 ### 2026-12-29: 加上 Worker 和 D1，只做每堂課的人數和排名
 
@@ -428,6 +437,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- [ ] 教學影片：先派 1 個 agent 跑 `video/prompts/00-kit.md`，使用者看過樣片後，再同時派 15 個（派工訊息在 `video/README.md`）。
 - [x] 2026-12-31 全書補圖部署到 Cloudflare（Version ID `b80c126d`），`tools/check-live.js` 430 項通過。
 - [ ] 等使用者回覆 `pm/INBOX.md` Q1：先做 `memory` 圖的手機原型。`03-boot/03` 的 `sec` 標籤在手機被切掉，一起修。
 - [ ] `12-pm/02-pick-state` 兩張表的 id 都是 `st`，要改掉一個並檢查指向它的連結。
@@ -557,6 +567,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-31：教學影片的 prompt 在 `video/`（branch `docs/video-prompts`，還沒 push），還沒開始做影片。最優先的下一步：使用者確認 Gemini 額度後，派 1 個 agent 跑 `video/prompts/00-kit.md`。
 - 2026-12-31：動畫逐步稽核已收進 `tools/check.sh`。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。最優先的下一步：使用者回覆 `pm/INBOX.md` Q1（圖內字級）。
 - 2026-12-31：全書補圖已合併到 `main` 並 push。最優先的下一步：問使用者要不要部署到 Cloudflare。
 - 2026-12-30：教材製作 skills 已收進 `.claude/skills/`，做圖、動畫、影片或配音前先看那裡的 `README.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
