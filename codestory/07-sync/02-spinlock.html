@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch6：中斷處理與延遲執行","href":"../06-irq/index.html"},"next":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"viz":[{"title":"Ch7 等待與叫醒入門：關門、排隊、請出排頭","href":"../../codeviz/07-sync/intro.html"},{"title":"Ch7 等待與叫醒總覽：兩個人等同一個 semaphore","href":"../../codeviz/07-sync/overview.html"},{"title":"Ch7 細看：從 ready queue 走到 wait queue，再走回來","href":"../../codeviz/07-sync/pend-wake.html"}]},"lab":null,"series":{"title":"Ch7：核心同步與鎖機制","subtitle":"一個執行緒要等別人時，怎麼安全地睡著，又怎麼被正確地叫醒？","count":6},"n":2,"title":"單核上，spinlock 還剩下什麼","predict":{"q":"只有一個 CPU 時，struct k_spinlock 需要幾個位元組記錄「有沒有人拿著鎖」？","a":"0 個。中斷關掉之後，沒有別人能同時執行，不需要記錄。"},"goal":"看懂核心到處都有的 k_spin_lock，在單核時到底做了什麼。","done":"B10 的 struct k_spinlock 大小是 0，沒有任何鎖的狀態；k_spin_lock 只做 arch_irq_lock。傳入的鎖只在多核或除錯檢查時有作用。","question":null,"recall":"上回說到，\u003ccode>irq_lock()\u003c/code> 把 \u003ccode>BASEPRI\u003c/code> 升到 \u003ccode>0x20\u003c/code>，擋住一般中斷和換執行緒，並回傳舊值當 key；\u003ccode>irq_unlock(key)\u003c/code> 寫回舊值，所以可以一層包一層。上鎖期間到期的中斷只是晚到，不會消失。","next":"關中斷把所有人都擋住，連不相干的 UART 中斷也得等。如果只是不想被「其他執行緒」插隊，有沒有代價比較小的方法？\u003ca href=\"../05-sched/index.html\">Ch5\u003c/a> 看過的 \u003ccode>k_sched_lock\u003c/code> 就是。下一回用同一個計時器比較它們。","verify":"\u003cp>用 \u003ccode>B10\u003c/code> 的 ELF 和 GDB 對照本回的完成狀態：\u003c/p>\u003col>\u003cli>鎖的大小：\u003ccode>p sizeof(struct k_spinlock)\u003c/code> → \u003ccode>0\u003c/code>。\u003c/li>\u003cli>三把鎖位址相同：\u003ccode>nm\u003c/code> 顯示都在 \u003ccode>0x2000089d\u003c/code>。\u003c/li>\u003cli>上鎖只剩關中斷：\u003ccode>k_sem_take\u003c/code> 保存暫存器之後，接著的三條指令就是 \u003ccode>arch_irq_lock\u003c/code>。\u003c/li>\u003cli>high 帶著鎖進入 \u003ccode>z_pend_curr\u003c/code> 時 \u003ccode>BASEPRI=0x20\u003c/code>，key 是 \u003ccode>0x0\u003c/code>。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"看懂核心為什麼要指定是哪一把鎖","goal":"知道 spinlock 比「關中斷」多解決了哪一個問題。","problem":"關中斷只影響\u003cb>自己這個 CPU\u003c/b>。如果機器有兩個 CPU，CPU 0 關了中斷，CPU 1 還是可以同時改同一個計數。所以多核時還需要一個大家都看得到的記號：「這份資料有人在用」。後來的 CPU 看到記號，就在原地一直重試，直到記號消失。這種鎖叫 \u003cb>spinlock\u003c/b>（自旋鎖），spin 指的就是原地打轉。","lead":null,"blocks":[{"type":"p","html":"Zephyr 的核心程式要同時能編成單核和多核，所以一律寫成 spinlock 的樣子。以 \u003ccode>k_sem_take\u003c/code> 開頭為例："},{"type":"code","file":"zephyr/kernel/sem.c","abs":"~/zephyrproject/zephyr/kernel/sem.c","title":"z_impl_k_sem_take（節錄）","start":149,"end":182,"lines":[{"n":151,"t":"    struct k_spinlock *lock = sem_spinlock_get(sem);","off":false,"k":"which","refs":["w-l"],"state":null},{"n":152,"t":"    int ret;","off":false},{"n":153,"t":"","off":false},{"gap":2},{"n":156,"t":"","off":false},{"n":157,"t":"    k_spinlock_key_t key = k_spin_lock(lock);","off":false,"k":"lk","refs":["w-k"],"state":null},{"n":158,"t":"","off":false},{"n":159,"t":"    SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_sem, take, sem, timeout);","off":false},{"n":160,"t":"","off":false},{"n":161,"t":"    if (likely(sem->count > 0U)) {","off":false},{"n":162,"t":"        sem->count--;","off":false},{"n":163,"t":"        k_spin_unlock(lock, key);","off":false,"k":"ul","refs":["w-k"],"state":null},{"n":164,"t":"        ret = 0;","off":false},{"n":165,"t":"        goto out;","off":false},{"n":166,"t":"    }","off":false},{"n":167,"t":"","off":false},{"n":168,"t":"    if (K_TIMEOUT_EQ(timeout, K_NO_WAIT)) {","off":false},{"n":169,"t":"        k_spin_unlock(lock, key);","off":false},{"n":170,"t":"        ret = -EBUSY;","off":false},{"n":171,"t":"        goto out;","off":false}],"focus":{"which":151,"lk":157,"ul":163},"note":null},{"type":"p","html":"跟上一回的 \u003ccode>irq_lock\u003c/code> 相比，多了一個參數：\u003cspan data-ref=\"w-l\">是哪一把鎖\u003c/span>。鎖住的內容沒有變，還是「看 count、減 1」這一小段；\u003cspan data-ref=\"w-k\">key\u003c/span> 也還在。"},{"type":"fig","fig":{"type":"table","id":"why","title":"spinlock 要擋住的兩種人","cols":["誰會來搶","用什麼擋","單核時還需要嗎？"],"rows":[{"id":"w-k","cells":["同一個 CPU 上的中斷、其他執行緒","關中斷，用 key 記住舊值","需要"],"cls":"hot"},{"id":"w-l","cells":["其他 CPU","鎖裡面的記號，看到就原地等","\u003cb>不需要\u003c/b>：沒有其他 CPU"],"cls":"dim"}],"caption":"第二列的運作方式留到 Ch14。這一回要確認的是：單核時，編譯器真的把它拿掉了嗎？"}},{"type":"conclude","html":"spinlock 同時擋兩種人：用關中斷擋自己這個 CPU 上的插隊，用鎖裡的記號擋其他 CPU；單核只需要前者。","proof":"\u003ccode>build-lab/zephyr/.config\u003c/code> 沒有 \u003ccode>CONFIG_SMP\u003c/code>；\u003ccode>CONFIG_MP_MAX_NUM_CPUS=1\u003c/code>","cite":[{"file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","has":"Other CPUs","line":169,"approx":null}]}]},{"title":"把用不到的部分編譯掉","goal":"單核的 k_spin_lock 編譯後，和 irq_lock 是同樣的三條指令。","problem":"每個核心函式都要上鎖，所以鎖的成本會乘上很多倍。單核用不到「原地等」那一段，我們希望它在編譯時就消失，而不是執行時才判斷要不要跳過。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","title":"static ALWAYS_INLINE k_spinlock_key_t k_spin_lock(struct k_spinlock *l)","start":194,"end":228,"lines":[{"n":194,"t":"static ALWAYS_INLINE k_spinlock_key_t k_spin_lock(struct k_spinlock *l)","off":false},{"n":195,"t":"{","off":false},{"n":196,"t":"    ARG_UNUSED(l);","off":false},{"n":197,"t":"    k_spinlock_key_t k;","off":false},{"n":198,"t":"","off":false},{"gap":4},{"n":203,"t":"    k.key = arch_irq_lock();","off":false,"k":"irq","refs":["a-irq"],"state":null},{"n":204,"t":"","off":false},{"n":205,"t":"    z_spinlock_validate_pre(l);","off":false,"k":"pre","refs":["a-val"],"state":null},{"n":206,"t":"#ifdef CONFIG_SMP","off":false},{"n":207,"t":"#ifdef CONFIG_TICKET_SPINLOCKS","off":true},{"gap":4},{"n":212,"t":"    atomic_val_t ticket = atomic_inc(&l->tail);","off":true},{"n":213,"t":"    /* Spin until our ticket is served */","off":true},{"n":214,"t":"    while (atomic_get(&l->owner) != ticket) {","off":true},{"n":215,"t":"        arch_spin_relax();","off":true},{"n":216,"t":"    }","off":true},{"n":217,"t":"#else","off":true},{"n":218,"t":"    while (!atomic_cas(&l->locked, 0, 1)) {","off":true},{"n":219,"t":"        do {","off":true},{"n":220,"t":"            arch_spin_relax();","off":true},{"n":221,"t":"        } while (atomic_get(&l->locked) != 0);","off":true},{"n":222,"t":"    }","off":true},{"n":223,"t":"#endif /* CONFIG_TICKET_SPINLOCKS */","off":true},{"n":224,"t":"#endif /* CONFIG_SMP */","off":false},{"n":225,"t":"    z_spinlock_validate_post(l);","off":false},{"n":226,"t":"","off":false},{"n":227,"t":"    return k;","off":false,"k":"ret","refs":[],"state":null},{"n":228,"t":"}","off":false}],"focus":{"irq":203,"pre":205,"ret":227},"note":null},{"type":"p","html":"灰色的部分就是被 \u003ccode>#ifdef CONFIG_SMP\u003c/code>（多核才成立）拿掉的「原地等」。前後兩個 \u003ccode>validate\u003c/code> 函式是\u003cspan data-ref=\"a-val\">除錯用的檢查\u003c/span>：開了 \u003ccode>CONFIG_SPIN_VALIDATE\u003c/code> 才有內容，\u003ccode>B10\u003c/code> 沒有開，所以是空的。真正剩下來的只有 \u003cspan data-ref=\"a-irq\">\u003ccode>arch_irq_lock()\u003c/code>\u003c/span>，就是上一回那個函式。"},{"type":"p","html":"反組譯 \u003ccode>k_sem_take\u003c/code> 的開頭，可以直接看到結果："},{"type":"fig","fig":{"type":"table","id":"asm","title":"z_impl_k_sem_take 開頭的上鎖指令（objdump，B10）","cols":["指令","對應的 C"],"rows":[{"id":"a-irq","cells":["\u003ccode>mrs r1, BASEPRI\u003c/code>\u003cbr>\u003ccode>movs r4, #32\u003c/code>\u003cbr>\u003ccode>msr BASEPRI_MAX, r4\u003c/code>","\u003ccode>k_spin_lock(lock)\u003c/code>：讀舊門檻、設成 32（0x20）"],"cls":"hot"},{"id":"a-cnt","cells":["\u003ccode>ldr r4, [r0, #8]\u003c/code>","\u003ccode>sem-&gt;count\u003c/code>"]},{"id":"a-val","cells":["（沒有任何指令）","\u003ccode>z_spinlock_validate_pre\u003c/code> / \u003ccode>post\u003c/code>"],"cls":"dim"}],"caption":"最前面還有一條 push，用來保存暫存器，和上鎖無關，表中略去。上鎖的三條指令之後就開始讀 count。參數 lock 完全沒有被用到，沒有任何指令去讀或寫那把鎖。"}},{"type":"conclude","html":"單核的 k_spin_lock 只剩 arch_irq_lock：讀 BASEPRI、設成 0x20，共三條指令，傳進來的鎖完全沒有被讀寫。","proof":"\u003ccode>objdump -d --disassemble=z_impl_k_sem_take build-lab/zephyr/zephyr.elf\u003c/code>：開頭的 \u003ccode>push\u003c/code> 之後依序是 \u003ccode>mrs r1, BASEPRI\u003c/code>、\u003ccode>movs r4, #32\u003c/code>、\u003ccode>msr BASEPRI_MAX, r4\u003c/code>、\u003ccode>ldr r4, [r0, #8]\u003c/code>；\u003ccode>.config\u003c/code> 沒有 \u003ccode>CONFIG_SPIN_VALIDATE\u003c/code>"}]},{"title":"量出一把鎖有多大","goal":"確認單核的 struct k_spinlock 沒有任何欄位，大小是 0。","problem":"既然沒有人讀寫那把鎖，它裡面應該也不用存東西。可是 \u003ccode>sem.c\u003c/code> 明明宣告了一個變數 \u003ccode>sem_lock\u003c/code>，它佔多少記憶體？","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","title":"struct k_spinlock","start":45,"end":97,"lines":[{"n":45,"t":"struct k_spinlock {","off":false},{"gap":3},{"n":49,"t":"#ifdef CONFIG_SMP","off":false,"k":"smp","refs":["s-smp"],"state":null},{"n":50,"t":"#ifdef CONFIG_TICKET_SPINLOCKS","off":true},{"gap":11},{"n":62,"t":"    atomic_t owner;","off":true},{"n":63,"t":"    atomic_t tail;","off":true},{"n":64,"t":"#else","off":true},{"n":65,"t":"    atomic_t locked;","off":true},{"n":66,"t":"#endif /* CONFIG_TICKET_SPINLOCKS */","off":true},{"n":67,"t":"#endif /* CONFIG_SMP */","off":false},{"n":68,"t":"","off":false},{"n":69,"t":"#ifdef CONFIG_SPIN_VALIDATE","off":false,"k":"val","refs":["s-val"],"state":null},{"gap":3},{"n":73,"t":"    uintptr_t thread_cpu;","off":true},{"n":74,"t":"#ifdef CONFIG_SPIN_LOCK_TIME_LIMIT","off":true},{"gap":2},{"n":77,"t":"    uint32_t lock_time;","off":true},{"n":78,"t":"#endif /* CONFIG_SPIN_LOCK_TIME_LIMIT */","off":true},{"n":79,"t":"#endif /* CONFIG_SPIN_VALIDATE */","off":false},{"n":80,"t":"","off":false},{"n":81,"t":"#if defined(CONFIG_NONZERO_SPINLOCK_SIZE) && !defined(CONFIG_SMP) && !defined(CONFIG_SPIN_VALIDATE)","off":false},{"gap":10},{"n":92,"t":"    char dummy;","off":true},{"n":93,"t":"#endif","off":false},{"gap":3},{"n":97,"t":"};","off":false}],"focus":{"smp":49,"val":69},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-smp\">多核才有的欄位\u003c/span>和\u003cspan data-ref=\"s-val\">除錯才有的欄位\u003c/span>全部變灰，結構裡什麼都不剩。GCC 允許 C 的結構沒有成員，這時 \u003ccode>sizeof\u003c/code> 是 0。變數還是有名字、有位址，但不佔空間。"},{"type":"p","html":"不佔空間會產生一個有趣的結果。下面三把鎖寫在三個不同的檔案裡，連結器剛好把它們排在一起。大小是 0 的變數不會把下一個往後推，所以三個位址\u003cb>完全相同\u003c/b>："},{"type":"fig","fig":{"type":"table","id":"nm","title":"三把不同用途的鎖（nm，B10）","cols":["變數（檔案）","保護什麼","大小","位址"],"rows":[{"id":"k-sched","cells":["\u003ccode>_sched_spinlock\u003c/code>（\u003ccode>sched.c\u003c/code>）","排程器：ready queue、執行緒狀態","0 B","\u003ccode>0x2000089d\u003c/code>"],"cls":"hot"},{"id":"k-sem","cells":["\u003ccode>sem_lock\u003c/code>（\u003ccode>sem.c\u003c/code>）","所有 semaphore","0 B","\u003ccode>0x2000089d\u003c/code>"],"cls":"hot"},{"id":"k-work","cells":["\u003ccode>work_lock\u003c/code>（\u003ccode>work.c\u003c/code>）","workqueue（Ch6 第 6 回）","0 B","\u003ccode>0x2000089d\u003c/code>"],"cls":"hot"}],"caption":"如果鎖裡面真的存了狀態，三個人共用一個位址就會互相覆蓋。這裡沒有問題，因為根本沒有人讀寫。"}},{"type":"aside","kind":"deep","html":"大小 0 的結構在 C++ 是 1，兩種語言混用時欄位位置會對不上。Zephyr 為此準備了 \u003ccode>CONFIG_NONZERO_SPINLOCK_SIZE\u003c/code>，會放一個 1 byte 的 \u003ccode>dummy\u003c/code> 欄位。\u003ccode>B10\u003c/code> 沒有開。","limit":null,"title":"進階（可跳過）：為什麼有一個叫 dummy 的欄位"},{"type":"p","html":"多核或除錯時才會出現的欄位："},{"type":"fig","fig":{"type":"struct","id":"fields","name":"struct k_spinlock 可能有的欄位","fields":[{"id":"s-smp","name":"locked（或 owner、tail）","type":"atomic_t","val":"CONFIG_SMP","note":"「有人在用」的記號，B10 沒有","cls":"dim"},{"id":"s-val","name":"thread_cpu","type":"uintptr_t","val":"CONFIG_SPIN_VALIDATE","note":"誰拿著鎖，抓錯用，B10 沒有","cls":"dim"}],"caption":"所以在單核看到 struct k_spinlock lock; 時，把它當成一個標籤就好：它說明「這段程式在保護哪一份資料」，但不存任何東西。"}},{"type":"conclude","html":"B10 的 struct k_spinlock 大小是 0；_sched_spinlock、sem_lock、work_lock 三把鎖甚至在同一個位址。","proof":"GDB：\u003ccode>p sizeof(struct k_spinlock)\u003c/code> → \u003ccode>0\u003c/code>（\u003ccode>verify/ch07-lab.gdb\u003c/code>）；\u003ccode>nm zephyr.elf | grep 2000089d\u003c/code> → \u003ccode>_sched_spinlock\u003c/code>、\u003ccode>sem_lock\u003c/code>、\u003ccode>work_lock\u003c/code>"}]},{"title":"學會讀核心裡的四種寫法","goal":"看到核心的上鎖、解鎖寫法時，能立刻說出它在單核做什麼。","problem":"後面幾回會一直遇到鎖，而且寫法不只一種。有的在解鎖時不打開中斷，有的看起來上了鎖、其實什麼都沒做。先把它們分清楚，讀第 5、6 回時才不會誤會。","lead":null,"blocks":[{"type":"p","html":"解鎖有兩種。一般的 \u003ccode>k_spin_unlock(lock, key)\u003c/code> 在單核就是 \u003ccode>arch_irq_unlock(key.key)\u003c/code>。另一種叫 release：","cite":[{"file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","has":"arch_irq_unlock(key.key);","line":349,"approx":349}]},{"type":"code","file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","title":"static ALWAYS_INLINE void k_spin_release(struct k_spinlock *l)","start":384,"end":397,"lines":[{"n":384,"t":"static ALWAYS_INLINE void k_spin_release(struct k_spinlock *l)","off":false},{"n":385,"t":"{","off":false},{"n":386,"t":"    ARG_UNUSED(l);","off":false,"k":"arg","refs":["r-rel"],"state":null},{"n":387,"t":"#ifdef CONFIG_SPIN_VALIDATE","off":false},{"n":388,"t":"    __ASSERT(z_spin_unlock_valid(l), \"Not my spinlock %p\", l);","off":true},{"n":389,"t":"#endif","off":false},{"n":390,"t":"#ifdef CONFIG_SMP","off":false},{"n":391,"t":"#ifdef CONFIG_TICKET_SPINLOCKS","off":true},{"n":392,"t":"    (void)atomic_inc(&l->owner);","off":true},{"n":393,"t":"#else","off":true},{"n":394,"t":"    (void)atomic_clear(&l->locked);","off":true},{"n":395,"t":"#endif /* CONFIG_TICKET_SPINLOCKS */","off":true},{"n":396,"t":"#endif /* CONFIG_SMP */","off":false},{"n":397,"t":"}","off":false}],"focus":{"arg":386},"note":"原始碼註解：Internal function: releases the lock, but leaves local interrupts disabled。"},{"type":"p","html":"它只放開鎖，\u003cb>不碰中斷\u003c/b>。單核沒有鎖可放，所以 \u003cspan data-ref=\"r-rel\">\u003ccode>k_spin_release\u003c/code>\u003c/span> 是空的。第 5 回會看到它為什麼重要：中斷必須再關一小段時間。"},{"type":"p","html":"上鎖也有兩個包裝，都來自 \u003ccode>kspinlock.h\u003c/code>："},{"type":"code","file":"zephyr/kernel/include/kspinlock.h","abs":"~/zephyrproject/zephyr/kernel/include/kspinlock.h","title":"kspinlock.h 的兩個巨集","start":22,"end":34,"lines":[{"n":22,"t":"#if (CONFIG_MP_MAX_NUM_CPUS == 1)","off":false},{"n":23,"t":"#define LOCK_SCHED_SPINLOCK","off":false,"k":"none","refs":["r-lss"],"state":null},{"n":24,"t":"#else","off":false},{"n":25,"t":"#define LOCK_SCHED_SPINLOCK   K_SPINLOCK(&_sched_spinlock)","off":true},{"n":26,"t":"#endif","off":false},{"n":27,"t":"","off":false},{"gap":6},{"n":34,"t":"#define Z_SCHED_SPINLOCK K_SPINLOCK(&_sched_spinlock)","off":false,"k":"z","refs":["r-zss"],"state":null}],"focus":{"none":23,"z":34},"note":null},{"type":"p","html":"\u003ccode>K_SPINLOCK(&amp;lock) { … }\u003c/code> 的意思是「大括號裡的程式上鎖，執行到結尾時自動解鎖」，用一個只跑一次的 \u003ccode>for\u003c/code> 做成。\u003cspan data-ref=\"r-zss\">\u003ccode>Z_SCHED_SPINLOCK\u003c/code>\u003c/span> 就是對排程器的鎖這樣做。\u003cspan data-ref=\"r-lss\">\u003ccode>LOCK_SCHED_SPINLOCK\u003c/code>\u003c/span> 只差一點：單核時展開成\u003cb>空的\u003c/b>。註解說明了原因：它只用在外面已經有另一把 spinlock 的地方，那把鎖已經關了中斷，不需要再關一次。","cite":[{"file":"zephyr/kernel/include/kspinlock.h","abs":"~/zephyrproject/zephyr/kernel/include/kspinlock.h","has":"would degenerate into an IRQ lock). For that degenerate case, this macro","line":19,"approx":null}]},{"type":"p","html":"自動解鎖有一個條件：大括號裡的程式要執行到結尾。中途用 \u003ccode>break\u003c/code>、\u003ccode>goto\u003c/code> 或 \u003ccode>return\u003c/code> 跳出去，就\u003cb>不會解鎖\u003c/b>。要提早離開，得用 \u003ccode>K_SPINLOCK_BREAK\u003c/code>。","cite":[{"file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","has":"The code block must execute to its end or be left by calling","line":454,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"cheat","title":"核心裡的鎖，在單核等於什麼","cols":["寫法","單核（B10）做什麼","多核另外做什麼"],"rows":[{"id":"r-lk","cells":["\u003ccode>key = k_spin_lock(l)\u003c/code>","關中斷，舊門檻放進 key","等到搶到鎖"]},{"id":"r-ul","cells":["\u003ccode>k_spin_unlock(l, key)\u003c/code>","把 key 寫回 BASEPRI","放開鎖"]},{"id":"r-rel","cells":["\u003ccode>k_spin_release(l)\u003c/code>","\u003cb>什麼都不做\u003c/b>","放開鎖，但中斷仍關著"],"cls":"dim"},{"id":"r-zss","cells":["\u003ccode>Z_SCHED_SPINLOCK { … }\u003c/code>","進去關中斷，出來還原","另外搶、放排程器的鎖"]},{"id":"r-lss","cells":["\u003ccode>LOCK_SCHED_SPINLOCK { … }\u003c/code>","\u003cb>什麼都不做\u003c/b>，依賴外層已經關中斷","另外搶、放排程器的鎖"],"cls":"dim"}],"caption":"讀單核程式時的口訣：看到 lock 就是關中斷，看到 release 和 LOCK_SCHED_SPINLOCK 可以當作不存在。"}},{"type":"conclude","html":"單核時 k_spin_lock 和 k_spin_unlock 等於關、還原中斷；k_spin_release 和 LOCK_SCHED_SPINLOCK 不產生任何動作。","proof":"\u003ccode>objdump --disassemble=z_pend_curr\u003c/code>：呼叫 \u003ccode>z_add_timeout\u003c/code> 之後直接跳到 \u003ccode>z_swap_irqlock\u003c/code>，中間的 \u003ccode>k_spin_release(lock)\u003c/code> 沒有產生指令"}]}],"minutes":9,"prev":{"n":1,"title":"讓一段程式不被中斷插隊","href":"01-irq-lock.html","ready":true},"nextCh":{"n":3,"title":"只擋其他執行緒，不擋中斷","href":"03-sched-lock.html","ready":true},"toc":[{"n":1,"title":"讓一段程式不被中斷插隊","href":"01-irq-lock.html"},{"n":2,"title":"單核上，spinlock 還剩下什麼","href":"02-spinlock.html"},{"n":3,"title":"只擋其他執行緒，不擋中斷","href":"03-sched-lock.html"},{"n":4,"title":"把等待的執行緒依優先級排好","href":"04-wait-queue.html"},{"n":5,"title":"放開鎖，同時睡著","href":"05-pend-curr.html"},{"n":6,"title":"叫醒一個人，或等到逾時（大完結）","href":"06-wake.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-lab/zephyr/.config","hash":"5898442fd283965c"},"files":["zephyr/kernel/sem.c","zephyr/include/zephyr/spinlock.h","zephyr/kernel/include/kspinlock.h"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B10 (qemu_cortex_m3 / apps/lab)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch6：中斷處理與延遲執行","href":"../06-irq/index.html"},"next":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"viz":[{"title":"Ch7 等待與叫醒入門：關門、排隊、請出排頭","href":"../../codeviz/07-sync/intro.html"},{"title":"Ch7 等待與叫醒總覽：兩個人等同一個 semaphore","href":"../../codeviz/07-sync/overview.html"},{"title":"Ch7 細看：從 ready queue 走到 wait queue，再走回來","href":"../../codeviz/07-sync/pend-wake.html"}]},"lab":null,"series":{"title":"Ch7：核心同步與鎖機制","subtitle":"一個執行緒要等別人時，怎麼安全地睡著，又怎麼被正確地叫醒？","count":6},"n":2,"title":"單核上，spinlock 還剩下什麼","predict":{"q":"只有一個 CPU 時，struct k_spinlock 需要幾個位元組記錄「有沒有人拿著鎖」？","a":"0 個。中斷關掉之後，沒有別人能同時執行，不需要記錄。"},"goal":"看懂核心到處都有的 k_spin_lock，在單核時到底做了什麼。","done":"B10 的 struct k_spinlock 大小是 0，沒有任何鎖的狀態；k_spin_lock 只做 arch_irq_lock。傳入的鎖只在多核或除錯檢查時有作用。","question":null,"recall":"上回說到，\u003ccode>irq_lock()\u003c/code> 把 \u003ccode>BASEPRI\u003c/code> 升到 \u003ccode>0x20\u003c/code>，擋住一般中斷和換執行緒，並回傳舊值當 key；\u003ccode>irq_unlock(key)\u003c/code> 寫回舊值，所以可以一層包一層。上鎖期間到期的中斷只是晚到，不會消失。","next":"關中斷把所有人都擋住，連不相干的 UART 中斷也得等。如果只是不想被「其他執行緒」插隊，有沒有代價比較小的方法？\u003ca href=\"../05-sched/index.html\">Ch5\u003c/a> 看過的 \u003ccode>k_sched_lock\u003c/code> 就是。下一回用同一個計時器比較它們。","verify":"\u003cp>用 \u003ccode>B10\u003c/code> 的 ELF 和 GDB 對照本回的完成狀態：\u003c/p>\u003col>\u003cli>鎖的大小：\u003ccode>p sizeof(struct k_spinlock)\u003c/code> → \u003ccode>0\u003c/code>。\u003c/li>\u003cli>三把鎖位址相同：\u003ccode>nm\u003c/code> 顯示都在 \u003ccode>0x2000089d\u003c/code>。\u003c/li>\u003cli>上鎖只剩關中斷：\u003ccode>k_sem_take\u003c/code> 保存暫存器之後，接著的三條指令就是 \u003ccode>arch_irq_lock\u003c/code>。\u003c/li>\u003cli>high 帶著鎖進入 \u003ccode>z_pend_curr\u003c/code> 時 \u003ccode>BASEPRI=0x20\u003c/code>，key 是 \u003ccode>0x0\u003c/code>。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"看懂核心為什麼要指定是哪一把鎖","goal":"知道 spinlock 比「關中斷」多解決了哪一個問題。","problem":"關中斷只影響\u003cb>自己這個 CPU\u003c/b>。如果機器有兩個 CPU，CPU 0 關了中斷，CPU 1 還是可以同時改同一個計數。所以多核時還需要一個大家都看得到的記號：「這份資料有人在用」。後來的 CPU 看到記號，就在原地一直重試，直到記號消失。這種鎖叫 \u003cb>spinlock\u003c/b>（自旋鎖），spin 指的就是原地打轉。","lead":null,"blocks":[{"type":"p","html":"Zephyr 的核心程式要同時能編成單核和多核，所以一律寫成 spinlock 的樣子。以 \u003ccode>k_sem_take\u003c/code> 開頭為例："},{"type":"code","file":"zephyr/kernel/sem.c","abs":"~/zephyrproject/zephyr/kernel/sem.c","title":"z_impl_k_sem_take（節錄）","start":149,"end":182,"lines":[{"n":151,"t":"    struct k_spinlock *lock = sem_spinlock_get(sem);","off":false,"k":"which","refs":["why-l"],"state":null},{"n":152,"t":"    int ret;","off":false},{"n":153,"t":"","off":false},{"gap":2},{"n":156,"t":"","off":false},{"n":157,"t":"    k_spinlock_key_t key = k_spin_lock(lock);","off":false,"k":"lk","refs":["why-k"],"state":null},{"n":158,"t":"","off":false},{"n":159,"t":"    SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_sem, take, sem, timeout);","off":false},{"n":160,"t":"","off":false},{"n":161,"t":"    if (likely(sem->count > 0U)) {","off":false},{"n":162,"t":"        sem->count--;","off":false},{"n":163,"t":"        k_spin_unlock(lock, key);","off":false,"k":"ul","refs":["why-k"],"state":null},{"n":164,"t":"        ret = 0;","off":false},{"n":165,"t":"        goto out;","off":false},{"n":166,"t":"    }","off":false},{"n":167,"t":"","off":false},{"n":168,"t":"    if (K_TIMEOUT_EQ(timeout, K_NO_WAIT)) {","off":false},{"n":169,"t":"        k_spin_unlock(lock, key);","off":false},{"n":170,"t":"        ret = -EBUSY;","off":false},{"n":171,"t":"        goto out;","off":false}],"focus":{"which":151,"lk":157,"ul":163},"note":null},{"type":"p","html":"跟上一回的 \u003ccode>irq_lock\u003c/code> 相比，多了一個參數：\u003cspan data-ref=\"why-l\">是哪一把鎖\u003c/span>。鎖住的內容沒有變，還是「看 count、減 1」這一小段；\u003cspan data-ref=\"why-k\">key\u003c/span> 也還在。\u003ccode>k_spin_lock\u003c/code> 設計成兩道門，下圖看每一道門擋的是誰，單核又用得到哪一道："},{"type":"fig","fig":{"type":"tree","id":"why","title":"兩種人會來搶，要用兩種不同的門擋","alt":"自己這個 CPU 上的中斷和其他執行緒，用關中斷擋。其他 CPU 用鎖裡面的記號擋。B10 沒有其他 CPU，所以第二道門不需要","width":390,"height":252,"legend":"虛線灰框是 B10 沒有的東西。第二道門怎麼運作，留到 Ch14。","items":{"h1":{"shape":"text","x":66,"y":20,"label":"誰會來搶"},"h2":{"shape":"text","x":209,"y":20,"label":"用什麼擋"},"h3":{"shape":"text","x":338,"y":20,"label":"保護的資料"},"cpu":{"shape":"box","x":66,"y":84,"w":116,"h":60,"label":"中斷","sub":"和其他執行緒","tone":"warn"},"c1":{"shape":"text","x":66,"y":130,"label":"自己這個 CPU","size":14},"k":{"shape":"box","x":209,"y":84,"w":104,"h":60,"label":"關中斷","sub":"key 記住舊值","tone":"ok"},"k1":{"shape":"text","x":209,"y":130,"label":"單核也需要","size":14},"oth":{"shape":"box","x":66,"y":188,"w":116,"h":60,"label":"其他 CPU","sub":"B10 沒有","tone":"mute"},"l":{"shape":"box","x":209,"y":188,"w":104,"h":60,"label":"鎖的記號","sub":"看到就原地等","tone":"mute"},"l1":{"shape":"text","x":209,"y":234,"label":"單核不需要","size":14},"d":{"shape":"box","x":338,"y":136,"w":84,"h":164,"label":"count","tone":"accent"}},"edges":{"a":{"from":"cpu","to":"k"},"b":{"from":"oth","to":"l","dashed":true}},"hot":["k"]}},{"type":"p","html":"下面那一排擋的是其他 CPU：靠鎖裡面的記號，看到就原地等。B10 只有一個 CPU，沒有人會走這一排，所以只需要關中斷。這一回要確認的是：單核時，編譯器真的把下面那一排拿掉了嗎？"},{"type":"conclude","html":"spinlock 同時擋兩種人：用關中斷擋自己這個 CPU 上的插隊，用鎖裡的記號擋其他 CPU；單核只需要前者。","proof":"\u003ccode>build-lab/zephyr/.config\u003c/code> 沒有 \u003ccode>CONFIG_SMP\u003c/code>；\u003ccode>CONFIG_MP_MAX_NUM_CPUS=1\u003c/code>","cite":[{"file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","has":"Other CPUs","line":169,"approx":null}]}]},{"title":"把用不到的部分編譯掉","goal":"單核的 k_spin_lock 編譯後，和 irq_lock 是同樣的三條指令。","problem":"每個核心函式都要上鎖，所以鎖的成本會乘上很多倍。單核用不到「原地等」那一段，我們希望它在編譯時就消失，而不是執行時才判斷要不要跳過。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","title":"static ALWAYS_INLINE k_spinlock_key_t k_spin_lock(struct k_spinlock *l)","start":194,"end":228,"lines":[{"n":194,"t":"static ALWAYS_INLINE k_spinlock_key_t k_spin_lock(struct k_spinlock *l)","off":false},{"n":195,"t":"{","off":false},{"n":196,"t":"    ARG_UNUSED(l);","off":false},{"n":197,"t":"    k_spinlock_key_t k;","off":false},{"n":198,"t":"","off":false},{"gap":4},{"n":203,"t":"    k.key = arch_irq_lock();","off":false,"k":"irq","refs":["a-irq"],"state":null},{"n":204,"t":"","off":false},{"n":205,"t":"    z_spinlock_validate_pre(l);","off":false,"k":"pre","refs":["a-val"],"state":null},{"n":206,"t":"#ifdef CONFIG_SMP","off":false},{"n":207,"t":"#ifdef CONFIG_TICKET_SPINLOCKS","off":true},{"gap":4},{"n":212,"t":"    atomic_val_t ticket = atomic_inc(&l->tail);","off":true},{"n":213,"t":"    /* Spin until our ticket is served */","off":true},{"n":214,"t":"    while (atomic_get(&l->owner) != ticket) {","off":true},{"n":215,"t":"        arch_spin_relax();","off":true},{"n":216,"t":"    }","off":true},{"n":217,"t":"#else","off":true},{"n":218,"t":"    while (!atomic_cas(&l->locked, 0, 1)) {","off":true},{"n":219,"t":"        do {","off":true},{"n":220,"t":"            arch_spin_relax();","off":true},{"n":221,"t":"        } while (atomic_get(&l->locked) != 0);","off":true},{"n":222,"t":"    }","off":true},{"n":223,"t":"#endif /* CONFIG_TICKET_SPINLOCKS */","off":true},{"n":224,"t":"#endif /* CONFIG_SMP */","off":false},{"n":225,"t":"    z_spinlock_validate_post(l);","off":false},{"n":226,"t":"","off":false},{"n":227,"t":"    return k;","off":false,"k":"ret","refs":[],"state":null},{"n":228,"t":"}","off":false}],"focus":{"irq":203,"pre":205,"ret":227},"note":null},{"type":"p","html":"灰色的部分就是被 \u003ccode>#ifdef CONFIG_SMP\u003c/code>（多核才成立）拿掉的「原地等」。前後兩個 \u003ccode>validate\u003c/code> 函式是\u003cspan data-ref=\"a-val\">除錯用的檢查\u003c/span>：開了 \u003ccode>CONFIG_SPIN_VALIDATE\u003c/code> 才有內容，\u003ccode>B10\u003c/code> 沒有開，所以是空的。真正剩下來的只有 \u003cspan data-ref=\"a-irq\">\u003ccode>arch_irq_lock()\u003c/code>\u003c/span>，就是上一回那個函式。"},{"type":"p","html":"反組譯 \u003ccode>k_sem_take\u003c/code> 的開頭，可以直接看到結果："},{"type":"fig","fig":{"type":"table","id":"asm","title":"z_impl_k_sem_take 開頭的上鎖指令（objdump，B10）","cols":["指令","對應的 C"],"rows":[{"id":"a-irq","cells":["\u003ccode>mrs r1, BASEPRI\u003c/code>\u003cbr>\u003ccode>movs r4, #32\u003c/code>\u003cbr>\u003ccode>msr BASEPRI_MAX, r4\u003c/code>","\u003ccode>k_spin_lock(lock)\u003c/code>：讀舊門檻、設成 32（0x20）"],"cls":"hot"},{"id":"a-cnt","cells":["\u003ccode>ldr r4, [r0, #8]\u003c/code>","\u003ccode>sem-&gt;count\u003c/code>"]},{"id":"a-val","cells":["（沒有任何指令）","\u003ccode>z_spinlock_validate_pre\u003c/code> / \u003ccode>post\u003c/code>"],"cls":"dim"}],"caption":"最前面還有一條 push，用來保存暫存器，和上鎖無關，表中略去。上鎖的三條指令之後就開始讀 count。參數 lock 完全沒有被用到，沒有任何指令去讀或寫那把鎖。"}},{"type":"conclude","html":"單核的 k_spin_lock 只剩 arch_irq_lock：讀 BASEPRI、設成 0x20，共三條指令，傳進來的鎖完全沒有被讀寫。","proof":"\u003ccode>objdump -d --disassemble=z_impl_k_sem_take build-lab/zephyr/zephyr.elf\u003c/code>：開頭的 \u003ccode>push\u003c/code> 之後依序是 \u003ccode>mrs r1, BASEPRI\u003c/code>、\u003ccode>movs r4, #32\u003c/code>、\u003ccode>msr BASEPRI_MAX, r4\u003c/code>、\u003ccode>ldr r4, [r0, #8]\u003c/code>；\u003ccode>.config\u003c/code> 沒有 \u003ccode>CONFIG_SPIN_VALIDATE\u003c/code>"}]},{"title":"量出一把鎖有多大","goal":"確認單核的 struct k_spinlock 沒有任何欄位，大小是 0。","problem":"既然沒有人讀寫那把鎖，它裡面應該也不用存東西。可是 \u003ccode>sem.c\u003c/code> 明明宣告了一個變數 \u003ccode>sem_lock\u003c/code>，它佔多少記憶體？","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","title":"struct k_spinlock","start":45,"end":97,"lines":[{"n":45,"t":"struct k_spinlock {","off":false},{"gap":3},{"n":49,"t":"#ifdef CONFIG_SMP","off":false,"k":"smp","refs":["s-smp"],"state":null},{"n":50,"t":"#ifdef CONFIG_TICKET_SPINLOCKS","off":true},{"gap":11},{"n":62,"t":"    atomic_t owner;","off":true},{"n":63,"t":"    atomic_t tail;","off":true},{"n":64,"t":"#else","off":true},{"n":65,"t":"    atomic_t locked;","off":true},{"n":66,"t":"#endif /* CONFIG_TICKET_SPINLOCKS */","off":true},{"n":67,"t":"#endif /* CONFIG_SMP */","off":false},{"n":68,"t":"","off":false},{"n":69,"t":"#ifdef CONFIG_SPIN_VALIDATE","off":false,"k":"val","refs":["s-val"],"state":null},{"gap":3},{"n":73,"t":"    uintptr_t thread_cpu;","off":true},{"n":74,"t":"#ifdef CONFIG_SPIN_LOCK_TIME_LIMIT","off":true},{"gap":2},{"n":77,"t":"    uint32_t lock_time;","off":true},{"n":78,"t":"#endif /* CONFIG_SPIN_LOCK_TIME_LIMIT */","off":true},{"n":79,"t":"#endif /* CONFIG_SPIN_VALIDATE */","off":false},{"n":80,"t":"","off":false},{"n":81,"t":"#if defined(CONFIG_NONZERO_SPINLOCK_SIZE) && !defined(CONFIG_SMP) && !defined(CONFIG_SPIN_VALIDATE)","off":false},{"gap":10},{"n":92,"t":"    char dummy;","off":true},{"n":93,"t":"#endif","off":false},{"gap":3},{"n":97,"t":"};","off":false}],"focus":{"smp":49,"val":69},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-smp\">多核才有的欄位\u003c/span>和\u003cspan data-ref=\"s-val\">除錯才有的欄位\u003c/span>全部變灰，結構裡什麼都不剩。GCC 允許 C 的結構沒有成員，這時 \u003ccode>sizeof\u003c/code> 是 0。變數還是有名字、有位址，但不佔空間。"},{"type":"p","html":"不佔空間會產生一個有趣的結果。下面三把鎖寫在三個不同的檔案裡，連結器剛好把它們排在一起。大小是 0 的變數不會把下一個往後推，所以三個位址\u003cb>完全相同\u003c/b>："},{"type":"fig","fig":{"type":"table","id":"nm","title":"三把不同用途的鎖（nm，B10）","cols":["變數（檔案）","保護什麼","大小","位址"],"rows":[{"id":"k-sched","cells":["\u003ccode>_sched_spinlock\u003c/code>（\u003ccode>sched.c\u003c/code>）","排程器：ready queue、執行緒狀態","0 B","\u003ccode>0x2000089d\u003c/code>"],"cls":"hot"},{"id":"k-sem","cells":["\u003ccode>sem_lock\u003c/code>（\u003ccode>sem.c\u003c/code>）","所有 semaphore","0 B","\u003ccode>0x2000089d\u003c/code>"],"cls":"hot"},{"id":"k-work","cells":["\u003ccode>work_lock\u003c/code>（\u003ccode>work.c\u003c/code>）","workqueue（Ch6 第 6 回）","0 B","\u003ccode>0x2000089d\u003c/code>"],"cls":"hot"}],"caption":"如果鎖裡面真的存了狀態，三個人共用一個位址就會互相覆蓋。這裡沒有問題，因為根本沒有人讀寫。"}},{"type":"aside","kind":"deep","html":"大小 0 的結構在 C++ 是 1，兩種語言混用時欄位位置會對不上。Zephyr 為此準備了 \u003ccode>CONFIG_NONZERO_SPINLOCK_SIZE\u003c/code>，會放一個 1 byte 的 \u003ccode>dummy\u003c/code> 欄位。\u003ccode>B10\u003c/code> 沒有開。","limit":null,"title":"進階（可跳過）：為什麼有一個叫 dummy 的欄位"},{"type":"p","html":"多核或除錯時才會出現的欄位："},{"type":"fig","fig":{"type":"struct","id":"fields","name":"struct k_spinlock 可能有的欄位","fields":[{"id":"s-smp","name":"locked（或 owner、tail）","type":"atomic_t","val":"CONFIG_SMP","note":"「有人在用」的記號，B10 沒有","cls":"dim"},{"id":"s-val","name":"thread_cpu","type":"uintptr_t","val":"CONFIG_SPIN_VALIDATE","note":"誰拿著鎖，抓錯用，B10 沒有","cls":"dim"}],"caption":"所以在單核看到 struct k_spinlock lock; 時，把它當成一個標籤就好：它說明「這段程式在保護哪一份資料」，但不存任何東西。"}},{"type":"conclude","html":"B10 的 struct k_spinlock 大小是 0；_sched_spinlock、sem_lock、work_lock 三把鎖甚至在同一個位址。","proof":"GDB：\u003ccode>p sizeof(struct k_spinlock)\u003c/code> → \u003ccode>0\u003c/code>（\u003ccode>verify/ch07-lab.gdb\u003c/code>）；\u003ccode>nm zephyr.elf | grep 2000089d\u003c/code> → \u003ccode>_sched_spinlock\u003c/code>、\u003ccode>sem_lock\u003c/code>、\u003ccode>work_lock\u003c/code>"}]},{"title":"學會讀核心裡的四種寫法","goal":"看到核心的上鎖、解鎖寫法時，能立刻說出它在單核做什麼。","problem":"後面幾回會一直遇到鎖，而且寫法不只一種。有的在解鎖時不打開中斷，有的看起來上了鎖、其實什麼都沒做。先把它們分清楚，讀第 5、6 回時才不會誤會。","lead":null,"blocks":[{"type":"p","html":"解鎖有兩種。一般的 \u003ccode>k_spin_unlock(lock, key)\u003c/code> 在單核就是 \u003ccode>arch_irq_unlock(key.key)\u003c/code>。另一種叫 release：","cite":[{"file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","has":"arch_irq_unlock(key.key);","line":349,"approx":349}]},{"type":"code","file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","title":"static ALWAYS_INLINE void k_spin_release(struct k_spinlock *l)","start":384,"end":397,"lines":[{"n":384,"t":"static ALWAYS_INLINE void k_spin_release(struct k_spinlock *l)","off":false},{"n":385,"t":"{","off":false},{"n":386,"t":"    ARG_UNUSED(l);","off":false,"k":"arg","refs":["r-rel"],"state":null},{"n":387,"t":"#ifdef CONFIG_SPIN_VALIDATE","off":false},{"n":388,"t":"    __ASSERT(z_spin_unlock_valid(l), \"Not my spinlock %p\", l);","off":true},{"n":389,"t":"#endif","off":false},{"n":390,"t":"#ifdef CONFIG_SMP","off":false},{"n":391,"t":"#ifdef CONFIG_TICKET_SPINLOCKS","off":true},{"n":392,"t":"    (void)atomic_inc(&l->owner);","off":true},{"n":393,"t":"#else","off":true},{"n":394,"t":"    (void)atomic_clear(&l->locked);","off":true},{"n":395,"t":"#endif /* CONFIG_TICKET_SPINLOCKS */","off":true},{"n":396,"t":"#endif /* CONFIG_SMP */","off":false},{"n":397,"t":"}","off":false}],"focus":{"arg":386},"note":"原始碼註解：Internal function: releases the lock, but leaves local interrupts disabled。"},{"type":"p","html":"它只放開鎖，\u003cb>不碰中斷\u003c/b>。單核沒有鎖可放，所以 \u003cspan data-ref=\"r-rel\">\u003ccode>k_spin_release\u003c/code>\u003c/span> 是空的。第 5 回會看到它為什麼重要：中斷必須再關一小段時間。"},{"type":"p","html":"上鎖也有兩個包裝，都來自 \u003ccode>kspinlock.h\u003c/code>："},{"type":"code","file":"zephyr/kernel/include/kspinlock.h","abs":"~/zephyrproject/zephyr/kernel/include/kspinlock.h","title":"kspinlock.h 的兩個巨集","start":22,"end":34,"lines":[{"n":22,"t":"#if (CONFIG_MP_MAX_NUM_CPUS == 1)","off":false},{"n":23,"t":"#define LOCK_SCHED_SPINLOCK","off":false,"k":"none","refs":["r-lss"],"state":null},{"n":24,"t":"#else","off":false},{"n":25,"t":"#define LOCK_SCHED_SPINLOCK   K_SPINLOCK(&_sched_spinlock)","off":true},{"n":26,"t":"#endif","off":false},{"n":27,"t":"","off":false},{"gap":6},{"n":34,"t":"#define Z_SCHED_SPINLOCK K_SPINLOCK(&_sched_spinlock)","off":false,"k":"z","refs":["r-zss"],"state":null}],"focus":{"none":23,"z":34},"note":null},{"type":"p","html":"\u003ccode>K_SPINLOCK(&amp;lock) { … }\u003c/code> 的意思是「大括號裡的程式上鎖，執行到結尾時自動解鎖」，用一個只跑一次的 \u003ccode>for\u003c/code> 做成。\u003cspan data-ref=\"r-zss\">\u003ccode>Z_SCHED_SPINLOCK\u003c/code>\u003c/span> 就是對排程器的鎖這樣做。\u003cspan data-ref=\"r-lss\">\u003ccode>LOCK_SCHED_SPINLOCK\u003c/code>\u003c/span> 只差一點：單核時展開成\u003cb>空的\u003c/b>。註解說明了原因：它只用在外面已經有另一把 spinlock 的地方，那把鎖已經關了中斷，不需要再關一次。","cite":[{"file":"zephyr/kernel/include/kspinlock.h","abs":"~/zephyrproject/zephyr/kernel/include/kspinlock.h","has":"would degenerate into an IRQ lock). For that degenerate case, this macro","line":19,"approx":null}]},{"type":"p","html":"自動解鎖有一個條件：大括號裡的程式要執行到結尾。中途用 \u003ccode>break\u003c/code>、\u003ccode>goto\u003c/code> 或 \u003ccode>return\u003c/code> 跳出去，就\u003cb>不會解鎖\u003c/b>。要提早離開，得用 \u003ccode>K_SPINLOCK_BREAK\u003c/code>。","cite":[{"file":"zephyr/include/zephyr/spinlock.h","abs":"~/zephyrproject/zephyr/include/zephyr/spinlock.h","has":"The code block must execute to its end or be left by calling","line":454,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"cheat","title":"核心裡的鎖，在單核等於什麼","cols":["寫法","單核（B10）做什麼","多核另外做什麼"],"rows":[{"id":"r-lk","cells":["\u003ccode>key = k_spin_lock(l)\u003c/code>","關中斷，舊門檻放進 key","等到搶到鎖"]},{"id":"r-ul","cells":["\u003ccode>k_spin_unlock(l, key)\u003c/code>","把 key 寫回 BASEPRI","放開鎖"]},{"id":"r-rel","cells":["\u003ccode>k_spin_release(l)\u003c/code>","\u003cb>什麼都不做\u003c/b>","放開鎖，但中斷仍關著"],"cls":"dim"},{"id":"r-zss","cells":["\u003ccode>Z_SCHED_SPINLOCK { … }\u003c/code>","進去關中斷，出來還原","另外搶、放排程器的鎖"]},{"id":"r-lss","cells":["\u003ccode>LOCK_SCHED_SPINLOCK { … }\u003c/code>","\u003cb>什麼都不做\u003c/b>，依賴外層已經關中斷","另外搶、放排程器的鎖"],"cls":"dim"}],"caption":"讀單核程式時的口訣：看到 lock 就是關中斷，看到 release 和 LOCK_SCHED_SPINLOCK 可以當作不存在。"}},{"type":"conclude","html":"單核時 k_spin_lock 和 k_spin_unlock 等於關、還原中斷；k_spin_release 和 LOCK_SCHED_SPINLOCK 不產生任何動作。","proof":"\u003ccode>objdump --disassemble=z_pend_curr\u003c/code>：呼叫 \u003ccode>z_add_timeout\u003c/code> 之後直接跳到 \u003ccode>z_swap_irqlock\u003c/code>，中間的 \u003ccode>k_spin_release(lock)\u003c/code> 沒有產生指令"}]}],"minutes":10,"prev":{"n":1,"title":"讓一段程式不被中斷插隊","href":"01-irq-lock.html","ready":true},"nextCh":{"n":3,"title":"只擋其他執行緒，不擋中斷","href":"03-sched-lock.html","ready":true},"toc":[{"n":1,"title":"讓一段程式不被中斷插隊","href":"01-irq-lock.html"},{"n":2,"title":"單核上，spinlock 還剩下什麼","href":"02-spinlock.html"},{"n":3,"title":"只擋其他執行緒，不擋中斷","href":"03-sched-lock.html"},{"n":4,"title":"把等待的執行緒依優先級排好","href":"04-wait-queue.html"},{"n":5,"title":"放開鎖，同時睡著","href":"05-pend-curr.html"},{"n":6,"title":"叫醒一個人，或等到逾時（大完結）","href":"06-wake.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-lab/zephyr/.config","hash":"5898442fd283965c"},"files":["zephyr/kernel/sem.c","zephyr/include/zephyr/spinlock.h","zephyr/kernel/include/kspinlock.h"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B10 (qemu_cortex_m3 / apps/lab)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

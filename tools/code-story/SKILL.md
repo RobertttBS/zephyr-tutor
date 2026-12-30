@@ -26,7 +26,7 @@ resolution, git stamp), and `check.js` later reports which snippets or cites hav
   writes `index.html` from `series.json`, then runs `check.js`.
 - `scripts/check.js <topicDir>` — re-reads the source: shown lines and cites still there? series.json and pages agree?
 - `assets/story.template.html` — the fixed reader (chapter and index). Data-driven; a new topic never edits it.
-- `references/api.md` — generator API, the seven figure types and their data, series.json format. Read it before
+- `references/api.md` — generator API, the ten figure types (`anim`, `tree` and `timeline` are drawn by `assets/anim-player.js`, checked by `scripts/anim-lib.js`) and their data, series.json format. Read it before
   writing the first generator of a session.
 - `references/style.md` — the goal-first rules (chapter goal, the four steps of a section, main line vs. 進階,
   explain before use, who uses it and when), the voice, what each figure type is for, and common mistakes. Read it

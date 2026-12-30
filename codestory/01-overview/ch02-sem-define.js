@@ -10,6 +10,29 @@ const IT = 'zephyr/include/zephyr/sys/iterable_sections.h';
 const GCC = 'zephyr/include/zephyr/toolchain/gcc.h';
 const MAIN = 'zephyr/samples/synchronization/src/main.c';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
+const card = (n, y) => ({
+  ['c' + n]: { shape: 'box', x: 195, y, w: 300, h: 124 },
+  ['q' + n]: { shape: 'box', x: 195, y: y - 36, w: 280, h: 36, label: 'wait_q（0x20000040）', tone: 'accent' },
+  ['h' + n]: { shape: 'box', x: 120, y: y + 34, w: 130, h: 40, label: 'head' }, ['l' + n]: { shape: 'box', x: 270, y: y + 34, w: 130, h: 40, label: 'tail' } });
+const SELF = { type: 'tree', id: 'self', title: '指回自己，就代表沒有人在排隊', alt: '上半：空的等待佇列，裡面的 head 和 tail 都指回 wait_q 自己。下半：thread_a 在等，head 和 tail 都改指外面的 thread_a', width: 390, height: 422,
+  legend: '藍色那格是 wait_q 的名字和位址，不是欄位；欄位只有 head 和 tail。thread_a 指回 wait_q 的箭頭省略。下半依原始碼畫，沒有量。',
+  items: {
+    t1: T(8, 18, '沒有人等（K_SEM_DEFINE 給的初值）', L), ...card(1, 98),
+    t2: T(8, 194, '有一個執行緒在等', L), ...card(2, 274),
+    who: { shape: 'box', x: 195, y: 390, w: 180, h: 48, label: 'thread_a', sub: '在等', tone: 'warn' },
+  },
+  edges: { 'h1-q1': { from: 'h1', to: 'q1' }, 'l1-q1': { from: 'l1', to: 'q1' }, 'h2-who': { from: 'h2', to: 'who' }, 'l2-who': { from: 'l2', to: 'who' } } };
+const g=(p,y)=>({[p+1]:{shape:'vline',x:102,y,h:46,tone:'mute'},[p+2]:{shape:'vline',x:195,y,h:46,tone:'mute'},[p+3]:{shape:'vline',x:288,y,h:46,tone:'mute'}});
+const CATCH = { type: 'timeline', id: 'catch', title: '寫錯的初值，越早被擋下越好', alt: '同一個錯：初值 2、上限 1。用 K_SEM_DEFINE 在編譯時就停下。用 k_sem_init 要一路走到執行才回傳錯誤', width: 390, height: 210,
+  legend: '同一個錯：初值 2、上限 1。長度不按比例。k_sem_init 那一列依原始碼，沒有實跑。',
+  items: {
+    s1: T(55, 18, '① 編譯'), s2: T(148, 18, '② 連結'), s3: T(241, 18, '③ 燒錄'), s4: T(336, 18, '④ 執行'),
+    ...g('g', 88), ...g('h', 176),
+    n1: T(8, 54, 'K_SEM_DEFINE(bad_sem, 2, 1)', L), b1: { shape: 'bar', x: 8, y: 88, w: 94, h: 28, tone: 'red', label: '編譯失敗' }, r1: { shape: 'bar', x: 102, y: 88, w: 280, h: 28, tone: 'mute', label: '後面都不會發生' },
+    n2: T(8, 142, 'k_sem_init(&bad_sem, 2, 1)', L), b2: { shape: 'bar', x: 8, y: 176, w: 280, h: 28, label: '一路通過，沒有人發現' }, r2: { shape: 'bar', x: 288, y: 176, w: 94, h: 28, tone: 'red', label: '回傳錯誤' },
+  }, edges: {}, hot: ['b1'] };
+
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，<code>B7</code> 的 <code>main.c</code> 和核心被連成同一個 <code>zephyr.elf</code>，只有一個位址空間；<code>k_sem_take</code> 就是一條 <code>bl z_impl_k_sem_take</code>，兩個執行緒用同一個位址 <code>0x20000040</code> 找到 <code>thread_a_sem</code>。' +
     '但 <code>main.c</code> 裡沒有任何一行呼叫 <code>k_sem_init</code>，這個 semaphore 的初值是哪來的？')
@@ -50,6 +73,9 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .p(`${r('s-cnt', '<code>count</code>')} 和 ${r('s-lim', '<code>limit</code>')} 直接填巨集參數。比較有意思的是 ${r('s-wq', '<code>wait_q</code>')}：<code>B7</code> 的等待佇列是一個雙向串列，<code>Z_WAIT_Q_INIT</code> 把串列的 head 和 tail 都填成<b>串列自己的位址</b>。` +
      '在 Zephyr 的 <code>sys_dlist</code> 裡，head 和 tail 都指向自己，就代表「空串列」。這個位址編譯器還不知道，所以它先在 .o 裡留 0，並記一筆「這裡要填 <code>thread_a_sem</code> 的位址」（這叫<b>重定位</b>，relocation）；連結器排好位置後，才把 <code>0x20000040</code> 填進去。它在燒錄前就固定了，所以能當初值。在 32 位元 ARM 上，一個指標或 <code>unsigned int</code> 各佔 4 B（稱為一個 <b>word</b>），所以整個結構剛好是 4 個 word（16 B）。',
      { cite: [KS, '#define Z_WAIT_Q_INIT(wait_q) { SYS_DLIST_STATIC_INIT(&(wait_q)->waitq) }'] })
+  .p('為什麼「指向自己」就是空的？先看下圖：上半沒有人等，下半有一個人在等，比較箭頭指到哪裡。')
+  .fig(SELF)
+  .p('沒有人排隊時，兩個箭頭都回到 <code>wait_q</code> 自己，所以核心看到它指向自己，就知道是空的。有人排隊，箭頭才會指到外面。這個位址加上兩個 1，就是整個 semaphore 的初值：')
   .fig({
     type: 'struct', id: 'sem', name: 'thread_a_sem 連結後的初值（K_SEM_DEFINE(thread_a_sem, 1, 1)）',
     fields: [
@@ -98,6 +124,10 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     ],
     caption: '三個條件都是編譯期常數運算。初值寫在巨集參數裡，編譯器就能算出結果。',
   })
+  .p('同一個錯，分別用巨集和 <code>k_sem_init()</code> 寫，看各在哪一站被發現：',
+     { cite: ['zephyr/kernel/sem.c', 'CHECKIF(limit == 0U || initial_count > limit) {'] })
+  .fig(CATCH)
+  .p(`用 ${r('catch-b1', '<code>K_SEM_DEFINE</code>')}，錯誤的程式根本燒不進板子。用 ${r('catch-r2', '<code>k_sem_init()</code>')}，要執行到那一行才回傳 <code>-EINVAL</code>，而且呼叫的人要記得檢查回傳值。`)
   .aside('第二個條件寫成 <code>a &lt; b || a == b</code> 而不是 <code>a &lt;= b</code>，原始碼沒有說明原因，本教材不推測。' +
      '<br>這個檢查要靠編譯器支援。GCC 比 4.6 舊、又沒有 C11 時，<code>gcc.h</code> 把 <code>BUILD_ASSERT</code> 定義成空的：什麼都不檢查，錯的初值也編得過。',
      { kind: 'deep' })
@@ -142,7 +172,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
      '<br>中間那層 <code>STRUCT_SECTION_ITERABLE_ALTERNATE</code> 存在，是為了讓「型別」和「區段名」可以不同：例如把另一種大小相同的結構也放進 <code>k_sem</code> 的區段。<code>K_SEM_DEFINE</code> 兩者都填 <code>k_sem</code>。',
      { kind: 'deep' })
   .conclude('K_SEM_DEFINE 最後把 thread_a_sem 放進 main.c.obj 裡一個專屬的 16 B 區段 ._k_sem.static.thread_a_sem_，thread_b_sem 也各有一個。',
-    { proof: '<code>arm-zephyr-eabi-objdump -h app/libapp.a</code>：<code>._k_sem.static.thread_b_sem_</code> 大小 <code>0x10</code>（第 18 個區段）、<code>._k_sem.static.thread_a_sem_</code> 大小 <code>0x10</code>（第 19 個），對齊 <code>2**2</code>' })
+    { proof: '<code>arm-zephyr-eabi-objdump -h app/libapp.a</code>：<code>._k_sem.static.thread_b_sem_</code> 大小 <code>0x10</code>（區段編號 18）、<code>._k_sem.static.thread_a_sem_</code> 大小 <code>0x10</code>（編號 19），對齊 <code>2**2</code>' })
 
   .verify('<p>對照本回的 done：</p><ol>' +
     '<li><b>帶初值的全域變數</b>：<code>gcc -E</code> 展開 <code>main.c</code>，<code>K_SEM_DEFINE(thread_a_sem, 1, 1)</code> 變成 <code>struct k_sem thread_a_sem __attribute__((section(…))) = { .wait_q = …, .count = (1), .limit = (1) };</code>。</li>' +

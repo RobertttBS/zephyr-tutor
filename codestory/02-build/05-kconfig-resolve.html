@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch1：系統總覽與核心哲學","href":"../01-overview/index.html"},"next":{"title":"Ch3：系統啟動與初始化流水線","href":"../03-boot/index.html"},"viz":[{"title":"Ch2 入門：一個硬體描述經過誰、變成什麼","href":"../../codeviz/02-build/intro.html"},{"title":"Ch2 總覽：UART0 從 .dts 到 DT 巨集","href":"../../codeviz/02-build/overview.html"}]},"lab":null,"series":{"title":"Ch2：建置系統與組態引擎","subtitle":"west build 怎麼把 Kconfig 和 DTS 變成 autoconf.h 和 devicetree_generated.h？用 hello_world 的 UART0 從頭追到 zephyr.elf","count":6},"n":5,"title":"決定每一個 Kconfig 符號的值","predict":{"q":"沒有任何設定檔寫 \u003ccode>CONFIG_SERIAL_HAS_DRIVER=y\u003c/code>，它最後卻是 y。可能是誰設的？","a":"是另一個選項用 \u003ccode>select\u003c/code> 把它拉成 y。這裡是 \u003ccode>UART_STELLARIS\u003c/code>。"},"goal":"讓 5343 個 Kconfig 檔裡的每個符號，依 depends on、select、default 得到唯一的值。","done":"CONFIG_UART_STELLARIS 靠 default y 加上 DT_HAS_TI_STELLARIS_UART_ENABLED（讀 edt.pickle）變成 y；SERIAL_HAS_DRIVER 被它 select；SRAM_SIZE 的 64 來自 DTS；SERIAL_HAS_DRIVER 沒有提示文字，不能在片段裡直接指派。","question":null,"recall":"上回說到，\u003ccode>kconfig.py\u003c/code> 把 \u003ccode>qemu_cortex_m3_defconfig\u003c/code> 和 \u003ccode>prj.conf\u003c/code> 疊起來，寫出 \u003ccode>.config\u003c/code>（284 個值、422 個 n）和 \u003ccode>autoconf.h\u003c/code>，CMake 再用 \u003ccode>import_kconfig\u003c/code> 拿到 \u003ccode>CONFIG_UART_STELLARIS=y\u003c/code>，把 \u003ccode>uart_stellaris.c\u003c/code> 加進建置。可是 \u003ccode>B1\u003c/code> 的片段只指派了 4 個符號（\u003ccode>CONSOLE\u003c/code>、\u003ccode>UART_CONSOLE\u003c/code>、\u003ccode>SERIAL\u003c/code>、\u003ccode>SCHED_MULTIQ\u003c/code>），其餘 280 個值是怎麼來的？","next":"兩份產物都齊了：\u003ccode>devicetree_generated.h\u003c/code> 說 UART0 在 \u003ccode>0x4000c000\u003c/code>，\u003ccode>autoconf.h\u003c/code> 說 \u003ccode>CONFIG_UART_CONSOLE=1\u003c/code>。最後一回是大完結：看它們怎麼被塞進每一條編譯指令，在 hello_world 的 \u003ccode>printk\u003c/code> 裡會合，最後變成一條寫到 \u003ccode>0x4000c000\u003c/code> 的指令。","verify":"讀 \u003ccode>build/zephyr/.config-trace.json\u003c/code>（706 筆，每筆記錄值和它的來源）：\u003col>\u003cli>來源分布：\u003ccode>assign\u003c/code> 4、\u003ccode>default\u003c/code> 210、\u003ccode>select\u003c/code> 66、\u003ccode>imply\u003c/code> 3、\u003ccode>unset\u003c/code> 423。284 個有值的符號裡只有 4 個是片段指派的。前 4 項加起來是 283，比 284 少 1：\u003ccode>CONFIG_COMPILER_OPT\u003c/code> 是空字串，\u003ccode>.config\u003c/code> 寫成 \u003ccode>=\"\"\u003c/code>，trace 卻記成 \u003ccode>unset\u003c/code>；所以 \u003ccode>unset\u003c/code> 也比 422 個 \u003ccode>is not set\u003c/code> 多 1。\u003cbr>這是全新設定（\u003ccode>west build -p always\u003c/code>）的分布。第 1 回重跑過 \u003ccode>--cmake-only\u003c/code> 的 build 目錄，\u003ccode>kconfig.cmake\u003c/code> 改讀 \u003ccode>.config\u003c/code> 自己（第 4 回第 2 節的進階說明）。\u003ccode>.config\u003c/code> 裡有提示文字的符號大多因此算成指派，寫 \u003ccode>is not set\u003c/code> 的也算，\u003ccode>assign\u003c/code> 會變成 506。\u003cbr>這些總數會隨你的 workspace 裝了哪些 module 而不同；要對的是關係，例如 trace 的筆數 = 設值行數 + \u003ccode>is not set\u003c/code> 行數。\u003c/li>\u003cli>\u003ccode>UART_STELLARIS\u003c/code>：\u003ccode>default\u003c/code>，\u003ccode>Kconfig.stellaris:5\u003c/code>。沒人指派，靠預設值和依賴算出 y。\u003c/li>\u003cli>\u003ccode>SERIAL_HAS_DRIVER\u003c/code>：\u003ccode>select\u003c/code>，條件 \u003ccode>UART_STELLARIS &amp;&amp; DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL\u003c/code>。被驅動拉起來。\u003c/li>\u003cli>\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code>：\u003ccode>default\u003c/code>，\u003ccode>build/Kconfig/Kconfig.dts:18393\u003c/code>；\u003ccode>SRAM_SIZE\u003c/code>=64：\u003ccode>default\u003c/code>，\u003ccode>arch/Kconfig:326\u003c/code>。值來自 devicetree。\u003c/li>\u003cli>\u003ccode>sources.txt\u003c/code> 5343 個檔案：整棵 Kconfig 樹都被讀過，\u003ccode>Kconfig.stellaris\u003c/code> 在其中。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"把散在各目錄的定義接成一棵樹","goal":"kconfiglib 從一個根檔出發，讀進 5343 個 Kconfig 檔，其中包括 \u003ccode>drivers/serial/Kconfig.stellaris\u003c/code>。","problem":"每個符號的定義（型別、預設值、依賴）寫在它所屬程式碼旁邊的 \u003ccode>Kconfig\u003c/code> 檔裡：序列埠驅動的寫在 \u003ccode>drivers/serial/\u003c/code>，核心的寫在 \u003ccode>kernel/\u003c/code>。這樣驅動作者只改自己的目錄。但 kconfiglib 需要看到\u003cb>所有\u003c/b>符號，才能算出彼此依賴的值。所以要有一個根檔，用類似 \u003ccode>#include\u003c/code> 的指令一層一層把其他檔案接進來。","lead":null,"blocks":[{"type":"p","html":"根檔就是 \u003ccode>kconfig.py\u003c/code> 的第一個參數 \u003ccode>zephyr/Kconfig\u003c/code>，它只有一行有用的內容："},{"type":"code","file":"zephyr/Kconfig","abs":"~/zephyrproject/zephyr/Kconfig","title":"mainmenu \"Zephyr Kernel Configuration\"","start":6,"end":8,"lines":[{"n":6,"t":"mainmenu \"Zephyr Kernel Configuration\"","off":false},{"n":7,"t":"","off":false},{"n":8,"t":"source \"Kconfig.zephyr\"","off":false,"k":"src","refs":["k-z"],"state":null}],"focus":{"src":8},"note":null},{"type":"code","file":"zephyr/Kconfig.zephyr","abs":"~/zephyrproject/zephyr/Kconfig.zephyr","title":"source \"Kconfig.constants\"","start":8,"end":52,"lines":[{"n":8,"t":"source \"Kconfig.constants\"","off":false},{"n":9,"t":"","off":false},{"n":10,"t":"osource \"$(APPLICATION_SOURCE_DIR)/VERSION\"","off":false},{"n":11,"t":"","off":false},{"n":12,"t":"# This should be sourced early since the autogen Kconfig.dts options","off":false,"k":"why","refs":["k-dts"],"state":null},{"n":13,"t":"# and macros may get used by shields/boards/SoC defconfig or modules.","off":false},{"n":14,"t":"source \"dts/Kconfig\"","off":false,"k":"dts","refs":["k-dts"],"state":null},{"n":15,"t":"","off":false},{"gap":29},{"n":45,"t":"","off":false},{"n":46,"t":"source \"boards/Kconfig\"","off":false},{"n":47,"t":"source \"soc/Kconfig\"","off":false},{"n":48,"t":"source \"arch/Kconfig\"","off":false},{"n":49,"t":"source \"kernel/Kconfig\"","off":false},{"n":50,"t":"source \"drivers/Kconfig\"","off":false,"k":"drv","refs":["k-drv"],"state":null},{"n":51,"t":"source \"lib/Kconfig\"","off":false},{"n":52,"t":"source \"subsys/Kconfig\"","off":false}],"focus":{"dts":14,"why":12,"drv":50},"note":null},{"type":"p","html":"\u003ccode>source \"路徑\"\u003c/code> 是 Kconfig 語言的指令：把另一個 Kconfig 檔的內容接在這裡，路徑相對於 Zephyr 根目錄；\u003ccode>rsource\u003c/code> 則相對於目前這個檔案。\u003cspan data-ref=\"k-dts\">\u003ccode>dts/Kconfig\u003c/code>\u003c/span> 排在很前面，它再 \u003ccode>osource\u003c/code>（檔案不存在也不報錯）build 目錄裡產生的 \u003ccode>Kconfig.dts\u003c/code>，這個檔案第 4 節再看。\u003cspan data-ref=\"k-drv\">\u003ccode>drivers/Kconfig\u003c/code>\u003c/span> 接進 \u003ccode>drivers/serial/Kconfig\u003c/code>，後者在 \u003ccode>if SERIAL\u003c/code> 區塊裡用 \u003ccode>rsource \"Kconfig.stellaris\"\u003c/code> 接進我們的主角。","cite":[{"file":"zephyr/dts/Kconfig","abs":"~/zephyrproject/zephyr/dts/Kconfig","has":"osource \"$(KCONFIG_BINARY_DIR)/Kconfig.dts\"","line":5,"approx":null},{"file":"zephyr/drivers/serial/Kconfig","abs":"~/zephyrproject/zephyr/drivers/serial/Kconfig","has":"rsource \"Kconfig.stellaris\"","line":253,"approx":null}]},{"type":"fig","fig":{"type":"chain","id":"tree","items":[{"id":"k-root","fn":"zephyr/Kconfig","file":"kconfig.py 的第一個參數","depth":0},{"id":"k-z","fn":"Kconfig.zephyr","file":"source","depth":1},{"id":"k-dts","fn":"dts/Kconfig → build/Kconfig/Kconfig.dts","file":"source → osource","depth":2,"note":"4160 個 DT_HAS_*（第 4 節）"},{"id":"k-drv","fn":"drivers/Kconfig","file":"source","depth":2},{"id":"k-ser","fn":"drivers/serial/Kconfig","file":"source","depth":3,"note":"menuconfig SERIAL · if SERIAL"},{"id":"k-stl","fn":"drivers/serial/Kconfig.stellaris","file":"rsource","depth":4,"cls":"hot","note":"config UART_STELLARIS"}],"caption":"縮排代表 source 載入層次；被包在 if SERIAL 底下的 Kconfig.stellaris 會自動繼承 SERIAL 這個依賴條件。"}},{"type":"aside","kind":"deep","html":"Kconfig 檔的位置在樹裡有意義：被接在 \u003ccode>if SERIAL … endif\u003c/code> 之間的所有符號，都自動多一個依賴 \u003ccode>SERIAL\u003c/code>（第 2 節會看到這個效果）。\u003cbr>\u003ccode>Kconfig.zephyr\u003c/code> 註解提到，各層的 \u003ccode>Kconfig.defconfig\u003c/code>（板子、SoC）要先被接進來，因為同一個符號可以在多處定義，kconfiglib 採用「第一個條件成立的 \u003ccode>default\u003c/code>」。\u003ccode>B1\u003c/code> 的 \u003ccode>CONFIG_NUM_IRQS=43\u003c/code> 就是 \u003ccode>soc/ti/lm3s6965/Kconfig.defconfig\u003c/code> 先定的預設值。","limit":null,"title":null},{"type":"conclude","html":"kconfiglib 從 zephyr/Kconfig 出發，沿著 source、rsource、osource 讀進整棵樹；B1 一共解析 5343 個 Kconfig 檔，Kconfig.stellaris 在 if SERIAL 底下。","proof":"\u003ccode>build/zephyr/kconfig/sources.txt\u003c/code>（\u003ccode>kconfig.py\u003c/code> 寫出、已去重的檔案清單）共 5343 行，含 \u003ccode>…/build/Kconfig/Kconfig.dts\u003c/code>、\u003ccode>…/zephyr/Kconfig\u003c/code>、\u003ccode>…/drivers/serial/Kconfig.stellaris\u003c/code>；設定 log 第一行 \u003ccode>Parsing ~/zephyrproject/zephyr/Kconfig\u003c/code>","cite":[{"file":"zephyr/soc/ti/lm3s6965/Kconfig.defconfig","abs":"~/zephyrproject/zephyr/soc/ti/lm3s6965/Kconfig.defconfig","has":"default 43","line":11,"approx":null}]}]},{"title":"讓沒人指派的符號自己算出值","goal":"沒有任何片段寫 \u003ccode>CONFIG_UART_STELLARIS\u003c/code>，它仍然算出 \u003ccode>y\u003c/code>。","problem":"使用者只寫想改的符號。其餘符號必須有規則自己決定值，而且要合理：Stellaris 的 UART 驅動，應該在「板子上真的有這種 UART、而且序列埠子系統有開」時才開，其他板子不能開。所以一個符號的定義要包含兩樣東西：\u003cb>預設值\u003c/b>，以及\u003cb>依賴條件\u003c/b>；依賴不滿足時，不管預設值是什麼都必須是 n。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/serial/Kconfig.stellaris","abs":"~/zephyrproject/zephyr/drivers/serial/Kconfig.stellaris","title":"config UART_STELLARIS","start":3,"end":8,"lines":[{"n":3,"t":"config UART_STELLARIS","off":false},{"n":4,"t":"    bool \"Stellaris serial driver\"","off":false,"k":"pr","refs":["d-vis"],"state":null},{"n":5,"t":"    default y","off":false,"k":"df","refs":["d-def"],"state":null},{"n":6,"t":"    depends on DT_HAS_TI_STELLARIS_UART_ENABLED","off":false,"k":"dep","refs":["d-dep"],"state":null},{"n":7,"t":"    select SERIAL_HAS_DRIVER","off":false},{"n":8,"t":"    select SERIAL_SUPPORT_INTERRUPT","off":false}],"focus":{"pr":4,"df":5,"dep":6},"note":null},{"type":"p","html":"\u003ccode>bool \"…\"\u003c/code> 表示型別是布林，而且有一段提示文字，所以使用者看得到、可以改它。\u003cspan data-ref=\"d-def\">\u003ccode>default y\u003c/code>\u003c/span> 是預設值，\u003cspan data-ref=\"d-dep\">\u003ccode>depends on\u003c/code>\u003c/span> 是依賴。別忘了它被接在 \u003ccode>if SERIAL\u003c/code> 裡面。kconfiglib 在讀完整棵樹之後，會把每個符號的依賴（含外層 \u003ccode>if\u003c/code> 的條件）\u003cb>AND 進它的每一個 \u003ccode>default\u003c/code> 條件\u003c/b>："},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def _propagate_deps(self, node, visible_if):","start":3678,"end":3715,"lines":[{"n":3702,"t":"                # Propagate dependencies to defaults","off":false},{"n":3703,"t":"                if cur.defaults:","off":false},{"n":3704,"t":"                    cur.defaults = [(default, self._make_and(cond, dep), loc)","off":false,"k":"df","refs":["d-def","d-dep"],"state":null},{"n":3705,"t":"                                    for default, cond, loc in cur.defaults]","off":false},{"n":3706,"t":"","off":false},{"gap":4},{"n":3711,"t":"","off":false},{"n":3712,"t":"                # Propagate dependencies to selects","off":false},{"n":3713,"t":"                if cur.selects:","off":false},{"n":3714,"t":"                    cur.selects = [(target, self._make_and(cond, dep), loc)","off":false,"k":"sel","refs":["d-dep"],"state":null},{"n":3715,"t":"                                   for target, cond, loc in cur.selects]","off":false}],"focus":{"df":3704,"sel":3714},"note":null},{"type":"p","html":"所以 \u003ccode>UART_STELLARIS\u003c/code> 的預設值實際上是「\u003ccode>y\u003c/code>，條件 \u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL\u003c/code>」。算值時："},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def tri_value(self):","start":4475,"end":4521,"lines":[{"n":4495,"t":"        vis = self.visibility","off":false,"k":"vis","refs":["d-vis"],"state":null},{"n":4496,"t":"        self._write_to_conf = vis != 0","off":false},{"n":4497,"t":"","off":false},{"n":4498,"t":"        val = 0","off":false},{"n":4499,"t":"","off":false},{"n":4500,"t":"        if not self.choice:","off":false},{"n":4501,"t":"            # Non-choice symbol","off":false},{"n":4502,"t":"","off":false},{"n":4503,"t":"            if vis and self.user_value is not None:","off":false,"k":"user","refs":["d-vis"],"state":null},{"n":4504,"t":"                # If the symbol is visible and has a user value, use that","off":false},{"n":4505,"t":"                val = min(self.user_value, vis)","off":false},{"n":4506,"t":"                self._origin = _T_CONFIG, self.user_loc","off":false},{"n":4507,"t":"","off":false},{"n":4508,"t":"            else:","off":false},{"n":4509,"t":"                # Otherwise, look at defaults and weak reverse dependencies","off":false},{"n":4510,"t":"                # (implies)","off":false},{"n":4511,"t":"","off":false},{"n":4512,"t":"                for default, cond, loc in self.defaults:","off":false,"k":"loop","refs":["d-def"],"state":null},{"n":4513,"t":"                    dep_val = expr_value(cond)","off":false},{"n":4514,"t":"                    if dep_val:","off":false},{"n":4515,"t":"                        val = min(expr_value(default), dep_val)","off":false,"k":"min","refs":["d-res"],"state":null},{"n":4516,"t":"                        if val:","off":false},{"n":4517,"t":"                            self._write_to_conf = True","off":false},{"n":4518,"t":"                            self._origin = _T_DEFAULT, loc","off":false},{"n":4519,"t":"                        break","off":false}],"focus":{"vis":4495,"user":4503,"loop":4512,"min":4515},"note":null},{"type":"p","html":"先看\u003cspan data-ref=\"d-vis\">使用者能不能改、有沒有改\u003c/span>：看得到又有使用者值，就用使用者值（但不超過可見度）。\u003ccode>UART_STELLARIS\u003c/code> 沒人指派，就走預設值：依序找第一個\u003cspan data-ref=\"d-def\">條件成立\u003c/span>的 \u003ccode>default\u003c/code>，值取「預設值」和「條件值」中較小的（kconfiglib 源自 Linux，把 \u003ccode>n\u003c/code> 關閉、\u003ccode>m\u003c/code> 獨立模組、\u003ccode>y\u003c/code> 編入映像這三態存成整數 \u003ccode>0\u003c/code>、\u003ccode>1\u003c/code>、\u003ccode>2\u003c/code>；Zephyr 一般只用 \u003ccode>n\u003c/code> 和 \u003ccode>y\u003c/code>，但沿用這套 \u003ccode>min\u003c/code>、\u003ccode>max\u003c/code> 比大小運算）。\u003ccode>B1\u003c/code> 的 \u003ccode>SERIAL=y\u003c/code>、\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED=y\u003c/code>，條件是 y，所以 \u003cspan data-ref=\"d-res\">\u003ccode>UART_STELLARIS\u003c/code> = min(y, y) = y\u003c/span>。"},{"type":"fig","fig":{"type":"table","id":"calc","cols":["步驟","UART_STELLARIS","說明"],"rows":[{"id":"d-vis","cells":["使用者值？","沒有","2 個片段都沒提到它"],"cls":"dim"},{"id":"d-dep","cells":["依賴（含 \u003ccode>if SERIAL\u003c/code>）","\u003ccode>DT_HAS_…_UART_ENABLED\u003c/code>=y \u003ccode>&amp;&amp;\u003c/code> \u003ccode>SERIAL\u003c/code>=y → y","SERIAL 來自板子 defconfig；DT_HAS 來自 DTS（第 4 節）"]},{"id":"d-def","cells":["第一個成立的 default","\u003ccode>default y\u003c/code> if y","條件已含依賴"]},{"id":"d-res","cells":["結果","\u003cb>y\u003c/b>","\u003ccode>.config-trace.json\u003c/code>：\u003ccode>default\u003c/code>，\u003ccode>Kconfig.stellaris:5\u003c/code>"],"cls":"hot"}],"caption":"kconfiglib 由上往下依序求值：沒有使用者指派時，取第一個條件（含外層 if 與 depends on）成立的 default。"}},{"type":"aside","kind":"deep","html":"「可見度」是提示文字的條件值，同樣 AND 了依賴。依賴不成立時可見度是 n，這時就算使用者寫了 \u003ccode>=y\u003c/code> 也會被 \u003ccode>min(user_value, vis)\u003c/code> 壓成 n，這正是上一回 \u003ccode>UART_CONSOLE\u003c/code> 實驗「assigned y but got n」的原因。\u003cbr>\u003ccode>tri_value\u003c/code> 的結果會被快取在 \u003ccode>_cached_tri_val\u003c/code>，某個符號的值改變時，kconfiglib 會把依賴它的符號的快取清掉（\u003ccode>_rec_invalidate\u003c/code>）。","limit":null,"title":null},{"type":"conclude","html":"UART_STELLARIS 沒有使用者值，kconfiglib 取第一個條件成立的 default；外層 if SERIAL 和 depends on 已 AND 進條件，兩者都是 y，所以結果是 y。","proof":"\u003ccode>build/zephyr/.config-trace.json\u003c/code> 中 \u003ccode>['CONFIG_UART_STELLARIS', 'y', 'bool', 'y', 'default', ['…/drivers/serial/Kconfig.stellaris', 5]]\u003c/code>（欄位：名稱、可見、型別、值、來源種類、來源位置）"}]},{"title":"讓一個驅動把它提供的能力標示出來","goal":"\u003ccode>UART_STELLARIS\u003c/code> 一開，\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 就跟著變成 y；它是 \u003ccode>UART_CONSOLE\u003c/code> 能成立的前提。","problem":"\u003ccode>UART_CONSOLE\u003c/code>（把 console 輸出送到 UART）需要「至少有一個序列埠驅動」。可是 console 的 Kconfig 不可能列出所有 UART 驅動的名字，新增一個驅動就得改一次 console。反過來比較合理：\u003cb>由驅動宣告「我提供了序列埠驅動」\u003c/b>，console 只依賴這個宣告。\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 就是這個宣告，它沒有提示文字，使用者不能直接設，只能被別人拉起來。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/serial/Kconfig","abs":"~/zephyrproject/zephyr/drivers/serial/Kconfig","title":"config SERIAL_HAS_DRIVER","start":15,"end":20,"lines":[{"n":15,"t":"config SERIAL_HAS_DRIVER","off":false,"k":"b","refs":["s-has"],"state":null},{"n":16,"t":"    bool","off":false},{"n":17,"t":"    help","off":false},{"n":18,"t":"      This is an option to be enabled by individual serial driver","off":false},{"n":19,"t":"      to signal that there is a serial driver. This is being used","off":false},{"n":20,"t":"      by other drivers which are dependent on serial.","off":false}],"focus":{"b":15},"note":null},{"type":"p","html":"沒有提示文字的符號也不能在片段裡指派：在 \u003ccode>prj.conf\u003c/code> 硬寫 \u003ccode>CONFIG_SERIAL_HAS_DRIVER=y\u003c/code>，\u003ccode>kconfig.py\u003c/code> 的 \u003ccode>check_no_promptless_assign\u003c/code> 會中止設定（第 4 回第 3 節）。","cite":[{"file":"zephyr/scripts/kconfig/kconfig.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfig.py","has":"is assigned in a configuration file, but is not directly","line":162,"approx":null}]},{"type":"p","html":"\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 只寫了 \u003ccode>bool\u003c/code>，沒有提示文字，也沒有 \u003ccode>default\u003c/code>。讓它變成 y 的是上一節 \u003ccode>UART_STELLARIS\u003c/code> 裡的 \u003ccode>select SERIAL_HAS_DRIVER\u003c/code>。kconfiglib 把每個 \u003ccode>select\u003c/code> 記到被選符號的 \u003ccode>rev_dep\u003c/code>（反向依賴）："},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def _add_props_to_sym(self, node):","start":3730,"end":3762,"lines":[{"n":3758,"t":"        # Modify the reverse dependencies of the selected symbol","off":false},{"n":3759,"t":"        for target, cond, _ in node.selects:","off":false},{"n":3760,"t":"            target.rev_dep = self._make_or(","off":false,"k":"rev","refs":["s-has"],"state":null},{"n":3761,"t":"                target.rev_dep,","off":false},{"n":3762,"t":"                self._make_and(sym, cond))","off":false}],"focus":{"rev":3760},"note":null},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def tri_value(self):","start":4475,"end":4537,"lines":[{"n":4529,"t":"            # Reverse (select-related) dependencies take precedence","off":false},{"n":4530,"t":"            dep_val = expr_value(self.rev_dep)","off":false},{"n":4531,"t":"            if dep_val:","off":false},{"n":4532,"t":"                if expr_value(self.direct_dep) \u003c dep_val:","off":false},{"n":4533,"t":"                    self._warn_select_unsatisfied_deps()","off":false,"k":"warn","refs":[],"state":null},{"n":4534,"t":"","off":false},{"n":4535,"t":"                val = max(dep_val, val)","off":false,"k":"max","refs":["s-has"],"state":null},{"n":4536,"t":"                self._write_to_conf = True","off":false},{"n":4537,"t":"                self._origin = _T_SELECT, None # expanded later","off":false}],"focus":{"max":4535,"warn":4533},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-has\">\u003ccode>rev_dep\u003c/code>\u003c/span> 是所有「誰 select 了我、在什麼條件下」的 OR。算值時它\u003cb>優先於預設值\u003c/b>：結果取兩者較大的。所以 \u003cspan data-ref=\"s-has\">\u003ccode>SERIAL_HAS_DRIVER\u003c/code>\u003c/span> = max(\u003ccode>UART_STELLARIS &amp;&amp; DT_HAS… &amp;&amp; SERIAL\u003c/code>, n) = y。接著 console 的條件就成立了："},{"type":"code","file":"zephyr/drivers/console/Kconfig","abs":"~/zephyrproject/zephyr/drivers/console/Kconfig","title":"config UART_CONSOLE","start":42,"end":45,"lines":[{"n":42,"t":"config UART_CONSOLE","off":false},{"n":43,"t":"    bool \"Use UART for console\"","off":false},{"n":44,"t":"    depends on SERIAL && SERIAL_HAS_DRIVER","off":false,"k":"dep","refs":["s-con"],"state":null},{"n":45,"t":"    select CONSOLE_HAS_DRIVER","off":false}],"focus":{"dep":44},"note":null},{"type":"fig","fig":{"type":"flow","id":"sel","nodes":[{"id":"s-ser","label":"SERIAL","sub":"y（defconfig）","kind":"note","col":0,"row":0},{"id":"s-dts","label":"DT_HAS_…_UART","sub":"y（DTS）","kind":"note","col":0,"row":1},{"id":"s-stl","label":"UART_STELLARIS","sub":"default y","kind":"code","col":1,"row":0},{"id":"s-has","label":"SERIAL_HAS_DRIVER","sub":"rev_dep 成立 → y","kind":"mem","col":2,"row":0},{"id":"s-con","label":"UART_CONSOLE","sub":"y（defconfig）","kind":"ok","col":2,"row":1}],"edges":[{"from":"s-ser","to":"s-stl","kind":"data"},{"from":"s-dts","to":"s-stl","kind":"data","route":"hv"},{"from":"s-stl","to":"s-has","kind":"call","label":"select"},{"from":"s-has","to":"s-con","kind":"data"}],"caption":"UART_CONSOLE 依賴 SERIAL 和 SERIAL_HAS_DRIVER（SERIAL 那條線省略未畫）。上一回的實驗把 SERIAL 關掉，整條鏈都斷了，UART_CONSOLE 雖然被指派 y，結果仍是 n。"}},{"type":"p","html":"到這裡可以整理了：決定一個 bool 符號值的力量一共有五種。先用一個\u003cb>三層心智模型\u003c/b>記住它們的角色：第一層是\u003cb>天花板\u003c/b>（\u003ccode>depends on\u003c/code>）：不成立時，使用者的 \u003ccode>=y\u003c/code> 和 \u003ccode>default y\u003c/code> 都沒用，結果是 \u003ccode>n\u003c/code>。使用者值還要多過一道門：符號要\u003cb>有提示文字\u003c/b>才看得見（可見度 \u003ccode>vis\u003c/code> 不為 0），片段才能設它。這道門\u003cb>只擋使用者值\u003c/b>：沒有提示文字的符號 \u003ccode>vis\u003c/code> 永遠是 0，但 \u003ccode>default\u003c/code> 仍然有效，第 4 節的 \u003ccode>DT_HAS_*\u003c/code> 就是這樣變成 y 的；第二層是\u003cb>基本盤\u003c/b>（使用者指派優先，沒指派才看第一個條件成立的 \u003ccode>default\u003c/code>）；第三層是\u003cb>別人往上拉\u003c/b>（\u003ccode>imply\u003c/code> 是尊重天花板的建議，\u003ccode>select\u003c/code> 則是無視天花板直接拉成 \u003ccode>y\u003c/code>，但 Zephyr 發現依賴沒成立時會中止設定）。\u003ccode>tri_value\u003c/code> 實際套用的順序如下表：","cite":[{"file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","has":"self.kconfig._warn(msg)","line":5081,"approx":5081},{"file":"zephyr/scripts/kconfig/kconfig.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfig.py","has":"err(\"Aborting due to Kconfig warnings\")","line":132,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"prio","title":"Kconfig 求值順序（n=0、m=1、y=2）","cols":["順序","力量","怎麼併進 val","受 depends on 壓制？"],"rows":[{"cells":["0","可見度 \u003ccode>vis\u003c/code>（只管使用者值的上限）","提示文字的條件 \u003ccode>&amp;&amp;\u003c/code> \u003ccode>depends on\u003c/code>；不直接給值，也不影響 2、3、4","是：\u003ccode>vis\u003c/code> 包含 depends on"],"cls":"meta"},{"cells":["1","使用者值（片段裡的 \u003ccode>CONFIG_X=…\u003c/code>）","只有 \u003ccode>vis\u003c/code> &gt; 0 才採用：\u003ccode>min(user_value, vis)\u003c/code>。採用了就跳過 2、3","是：\u003ccode>vis\u003c/code>=0 時整個不看"]},{"cells":["2","第一個條件成立的 \u003ccode>default\u003c/code>","\u003ccode>min(default, cond)\u003c/code>","是：depends on 已 AND 進 cond"]},{"cells":["3","\u003ccode>imply\u003c/code>（\u003ccode>weak_rev_dep\u003c/code>，弱建議）","\u003ccode>depends on\u003c/code> 成立才用：\u003ccode>max(imply, val)\u003c/code>","是"]},{"cells":["4","\u003ccode>select\u003c/code>（\u003ccode>rev_dep\u003c/code>，強制拉起）","最後套、一定套：\u003ccode>max(rev_dep, val)\u003c/code>","\u003cb>否\u003c/b>：值照樣是 y，但 kconfiglib 會記一個警告，\u003ccode>kconfig.py\u003c/code> 看到就中止設定（第 4 回第 3 節）"],"cls":"hot"}],"caption":"兩個例子對照：上一回關掉 \u003ccode>SERIAL\u003c/code> 後，\u003ccode>UART_CONSOLE\u003c/code> 的 \u003ccode>vis\u003c/code> 變成 0，defconfig 的 \u003ccode>y\u003c/code> 在第 1 步就不被採用，第 2 步的條件也不成立，結果是 n。\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 則在第 4 步被 \u003ccode>select\u003c/code> 拉成 y，不看自己的 depends on。最後 bool 符號若算出 m，會升成 y。"}},{"type":"fig","fig":{"type":"table","id":"three","title":"3 個 vis 都是 0 的符號，結果不一樣","cols":["符號","可見度 \u003ccode>vis\u003c/code>","\u003ccode>depends on\u003c/code>","\u003ccode>default\u003c/code>","\u003ccode>select\u003c/code>","結果"],"rows":[{"cells":["\u003ccode>UART_CONSOLE\u003c/code>（關掉 \u003ccode>SERIAL\u003c/code> 的實驗）","0：有提示文字，但依賴不成立","不成立","沒有","沒有成立的","\u003cb>n\u003c/b>：defconfig 的 y 不被採用"],"cls":"bad"},{"cells":["\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code>","0：沒有提示文字","沒有寫","y","沒有","\u003cb>y\u003c/b>：靠 \u003ccode>default\u003c/code>"],"cls":"ok"},{"cells":["\u003ccode>SERIAL_HAS_DRIVER\u003c/code>","0：沒有提示文字","成立（\u003ccode>SERIAL\u003c/code>=y）","沒有","\u003ccode>UART_STELLARIS\u003c/code> 拉它","\u003cb>y\u003c/b>：靠 \u003ccode>select\u003c/code>"],"cls":"ok"}],"caption":"\u003ccode>vis\u003c/code> 是 0 只代表「片段設不了它」，不代表結果是 n。要看 \u003ccode>default\u003c/code> 和 \u003ccode>select\u003c/code> 有沒有給值。"}},{"type":"aside","kind":"deep","html":"\u003ccode>select\u003c/code> 會無視被選符號自己的 \u003ccode>depends on\u003c/code>：rev_dep 成立就是 y。依賴沒滿足時，kconfiglib 仍把值算成 y，同時在 \u003ccode>kconf.warnings\u003c/code> 記一個警告（\u003ccode>_warn_select_unsatisfied_deps\u003c/code>）；\u003ccode>kconfig.py\u003c/code> 因此以 \u003ccode>Aborting due to Kconfig warnings\u003c/code> 中止，不會寫出 \u003ccode>.config\u003c/code>。用一個只有 3 個符號的 Kconfig 檔跑 \u003ccode>kconfig.py\u003c/code>，結果就是這樣。所以寫 \u003ccode>select\u003c/code> 的人，要自己保證被選符號的依賴成立。\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 自己的依賴只有外層的 \u003ccode>if SERIAL\u003c/code>，\u003ccode>B1\u003c/code> 滿足，所以沒有警告。\u003cbr>另有弱反向依賴 \u003ccode>imply\u003c/code>：它把預設值拉成 y，但使用者可以手動關掉，而且不會無視被選符號的 \u003ccode>depends on\u003c/code>。驗收裡的 \u003ccode>imply\u003c/code> 3 就是這種。","limit":null,"title":null},{"type":"conclude","html":"select 把 UART_STELLARIS 記進 SERIAL_HAS_DRIVER 的 rev_dep，rev_dep 優先於 default，所以 SERIAL_HAS_DRIVER 被拉成 y；UART_CONSOLE 的兩個依賴因此都成立。","proof":"\u003ccode>.config-trace.json\u003c/code>：\u003ccode>['CONFIG_SERIAL_HAS_DRIVER', 'n', 'bool', 'y', 'select', ['UART_STELLARIS &amp;&amp; DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL']]\u003c/code>（可見欄是 n：沒有提示文字；條件字串證明 depends on 和 if SERIAL 都已 AND 進 select）"}]},{"title":"讓 Kconfig 讀得到 devicetree","goal":"\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code> 的值由第 2 回的 \u003ccode>edt.pickle\u003c/code> 決定；\u003ccode>SRAM_SIZE\u003c/code> 的 64 也是。","problem":"第 2 節的依賴 \u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code> 不是人寫的設定，它描述的是「這塊板子的 DTS 裡有沒有 okay 的 \u003ccode>ti,stellaris-uart\u003c/code> 節點」。這個答案在 \u003ccode>edt.pickle\u003c/code> 裡。Kconfig 檔是靜態文字，要讓它問 DTS 問題，需要兩樣東西：\u003cb>一份替每種 compatible 產生的 Kconfig 檔，以及一個能在 Kconfig 裡呼叫、會去讀 pickle 的函式\u003c/b>。這也是第 1 回 \u003ccode>dts\u003c/code> 模組必須排在 \u003ccode>kconfig\u003c/code> 前面的原因。","lead":null,"blocks":[{"type":"p","html":"第一樣是 \u003ccode>dts.cmake\u003c/code> 呼叫的 \u003ccode>gen_driver_kconfig_dts.py\u003c/code>：替 \u003ccode>dts/bindings\u003c/code> 裡的每一個 compatible 套這個樣板，寫成 \u003ccode>build/Kconfig/Kconfig.dts\u003c/code>："},{"type":"code","file":"zephyr/scripts/dts/gen_driver_kconfig_dts.py","abs":"~/zephyrproject/zephyr/scripts/dts/gen_driver_kconfig_dts.py","title":"KCONFIG_TEMPLATE = \"\"\"","start":26,"end":30,"lines":[{"n":26,"t":"KCONFIG_TEMPLATE = \"\"\"","off":false},{"n":27,"t":"DT_COMPAT_{COMPAT} := {compat}","off":false,"k":"v","refs":["t-gen"],"state":null},{"n":28,"t":"","off":false},{"n":29,"t":"config DT_HAS_{COMPAT}_ENABLED","off":false},{"n":30,"t":"\\tdef_bool $(dt_compat_enabled,$(DT_COMPAT_{COMPAT}))\"\"\"","off":false,"k":"fn","refs":["t-gen","t-fn"],"state":null}],"focus":{"v":27,"fn":30},"note":null},{"type":"p","html":"\u003ccode>def_bool 值\u003c/code> 是「沒有提示文字的 bool，預設值是這個」的簡寫。\u003ccode>$(函式,參數)\u003c/code> 是 Kconfig 的前處理函式呼叫，在解析 Kconfig 檔時就展開成一個字串。Zephyr 在 \u003ccode>kconfigfunctions.py\u003c/code> 裡用 Python 實作這些函式；這個模組一被載入就去讀 \u003cspan data-ref=\"t-pk\">\u003ccode>EDT_PICKLE\u003c/code>\u003c/span> 這個環境變數指的檔案："},{"type":"code","file":"zephyr/scripts/kconfig/kconfigfunctions.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfigfunctions.py","title":"if not doc_mode:","start":24,"end":34,"lines":[{"n":24,"t":"if not doc_mode:","off":false},{"n":25,"t":"    EDT_PICKLE = os.environ.get(\"EDT_PICKLE\")","off":false,"k":"env","refs":["t-pk"],"state":null},{"n":26,"t":"","off":false},{"n":27,"t":"    # The \"if\" handles a missing dts.","off":false},{"n":28,"t":"    if EDT_PICKLE is not None and os.path.isfile(EDT_PICKLE):","off":false},{"n":29,"t":"        with open(EDT_PICKLE, 'rb') as f:","off":false},{"n":30,"t":"            edt = pickle.load(f)","off":false,"k":"ld","refs":["t-pk"],"state":null},{"n":31,"t":"            edtlib = inspect.getmodule(edt)","off":false},{"n":32,"t":"    else:","off":false},{"n":33,"t":"        edt = None","off":false},{"n":34,"t":"        edtlib = None","off":false}],"focus":{"env":25,"ld":30},"note":null},{"type":"code","file":"zephyr/scripts/kconfig/kconfigfunctions.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfigfunctions.py","title":"def dt_compat_enabled(kconf, _, compat):","start":860,"end":868,"lines":[{"n":860,"t":"def dt_compat_enabled(kconf, _, compat):","off":false},{"n":861,"t":"    \"\"\"","off":false},{"n":862,"t":"    This function takes a 'compat' and returns \"y\" if we find a status \"okay\"","off":false},{"n":863,"t":"    compatible node in the EDT otherwise we return \"n\"","off":false},{"n":864,"t":"    \"\"\"","off":false},{"n":865,"t":"    if doc_mode or edt is None:","off":false},{"n":866,"t":"        return \"n\"","off":false},{"n":867,"t":"","off":false},{"n":868,"t":"    return \"y\" if compat in edt.compat2okay else \"n\"","off":false,"k":"ok","refs":["t-fn"],"state":null}],"focus":{"ok":868},"note":null},{"type":"p","html":"\u003cspan data-ref=\"t-fn\">\u003ccode>dt_compat_enabled\u003c/code>\u003c/span> 查的正是第 3 回 instance 編號用的那張 \u003ccode>compat2okay\u003c/code>：有 okay 的節點就回傳 \u003ccode>\"y\"\u003c/code>。\u003ccode>kconfig.cmake\u003c/code> 啟動 \u003ccode>kconfig.py\u003c/code> 時，把 \u003ccode>EDT_PICKLE=…/edt.pickle\u003c/code> 放在環境變數裡傳過去。同一套機制也讓 \u003ccode>SRAM_SIZE\u003c/code> 的預設值寫成 \u003ccode>$(dt_chosen_reg_size_int,$(DT_CHOSEN_Z_SRAM),0,K)\u003c/code>：讀 \u003ccode>/chosen\u003c/code> 的 \u003ccode>zephyr,sram\u003c/code> 指到的節點，取 reg 的大小，以 KB 為單位。","cite":[{"file":"zephyr/cmake/modules/kconfig.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kconfig.cmake","has":"EDT_PICKLE=${EDT_PICKLE}","line":213,"approx":null},{"file":"zephyr/arch/Kconfig","abs":"~/zephyrproject/zephyr/arch/Kconfig","has":"default $(dt_chosen_reg_size_int,$(DT_CHOSEN_Z_SRAM),0,K)","line":326,"approx":null}]},{"type":"fig","fig":{"type":"flow","id":"dtk","nodes":[{"id":"t-pk","label":"edt.pickle","sub":"第 2 回","kind":"mem","col":0,"row":0},{"id":"t-gen","label":"Kconfig.dts","sub":"4160 個 DT_HAS_*","kind":"mem","col":0,"row":1},{"id":"t-fn","label":"dt_compat_enabled","sub":"compat2okay 查表","kind":"code","col":1,"row":0},{"id":"t-has","label":"DT_HAS_…_UART_ENABLED","sub":"y · 11 個是 y","kind":"ok","col":2,"row":0}],"edges":[{"from":"t-pk","to":"t-fn","kind":"data"},{"from":"t-gen","to":"t-fn","kind":"call","route":"hv"},{"from":"t-fn","to":"t-has","kind":"data"}],"caption":"Kconfig.dts 提供 4160 個符號的定義，值則要靠函式去讀 pickle。SRAM_SIZE 走的是同一條路，只是換成 dt_chosen_reg_size_int 這個函式。"}},{"type":"aside","kind":"deep","html":"overlay 實驗（第 3 回關掉 uart0 的那個）在 Kconfig 這邊的效果：\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code> 仍是 y（uart1、uart2 還是 okay），所以 \u003ccode>UART_STELLARIS\u003c/code> 仍是 y；但 \u003ccode>soc/ti/lm3s6965/Kconfig.defconfig\u003c/code> 裡依賴 \u003ccode>$(dt_nodelabel_enabled,uart0)\u003c/code> 的 \u003ccode>UART_STELLARIS_PORT_0\u003c/code> 從 \u003ccode>.config\u003c/code> 裡消失了。\u003cbr>\u003ccode>SRAM_SIZE\u003c/code> 的說明文字標了 DEPRECATED，建議改從 devicetree 的 \u003ccode>zephyr,sram\u003c/code> 拿；Kconfig 符號仍然存在，所以 \u003ccode>B1\u003c/code> 的 \u003ccode>.config\u003c/code> 有 \u003ccode>CONFIG_SRAM_SIZE=64\u003c/code>。","limit":null,"title":null},{"type":"conclude","html":"gen_driver_kconfig_dts.py 為 4160 種 compatible 各寫一個 DT_HAS_* 符號，值由 dt_compat_enabled 查 edt.pickle 的 compat2okay 決定；B1 有 11 個是 y，其中包括 TI_STELLARIS_UART。","proof":"\u003ccode>grep -c \"^config DT_HAS\" build/Kconfig/Kconfig.dts\u003c/code> → 4160；\u003ccode>grep -c \"^CONFIG_DT_HAS.*=y\" .config\u003c/code> → 11；trace：\u003ccode>['CONFIG_DT_HAS_TI_STELLARIS_UART_ENABLED', 'n', 'bool', 'y', 'default', ['…/build/Kconfig/Kconfig.dts', 18393]]\u003c/code>、\u003ccode>['CONFIG_SRAM_SIZE', 'y', 'int', '64', 'default', ['…/zephyr/arch/Kconfig', 326]]\u003c/code>"}]}],"minutes":21,"prev":{"n":4,"title":"把設定片段合併成一份 .config","href":"04-kconfig-merge.html","ready":true},"nextCh":{"n":6,"title":"讓每個 .c 同時看見兩份產物（大完結）","href":"06-two-headers.html","ready":true},"toc":[{"n":1,"title":"把一條 west build 拆成設定和建置兩步","href":"01-west-to-cmake.html"},{"n":2,"title":"把板子的 DTS 疊成一棵有型別的樹","href":"02-devicetree-merge.html"},{"n":3,"title":"把樹上的每個值變成 C 巨集","href":"03-dt-macros.html"},{"n":4,"title":"把設定片段合併成一份 .config","href":"04-kconfig-merge.html"},{"n":5,"title":"決定每一個 Kconfig 符號的值","href":"05-kconfig-resolve.html"},{"n":6,"title":"讓每個 .c 同時看見兩份產物（大完結）","href":"06-two-headers.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/Kconfig","zephyr/Kconfig.zephyr","zephyr/drivers/serial/Kconfig.stellaris","zephyr/scripts/kconfig/kconfiglib.py","zephyr/drivers/serial/Kconfig","zephyr/drivers/console/Kconfig","zephyr/scripts/dts/gen_driver_kconfig_dts.py","zephyr/scripts/kconfig/kconfigfunctions.py"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / samples/hello_world)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch1：系統總覽與核心哲學","href":"../01-overview/index.html"},"next":{"title":"Ch3：系統啟動與初始化流水線","href":"../03-boot/index.html"},"viz":[{"title":"Ch2 入門：一個硬體描述經過誰、變成什麼","href":"../../codeviz/02-build/intro.html"},{"title":"Ch2 總覽：UART0 從 .dts 到 DT 巨集","href":"../../codeviz/02-build/overview.html"}]},"lab":null,"series":{"title":"Ch2：建置系統與組態引擎","subtitle":"west build 怎麼把 Kconfig 和 DTS 變成 autoconf.h 和 devicetree_generated.h？用 hello_world 的 UART0 從頭追到 zephyr.elf","count":6},"n":5,"title":"決定每一個 Kconfig 符號的值","predict":{"q":"沒有任何設定檔寫 \u003ccode>CONFIG_SERIAL_HAS_DRIVER=y\u003c/code>，它最後卻是 y。可能是誰設的？","a":"是另一個選項用 \u003ccode>select\u003c/code> 把它拉成 y。這裡是 \u003ccode>UART_STELLARIS\u003c/code>。"},"goal":"讓 5343 個 Kconfig 檔裡的每個符號，依 depends on、select、default 得到唯一的值。","done":"CONFIG_UART_STELLARIS 靠 default y 加上 DT_HAS_TI_STELLARIS_UART_ENABLED（讀 edt.pickle）變成 y；SERIAL_HAS_DRIVER 被它 select；SRAM_SIZE 的 64 來自 DTS；SERIAL_HAS_DRIVER 沒有提示文字，不能在片段裡直接指派。","question":null,"recall":"上回說到，\u003ccode>kconfig.py\u003c/code> 把 \u003ccode>qemu_cortex_m3_defconfig\u003c/code> 和 \u003ccode>prj.conf\u003c/code> 疊起來，寫出 \u003ccode>.config\u003c/code>（284 個值、422 個 n）和 \u003ccode>autoconf.h\u003c/code>，CMake 再用 \u003ccode>import_kconfig\u003c/code> 拿到 \u003ccode>CONFIG_UART_STELLARIS=y\u003c/code>，把 \u003ccode>uart_stellaris.c\u003c/code> 加進建置。可是 \u003ccode>B1\u003c/code> 的片段只指派了 4 個符號（\u003ccode>CONSOLE\u003c/code>、\u003ccode>UART_CONSOLE\u003c/code>、\u003ccode>SERIAL\u003c/code>、\u003ccode>SCHED_MULTIQ\u003c/code>），其餘 280 個值是怎麼來的？","next":"兩份產物都齊了：\u003ccode>devicetree_generated.h\u003c/code> 說 UART0 在 \u003ccode>0x4000c000\u003c/code>，\u003ccode>autoconf.h\u003c/code> 說 \u003ccode>CONFIG_UART_CONSOLE=1\u003c/code>。最後一回是大完結：看它們怎麼被塞進每一條編譯指令，在 hello_world 的 \u003ccode>printk\u003c/code> 裡會合，最後變成一條寫到 \u003ccode>0x4000c000\u003c/code> 的指令。","verify":"讀 \u003ccode>build/zephyr/.config-trace.json\u003c/code>（706 筆，每筆記錄值和它的來源）：\u003col>\u003cli>來源分布：\u003ccode>assign\u003c/code> 4、\u003ccode>default\u003c/code> 210、\u003ccode>select\u003c/code> 66、\u003ccode>imply\u003c/code> 3、\u003ccode>unset\u003c/code> 423。284 個有值的符號裡只有 4 個是片段指派的。前 4 項加起來是 283，比 284 少 1：\u003ccode>CONFIG_COMPILER_OPT\u003c/code> 是空字串，\u003ccode>.config\u003c/code> 寫成 \u003ccode>=\"\"\u003c/code>，trace 卻記成 \u003ccode>unset\u003c/code>；所以 \u003ccode>unset\u003c/code> 也比 422 個 \u003ccode>is not set\u003c/code> 多 1。\u003cbr>這是全新設定（\u003ccode>west build -p always\u003c/code>）的分布。第 1 回重跑過 \u003ccode>--cmake-only\u003c/code> 的 build 目錄，\u003ccode>kconfig.cmake\u003c/code> 改讀 \u003ccode>.config\u003c/code> 自己（第 4 回第 2 節的進階說明）。\u003ccode>.config\u003c/code> 裡有提示文字的符號大多因此算成指派，寫 \u003ccode>is not set\u003c/code> 的也算，\u003ccode>assign\u003c/code> 會變成 506。\u003cbr>這些總數會隨你的 workspace 裝了哪些 module 而不同；要對的是關係，例如 trace 的筆數 = 設值行數 + \u003ccode>is not set\u003c/code> 行數。\u003c/li>\u003cli>\u003ccode>UART_STELLARIS\u003c/code>：\u003ccode>default\u003c/code>，\u003ccode>Kconfig.stellaris:5\u003c/code>。沒人指派，靠預設值和依賴算出 y。\u003c/li>\u003cli>\u003ccode>SERIAL_HAS_DRIVER\u003c/code>：\u003ccode>select\u003c/code>，條件 \u003ccode>UART_STELLARIS &amp;&amp; DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL\u003c/code>。被驅動拉起來。\u003c/li>\u003cli>\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code>：\u003ccode>default\u003c/code>，\u003ccode>build/Kconfig/Kconfig.dts:18393\u003c/code>；\u003ccode>SRAM_SIZE\u003c/code>=64：\u003ccode>default\u003c/code>，\u003ccode>arch/Kconfig:326\u003c/code>。值來自 devicetree。\u003c/li>\u003cli>\u003ccode>sources.txt\u003c/code> 5343 個檔案：整棵 Kconfig 樹都被讀過，\u003ccode>Kconfig.stellaris\u003c/code> 在其中。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"把散在各目錄的定義接成一棵樹","goal":"kconfiglib 從一個根檔出發，讀進 5343 個 Kconfig 檔，其中包括 \u003ccode>drivers/serial/Kconfig.stellaris\u003c/code>。","problem":"每個符號的定義（型別、預設值、依賴）寫在它所屬程式碼旁邊的 \u003ccode>Kconfig\u003c/code> 檔裡：序列埠驅動的寫在 \u003ccode>drivers/serial/\u003c/code>，核心的寫在 \u003ccode>kernel/\u003c/code>。這樣驅動作者只改自己的目錄。但 kconfiglib 需要看到\u003cb>所有\u003c/b>符號，才能算出彼此依賴的值。所以要有一個根檔，用類似 \u003ccode>#include\u003c/code> 的指令一層一層把其他檔案接進來。","lead":null,"blocks":[{"type":"p","html":"根檔就是 \u003ccode>kconfig.py\u003c/code> 的第一個參數 \u003ccode>zephyr/Kconfig\u003c/code>，它只有一行有用的內容："},{"type":"code","file":"zephyr/Kconfig","abs":"~/zephyrproject/zephyr/Kconfig","title":"mainmenu \"Zephyr Kernel Configuration\"","start":6,"end":8,"lines":[{"n":6,"t":"mainmenu \"Zephyr Kernel Configuration\"","off":false},{"n":7,"t":"","off":false},{"n":8,"t":"source \"Kconfig.zephyr\"","off":false,"k":"src","refs":["k-z"],"state":null}],"focus":{"src":8},"note":null},{"type":"code","file":"zephyr/Kconfig.zephyr","abs":"~/zephyrproject/zephyr/Kconfig.zephyr","title":"source \"Kconfig.constants\"","start":8,"end":52,"lines":[{"n":8,"t":"source \"Kconfig.constants\"","off":false},{"n":9,"t":"","off":false},{"n":10,"t":"osource \"$(APPLICATION_SOURCE_DIR)/VERSION\"","off":false},{"n":11,"t":"","off":false},{"n":12,"t":"# This should be sourced early since the autogen Kconfig.dts options","off":false,"k":"why","refs":["k-dts"],"state":null},{"n":13,"t":"# and macros may get used by shields/boards/SoC defconfig or modules.","off":false},{"n":14,"t":"source \"dts/Kconfig\"","off":false,"k":"dts","refs":["k-dts"],"state":null},{"n":15,"t":"","off":false},{"gap":29},{"n":45,"t":"","off":false},{"n":46,"t":"source \"boards/Kconfig\"","off":false},{"n":47,"t":"source \"soc/Kconfig\"","off":false},{"n":48,"t":"source \"arch/Kconfig\"","off":false},{"n":49,"t":"source \"kernel/Kconfig\"","off":false},{"n":50,"t":"source \"drivers/Kconfig\"","off":false,"k":"drv","refs":["k-drv"],"state":null},{"n":51,"t":"source \"lib/Kconfig\"","off":false},{"n":52,"t":"source \"subsys/Kconfig\"","off":false}],"focus":{"dts":14,"why":12,"drv":50},"note":null},{"type":"p","html":"\u003ccode>source \"路徑\"\u003c/code> 是 Kconfig 語言的指令：把另一個 Kconfig 檔的內容接在這裡，路徑相對於 Zephyr 根目錄；\u003ccode>rsource\u003c/code> 則相對於目前這個檔案。\u003cspan data-ref=\"k-dts\">\u003ccode>dts/Kconfig\u003c/code>\u003c/span> 排在很前面，它再 \u003ccode>osource\u003c/code>（檔案不存在也不報錯）build 目錄裡產生的 \u003ccode>Kconfig.dts\u003c/code>，這個檔案第 4 節再看。\u003cspan data-ref=\"k-drv\">\u003ccode>drivers/Kconfig\u003c/code>\u003c/span> 接進 \u003ccode>drivers/serial/Kconfig\u003c/code>，後者在 \u003ccode>if SERIAL\u003c/code> 區塊裡用 \u003ccode>rsource \"Kconfig.stellaris\"\u003c/code> 接進我們的主角。","cite":[{"file":"zephyr/dts/Kconfig","abs":"~/zephyrproject/zephyr/dts/Kconfig","has":"osource \"$(KCONFIG_BINARY_DIR)/Kconfig.dts\"","line":5,"approx":null},{"file":"zephyr/drivers/serial/Kconfig","abs":"~/zephyrproject/zephyr/drivers/serial/Kconfig","has":"rsource \"Kconfig.stellaris\"","line":253,"approx":null}]},{"type":"fig","fig":{"type":"chain","id":"tree","items":[{"id":"k-root","fn":"zephyr/Kconfig","file":"kconfig.py 的第一個參數","depth":0},{"id":"k-z","fn":"Kconfig.zephyr","file":"source","depth":1},{"id":"k-dts","fn":"dts/Kconfig → build/Kconfig/Kconfig.dts","file":"source → osource","depth":2,"note":"4160 個 DT_HAS_*（第 4 節）"},{"id":"k-drv","fn":"drivers/Kconfig","file":"source","depth":2},{"id":"k-ser","fn":"drivers/serial/Kconfig","file":"source","depth":3,"note":"menuconfig SERIAL · if SERIAL"},{"id":"k-stl","fn":"drivers/serial/Kconfig.stellaris","file":"rsource","depth":4,"cls":"hot","note":"config UART_STELLARIS"}],"caption":"縮排代表 source 載入層次；被包在 if SERIAL 底下的 Kconfig.stellaris 會自動繼承 SERIAL 這個依賴條件。"}},{"type":"aside","kind":"deep","html":"Kconfig 檔的位置在樹裡有意義：被接在 \u003ccode>if SERIAL … endif\u003c/code> 之間的所有符號，都自動多一個依賴 \u003ccode>SERIAL\u003c/code>（第 2 節會看到這個效果）。\u003cbr>\u003ccode>Kconfig.zephyr\u003c/code> 註解提到，各層的 \u003ccode>Kconfig.defconfig\u003c/code>（板子、SoC）要先被接進來，因為同一個符號可以在多處定義，kconfiglib 採用「第一個條件成立的 \u003ccode>default\u003c/code>」。\u003ccode>B1\u003c/code> 的 \u003ccode>CONFIG_NUM_IRQS=43\u003c/code> 就是 \u003ccode>soc/ti/lm3s6965/Kconfig.defconfig\u003c/code> 先定的預設值。","limit":null,"title":null},{"type":"conclude","html":"kconfiglib 從 zephyr/Kconfig 出發，沿著 source、rsource、osource 讀進整棵樹；B1 一共解析 5343 個 Kconfig 檔，Kconfig.stellaris 在 if SERIAL 底下。","proof":"\u003ccode>build/zephyr/kconfig/sources.txt\u003c/code>（\u003ccode>kconfig.py\u003c/code> 寫出、已去重的檔案清單）共 5343 行，含 \u003ccode>…/build/Kconfig/Kconfig.dts\u003c/code>、\u003ccode>…/zephyr/Kconfig\u003c/code>、\u003ccode>…/drivers/serial/Kconfig.stellaris\u003c/code>；設定 log 第一行 \u003ccode>Parsing ~/zephyrproject/zephyr/Kconfig\u003c/code>","cite":[{"file":"zephyr/soc/ti/lm3s6965/Kconfig.defconfig","abs":"~/zephyrproject/zephyr/soc/ti/lm3s6965/Kconfig.defconfig","has":"default 43","line":11,"approx":null}]}]},{"title":"讓沒人指派的符號自己算出值","goal":"沒有任何片段寫 \u003ccode>CONFIG_UART_STELLARIS\u003c/code>，它仍然算出 \u003ccode>y\u003c/code>。","problem":"使用者只寫想改的符號。其餘符號必須有規則自己決定值，而且要合理：Stellaris 的 UART 驅動，應該在「板子上真的有這種 UART、而且序列埠子系統有開」時才開，其他板子不能開。所以一個符號的定義要包含兩樣東西：\u003cb>預設值\u003c/b>，以及\u003cb>依賴條件\u003c/b>；依賴不滿足時，不管預設值是什麼都必須是 n。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/serial/Kconfig.stellaris","abs":"~/zephyrproject/zephyr/drivers/serial/Kconfig.stellaris","title":"config UART_STELLARIS","start":3,"end":8,"lines":[{"n":3,"t":"config UART_STELLARIS","off":false},{"n":4,"t":"    bool \"Stellaris serial driver\"","off":false,"k":"pr","refs":[],"state":null},{"n":5,"t":"    default y","off":false,"k":"df","refs":["cond-def"],"state":null},{"n":6,"t":"    depends on DT_HAS_TI_STELLARIS_UART_ENABLED","off":false,"k":"dep","refs":["cond-dep"],"state":null},{"n":7,"t":"    select SERIAL_HAS_DRIVER","off":false},{"n":8,"t":"    select SERIAL_SUPPORT_INTERRUPT","off":false}],"focus":{"pr":4,"df":5,"dep":6},"note":null},{"type":"p","html":"\u003ccode>bool \"…\"\u003c/code> 表示型別是布林，而且有一段提示文字，所以使用者看得到、可以改它。\u003cspan data-ref=\"cond-def\">\u003ccode>default y\u003c/code>\u003c/span> 是預設值，\u003cspan data-ref=\"cond-dep\">\u003ccode>depends on\u003c/code>\u003c/span> 是依賴。別忘了它被接在 \u003ccode>if SERIAL\u003c/code> 裡面。kconfiglib 在讀完整棵樹之後，會把每個符號的依賴（含外層 \u003ccode>if\u003c/code> 的條件）\u003cb>AND 進它的每一個 \u003ccode>default\u003c/code> 條件\u003c/b>："},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def _propagate_deps(self, node, visible_if):","start":3678,"end":3715,"lines":[{"n":3702,"t":"                # Propagate dependencies to defaults","off":false},{"n":3703,"t":"                if cur.defaults:","off":false},{"n":3704,"t":"                    cur.defaults = [(default, self._make_and(cond, dep), loc)","off":false,"k":"df","refs":["cond-def","cond-dep"],"state":null},{"n":3705,"t":"                                    for default, cond, loc in cur.defaults]","off":false},{"n":3706,"t":"","off":false},{"gap":4},{"n":3711,"t":"","off":false},{"n":3712,"t":"                # Propagate dependencies to selects","off":false},{"n":3713,"t":"                if cur.selects:","off":false},{"n":3714,"t":"                    cur.selects = [(target, self._make_and(cond, dep), loc)","off":false,"k":"sel","refs":["cond-dep"],"state":null},{"n":3715,"t":"                                   for target, cond, loc in cur.selects]","off":false}],"focus":{"df":3704,"sel":3714},"note":null},{"type":"p","html":"所以 \u003ccode>UART_STELLARIS\u003c/code> 的預設值實際上是「\u003ccode>y\u003c/code>，條件 \u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL\u003c/code>」。算值時："},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def tri_value(self):","start":4475,"end":4521,"lines":[{"n":4495,"t":"        vis = self.visibility","off":false,"k":"vis","refs":[],"state":null},{"n":4496,"t":"        self._write_to_conf = vis != 0","off":false},{"n":4497,"t":"","off":false},{"n":4498,"t":"        val = 0","off":false},{"n":4499,"t":"","off":false},{"n":4500,"t":"        if not self.choice:","off":false},{"n":4501,"t":"            # Non-choice symbol","off":false},{"n":4502,"t":"","off":false},{"n":4503,"t":"            if vis and self.user_value is not None:","off":false,"k":"user","refs":[],"state":null},{"n":4504,"t":"                # If the symbol is visible and has a user value, use that","off":false},{"n":4505,"t":"                val = min(self.user_value, vis)","off":false},{"n":4506,"t":"                self._origin = _T_CONFIG, self.user_loc","off":false},{"n":4507,"t":"","off":false},{"n":4508,"t":"            else:","off":false},{"n":4509,"t":"                # Otherwise, look at defaults and weak reverse dependencies","off":false},{"n":4510,"t":"                # (implies)","off":false},{"n":4511,"t":"","off":false},{"n":4512,"t":"                for default, cond, loc in self.defaults:","off":false,"k":"loop","refs":["cond-def"],"state":null},{"n":4513,"t":"                    dep_val = expr_value(cond)","off":false},{"n":4514,"t":"                    if dep_val:","off":false},{"n":4515,"t":"                        val = min(expr_value(default), dep_val)","off":false,"k":"min","refs":["cond-res"],"state":null},{"n":4516,"t":"                        if val:","off":false},{"n":4517,"t":"                            self._write_to_conf = True","off":false},{"n":4518,"t":"                            self._origin = _T_DEFAULT, loc","off":false},{"n":4519,"t":"                        break","off":false}],"focus":{"vis":4495,"user":4503,"loop":4512,"min":4515},"note":null},{"type":"p","html":"先看使用者能不能改、有沒有改：看得到又有使用者值，就用使用者值（但不超過可見度）。\u003ccode>UART_STELLARIS\u003c/code> 沒人指派，就走預設值：依序找第一個\u003cspan data-ref=\"cond-def\">條件成立\u003c/span>的 \u003ccode>default\u003c/code>，值取「預設值」和「條件值」中較小的（kconfiglib 源自 Linux，把 \u003ccode>n\u003c/code> 關閉、\u003ccode>m\u003c/code> 獨立模組、\u003ccode>y\u003c/code> 編入映像這三態存成整數 \u003ccode>0\u003c/code>、\u003ccode>1\u003c/code>、\u003ccode>2\u003c/code>；Zephyr 一般只用 \u003ccode>n\u003c/code> 和 \u003ccode>y\u003c/code>，但沿用這套 \u003ccode>min\u003c/code>、\u003ccode>max\u003c/code> 比大小運算）。\u003ccode>B1\u003c/code> 的 \u003ccode>SERIAL=y\u003c/code>、\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED=y\u003c/code>，條件是 y，所以 \u003cspan data-ref=\"cond-res\">\u003ccode>UART_STELLARIS\u003c/code> = min(y, y) = y\u003c/span>。"},{"type":"p","html":"把寫在兩個檔案裡的條件畫在一起。注意左邊那個 \u003ccode>if SERIAL\u003c/code>：它不在 \u003ccode>UART_STELLARIS\u003c/code> 的定義裡，卻一樣要成立："},{"type":"fig","fig":{"type":"tree","id":"cond","title":"外層的 if 也算進條件裡","alt":"if SERIAL 包住 Kconfig.stellaris。SERIAL 和 DT_HAS 兩個條件 AND 起來是 y，default y 才生效，所以 UART_STELLARIS 是 y","width":390,"height":336,"legend":"DT_HAS_… 是 DT_HAS_TI_STELLARIS_UART_ENABLED 的縮寫。外層的框是檔案，裡面的框是它接進來的檔案。","items":{"out":{"shape":"box","x":195,"y":84,"w":378,"h":156,"tone":"plain"},"oT":{"shape":"text","x":16,"y":24,"size":14,"label":"drivers/serial/Kconfig","anchor":"start"},"ser":{"shape":"box","x":67,"y":104,"w":112,"h":50,"label":"if SERIAL","sub":"y（defconfig）","tone":"ok"},"inn":{"shape":"box","x":252,"y":96,"w":248,"h":116,"tone":"plain"},"iT":{"shape":"text","x":138,"y":54,"size":14,"label":"Kconfig.stellaris","anchor":"start"},"dep":{"shape":"box","x":192,"y":104,"w":112,"h":50,"label":"DT_HAS_…","sub":"depends on：y","tone":"ok"},"def":{"shape":"box","x":316,"y":104,"w":104,"h":50,"label":"default y","sub":"預設值","tone":"ok"},"and":{"shape":"box","x":130,"y":212,"w":180,"h":50,"label":"條件 = y","sub":"DT_HAS_… && SERIAL","tone":"ok"},"res":{"shape":"box","x":250,"y":300,"w":200,"h":54,"label":"UART_STELLARIS = y","sub":"min(預設值 y, 條件 y)","tone":"accent"}},"edges":{"ser-and":{"from":"ser","to":"and"},"dep-and":{"from":"dep","to":"and"},"and-res":{"from":"and","to":"res"},"def-res":{"from":"def","to":"res"}},"hot":["ser","ser-and"]}},{"type":"p","html":"任何一個條件是 n，\u003ccode>min\u003c/code> 就把結果壓成 n，寫了 \u003ccode>default y\u003c/code> 也沒用。別的板子沒有這種 UART，\u003ccode>DT_HAS_…\u003c/code> 是 n，這個驅動就不會被編進去。"},{"type":"aside","kind":"deep","html":"「可見度」是提示文字的條件值，同樣 AND 了依賴。依賴不成立時可見度是 n，這時就算使用者寫了 \u003ccode>=y\u003c/code> 也會被 \u003ccode>min(user_value, vis)\u003c/code> 壓成 n，這正是上一回 \u003ccode>UART_CONSOLE\u003c/code> 實驗「assigned y but got n」的原因。\u003cbr>\u003ccode>tri_value\u003c/code> 的結果會被快取在 \u003ccode>_cached_tri_val\u003c/code>，某個符號的值改變時，kconfiglib 會把依賴它的符號的快取清掉（\u003ccode>_rec_invalidate\u003c/code>）。","limit":null,"title":null},{"type":"conclude","html":"UART_STELLARIS 沒有使用者值，kconfiglib 取第一個條件成立的 default；外層 if SERIAL 和 depends on 已 AND 進條件，兩者都是 y，所以結果是 y。","proof":"\u003ccode>build/zephyr/.config-trace.json\u003c/code> 中 \u003ccode>['CONFIG_UART_STELLARIS', 'y', 'bool', 'y', 'default', ['…/drivers/serial/Kconfig.stellaris', 5]]\u003c/code>（欄位：名稱、可見、型別、值、來源種類、來源位置）"}]},{"title":"讓一個驅動把它提供的能力標示出來","goal":"\u003ccode>UART_STELLARIS\u003c/code> 一開，\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 就跟著變成 y；它是 \u003ccode>UART_CONSOLE\u003c/code> 能成立的前提。","problem":"\u003ccode>UART_CONSOLE\u003c/code>（把 console 輸出送到 UART）需要「至少有一個序列埠驅動」。可是 console 的 Kconfig 不可能列出所有 UART 驅動的名字，新增一個驅動就得改一次 console。反過來比較合理：\u003cb>由驅動宣告「我提供了序列埠驅動」\u003c/b>，console 只依賴這個宣告。\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 就是這個宣告，它沒有提示文字，使用者不能直接設，只能被別人拉起來。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/serial/Kconfig","abs":"~/zephyrproject/zephyr/drivers/serial/Kconfig","title":"config SERIAL_HAS_DRIVER","start":15,"end":20,"lines":[{"n":15,"t":"config SERIAL_HAS_DRIVER","off":false,"k":"b","refs":["pull-has"],"state":null},{"n":16,"t":"    bool","off":false},{"n":17,"t":"    help","off":false},{"n":18,"t":"      This is an option to be enabled by individual serial driver","off":false},{"n":19,"t":"      to signal that there is a serial driver. This is being used","off":false},{"n":20,"t":"      by other drivers which are dependent on serial.","off":false}],"focus":{"b":15},"note":null},{"type":"p","html":"沒有提示文字的符號也不能在片段裡指派：在 \u003ccode>prj.conf\u003c/code> 硬寫 \u003ccode>CONFIG_SERIAL_HAS_DRIVER=y\u003c/code>，\u003ccode>kconfig.py\u003c/code> 的 \u003ccode>check_no_promptless_assign\u003c/code> 會中止設定（第 4 回第 3 節）。","cite":[{"file":"zephyr/scripts/kconfig/kconfig.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfig.py","has":"is assigned in a configuration file, but is not directly","line":162,"approx":null}]},{"type":"p","html":"\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 只寫了 \u003ccode>bool\u003c/code>，沒有提示文字，也沒有 \u003ccode>default\u003c/code>。讓它變成 y 的是上一節 \u003ccode>UART_STELLARIS\u003c/code> 裡的 \u003ccode>select SERIAL_HAS_DRIVER\u003c/code>。kconfiglib 把每個 \u003ccode>select\u003c/code> 記到被選符號的 \u003ccode>rev_dep\u003c/code>（反向依賴）："},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def _add_props_to_sym(self, node):","start":3730,"end":3762,"lines":[{"n":3758,"t":"        # Modify the reverse dependencies of the selected symbol","off":false},{"n":3759,"t":"        for target, cond, _ in node.selects:","off":false},{"n":3760,"t":"            target.rev_dep = self._make_or(","off":false,"k":"rev","refs":["pull-has"],"state":null},{"n":3761,"t":"                target.rev_dep,","off":false},{"n":3762,"t":"                self._make_and(sym, cond))","off":false}],"focus":{"rev":3760},"note":null},{"type":"code","file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","title":"def tri_value(self):","start":4475,"end":4537,"lines":[{"n":4529,"t":"            # Reverse (select-related) dependencies take precedence","off":false},{"n":4530,"t":"            dep_val = expr_value(self.rev_dep)","off":false},{"n":4531,"t":"            if dep_val:","off":false},{"n":4532,"t":"                if expr_value(self.direct_dep) \u003c dep_val:","off":false},{"n":4533,"t":"                    self._warn_select_unsatisfied_deps()","off":false,"k":"warn","refs":[],"state":null},{"n":4534,"t":"","off":false},{"n":4535,"t":"                val = max(dep_val, val)","off":false,"k":"max","refs":["pull-has"],"state":null},{"n":4536,"t":"                self._write_to_conf = True","off":false},{"n":4537,"t":"                self._origin = _T_SELECT, None # expanded later","off":false}],"focus":{"max":4535,"warn":4533},"note":null},{"type":"p","html":"\u003cspan data-ref=\"pull-has\">\u003ccode>rev_dep\u003c/code>\u003c/span> 是所有「誰 select 了我、在什麼條件下」的 OR。算值時它\u003cb>優先於預設值\u003c/b>：結果取兩者較大的。所以 \u003cspan data-ref=\"pull-has\">\u003ccode>SERIAL_HAS_DRIVER\u003c/code>\u003c/span> = max(\u003ccode>UART_STELLARIS &amp;&amp; DT_HAS… &amp;&amp; SERIAL\u003c/code>, n) = y。接著 console 的條件就成立了："},{"type":"code","file":"zephyr/drivers/console/Kconfig","abs":"~/zephyrproject/zephyr/drivers/console/Kconfig","title":"config UART_CONSOLE","start":42,"end":45,"lines":[{"n":42,"t":"config UART_CONSOLE","off":false},{"n":43,"t":"    bool \"Use UART for console\"","off":false},{"n":44,"t":"    depends on SERIAL && SERIAL_HAS_DRIVER","off":false,"k":"dep","refs":["pull-con"],"state":null},{"n":45,"t":"    select CONSOLE_HAS_DRIVER","off":false}],"focus":{"dep":44},"note":null},{"type":"p","html":"這四個符號一個接一個。先看值怎麼從上面傳下來，再看上一回的實驗把 \u003ccode>SERIAL\u003c/code> 關掉之後，誰跟著倒："},{"type":"fig","fig":{"type":"anim","id":"pull","title":"一個符號變了，會一路傳下去","alt":"SERIAL 和 DT_HAS 是 y，UART_STELLARIS 因此是 y，再 select SERIAL_HAS_DRIVER，UART_CONSOLE 才成立。關掉 SERIAL 後三個依序變成 n","width":390,"height":340,"legend":"綠色是 y，灰色虛線是 n，沒上色的是還沒算；沒標字的箭頭是依賴。UART_CONSOLE 外層還有 if CONSOLE，一直是 y，沒有畫。順序是依賴的方向；kconfiglib 其實是問到誰才算誰。","items":{"ser":{"shape":"box","x":62,"y":34,"w":112,"h":52,"label":"SERIAL","sub":"y（defconfig）","tone":"ok"},"dt":{"shape":"box","x":294,"y":34,"w":176,"h":52,"label":"DT_HAS_…_UART","sub":"y（來自 DTS）","tone":"ok"},"stl":{"shape":"box","x":268,"y":126,"w":176,"h":52,"label":"UART_STELLARIS","sub":"？","tone":"plain"},"has":{"shape":"box","x":268,"y":218,"w":196,"h":52,"label":"SERIAL_HAS_DRIVER","sub":"？","tone":"plain"},"con":{"shape":"box","x":108,"y":308,"w":200,"h":52,"label":"UART_CONSOLE","sub":"defconfig 寫 y","tone":"plain"}},"edges":{"ser-stl":{"from":"ser","to":"stl"},"dt-stl":{"from":"dt","to":"stl"},"stl-has":{"from":"stl","to":"has","label":"select"},"has-con":{"from":"has","to":"con"},"ser-con":{"from":"ser","to":"con"}},"steps":[{"say":"先看已經有值的兩個：SERIAL 是板子 defconfig 寫的，DT_HAS 是讀 DTS 得到的，都是 y。","hot":["ser","dt"]},{"say":"UART_STELLARIS 沒有人指派。兩個條件都是 y，所以 default y 生效。","hot":["stl","ser-stl","dt-stl"],"set":{"stl":{"tone":"ok","sub":"y（default）"}}},{"say":"它 select 了 SERIAL_HAS_DRIVER。這個符號自己沒有預設值，是被拉成 y 的。","hot":["has","stl-has"],"set":{"has":{"tone":"ok","sub":"y（被 select）"}}},{"say":"圖上 UART_CONSOLE 的兩個依賴都成立了，defconfig 寫的 y 才算數。","hot":["con","has-con","ser-con"],"set":{"con":{"tone":"ok","sub":"y（defconfig）"}}},{"say":"現在做上一回的實驗：後面加一份片段，把 SERIAL 改成 n。","hot":["ser"],"set":{"ser":{"tone":"mute","sub":"n（片段）"}}},{"say":"UART_STELLARIS 的條件不成立，default y 不再生效，變成 n。","hot":["stl","ser-stl"],"set":{"stl":{"tone":"mute","sub":"n"}}},{"say":"select 的條件跟著不成立，沒有人拉 SERIAL_HAS_DRIVER，它也變成 n。","hot":["has","stl-has"],"set":{"has":{"tone":"mute","sub":"n"}}},{"say":"UART_CONSOLE 的依賴不成立。defconfig 還是寫 y，但不被採用，結果是 n，並印出警告。","hot":["con","has-con","ser-con"],"set":{"con":{"tone":"mute","sub":"n（寫的是 y）"}}}]}},{"type":"p","html":"\u003ccode>UART_CONSOLE\u003c/code> 從頭到尾都被 defconfig 指派成 y，結果卻從 y 變成 n。片段寫的是「想要的值」，依賴成立才會變成真正的值。"},{"type":"p","html":"到這裡可以整理了：決定一個 bool 符號值的力量一共有五種。先用一個\u003cb>三層心智模型\u003c/b>記住它們的角色：第一層是\u003cb>天花板\u003c/b>（\u003ccode>depends on\u003c/code>）：不成立時，使用者的 \u003ccode>=y\u003c/code> 和 \u003ccode>default y\u003c/code> 都沒用，結果是 \u003ccode>n\u003c/code>。使用者值還要多過一道門：符號要\u003cb>有提示文字\u003c/b>才看得見（可見度 \u003ccode>vis\u003c/code> 不為 0），片段才能設它。這道門\u003cb>只擋使用者值\u003c/b>：沒有提示文字的符號 \u003ccode>vis\u003c/code> 永遠是 0，但 \u003ccode>default\u003c/code> 仍然有效，第 4 節的 \u003ccode>DT_HAS_*\u003c/code> 就是這樣變成 y 的；第二層是\u003cb>基本盤\u003c/b>（使用者指派優先，沒指派才看第一個條件成立的 \u003ccode>default\u003c/code>）；第三層是\u003cb>別人往上拉\u003c/b>（\u003ccode>imply\u003c/code> 是尊重天花板的建議，\u003ccode>select\u003c/code> 則是無視天花板直接拉成 \u003ccode>y\u003c/code>，但 Zephyr 發現依賴沒成立時會中止設定）。\u003ccode>tri_value\u003c/code> 實際套用的順序如下表：","cite":[{"file":"zephyr/scripts/kconfig/kconfiglib.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfiglib.py","has":"self.kconfig._warn(msg)","line":5081,"approx":5081},{"file":"zephyr/scripts/kconfig/kconfig.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfig.py","has":"err(\"Aborting due to Kconfig warnings\")","line":132,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"prio","title":"Kconfig 求值順序（n=0、m=1、y=2）","cols":["順序","力量","怎麼併進 val","受 depends on 壓制？"],"rows":[{"cells":["0","可見度 \u003ccode>vis\u003c/code>（只管使用者值的上限）","提示文字的條件 \u003ccode>&amp;&amp;\u003c/code> \u003ccode>depends on\u003c/code>；不直接給值，也不影響 2、3、4","是：\u003ccode>vis\u003c/code> 包含 depends on"],"cls":"meta"},{"cells":["1","使用者值（片段裡的 \u003ccode>CONFIG_X=…\u003c/code>）","只有 \u003ccode>vis\u003c/code> &gt; 0 才採用：\u003ccode>min(user_value, vis)\u003c/code>。採用了就跳過 2、3","是：\u003ccode>vis\u003c/code>=0 時整個不看"]},{"cells":["2","第一個條件成立的 \u003ccode>default\u003c/code>","\u003ccode>min(default, cond)\u003c/code>","是：depends on 已 AND 進 cond"]},{"cells":["3","\u003ccode>imply\u003c/code>（\u003ccode>weak_rev_dep\u003c/code>，弱建議）","\u003ccode>depends on\u003c/code> 成立才用：\u003ccode>max(imply, val)\u003c/code>","是"]},{"cells":["4","\u003ccode>select\u003c/code>（\u003ccode>rev_dep\u003c/code>，強制拉起）","最後套、一定套：\u003ccode>max(rev_dep, val)\u003c/code>","\u003cb>否\u003c/b>：值照樣是 y，但 kconfiglib 會記一個警告，\u003ccode>kconfig.py\u003c/code> 看到就中止設定（第 4 回第 3 節）"],"cls":"hot"}],"caption":"兩個例子對照：上一回關掉 \u003ccode>SERIAL\u003c/code> 後，\u003ccode>UART_CONSOLE\u003c/code> 的 \u003ccode>vis\u003c/code> 變成 0，defconfig 的 \u003ccode>y\u003c/code> 在第 1 步就不被採用，第 2 步的條件也不成立，結果是 n。\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 則在第 4 步被 \u003ccode>select\u003c/code> 拉成 y，不看自己的 depends on。最後 bool 符號若算出 m，會升成 y。"}},{"type":"fig","fig":{"type":"table","id":"three","title":"3 個 vis 都是 0 的符號，結果不一樣","cols":["符號","可見度 \u003ccode>vis\u003c/code>","\u003ccode>depends on\u003c/code>","\u003ccode>default\u003c/code>","\u003ccode>select\u003c/code>","結果"],"rows":[{"cells":["\u003ccode>UART_CONSOLE\u003c/code>（關掉 \u003ccode>SERIAL\u003c/code> 的實驗）","0：有提示文字，但依賴不成立","不成立","沒有","沒有成立的","\u003cb>n\u003c/b>：defconfig 的 y 不被採用"],"cls":"bad"},{"cells":["\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code>","0：沒有提示文字","沒有寫","y","沒有","\u003cb>y\u003c/b>：靠 \u003ccode>default\u003c/code>"],"cls":"ok"},{"cells":["\u003ccode>SERIAL_HAS_DRIVER\u003c/code>","0：沒有提示文字","成立（\u003ccode>SERIAL\u003c/code>=y）","沒有","\u003ccode>UART_STELLARIS\u003c/code> 拉它","\u003cb>y\u003c/b>：靠 \u003ccode>select\u003c/code>"],"cls":"ok"}],"caption":"\u003ccode>vis\u003c/code> 是 0 只代表「片段設不了它」，不代表結果是 n。要看 \u003ccode>default\u003c/code> 和 \u003ccode>select\u003c/code> 有沒有給值。"}},{"type":"aside","kind":"deep","html":"\u003ccode>select\u003c/code> 會無視被選符號自己的 \u003ccode>depends on\u003c/code>：rev_dep 成立就是 y。依賴沒滿足時，kconfiglib 仍把值算成 y，同時在 \u003ccode>kconf.warnings\u003c/code> 記一個警告（\u003ccode>_warn_select_unsatisfied_deps\u003c/code>）；\u003ccode>kconfig.py\u003c/code> 因此以 \u003ccode>Aborting due to Kconfig warnings\u003c/code> 中止，不會寫出 \u003ccode>.config\u003c/code>。用一個只有 3 個符號的 Kconfig 檔跑 \u003ccode>kconfig.py\u003c/code>，結果就是這樣。所以寫 \u003ccode>select\u003c/code> 的人，要自己保證被選符號的依賴成立。\u003ccode>SERIAL_HAS_DRIVER\u003c/code> 自己的依賴只有外層的 \u003ccode>if SERIAL\u003c/code>，\u003ccode>B1\u003c/code> 滿足，所以沒有警告。\u003cbr>另有弱反向依賴 \u003ccode>imply\u003c/code>：它把預設值拉成 y，但使用者可以手動關掉，而且不會無視被選符號的 \u003ccode>depends on\u003c/code>。驗收裡的 \u003ccode>imply\u003c/code> 3 就是這種。","limit":null,"title":null},{"type":"conclude","html":"select 把 UART_STELLARIS 記進 SERIAL_HAS_DRIVER 的 rev_dep，rev_dep 優先於 default，所以 SERIAL_HAS_DRIVER 被拉成 y；UART_CONSOLE 的兩個依賴因此都成立。","proof":"\u003ccode>.config-trace.json\u003c/code>：\u003ccode>['CONFIG_SERIAL_HAS_DRIVER', 'n', 'bool', 'y', 'select', ['UART_STELLARIS &amp;&amp; DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL']]\u003c/code>（可見欄是 n：沒有提示文字；條件字串證明 depends on 和 if SERIAL 都已 AND 進 select）"}]},{"title":"讓 Kconfig 讀得到 devicetree","goal":"\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code> 的值由第 2 回的 \u003ccode>edt.pickle\u003c/code> 決定；\u003ccode>SRAM_SIZE\u003c/code> 的 64 也是。","problem":"第 2 節的依賴 \u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code> 不是人寫的設定，它描述的是「這塊板子的 DTS 裡有沒有 okay 的 \u003ccode>ti,stellaris-uart\u003c/code> 節點」。這個答案在 \u003ccode>edt.pickle\u003c/code> 裡。Kconfig 檔是靜態文字，要讓它問 DTS 問題，需要兩樣東西：\u003cb>一份替每種 compatible 產生的 Kconfig 檔，以及一個能在 Kconfig 裡呼叫、會去讀 pickle 的函式\u003c/b>。這也是第 1 回 \u003ccode>dts\u003c/code> 模組必須排在 \u003ccode>kconfig\u003c/code> 前面的原因。","lead":null,"blocks":[{"type":"p","html":"第一樣是 \u003ccode>dts.cmake\u003c/code> 呼叫的 \u003ccode>gen_driver_kconfig_dts.py\u003c/code>：替 \u003ccode>dts/bindings\u003c/code> 裡的每一個 compatible 套這個樣板，寫成 \u003ccode>build/Kconfig/Kconfig.dts\u003c/code>："},{"type":"code","file":"zephyr/scripts/dts/gen_driver_kconfig_dts.py","abs":"~/zephyrproject/zephyr/scripts/dts/gen_driver_kconfig_dts.py","title":"KCONFIG_TEMPLATE = \"\"\"","start":26,"end":30,"lines":[{"n":26,"t":"KCONFIG_TEMPLATE = \"\"\"","off":false},{"n":27,"t":"DT_COMPAT_{COMPAT} := {compat}","off":false,"k":"v","refs":["t-gen"],"state":null},{"n":28,"t":"","off":false},{"n":29,"t":"config DT_HAS_{COMPAT}_ENABLED","off":false},{"n":30,"t":"\\tdef_bool $(dt_compat_enabled,$(DT_COMPAT_{COMPAT}))\"\"\"","off":false,"k":"fn","refs":["t-gen","t-fn"],"state":null}],"focus":{"v":27,"fn":30},"note":null},{"type":"p","html":"\u003ccode>def_bool 值\u003c/code> 是「沒有提示文字的 bool，預設值是這個」的簡寫。\u003ccode>$(函式,參數)\u003c/code> 是 Kconfig 的前處理函式呼叫，在解析 Kconfig 檔時就展開成一個字串。Zephyr 在 \u003ccode>kconfigfunctions.py\u003c/code> 裡用 Python 實作這些函式；這個模組一被載入就去讀 \u003cspan data-ref=\"t-pk\">\u003ccode>EDT_PICKLE\u003c/code>\u003c/span> 這個環境變數指的檔案："},{"type":"code","file":"zephyr/scripts/kconfig/kconfigfunctions.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfigfunctions.py","title":"if not doc_mode:","start":24,"end":34,"lines":[{"n":24,"t":"if not doc_mode:","off":false},{"n":25,"t":"    EDT_PICKLE = os.environ.get(\"EDT_PICKLE\")","off":false,"k":"env","refs":["t-pk"],"state":null},{"n":26,"t":"","off":false},{"n":27,"t":"    # The \"if\" handles a missing dts.","off":false},{"n":28,"t":"    if EDT_PICKLE is not None and os.path.isfile(EDT_PICKLE):","off":false},{"n":29,"t":"        with open(EDT_PICKLE, 'rb') as f:","off":false},{"n":30,"t":"            edt = pickle.load(f)","off":false,"k":"ld","refs":["t-pk"],"state":null},{"n":31,"t":"            edtlib = inspect.getmodule(edt)","off":false},{"n":32,"t":"    else:","off":false},{"n":33,"t":"        edt = None","off":false},{"n":34,"t":"        edtlib = None","off":false}],"focus":{"env":25,"ld":30},"note":null},{"type":"code","file":"zephyr/scripts/kconfig/kconfigfunctions.py","abs":"~/zephyrproject/zephyr/scripts/kconfig/kconfigfunctions.py","title":"def dt_compat_enabled(kconf, _, compat):","start":860,"end":868,"lines":[{"n":860,"t":"def dt_compat_enabled(kconf, _, compat):","off":false},{"n":861,"t":"    \"\"\"","off":false},{"n":862,"t":"    This function takes a 'compat' and returns \"y\" if we find a status \"okay\"","off":false},{"n":863,"t":"    compatible node in the EDT otherwise we return \"n\"","off":false},{"n":864,"t":"    \"\"\"","off":false},{"n":865,"t":"    if doc_mode or edt is None:","off":false},{"n":866,"t":"        return \"n\"","off":false},{"n":867,"t":"","off":false},{"n":868,"t":"    return \"y\" if compat in edt.compat2okay else \"n\"","off":false,"k":"ok","refs":["t-fn"],"state":null}],"focus":{"ok":868},"note":null},{"type":"p","html":"\u003cspan data-ref=\"t-fn\">\u003ccode>dt_compat_enabled\u003c/code>\u003c/span> 查的正是第 3 回 instance 編號用的那張 \u003ccode>compat2okay\u003c/code>：有 okay 的節點就回傳 \u003ccode>\"y\"\u003c/code>。\u003ccode>kconfig.cmake\u003c/code> 啟動 \u003ccode>kconfig.py\u003c/code> 時，把 \u003ccode>EDT_PICKLE=…/edt.pickle\u003c/code> 放在環境變數裡傳過去。同一套機制也讓 \u003ccode>SRAM_SIZE\u003c/code> 的預設值寫成 \u003ccode>$(dt_chosen_reg_size_int,$(DT_CHOSEN_Z_SRAM),0,K)\u003c/code>：讀 \u003ccode>/chosen\u003c/code> 的 \u003ccode>zephyr,sram\u003c/code> 指到的節點，取 reg 的大小，以 KB 為單位。","cite":[{"file":"zephyr/cmake/modules/kconfig.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kconfig.cmake","has":"EDT_PICKLE=${EDT_PICKLE}","line":213,"approx":null},{"file":"zephyr/arch/Kconfig","abs":"~/zephyrproject/zephyr/arch/Kconfig","has":"default $(dt_chosen_reg_size_int,$(DT_CHOSEN_Z_SRAM),0,K)","line":326,"approx":null}]},{"type":"fig","fig":{"type":"flow","id":"dtk","nodes":[{"id":"t-pk","label":"edt.pickle","sub":"第 2 回","kind":"mem","col":0,"row":0},{"id":"t-gen","label":"Kconfig.dts","sub":"4160 個 DT_HAS_*","kind":"mem","col":0,"row":1},{"id":"t-fn","label":"dt_compat_enabled","sub":"compat2okay 查表","kind":"code","col":1,"row":0},{"id":"t-has","label":"DT_HAS_…_UART_ENABLED","sub":"y · 11 個是 y","kind":"ok","col":2,"row":0}],"edges":[{"from":"t-pk","to":"t-fn","kind":"data"},{"from":"t-gen","to":"t-fn","kind":"call","route":"hv"},{"from":"t-fn","to":"t-has","kind":"data"}],"caption":"Kconfig.dts 提供 4160 個符號的定義，值則要靠函式去讀 pickle。SRAM_SIZE 走的是同一條路，只是換成 dt_chosen_reg_size_int 這個函式。"}},{"type":"aside","kind":"deep","html":"overlay 實驗（第 3 回關掉 uart0 的那個）在 Kconfig 這邊的效果：\u003ccode>DT_HAS_TI_STELLARIS_UART_ENABLED\u003c/code> 仍是 y（uart1、uart2 還是 okay），所以 \u003ccode>UART_STELLARIS\u003c/code> 仍是 y；但 \u003ccode>soc/ti/lm3s6965/Kconfig.defconfig\u003c/code> 裡依賴 \u003ccode>$(dt_nodelabel_enabled,uart0)\u003c/code> 的 \u003ccode>UART_STELLARIS_PORT_0\u003c/code> 從 \u003ccode>.config\u003c/code> 裡消失了。\u003cbr>\u003ccode>SRAM_SIZE\u003c/code> 的說明文字標了 DEPRECATED，建議改從 devicetree 的 \u003ccode>zephyr,sram\u003c/code> 拿；Kconfig 符號仍然存在，所以 \u003ccode>B1\u003c/code> 的 \u003ccode>.config\u003c/code> 有 \u003ccode>CONFIG_SRAM_SIZE=64\u003c/code>。","limit":null,"title":null},{"type":"conclude","html":"gen_driver_kconfig_dts.py 為 4160 種 compatible 各寫一個 DT_HAS_* 符號，值由 dt_compat_enabled 查 edt.pickle 的 compat2okay 決定；B1 有 11 個是 y，其中包括 TI_STELLARIS_UART。","proof":"\u003ccode>grep -c \"^config DT_HAS\" build/Kconfig/Kconfig.dts\u003c/code> → 4160；\u003ccode>grep -c \"^CONFIG_DT_HAS.*=y\" .config\u003c/code> → 11；trace：\u003ccode>['CONFIG_DT_HAS_TI_STELLARIS_UART_ENABLED', 'n', 'bool', 'y', 'default', ['…/build/Kconfig/Kconfig.dts', 18393]]\u003c/code>、\u003ccode>['CONFIG_SRAM_SIZE', 'y', 'int', '64', 'default', ['…/zephyr/arch/Kconfig', 326]]\u003c/code>"}]}],"minutes":21,"prev":{"n":4,"title":"把設定片段合併成一份 .config","href":"04-kconfig-merge.html","ready":true},"nextCh":{"n":6,"title":"讓每個 .c 同時看見兩份產物（大完結）","href":"06-two-headers.html","ready":true},"toc":[{"n":1,"title":"把一條 west build 拆成設定和建置兩步","href":"01-west-to-cmake.html"},{"n":2,"title":"把板子的 DTS 疊成一棵有型別的樹","href":"02-devicetree-merge.html"},{"n":3,"title":"把樹上的每個值變成 C 巨集","href":"03-dt-macros.html"},{"n":4,"title":"把設定片段合併成一份 .config","href":"04-kconfig-merge.html"},{"n":5,"title":"決定每一個 Kconfig 符號的值","href":"05-kconfig-resolve.html"},{"n":6,"title":"讓每個 .c 同時看見兩份產物（大完結）","href":"06-two-headers.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/Kconfig","zephyr/Kconfig.zephyr","zephyr/drivers/serial/Kconfig.stellaris","zephyr/scripts/kconfig/kconfiglib.py","zephyr/drivers/serial/Kconfig","zephyr/drivers/console/Kconfig","zephyr/scripts/dts/gen_driver_kconfig_dts.py","zephyr/scripts/kconfig/kconfigfunctions.py"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / samples/hello_world)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

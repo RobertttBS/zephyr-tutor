@@ -129,7 +129,7 @@
         "q": "你只在自己的 main.c 寫一個函式，沒有註冊任何東西，核心怎麼會呼叫到它？",
         "a": "核心先提供一個同名的空函式，並標成「弱」。連結器看到你的同名函式，就用你的，丟掉空的那個。"
       },
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "k_sem 和 give 被 ## 拼成 sys_port_trace_k_sem_give_enter，一條規則就能服務所有追蹤點。",
         "每一種核心物件有自己的遮罩巨集；沒開的種類，追蹤呼叫換成空白。",
@@ -184,7 +184,7 @@
         "q": "除以 0 這種錯誤，是誰先發現的：C 程式、核心，還是 CPU？",
         "a": "CPU。核心開機時打開「除以 0 要報錯」的設定，之後 CPU 自己跳進錯誤處理。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "除法指令在 count 為 0 時讓 CPU 進入 usage fault（例外編號 6），現場的暫存器已經存在 crasher 的堆疊上。",
         "usage_fault 讀 CFSR，把除以 0 翻成代號 30，再交給 z_arm_fatal_error。",

@@ -90,7 +90,7 @@
         "q": "user thread 直接寫一個普通的全域變數，寫得進去嗎？",
         "a": "寫不進去。它只能碰分給它的記憶體；寫別處會觸發硬體例外，寫入不會發生。"
       },
-      "minutes": 6,
+      "minutes": 7,
       "conclusions": [
         "bob 寫核心變數時，硬體在寫入發生之前就擋下它：kernel_secret 仍是 42，只有 bob 被中止。",
         "user thread 在呼叫你的函式之前，先把 CONTROL 的 bit 0 設成 1；之後硬體就用非特權的規則看待它的每一次存取。",
@@ -108,7 +108,7 @@
         "q": "分給執行緒的區塊，大小可以隨便取嗎？例如 20 B。",
         "a": "不行。這顆 CPU 的 MPU 要求大小是 2 的次方、至少 32 B，起點也要對齊到大小。"
       },
-      "minutes": 7,
+      "minutes": 8,
       "conclusions": [
         "分享的變數集中在大小是 2 的次方的區塊裡：app_part 在 0x20000840，32 B；kernel_secret 在 0x20000868，不在裡面。",
         "alice 和 bob 屬於有 2 個分割區的 app_domain，main 留在預設網域。",
@@ -145,7 +145,7 @@
         "q": "要確認一個位址是不是核心物件，核心要把所有物件一個一個比對嗎？",
         "a": "不用。建置時就知道所有物件的位址，先做好一張一次就能查到位置的表。"
       },
-      "minutes": 6,
+      "minutes": 7,
       "conclusions": [
         "使用任何指標之前，z_vrfy 先用 k_object_find 找出它的資料，再用 k_object_validate 驗型別與權限。",
         "核心物件的名單在建置時從除錯資訊產生，user thread 沒有機會偽造。",
@@ -163,7 +163,7 @@
         "q": "沒有權限時呼叫 k_sem_give，它會回傳一個錯誤碼嗎？",
         "a": "不會。核心直接中止這個執行緒。這和 k_sem_give 的回傳型別是 void 無關：k_sem_take 會回傳 int，沒有權限時也一樣被中止。"
       },
-      "minutes": 6,
+      "minutes": 7,
       "conclusions": [
         "權限是每個物件上的位元圖；main 用 k_object_access_grant 只在 granted_sem 上替 alice 設了 bit 0。",
         "k_object_validate 依序檢查存在、型別、權限、初始化；alice 對 granted_sem 通過，回傳 0。",

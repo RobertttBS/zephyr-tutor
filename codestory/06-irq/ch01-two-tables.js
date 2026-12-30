@@ -4,6 +4,52 @@ const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-isr/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 
+// 補圖用：T 是文字，B 是方框（x、y 是中心）；L 靠左，SM 是小字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const L = { anchor: 'start' }, SM = { size: 14 };
+const LOOK15 = { type: 'anim', id: 'look15', title: 'CPU 用號碼當索引，自己從表裡拿到位址',
+  alt: '程式正在跑，計時器送來例外 15。CPU 算出 0 + 4 × 15，讀向量表第 15 格，拿到 sys_clock_isr 的位址，跳過去執行，做完再回到原本的程式', width: 390, height: 254,
+  legend: '數值是 B8 用 GDB 讀到的；0x1d71 比函式位址多 1，原因在下面的進階。跳走前先存好現場（Ch3 第 4 回）的步驟省略，並假設這次沒有換執行緒。',
+  items: {
+    run: B(82, 46, 148, 50, '原本的程式', { sub: 'CPU 正在跑', tone: 'accent' }),
+    num: B(82, 132, 148, 50, '例外 15', { sub: '硬體只送來號碼' }),
+    addr: T(82, 178, '0 + 4 × 15 = 0x3c', SM),
+    tT: T(322, 24, '向量表', {}),
+    i0: T(178, 62, '第 0–13 格', { ...L, ...SM }), c0: B(322, 62, 124, 34, '⋯', { tone: 'mute' }),
+    i14: T(178, 98, '第 14 格', { ...L, ...SM }), c14: B(322, 98, 124, 34, '0x1071'),
+    i15: T(178, 134, '第 15 格', { ...L, ...SM }), c15: B(322, 134, 124, 34, '0x1d71'),
+    isr: B(317, 222, 134, 50, 'sys_clock_isr', { sub: '在 0x1d70' }),
+  },
+  edges: { jump: { from: 'c15', to: 'isr' } },
+  hidden: ['num', 'addr', 'jump'],
+  steps: [
+    { say: 'CPU 正在跑原本的程式。右邊的向量表早就在記憶體裡，每種例外有自己的一格。', hot: ['run'] },
+    { say: '計時器到期，送來例外 15。硬體只給號碼，沒有給函式名稱。', show: ['num'], hot: ['num'] },
+    { say: 'CPU 拿號碼當索引：表從 0 開始，一格 4 B，所以第 15 格在 0x3c。', show: ['addr'], hot: ['addr', 'c15'] },
+    { say: '那一格寫著 0x1d71，是 sys_clock_isr 的位址加 1。', hot: ['c15', 'isr'] },
+    { say: 'CPU 跳過去，開始跑 sys_clock_isr。原本的程式先停在半路。', show: ['jump'], hot: ['isr'], set: { run: { tone: 'warn', sub: '停在半路' }, isr: { tone: 'accent', sub: 'CPU 正在跑' } } },
+    { say: '處理完，CPU 回到剛才停下的地方繼續。整個查表過程沒有用到任何軟體。', hide: ['jump', 'num', 'addr'], hot: ['run'], set: { run: { tone: 'accent', sub: 'CPU 正在跑' }, isr: { tone: 'plain', sub: '在 0x1d70' } } },
+  ] };
+const PATHS = { type: 'tree', id: 'paths', title: '39、40 先到同一個入口，再靠第二張表分開',
+  alt: '向量表第 55、56 格都指向 _isr_wrapper，它查 _sw_isr_table 第 39、40 格，分別呼叫 isr4 和 isr3。第 57、58 格直接指向 isr2 和 isr1', width: 390, height: 352,
+  legend: '只畫 B8 編譯時登記的 4 號。沒登記的號碼也走左邊那條路，查到的是 z_irq_spurious。',
+  items: {
+    n39: T(58, 16, 'IRQ 39', SM), n40: T(146, 16, 'IRQ 40', SM), n41: T(244, 16, 'IRQ 41', SM), n42: T(332, 16, 'IRQ 42', SM),
+    vec: B(195, 56, 378, 60, ''),
+    v39: B(58, 56, 80, 40, '第 55 格'), v40: B(146, 56, 80, 40, '第 56 格'), v41: B(244, 56, 80, 40, '第 57 格'), v42: B(332, 56, 80, 40, '第 58 格'),
+    vT: T(195, 104, '向量表', SM),
+    wrap: B(102, 154, 172, 50, '_isr_wrapper', { sub: '共用入口', tone: 'warn' }),
+    dir2: B(244, 154, 80, 50, 'isr2', { sub: '沒有參數', tone: 'accent' }), dir: B(332, 154, 80, 50, 'isr1', { sub: '沒有參數', tone: 'accent' }),
+    swt: B(102, 240, 188, 60, ''),
+    s39: B(58, 240, 80, 40, '第 39 格'), s40: B(146, 240, 80, 40, '第 40 格'),
+    sT: T(206, 230, '_sw_isr_table', { ...L, ...SM }), sN: T(206, 250, '多存一個參數', { ...L, ...SM }),
+    reg: B(58, 318, 80, 50, 'isr4', { sub: '有參數', tone: 'ok' }), reg3: B(146, 318, 80, 50, 'isr3', { sub: '有參數', tone: 'ok' }),
+  },
+  edges: { a: { from: 'v39', to: 'wrap' }, b: { from: 'v40', to: 'wrap' }, c: { from: 'wrap', to: 's39' }, d: { from: 'wrap', to: 's40' },
+    e: { from: 's39', to: 'reg' }, f: { from: 's40', to: 'reg3' }, g: { from: 'v41', to: 'dir2' }, h: { from: 'v42', to: 'dir' } },
+  hot: ['wrap'] };
+
 const VT = 'zephyr/arch/arm/core/cortex_m/vector_table.S';
 const GEN = 'build-isr/zephyr/isr_tables.c';
 const LCMD = 'build-isr/zephyr/linker.cmd';
@@ -58,6 +104,9 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     ],
     caption: '寬度只是示意。這一節只看左邊 16 格；右邊 43 格是下一節的主角。',
   })
+  .p('表長這樣。下圖看 CPU 怎麼用它：計時器到期時，硬體只送來一個號碼，看這個號碼怎麼變成一個函式：')
+  .fig(LOOK15)
+  .p('從號碼到函式只有兩步：乘 4 找到格子，再讀出位址。這兩步都是硬體做的，每一種例外都一樣。')
   .aside('表裡的位址都是奇數，例如 <code>z_arm_reset</code> 在 <code>0xea4</code>，表裡寫 <code>0xea5</code>。最低位元是 1 表示「用 Thumb 指令集執行」，Cortex-M 只有 Thumb，所以這一位必須是 1；跳過去時 CPU 會把它去掉。',
     { kind: 'deep', title: '進階（可跳過）：為什麼位址都 +1' })
   .conclude('向量表第 n 格放例外 n 的處理函式位址；CPU 收到例外 n 時讀 VTOR + 4 × n，跳到那個位址。',
@@ -166,26 +215,10 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   .section('看清楚一個中斷能走的兩條路', {
     goal: '知道一個外部中斷進來後，可能經過共用入口查第二張表，也可能直接跳進 ISR。',
     problem: '現在有兩張表，但它們怎麼配合？向量表的某一格如果是 <code>_isr_wrapper</code>，CPU 會先跳到它；如果是某個 ISR 的位址，CPU 就直接跳進那個 ISR。這兩種登記方式後面幾回會分開講，先把整張地圖畫出來。' })
-  .fig({
-    type: 'flow', id: 'paths', title: 'B8 的兩條路',
-    nodes: [
-      { id: 'hw', label: '外部中斷 n', sub: 'NVIC 送進 CPU', kind: 'hw', col: 0, row: 0 },
-      { id: 'vec', label: '向量表第 16 + n 格', sub: '0x40 + 4n', kind: 'mem', col: 1, row: 0 },
-      { id: 'wrap', label: '_isr_wrapper', sub: 'IRQ 0–40 的共用入口', kind: 'code', col: 2, row: 0 },
-      { id: 'swt', label: '_sw_isr_table[n]', sub: '{arg, isr}', kind: 'mem', col: 3, row: 0 },
-      { id: 'reg', label: 'isr4(0xca55e77e)', sub: 'IRQ 39 · IRQ_CONNECT', kind: 'ok', col: 3, row: 1 },
-      { id: 'dir', label: 'isr1()', sub: 'IRQ 41、42 · direct', kind: 'ok', col: 2, row: 1 },
-    ],
-    edges: [
-      { from: 'hw', to: 'vec', kind: 'data' },
-      { from: 'vec', to: 'wrap', kind: 'call' },
-      { from: 'wrap', to: 'swt', kind: 'data' },
-      { from: 'swt', to: 'reg', kind: 'call' },
-      { from: 'vec', to: 'dir', kind: 'redirect', route: 'vh' },
-    ],
-    caption: '上面那條路多跑一個共用入口和一次查表，換來每個 ISR 都能帶參數；下面那條路少了這些步驟，ISR 沒有參數（第 5 回）。',
-  })
-  .p(`<b>NVIC</b>（Nested Vectored Interrupt Controller）是 Cortex-M 內建的中斷控制器，負責記錄哪些${r('hw', '外部中斷')}開著、優先級多少、目前有沒有在等。它決定讓哪個中斷進 CPU；進來之後先讀${r('vec', '向量表第 16 + n 格')}，再分流走 ${r('wrap', '<code>_isr_wrapper</code>')} → ${r('swt', '<code>_sw_isr_table[n]</code>')} → ${r('reg', '帶參數的 ISR')}，或直接跳進 ${r('dir', 'direct ISR')}。`)
+  .p('下圖的箭頭是 CPU 走的方向。看 39、40 在哪裡合在一起，又在哪裡分開：')
+  .fig(PATHS)
+  .p(`<b>NVIC</b>（Nested Vectored Interrupt Controller）是 Cortex-M 內建的中斷控制器，負責記錄哪些外部中斷開著、優先級多少、目前有沒有在等。它決定讓哪個中斷進 CPU；進來之後先讀${r('paths-vec', '向量表第 16 + n 格')}，再分流走 ${r('paths-wrap', '<code>_isr_wrapper</code>')} → ${r('paths-swt', '<code>_sw_isr_table[n]</code>')} → ${r('paths-reg', '帶參數的 ISR')}，或直接跳進 ${r('paths-dir', 'direct ISR')}。` +
+     '左邊的路多跑一個共用入口和一次查表，換來每個 ISR 都能帶參數；右邊的路少了這些步驟，ISR 沒有參數（第 5 回）。')
   .p('到這裡，同一個中斷有好幾個數字：IRQ 號碼、例外號碼、兩張表的格子。後面幾回會一直用到 <code>B8</code> 的這 4 個 ISR，先把它們排在一起。注意順序是反的：測試程式從最後一號往回分配，所以 <code>isr1</code> 拿到最大的 42 號，<code>isr2</code> 是 41 號，依此類推：',
      { cite: [TEST, '(TEST_NUM_IRQS - ((offset) + 1))'] })
   .fig({

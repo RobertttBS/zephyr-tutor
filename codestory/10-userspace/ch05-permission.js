@@ -1,6 +1,43 @@
 // 第 5 回：查權限，然後放行或中止
 const { P, r, F, SER } = require('./common');
 
+// 圖用的小工具：text 和 box
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, sub, tone) => ({ shape: 'box', x, y, w, h, ...(label && { label }), ...(sub && { sub }), ...(tone && { tone }) });
+const L = { anchor: 'start' }, R = { anchor: 'end' }, s = { size: 14 };
+const row=(y,t,f,k)=>({['g'+k]:B(195,y,374,50),['t'+k]:T(16,y-10,t,L),['f'+k]:T(16,y+13,'沒過：'+f,{...L,size:13})});
+const GATE = {type:'anim',id:'gate',title:'同樣的關卡，差別只在 alice 的那個 bit',
+  alt:'四道關卡由上到下：在表裡、型別對、有權限、已初始化。granted_sem 四關都過，回傳 0。other_sem 停在第三關，因為 perms 的 bit 0 是 0，回傳 -EPERM',width:390,height:322,
+  legend:'兩次呼叫其實一先一後，並排是為了比較。',
+  items:{
+   ...row(82,'① 在表裡','-EBADF',1),...row(138,'② 型別對','-EBADF',2),...row(194,'③ 有權限','-EPERM（-1）',3),...row(250,'④ 已初始化','-EINVAL',4),
+   g:B(210,28,112,40,'granted_sem',null,'accent'),o:B(326,28,100,40,'other_sem',null,'accent'),
+   rg:T(212,300,'',{tone:'ok'}),ro:T(326,300,'',{tone:'red'}),
+  },edges:{},
+  steps:[
+   {say:'alice 先後拿兩個 semaphore 去 give。核心都要從第一關開始查。',hot:['g','o']},
+   {say:'第一關：k_object_find 有查到嗎？兩個都是真的核心物件，都過。',set:{g:{y:82},o:{y:82}},hot:['g1']},
+   {say:'第二關：型別是 semaphore 嗎？都是，都過。',set:{g:{y:138},o:{y:138}},hot:['g2']},
+   {say:'第三關：alice 的編號是 0，所以看 perms 的 bit 0。',set:{g:{y:194,sub:'bit 0 = 1'},o:{y:194,sub:'bit 0 = 0'}},hot:['g3']},
+   {say:'other_sem 的 bit 0 是 0，沒過。函式在這裡就返回，不看第四關。',set:{o:{tone:'red'},ro:{label:'回傳 -EPERM'}},hot:['o','ro']},
+   {say:'granted_sem 的 bit 0 是 1，放行。第四關：靜態宣告的物件早就標成已初始化，也過。',set:{g:{y:250}},hot:['g','g4']},
+   {say:'四關都過，回傳 0。接下來才輪到真正做事的 z_impl_k_sem_give。',set:{g:{tone:'ok'},rg:{label:'回傳 0'}},hot:['g','rg']},
+  ]};
+const TRIP = {type:'timeline',id:'trip',title:'進去靠例外，出來由核心自己放下特權',
+  alt:'時間軸有三列。alice 的程式用 alice_stack，非特權。svc 3 之後進入 SVC 例外。例外結束後核心用特權堆疊代做。最後核心先換回 PSP，再把 bit 0 設回 1，直接回到 alice，不再經過例外',width:390,height:272,
+  legend:'由左到右是時間，長度不按比例。順序依原始碼，沒有量時間。中斷和換人沒有畫。',
+  items:{
+   n1:T(8,62,'alice 的程式',{...L,...s}),m1:T(8,82,'非特權，alice_stack',{...L,size:13,tone:'ok'}),
+   n2:T(8,130,'SVC 例外',{...L,...s}),m2:T(8,150,'特權',{...L,size:13,tone:'warn'}),
+   n3:T(8,198,'核心代做',{...L,...s}),m3:T(8,218,'特權，特權堆疊',{...L,size:13,tone:'warn'}),
+   v1:{shape:'vline',x:192,y:134,h:200},v2:{shape:'vline',x:238,y:134,h:200},v3:{shape:'vline',x:328,y:134,h:200},
+   a1:T(184,18,'svc 3',s),a2:T(242,18,'例外結束',s),a3:T(336,18,'回到 alice',s),
+   u1:{shape:'bar',x:152,y:72,w:40,h:34,tone:'ok'},u2:{shape:'bar',x:328,y:72,w:54,h:34,tone:'ok'},
+   x:{shape:'bar',x:192,y:140,w:46,h:34,tone:'warn'},
+   k1:{shape:'bar',x:238,y:208,w:62,h:34,tone:'warn',label:'代做'},k2:{shape:'bar',x:300,y:208,w:28,h:34,tone:'accent'},
+   k2t:T(382,256,'藍色：先換回 PSP，再把 bit 0 設回 1',{...R,...s,tone:'accent'}),
+  },edges:{},hot:['k2']};
+
 P.chapter({ series: SER, n: 5 })
   .recall('上回說到，<code>k_object_find</code> 用位址查到一筆 <code>struct k_object</code>，裡面有型別、旗標和兩個位元組的 <code>perms</code>。')
 
@@ -43,31 +80,23 @@ P.chapter({ series: SER, n: 5 })
     skip: [['(otype != K_OBJ_DRIVER_ANY) ||', 'return -EBADF;'], ['} else if (init == _OBJ_INIT_FALSE)', '/* _OBJ_INIT_ANY, we don\'t care']].slice(0, 0),
     from: 'if (unlikely(ko == NULL)) {', to: 'return -EINVAL;',
     focus: {
-      n: { has: 'if (unlikely(ko == NULL)) {', refs: ['q-1'] },
-      t: { has: 'if (unlikely((otype != K_OBJ_ANY) && (otype != ko->type))) {', refs: ['q-2'] },
-      p: { has: 'if (unlikely(thread_perms_test(ko) == 0)) {', refs: ['q-3'] },
-      i: { has: 'if (unlikely((ko->flags & K_OBJ_FLAG_INITIALIZED) == 0U)) {', refs: ['q-4'] },
+      n: { has: 'if (unlikely(ko == NULL)) {', refs: ['gate-g1'] },
+      t: { has: 'if (unlikely((otype != K_OBJ_ANY) && (otype != ko->type))) {', refs: ['gate-g2'] },
+      p: { has: 'if (unlikely(thread_perms_test(ko) == 0)) {', refs: ['gate-g3'] },
+      i: { has: 'if (unlikely((ko->flags & K_OBJ_FLAG_INITIALIZED) == 0U)) {', refs: ['gate-g4'] },
     },
   })
   .code({
     file: F.UC, fn: 'static int perms_test_index(struct k_object *ko, int index)', title: '權限那一關怎麼判斷',
     focus: {
       pub: { has: 'if ((ko->flags & K_OBJ_FLAG_PUBLIC) != 0U) {' },
-      bit: { has: 'return sys_bitfield_test_bit((mem_addr_t)&ko->perms, index);', refs: ['q-3'] },
+      bit: { has: 'return sys_bitfield_test_bit((mem_addr_t)&ko->perms, index);', refs: ['gate-g3'] },
     },
     note: '<code>index</code> 是目前執行緒的編號。標成公開（<code>PUBLIC</code>）的物件，誰都能用。',
   })
-  .fig({
-    type: 'table', id: 'q', title: '四道關卡',
-    cols: ['順序', '條件', '沒過回傳'],
-    rows: [
-      { id: 'q-1', cells: ['①', '位址在表裡', '<code>-EBADF</code>'] },
-      { id: 'q-2', cells: ['②', '型別符合', '<code>-EBADF</code>'] },
-      { id: 'q-3', cells: ['③', '有權限', '<code>-EPERM</code>（-1）'], cls: 'hot' },
-      { id: 'q-4', cells: ['④', '已初始化', '<code>-EINVAL</code>'] },
-    ],
-    caption: '全部通過回傳 0。錯誤代碼的意思分別是：不是這種物件、沒有權限、還沒初始化。',
-  })
+  .p('下圖讓 '+r('gate-g','granted_sem')+' 和 '+r('gate-o','other_sem')+' 走同樣的關卡。看它們在哪一關分開：')
+  .fig(GATE)
+  .p('前兩關只看物件是不是真的，第三關才看是誰在用。三個錯誤代碼的意思：<code>-EBADF</code> 是「不是這種物件」，<code>-EPERM</code> 是「沒有權限」，<code>-EINVAL</code> 是「還沒初始化」。')
   .conclude('k_object_validate 依序檢查存在、型別、權限、初始化；alice 對 granted_sem 通過，回傳 0。',
     { proof: 'GDB：<code>validate ret=0</code>，接著到 <code>z_impl_k_sem_give</code>（<code>verify/ch10-svc.gdb</code>）' })
 
@@ -121,6 +150,9 @@ P.chapter({ series: SER, n: 5 })
       w: { has: 'msr CONTROL, ip', near: 536, refs: ['r-c'] },
     },
   })
+  .p('把一次系統呼叫從頭看到尾。下圖比較進去和出來的路：')
+  .fig(TRIP)
+  .p('進去要經過 SVC 例外，因為非特權程式不能自己拿到特權。出來不用：核心有特權，自己放下就好。實際量到的值：')
   .fig({
     type: 'table', id: 'ret', title: '回到 alice（GDB，B14）',
     cols: ['項目', '核心代做時', '回到 alice 後'],

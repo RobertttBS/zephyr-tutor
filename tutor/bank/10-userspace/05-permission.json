@@ -68,7 +68,7 @@
             { "text": "`-EBADF`", "misconception": "以為沒初始化的物件就不算有效的物件", "why": "它在表裡，也真的是 semaphore。還沒初始化的物件，不會被當成「不是這種物件」。" },
             { "text": "0，表示通過", "misconception": "以為在表裡查得到就算通過", "why": "查得到只過了第一關。0 要四道關卡全部通過才會回傳。" }
           ],
-          "evidence": ["if (unlikely(thread_perms_test(ko) == 0)) {", "③ | 有權限 | -EPERM（-1）", "④ | 已初始化 | -EINVAL"]
+          "evidence": ["if (unlikely(thread_perms_test(ko) == 0)) {", "k_object_validate 依序檢查存在、型別、權限、初始化", "-EPERM 是「沒有權限」，-EINVAL 是「還沒初始化」"]
         },
         {
           "id": "s2-c2",
@@ -79,7 +79,7 @@
             { "text": "停在初始化那一關，回傳 `-EINVAL`", "misconception": "以為 mutex 會被當成沒初始化的 semaphore", "why": "初始化是最後一關。這個物件的型別不符合，更早就被擋下了。" },
             { "text": "停在型別那一關，回傳 `-EBADF`", "correct": true, "why": "表裡查得到它，第一關通過。第二關要的是 semaphore，它是 mutex，所以在這裡回傳。" }
           ],
-          "evidence": ["型別可能不對（拿 mutex 當 semaphore）", "② | 型別符合 | -EBADF", "③ | 有權限 | -EPERM（-1）"]
+          "evidence": ["型別可能不對（拿 mutex 當 semaphore）", "k_object_validate 依序檢查存在、型別、權限、初始化", "-EBADF 是「不是這種物件」，-EPERM 是「沒有權限」"]
         }
       ],
       "reteach": "想像辦一件事要依序走過四個窗口。哪個窗口先發現問題，就在那裡退件，並給你那個窗口的退件編號。就算你的文件有兩個問題，也只會拿到先碰到的那一個。所以判斷時不要只問「哪裡有問題」，還要問「哪個問題先被看到」。比喻到這裡為止：這四關只負責回傳錯誤碼，退件之後怎麼處理，下一節才會看到。",

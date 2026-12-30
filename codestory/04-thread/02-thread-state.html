@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch3：系統啟動與初始化流水線","href":"../03-boot/index.html"},"next":{"title":"Ch5：確定性排程器","href":"../05-sched/index.html"},"viz":[{"title":"Ch4 換人入門：誰參與、狀態存在哪裡","href":"../../codeviz/04-thread/intro.html"},{"title":"Ch4 換人總覽：main 結束，CPU 交給 idle","href":"../../codeviz/04-thread/overview.html"},{"title":"Ch4 細看：PendSV 換人時，暫存器和堆疊怎麼變","href":"../../codeviz/04-thread/pendsv.html"}]},"lab":null,"series":{"title":"Ch4：執行緒模型與上下文切換","subtitle":"一個執行緒被換下 CPU 時，它的狀態存在哪裡？用 hello_world 唯一的一次切換，從 struct k_thread 一路追到 PendSV","count":6},"n":2,"title":"用一個位元組說出執行緒能不能跑","predict":{"q":"Zephyr 的執行緒狀態裡沒有 READY 這個位元。那核心怎麼判斷一個執行緒能不能跑？","a":"看會擋住它的位元，例如等待、睡眠、暫停。一個都沒設就是能跑。"},"goal":"讓核心只看 thread_state 一個位元組，就能判斷一個執行緒能不能跑。","done":"8 個狀態位元的意義已列出；沒有 READY 位元，能跑等於「5 個阻擋位元都沒設」；main 從 SLEEPING 到 QUEUED（0x80）再到 DEAD（0x08），idle 清掉 SLEEPING 之後一直是 0x00。","question":null,"recall":"上回說到，\u003ccode>B1\u003c/code> 的 \u003ccode>struct k_thread\u003c/code> 是 128 B：\u003ccode>base\u003c/code> 給排程器，\u003ccode>callee_saved\u003c/code> 留給 r4–r11 和 PSP，\u003ccode>arch\u003c/code> 存 BASEPRI 和換人的回傳值。其中 \u003ccode>base.thread_state\u003c/code> 只有一個位元組，我們只說了它是 bitmask。這一回把它拆開。","next":"main 和 idle 都有了身分和狀態，但它們的暫存器真正要存到哪裡？上一回說另一半暫存器會被推進「執行緒自己的堆疊」。下一回看這兩塊堆疊怎麼配置、頂端放了什麼，以及 \u003ccode>B1\u003c/code> 在堆疊溢位時有沒有任何保護。","verify":"\u003cp>在 QEMU 用 GDB 依序停在 5 個位置，讀 \u003ccode>thread_state\u003c/code>：\u003c/p>\u003col>\u003cli>\u003ccode>prepare_multithreading\u003c/code> 裡 \u003ccode>z_setup_new_thread\u003c/code> 返回後（\u003ccode>0xebc\u003c/code>）→ \u003ccode>0x4\u003c/code>（SLEEPING）。\u003c/li>\u003cli>\u003ccode>z_ready_thread(&amp;z_main_thread)\u003c/code> 前 → \u003ccode>0x0\u003c/code>。\u003c/li>\u003cli>\u003ccode>z_init_cpu\u003c/code> 第一行 → \u003ccode>0x80\u003c/code>（QUEUED）。這時 idle 還沒初始化，是 \u003ccode>.bss\u003c/code> 的 \u003ccode>0x0\u003c/code>。\u003c/li>\u003cli>進入 \u003ccode>init_idle_thread\u003c/code>：\u003ccode>z_setup_new_thread\u003c/code> 返回後讀 \u003ccode>z_idle_threads[0].base.thread_state\u003c/code> → \u003ccode>0x4\u003c/code>，\u003ccode>z_mark_thread_as_not_sleeping\u003c/code> 之後 → \u003ccode>0x0\u003c/code>。\u003c/li>\u003cli>\u003ccode>arch_swap\u003c/code> 寫 ICSR 前（\u003ccode>0xfc6\u003c/code>）→ \u003ccode>0x8\u003c/code>（DEAD），\u003ccode>_kernel.ready_q.cache\u003c/code> → \u003ccode>0x20000050\u003c/code>（idle）。\u003c/li>\u003c/ol>\u003cp>（第 4 項量的是 idle，其餘量的是 main。）對照完成狀態：沒有 READY 位元；main 走過 SLEEPING → QUEUED → DEAD；idle 從 SLEEPING 變成 \u003ccode>0x00\u003c/code>，之後不再改變。\u003cb>一個位元組就說清楚了執行緒能不能跑。\u003c/b>\u003c/p>","verifyFig":null,"sections":[{"title":"讓一個執行緒能同時處在好幾種狀態","goal":"一個位元組可以同時表示「在睡覺」和「被暫停」兩種可以並存的狀態。","problem":"如果狀態只用一個數字（1 = 睡覺、2 = 暫停），那一個在睡覺的執行緒又被別人暫停時，就只能記一個，另一個會被蓋掉。這兩件事彼此獨立：睡覺時間到了，它還是被暫停；解除暫停了，它還是在睡覺。所以每一種狀態需要\u003cb>各自一個開關\u003c/b>。","lead":null,"blocks":[{"type":"p","html":"先看一個巨集：\u003ccode>BIT(n)\u003c/code> 就是 \u003ccode>1 &lt;&lt; n\u003c/code>，只有第 n 個位元是 1 的數。Zephyr 用它給每一種狀態一個位元："},{"type":"code","file":"zephyr/include/zephyr/kernel_structs.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel_structs.h","title":"/* states: common uses low bits, arch-specific use high bits */","start":52,"end":78,"lines":[{"n":52,"t":"/* states: common uses low bits, arch-specific use high bits */","off":false},{"n":53,"t":"","off":false},{"n":54,"t":"/* Not a real thread */","off":false},{"n":55,"t":"#define _THREAD_DUMMY (BIT(0))","off":false,"k":"dummy","refs":["x-0"],"state":null},{"n":56,"t":"","off":false},{"n":57,"t":"/* Thread is waiting on an object */","off":false},{"n":58,"t":"#define _THREAD_PENDING (BIT(1))","off":false,"k":"pend","refs":["x-1"],"state":null},{"n":59,"t":"","off":false},{"n":60,"t":"/* Thread is sleeping */","off":false},{"n":61,"t":"#define _THREAD_SLEEPING (BIT(2))","off":false,"k":"sleep","refs":["x-2"],"state":null},{"n":62,"t":"","off":false},{"n":63,"t":"/* Thread has terminated */","off":false},{"n":64,"t":"#define _THREAD_DEAD (BIT(3))","off":false,"k":"dead","refs":["x-3"],"state":null},{"n":65,"t":"","off":false},{"n":66,"t":"/* Thread is suspended */","off":false},{"n":67,"t":"#define _THREAD_SUSPENDED (BIT(4))","off":false,"k":"susp","refs":["x-4"],"state":null},{"n":68,"t":"","off":false},{"n":69,"t":"/* Thread is in the process of aborting */","off":false},{"n":70,"t":"#define _THREAD_ABORTING (BIT(5))","off":false,"k":"abrt","refs":["x-5"],"state":null},{"n":71,"t":"","off":false},{"n":72,"t":"/* Thread is in the process of suspending */","off":false},{"n":73,"t":"#define _THREAD_SUSPENDING (BIT(6))","off":false,"k":"sing","refs":["x-6"],"state":null},{"n":74,"t":"","off":false},{"n":75,"t":"/* Thread is present in the ready queue */","off":false},{"n":76,"t":"#define _THREAD_QUEUED (BIT(7))","off":false,"k":"q","refs":["x-7"],"state":null},{"n":77,"t":"","off":false},{"n":78,"t":"/* end - states */","off":false}],"focus":{"dummy":55,"pend":58,"sleep":61,"dead":64,"susp":67,"abrt":70,"sing":73,"q":76},"note":null},{"type":"p","html":"8 個位元剛好用完一個位元組（例如 \u003cspan data-ref=\"x-2\">bit 2 是 SLEEPING\u003c/span>、\u003cspan data-ref=\"x-4\">bit 4 是 SUSPENDED\u003c/span>、\u003cspan data-ref=\"x-7\">bit 7 是 QUEUED\u003c/span>）。設定一個狀態用 \u003ccode>|=\u003c/code>，清掉用 \u003ccode>&amp;= ~\u003c/code>，互不干擾。例如 \u003ccode>kthread.h\u003c/code> 裡標成睡覺、解除睡覺的兩個函式，各只有一行：","cite":[{"file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","has":"thread->base.thread_state |= _THREAD_SLEEPING;","line":195,"approx":null},{"file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","has":"thread->base.thread_state &= ~_THREAD_SLEEPING;","line":200,"approx":null}]},{"type":"fig","fig":{"type":"memory","id":"bits","title":"thread_state 的 8 個位元（左邊是 bit 7）","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}],"caption":"每一格是一個獨立的開關。下面幾節會看到 main 的這個位元組怎麼一格一格變化。"}},{"type":"aside","kind":"deep","html":"原始碼註解寫「common uses low bits, arch-specific use high bits」，意思是低位元給通用狀態、高位元留給架構。在這個版本裡 8 個位元都由通用程式定義，Cortex-M 沒有另外使用。","limit":null,"title":null},{"type":"conclude","html":"thread_state 用 8 個各自獨立的位元表示狀態，所以睡覺和暫停兩種狀態可以同時成立，互不覆蓋。","proof":"\u003ccode>_THREAD_DUMMY\u003c/code> 是 \u003ccode>BIT(0)\u003c/code>，\u003ccode>_THREAD_QUEUED\u003c/code> 是 \u003ccode>BIT(7)\u003c/code>；\u003ca href=\"../03-boot/index.html\">Ch3\u003c/a> 量到 \u003ccode>_thread_dummy.base.thread_state\u003c/code> = \u003ccode>0x1\u003c/code>"}]},{"title":"用一次判斷回答能不能跑","goal":"排程器用一個運算，就知道一個執行緒現在能不能被選上。","problem":"排程器常常要問「這個執行緒能跑嗎」。8 個位元裡，有些表示「被擋住」（在等東西、在睡覺、已經死了），有些只是記錄（在不在佇列上）。你可能會以為還有一個 READY 位元，但上一節的清單裡沒有。那「能跑」要怎麼判斷？","lead":null,"blocks":[{"type":"p","html":"答案是反過來問：\u003cb>有沒有任何一個阻擋位元被設起來\u003c/b>。"},{"type":"code","file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","title":"static inline bool z_is_thread_prevented_from_running(","start":126,"end":132,"lines":[{"n":126,"t":"static inline bool z_is_thread_prevented_from_running(const struct k_thread *thread)","off":false},{"n":127,"t":"{","off":false},{"n":128,"t":"    uint8_t state = thread->base.thread_state;","off":false},{"n":129,"t":"","off":false},{"n":130,"t":"    return (state & (_THREAD_PENDING | _THREAD_SLEEPING | _THREAD_DEAD |","off":false,"k":"mask","refs":["x-1","x-2","x-3"],"state":null},{"n":131,"t":"             _THREAD_DUMMY | _THREAD_SUSPENDED)) != 0U;","off":false,"k":"mask2","refs":["x-0","x-4"],"state":null},{"n":132,"t":"}","off":false}],"focus":{"mask":130,"mask2":131},"note":null},{"type":"p","html":"5 個位元被 OR 成一個遮罩：\u003cspan data-ref=\"x-1\">PENDING\u003c/span>、\u003cspan data-ref=\"x-2\">SLEEPING\u003c/span>、\u003cspan data-ref=\"x-3\">DEAD\u003c/span>、\u003cspan data-ref=\"x-0\">DUMMY\u003c/span>、\u003cspan data-ref=\"x-4\">SUSPENDED\u003c/span>。和 \u003ccode>state\u003c/code> 做一次 AND，結果不是 0 就表示被擋住。"},{"type":"p","html":"而「能跑」就只是把這個結果反過來：","cite":[{"file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","has":"return !z_is_thread_prevented_from_running(thread);","line":141,"approx":null}]},{"type":"fig","fig":{"type":"memory","id":"bits2","title":"阻擋遮罩：5 個位元","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"hot"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"hot"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"hot"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"hot"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"hot"}],"caption":"亮起的 5 格是阻擋位元。剩下的 QUEUED、SUSPENDING、ABORTING 不會讓執行緒「不能跑」，它們只是記錄。"}},{"type":"p","html":"8 個位元裡，DUMMY、ABORTING、SUSPENDING 在 \u003ccode>B1\u003c/code> 用得很少，各用一句話交代：","cite":[{"file":"zephyr/kernel/thread.c","abs":"~/zephyrproject/zephyr/kernel/thread.c","has":"z_current_thread_set(dummy_thread);","line":1637,"approx":null},{"file":"zephyr/kernel/smp/sched_smp.c","abs":"~/zephyrproject/zephyr/kernel/smp/sched_smp.c","has":": _THREAD_SUSPENDING);","line":256,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"rare","title":"不在主線上的 3 個位元","cols":["位元","意思","在 B1"],"rows":[{"id":"rare-0","cells":["DUMMY（bit 0）","不是真的執行緒。開機時多執行緒還沒開始，\u003ccode>z_dummy_thread_init\u003c/code> 讓 \u003ccode>current\u003c/code> 先指向佔位用的 \u003ccode>_thread_dummy\u003c/code>。","有：\u003ccode>_thread_dummy\u003c/code> = \u003ccode>0x1\u003c/code>（Ch3）"]},{"id":"rare-5","cells":["ABORTING（bit 5）","「正在停止」：要停的執行緒正在\u003cb>另一顆 CPU\u003c/b> 上跑，得等它自己停下。完成後設成 DEAD。","單核，不會出現"]},{"id":"rare-6","cells":["SUSPENDING（bit 6）","「正在暫停」：同上，只是目標是 SUSPENDED。","單核，不會出現"]}],"caption":"「正在」和「已經」各用一個位元：另一顆 CPU 在等它停下時，看的是正在的那一格。"}},{"type":"aside","kind":"warn","html":"一般資料常把執行緒畫成 Ready、Running、Pending 幾個狀態的狀態機，彷彿各有一個值。原始碼不是這樣：沒有 READY 位元，也沒有 RUNNING 位元。「正在跑」是由 \u003ccode>_kernel.cpus[0].current\u003c/code> 指向誰決定的，不記在 \u003ccode>thread_state\u003c/code> 裡。","limit":null,"title":"和一般說法不同"},{"type":"conclude","html":"Zephyr 沒有 READY 位元；能跑就是 5 個阻擋位元一個都沒設，一次 AND 就能判斷。","proof":"停在 \u003ccode>main\u003c/code>：\u003ccode>p/x z_main_thread.base.thread_state\u003c/code> → \u003ccode>0x80\u003c/code>，\u003ccode>0x80 &amp; 0x1f\u003c/code> = 0，所以 main 算能跑"}]},{"title":"記住執行緒在不在 ready queue 上","goal":"核心不必走訪 ready queue，就知道某個執行緒在不在上面。","problem":"能跑的執行緒要放進 ready queue，排程器才選得到它。但同一個執行緒被放進去兩次，串列就壞了。每次放之前都去佇列裡找一遍太慢。所以需要一個位元，記住「我已經在佇列上了」。","lead":null,"blocks":[{"type":"p","html":"這就是 bit 7 \u003ccode>_THREAD_QUEUED\u003c/code>。把執行緒變成 ready 的函式，先檢查兩件事："},{"type":"code","file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","title":"static inline void ready_thread(struct k_thread *thread)","start":101,"end":118,"lines":[{"n":101,"t":"static inline void ready_thread(struct k_thread *thread)","off":false},{"n":102,"t":"{","off":false},{"n":103,"t":"#ifdef CONFIG_KERNEL_COHERENCE","off":false},{"n":104,"t":"    __ASSERT_NO_MSG(sys_cache_is_mem_coherent(thread));","off":true},{"n":105,"t":"#endif /* CONFIG_KERNEL_COHERENCE */","off":false},{"n":106,"t":"","off":false},{"n":107,"t":"    /* If thread is queued already, do not try and added it to the","off":false},{"n":108,"t":"     * run queue again","off":false},{"n":109,"t":"     */","off":false},{"n":110,"t":"    if (!z_is_thread_queued(thread) && z_is_thread_ready(thread)) {","off":false,"k":"chk","refs":["x-7","x-0","x-1","x-2","x-3","x-4"],"state":null},{"n":111,"t":"        SYS_PORT_TRACING_OBJ_FUNC(k_thread, sched_ready, thread);","off":false},{"n":112,"t":"","off":false},{"n":113,"t":"        queue_thread(thread);","off":false,"k":"q","refs":["x-7"],"state":null},{"n":114,"t":"        update_cache(0);","off":false,"k":"cache","refs":[],"state":null},{"n":115,"t":"","off":false},{"n":116,"t":"        flag_ipi(ipi_mask_create(thread));","off":false},{"n":117,"t":"    }","off":false},{"n":118,"t":"}","off":false}],"focus":{"chk":110,"q":113,"cache":114},"note":null},{"type":"p","html":"條件有兩半：\u003cspan data-ref=\"x-7\">還沒在佇列上\u003c/span>，而且能跑（上一節的判斷；開頭的 \u003ccode>CONFIG_KERNEL_COHERENCE\u003c/code> 未列在 \u003ccode>B1\u003c/code> 的 \u003ccode>.config\u003c/code>，\u003ccode>B1\u003c/code> 不編譯那行檢查）。兩者都成立，才呼叫 \u003ccode>queue_thread\u003c/code>。"},{"type":"code","file":"zephyr/kernel/include/run_q.h","abs":"~/zephyrproject/zephyr/kernel/include/run_q.h","title":"queue_thread（節錄）","start":86,"end":98,"lines":[{"n":86,"t":"static ALWAYS_INLINE void queue_thread(struct k_thread *thread)","off":false},{"n":87,"t":"{","off":false},{"n":88,"t":"    z_mark_thread_as_queued(thread);","off":false,"k":"mark","refs":["x-7"],"state":null},{"n":89,"t":"    if (should_queue_thread(thread)) {","off":false},{"n":90,"t":"        runq_add(thread);","off":false,"k":"add","refs":[],"state":null}],"focus":{"mark":88,"add":90},"note":null},{"type":"p","html":"\u003ccode>queue_thread\u003c/code> 先把 QUEUED 位元設起來，再真正加進佇列。\u003ccode>dequeue_thread\u003c/code> 正好相反：清掉 QUEUED，再從佇列移除。最後的 \u003ccode>update_cache\u003c/code> 重新算出下一個該跑的執行緒，第 4 回再看。","cite":[{"file":"zephyr/kernel/include/run_q.h","abs":"~/zephyrproject/zephyr/kernel/include/run_q.h","has":"z_mark_thread_as_not_queued(thread);","line":102,"approx":null}]},{"type":"fig","fig":{"type":"memory","id":"bits3","title":"在 ready queue 上的執行緒","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"hot"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}],"caption":"這就是 main 正在跑時的值 0x80：只有 QUEUED。注意 main 正在跑，仍然在 ready queue 上。"}},{"type":"aside","kind":"deep","html":"為什麼正在跑的 main 還在 ready queue 上？\u003ccode>run_q.h\u003c/code> 的 \u003ccode>should_queue_thread\u003c/code> 在單核時一律回傳 true；\u003ccode>sched.c\u003c/code> 的註解說明，單核時目前執行緒要留在佇列裡，否則每個架構的換人組語都得負責把它放回去。","limit":null,"title":null},{"type":"conclude","html":"QUEUED 位元記住執行緒已在 ready queue 上，ready_thread 靠它避免重複加入；正在跑的 main 也帶著這個位元。","proof":"\u003ccode>z_ready_thread(&amp;z_main_thread)\u003c/code> 前後：\u003ccode>thread_state\u003c/code> \u003ccode>0x00\u003c/code> → \u003ccode>0x80\u003c/code>"}]},{"title":"跟著 main 走完它的一生","goal":"看到 main 的 thread_state 從建立到結束，每一步改了哪一個位元。","problem":"前三節各講一個位元。但一個執行緒的狀態是一連串的變化：建立、開始能跑、進佇列、結束。把每一步改的位元串起來，才知道 main 被換下 CPU 的那一刻，它的狀態長什麼樣子。","lead":null,"blocks":[{"type":"p","html":"第一步在建立時。\u003ccode>z_setup_new_thread\u003c/code> 把每個新執行緒的初始狀態設成 SLEEPING，讓它在被明確叫醒前不會被選上：","cite":[{"file":"zephyr/kernel/thread.c","abs":"~/zephyrproject/zephyr/kernel/thread.c","has":"z_init_thread_base(&new_thread->base, prio, _THREAD_SLEEPING, options);","line":888,"approx":null}]},{"type":"p","html":"第二、三步在 \u003ca href=\"../03-boot/index.html\">Ch3\u003c/a> 看過的 \u003ccode>prepare_multithreading\u003c/code>：先 \u003cspan data-state=\"life:wake\">清掉 SLEEPING\u003c/span>，再 \u003cspan data-state=\"life:ready\">\u003ccode>z_ready_thread\u003c/code> 設 QUEUED\u003c/span>。","cite":[{"file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","has":"z_mark_thread_as_not_sleeping(&z_main_thread);","line":453,"approx":null},{"file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","has":"z_ready_thread(&z_main_thread);","line":454,"approx":null}]},{"type":"p","html":"最後一步在 \u003ccode>main()\u003c/code> 返回之後。main 執行緒呼叫 \u003ccode>k_thread_abort\u003c/code> 結束自己，一路走到 \u003ccode>halt_thread\u003c/code>："},{"type":"code","file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","title":"halt_thread（節錄）","start":606,"end":722,"lines":[{"n":606,"t":"static void halt_thread(struct k_thread *thread, uint8_t new_state, k_spinlock_key_t *key)","off":false},{"n":607,"t":"{","off":false},{"n":608,"t":"    bool dummify = false;","off":false},{"n":609,"t":"","off":false},{"n":610,"t":"    /* We hold the lock, and the thread is known not to be running","off":false},{"n":611,"t":"     * anywhere.","off":false},{"n":612,"t":"     */","off":false},{"n":613,"t":"    if ((thread->base.thread_state & new_state) == 0U) {","off":false},{"n":614,"t":"        thread->base.thread_state |= new_state;","off":false,"k":"set","refs":["x-3"],"state":"life:dead"},{"n":615,"t":"        if (z_is_thread_queued(thread)) {","off":false},{"n":616,"t":"            /* Clear idle CPU coverage before removing the thread from the run queue. */","off":false},{"n":617,"t":"            ipi_idle_thread_unreserve(thread);","off":false},{"n":618,"t":"            dequeue_thread(thread);","off":false,"k":"deq","refs":["x-7"],"state":"life:dead"}],"focus":{"set":614,"deq":618},"note":null},{"type":"p","html":"\u003ccode>new_state\u003c/code> 是 \u003ccode>_THREAD_DEAD\u003c/code>。第一行把 \u003cspan data-ref=\"x-3\">DEAD\u003c/span> 設起來；因為 main 還在佇列上，\u003ccode>dequeue_thread\u003c/code> 把它移出佇列，同時清掉 \u003cspan data-ref=\"x-7\">QUEUED\u003c/span>。"},{"type":"fig","fig":{"type":"memory","id":"life","title":"z_main_thread.base.thread_state 的一生","states":[{"name":"create","note":"建立後：0x04（SLEEPING）","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"hot"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]},{"name":"wake","note":"清掉 SLEEPING：0x00","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]},{"name":"ready","note":"進 ready queue：0x80（QUEUED）。main 一直到結束前都是這個值","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"hot"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]},{"name":"dead","note":"abort 之後：0x08（DEAD）","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"hot"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]}],"caption":"按上面的按鈕切換。四個值都是在 QEMU 上用 GDB 量到的。"}},{"type":"conclude","html":"main 的 thread_state 依序是 0x04、0x00、0x80，結束時變成 0x08；它被換下 CPU 時是 DEAD、而且已不在 ready queue 上。","proof":"\u003ccode>z_setup_new_thread\u003c/code> 返回後 \u003ccode>0x4\u003c/code>；\u003ccode>z_ready_thread\u003c/code> 前 \u003ccode>0x0\u003c/code>；\u003ccode>z_init_cpu\u003c/code> 時 \u003ccode>0x80\u003c/code>；\u003ccode>arch_swap\u003c/code> 寫 ICSR 前 \u003ccode>0x8\u003c/code>"}]},{"title":"讓 idle 不排隊也一定有得跑","goal":"沒有任何執行緒能跑時，CPU 還是有一個執行緒可以交出去。","problem":"main 結束後，ready queue 就空了。排程器總得選一個執行緒給 CPU。如果把 idle 也放進 ready queue，它會跟一般執行緒一起排隊、一起比優先級。有沒有更簡單的辦法，讓它只在「沒人能跑」時才被選上？","lead":null,"blocks":[{"type":"p","html":"看 idle 是怎麼建立的："},{"type":"code","file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","title":"static void init_idle_thread(int i)","start":354,"end":379,"lines":[{"n":354,"t":"static void init_idle_thread(int i)","off":false},{"n":355,"t":"{","off":false},{"n":356,"t":"    struct k_thread *thread = &z_idle_threads[i];","off":false},{"n":357,"t":"    k_thread_stack_t *stack = z_idle_stacks[i];","off":false},{"n":358,"t":"    size_t stack_size = K_KERNEL_STACK_SIZEOF(z_idle_stacks[i]);","off":false},{"n":359,"t":"","off":false},{"gap":12},{"n":372,"t":"","off":false},{"n":373,"t":"    z_setup_new_thread(thread, stack,","off":false,"k":"setup","refs":[],"state":null},{"n":374,"t":"              stack_size, idle, &_kernel.cpus[i],","off":false},{"n":375,"t":"              NULL, NULL, K_IDLE_PRIO, K_ESSENTIAL,","off":false,"k":"prio","refs":[],"state":null},{"n":376,"t":"              tname);","off":false},{"n":377,"t":"    z_mark_thread_as_not_sleeping(thread);","off":false,"k":"wake","refs":["r-run"],"state":null},{"n":378,"t":"    z_smp_thread_mark_idle(thread);","off":false},{"n":379,"t":"}","off":false}],"focus":{"setup":373,"prio":375,"wake":377},"note":null},{"type":"p","html":"和 main 一樣，建立後是 SLEEPING，接著 \u003cspan data-ref=\"r-born\">清掉 SLEEPING\u003c/span>。差別在於：這裡\u003cb>沒有呼叫 \u003ccode>z_ready_thread\u003c/code>\u003c/b>，所以 idle 永遠不會有 QUEUED 位元，從這裡開始，它的 \u003ccode>thread_state\u003c/code> 一直是 0。"},{"type":"p","html":"那 idle 怎麼被選上？\u003ccode>z_init_cpu\u003c/code> 把它記在 \u003ccode>_kernel.cpus[0].idle_thread\u003c/code>；選下一個執行緒的 \u003ccode>next_up\u003c/code> 最後一行是：佇列裡有就用佇列的，沒有就回傳 \u003ccode>idle_thread\u003c/code>。","cite":[{"file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","has":"_kernel.cpus[id].idle_thread = &z_idle_threads[id];","line":384,"approx":null},{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"return (thread != NULL) ? thread : _current_cpu->idle_thread;","line":65,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"cmp","title":"main 與 idle 的狀態比較（B1）","cols":["","main","idle"],"rows":[{"id":"r-prio","cells":["優先級","0","15（\u003ccode>K_IDLE_PRIO\u003c/code>）"]},{"id":"r-born","cells":["建立後","\u003ccode>0x04\u003c/code>","\u003ccode>0x04\u003c/code>"]},{"id":"r-run","cells":["開始跑之前","\u003ccode>0x80\u003c/code>（在佇列上）","\u003ccode>0x00\u003c/code>（不在佇列上）"],"cls":"hot"},{"id":"r-pick","cells":["怎麼被選上","從 ready queue 選出","佇列空時由 \u003ccode>next_up\u003c/code> 兜底"]}],"caption":"兩者都「能跑」（阻擋位元都是 0），差別只在 QUEUED。"}},{"type":"conclude","html":"idle 能跑但永遠不進 ready queue，清掉 SLEEPING 之後 thread_state 就一直是 0x00；佇列空時 next_up 直接回傳它。","proof":"\u003ccode>init_idle_thread\u003c/code> 清 SLEEPING 前 \u003ccode>0x4\u003c/code>；停在 \u003ccode>main\u003c/code> 時 \u003ccode>p/x z_idle_threads[0].base.thread_state\u003c/code> → \u003ccode>0x0\u003c/code>，\u003ccode>p z_idle_threads[0].base.prio\u003c/code> → \u003ccode>15\u003c/code>"}]}],"minutes":13,"prev":{"n":1,"title":"把一個執行緒裝進一個結構","href":"01-thread-struct.html","ready":true},"nextCh":{"n":3,"title":"給每個執行緒一塊自己的堆疊","href":"03-thread-stack.html","ready":true},"toc":[{"n":1,"title":"把一個執行緒裝進一個結構","href":"01-thread-struct.html"},{"n":2,"title":"用一個位元組說出執行緒能不能跑","href":"02-thread-state.html"},{"n":3,"title":"給每個執行緒一塊自己的堆疊","href":"03-thread-stack.html"},{"n":4,"title":"決定換人，並把換人工作交給 PendSV","href":"04-swap-request.html"},{"n":5,"title":"把舊執行緒的暫存器存起來","href":"05-pendsv-save.html"},{"n":6,"title":"換上下一個執行緒並回到它（大完結）","href":"06-pendsv-restore.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/include/zephyr/kernel_structs.h","zephyr/kernel/include/kthread.h","zephyr/kernel/sched.c","zephyr/kernel/include/run_q.h","zephyr/kernel/init.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / samples/hello_world) · 第 6 回部分用 B10 (apps/lab)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch3：系統啟動與初始化流水線","href":"../03-boot/index.html"},"next":{"title":"Ch5：確定性排程器","href":"../05-sched/index.html"},"viz":[{"title":"Ch4 換人入門：誰參與、狀態存在哪裡","href":"../../codeviz/04-thread/intro.html"},{"title":"Ch4 換人總覽：main 結束，CPU 交給 idle","href":"../../codeviz/04-thread/overview.html"},{"title":"Ch4 細看：PendSV 換人時，暫存器和堆疊怎麼變","href":"../../codeviz/04-thread/pendsv.html"}]},"lab":null,"series":{"title":"Ch4：執行緒模型與上下文切換","subtitle":"一個執行緒被換下 CPU 時，它的狀態存在哪裡？用 hello_world 唯一的一次切換，從 struct k_thread 一路追到 PendSV","count":6},"n":2,"title":"用一個位元組說出執行緒能不能跑","predict":{"q":"Zephyr 的執行緒狀態裡沒有 READY 這個位元。那核心怎麼判斷一個執行緒能不能跑？","a":"看會擋住它的位元，例如等待、睡眠、暫停。一個都沒設就是能跑。"},"goal":"讓核心只看 thread_state 一個位元組，就能判斷一個執行緒能不能跑。","done":"8 個狀態位元的意義已列出；沒有 READY 位元，能跑等於「5 個阻擋位元都沒設」；main 從 SLEEPING 到 QUEUED（0x80）再到 DEAD（0x08），idle 清掉 SLEEPING 之後一直是 0x00。","question":null,"recall":"上回說到，\u003ccode>B1\u003c/code> 的 \u003ccode>struct k_thread\u003c/code> 是 128 B：\u003ccode>base\u003c/code> 給排程器，\u003ccode>callee_saved\u003c/code> 留給 r4–r11 和 PSP，\u003ccode>arch\u003c/code> 存 BASEPRI 和換人的回傳值。其中 \u003ccode>base.thread_state\u003c/code> 只有一個位元組，我們只說了它是 bitmask。這一回把它拆開。","next":"main 和 idle 都有了身分和狀態，但它們的暫存器真正要存到哪裡？上一回說另一半暫存器會被推進「執行緒自己的堆疊」。下一回看這兩塊堆疊怎麼配置、頂端放了什麼，以及 \u003ccode>B1\u003c/code> 在堆疊溢位時有沒有任何保護。","verify":"\u003cp>在 QEMU 用 GDB 依序停在 5 個位置，讀 \u003ccode>thread_state\u003c/code>：\u003c/p>\u003col>\u003cli>\u003ccode>prepare_multithreading\u003c/code> 裡 \u003ccode>z_setup_new_thread\u003c/code> 返回後（\u003ccode>0xebc\u003c/code>）→ \u003ccode>0x4\u003c/code>（SLEEPING）。\u003c/li>\u003cli>\u003ccode>z_ready_thread(&amp;z_main_thread)\u003c/code> 前 → \u003ccode>0x0\u003c/code>。\u003c/li>\u003cli>\u003ccode>z_init_cpu\u003c/code> 第一行 → \u003ccode>0x80\u003c/code>（QUEUED）。這時 idle 還沒初始化，是 \u003ccode>.bss\u003c/code> 的 \u003ccode>0x0\u003c/code>。\u003c/li>\u003cli>進入 \u003ccode>init_idle_thread\u003c/code>：\u003ccode>z_setup_new_thread\u003c/code> 返回後讀 \u003ccode>z_idle_threads[0].base.thread_state\u003c/code> → \u003ccode>0x4\u003c/code>，\u003ccode>z_mark_thread_as_not_sleeping\u003c/code> 之後 → \u003ccode>0x0\u003c/code>。\u003c/li>\u003cli>\u003ccode>arch_swap\u003c/code> 寫 ICSR 前（\u003ccode>0xfc6\u003c/code>）→ \u003ccode>0x8\u003c/code>（DEAD），\u003ccode>_kernel.ready_q.cache\u003c/code> → \u003ccode>0x20000050\u003c/code>（idle）。\u003c/li>\u003c/ol>\u003cp>（第 4 項量的是 idle，其餘量的是 main。）對照完成狀態：沒有 READY 位元；main 走過 SLEEPING → QUEUED → DEAD；idle 從 SLEEPING 變成 \u003ccode>0x00\u003c/code>，之後不再改變。\u003cb>一個位元組就說清楚了執行緒能不能跑。\u003c/b>\u003c/p>","verifyFig":null,"sections":[{"title":"讓一個執行緒能同時處在好幾種狀態","goal":"一個位元組可以同時表示「在睡覺」和「被暫停」兩種可以並存的狀態。","problem":"如果狀態只用一個數字（1 = 睡覺、2 = 暫停），那一個在睡覺的執行緒又被別人暫停時，就只能記一個，另一個會被蓋掉。這兩件事彼此獨立：睡覺時間到了，它還是被暫停；解除暫停了，它還是在睡覺。所以每一種狀態需要\u003cb>各自一個開關\u003c/b>。","lead":null,"blocks":[{"type":"p","html":"先看一個巨集：\u003ccode>BIT(n)\u003c/code> 就是 \u003ccode>1 &lt;&lt; n\u003c/code>，只有第 n 個位元是 1 的數。Zephyr 用它給每一種狀態一個位元："},{"type":"code","file":"zephyr/include/zephyr/kernel_structs.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel_structs.h","title":"/* states: common uses low bits, arch-specific use high bits */","start":52,"end":78,"lines":[{"n":52,"t":"/* states: common uses low bits, arch-specific use high bits */","off":false},{"n":53,"t":"","off":false},{"n":54,"t":"/* Not a real thread */","off":false},{"n":55,"t":"#define _THREAD_DUMMY (BIT(0))","off":false,"k":"dummy","refs":["x-0"],"state":null},{"n":56,"t":"","off":false},{"n":57,"t":"/* Thread is waiting on an object */","off":false},{"n":58,"t":"#define _THREAD_PENDING (BIT(1))","off":false,"k":"pend","refs":["x-1"],"state":null},{"n":59,"t":"","off":false},{"n":60,"t":"/* Thread is sleeping */","off":false},{"n":61,"t":"#define _THREAD_SLEEPING (BIT(2))","off":false,"k":"sleep","refs":["x-2"],"state":null},{"n":62,"t":"","off":false},{"n":63,"t":"/* Thread has terminated */","off":false},{"n":64,"t":"#define _THREAD_DEAD (BIT(3))","off":false,"k":"dead","refs":["x-3"],"state":null},{"n":65,"t":"","off":false},{"n":66,"t":"/* Thread is suspended */","off":false},{"n":67,"t":"#define _THREAD_SUSPENDED (BIT(4))","off":false,"k":"susp","refs":["x-4"],"state":null},{"n":68,"t":"","off":false},{"n":69,"t":"/* Thread is in the process of aborting */","off":false},{"n":70,"t":"#define _THREAD_ABORTING (BIT(5))","off":false,"k":"abrt","refs":["x-5"],"state":null},{"n":71,"t":"","off":false},{"n":72,"t":"/* Thread is in the process of suspending */","off":false},{"n":73,"t":"#define _THREAD_SUSPENDING (BIT(6))","off":false,"k":"sing","refs":["x-6"],"state":null},{"n":74,"t":"","off":false},{"n":75,"t":"/* Thread is present in the ready queue */","off":false},{"n":76,"t":"#define _THREAD_QUEUED (BIT(7))","off":false,"k":"q","refs":["x-7"],"state":null},{"n":77,"t":"","off":false},{"n":78,"t":"/* end - states */","off":false}],"focus":{"dummy":55,"pend":58,"sleep":61,"dead":64,"susp":67,"abrt":70,"sing":73,"q":76},"note":null},{"type":"p","html":"8 個位元剛好用完一個位元組（例如 \u003cspan data-ref=\"x-2\">bit 2 是 SLEEPING\u003c/span>、\u003cspan data-ref=\"x-4\">bit 4 是 SUSPENDED\u003c/span>、\u003cspan data-ref=\"x-7\">bit 7 是 QUEUED\u003c/span>）。設定一個狀態用 \u003ccode>|=\u003c/code>，清掉用 \u003ccode>&amp;= ~\u003c/code>，互不干擾。例如 \u003ccode>kthread.h\u003c/code> 裡標成睡覺、解除睡覺的兩個函式，各只有一行：","cite":[{"file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","has":"thread->base.thread_state |= _THREAD_SLEEPING;","line":195,"approx":null},{"file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","has":"thread->base.thread_state &= ~_THREAD_SLEEPING;","line":200,"approx":null}]},{"type":"fig","fig":{"type":"memory","id":"bits","title":"thread_state 的 8 個位元（左邊是 bit 7）","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}],"caption":"每一格是一個獨立的開關。下面幾節會看到 main 的這個位元組怎麼一格一格變化。"}},{"type":"aside","kind":"deep","html":"原始碼註解寫「common uses low bits, arch-specific use high bits」，意思是低位元給通用狀態、高位元留給架構。在這個版本裡 8 個位元都由通用程式定義，Cortex-M 沒有另外使用。","limit":null,"title":null},{"type":"conclude","html":"thread_state 用 8 個各自獨立的位元表示狀態，所以睡覺和暫停兩種狀態可以同時成立，互不覆蓋。","proof":"\u003ccode>_THREAD_DUMMY\u003c/code> 是 \u003ccode>BIT(0)\u003c/code>，\u003ccode>_THREAD_QUEUED\u003c/code> 是 \u003ccode>BIT(7)\u003c/code>；\u003ca href=\"../03-boot/index.html\">Ch3\u003c/a> 量到 \u003ccode>_thread_dummy.base.thread_state\u003c/code> = \u003ccode>0x1\u003c/code>"}]},{"title":"用一次判斷回答能不能跑","goal":"排程器用一個運算，就知道一個執行緒現在能不能被選上。","problem":"排程器常常要問「這個執行緒能跑嗎」。8 個位元裡，有些表示「被擋住」（在等東西、在睡覺、已經死了），有些只是記錄（在不在佇列上）。你可能會以為還有一個 READY 位元，但上一節的清單裡沒有。那「能跑」要怎麼判斷？","lead":null,"blocks":[{"type":"p","html":"答案是反過來問：\u003cb>有沒有任何一個阻擋位元被設起來\u003c/b>。"},{"type":"code","file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","title":"static inline bool z_is_thread_prevented_from_running(","start":126,"end":132,"lines":[{"n":126,"t":"static inline bool z_is_thread_prevented_from_running(const struct k_thread *thread)","off":false},{"n":127,"t":"{","off":false},{"n":128,"t":"    uint8_t state = thread->base.thread_state;","off":false},{"n":129,"t":"","off":false},{"n":130,"t":"    return (state & (_THREAD_PENDING | _THREAD_SLEEPING | _THREAD_DEAD |","off":false,"k":"mask","refs":["x-1","x-2","x-3"],"state":null},{"n":131,"t":"             _THREAD_DUMMY | _THREAD_SUSPENDED)) != 0U;","off":false,"k":"mask2","refs":["x-0","x-4"],"state":null},{"n":132,"t":"}","off":false}],"focus":{"mask":130,"mask2":131},"note":null},{"type":"p","html":"5 個位元被 OR 成一個遮罩：\u003cspan data-ref=\"x-1\">PENDING\u003c/span>、\u003cspan data-ref=\"x-2\">SLEEPING\u003c/span>、\u003cspan data-ref=\"x-3\">DEAD\u003c/span>、\u003cspan data-ref=\"x-0\">DUMMY\u003c/span>、\u003cspan data-ref=\"x-4\">SUSPENDED\u003c/span>。和 \u003ccode>state\u003c/code> 做一次 AND，結果不是 0 就表示被擋住。"},{"type":"p","html":"而「能跑」就只是把這個結果反過來：","cite":[{"file":"zephyr/kernel/include/kthread.h","abs":"~/zephyrproject/zephyr/kernel/include/kthread.h","has":"return !z_is_thread_prevented_from_running(thread);","line":141,"approx":null}]},{"type":"fig","fig":{"type":"memory","id":"bits2","title":"阻擋遮罩：5 個位元","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"hot"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"hot"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"hot"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"hot"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"hot"}],"caption":"亮起的 5 格是阻擋位元。剩下的 QUEUED、SUSPENDING、ABORTING 不會讓執行緒「不能跑」，它們只是記錄。"}},{"type":"p","html":"8 個位元裡，DUMMY、ABORTING、SUSPENDING 在 \u003ccode>B1\u003c/code> 用得很少，各用一句話交代：","cite":[{"file":"zephyr/kernel/thread.c","abs":"~/zephyrproject/zephyr/kernel/thread.c","has":"z_current_thread_set(dummy_thread);","line":1637,"approx":null},{"file":"zephyr/kernel/smp/sched_smp.c","abs":"~/zephyrproject/zephyr/kernel/smp/sched_smp.c","has":": _THREAD_SUSPENDING);","line":256,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"rare","title":"不在主線上的 3 個位元","cols":["位元","意思","在 B1"],"rows":[{"id":"rare-0","cells":["DUMMY（bit 0）","不是真的執行緒。開機時多執行緒還沒開始，\u003ccode>z_dummy_thread_init\u003c/code> 讓 \u003ccode>current\u003c/code> 先指向佔位用的 \u003ccode>_thread_dummy\u003c/code>。","有：\u003ccode>_thread_dummy\u003c/code> = \u003ccode>0x1\u003c/code>（Ch3）"]},{"id":"rare-5","cells":["ABORTING（bit 5）","「正在停止」：要停的執行緒正在\u003cb>另一顆 CPU\u003c/b> 上跑，得等它自己停下。完成後設成 DEAD。","單核，不會出現"]},{"id":"rare-6","cells":["SUSPENDING（bit 6）","「正在暫停」：同上，只是目標是 SUSPENDED。","單核，不會出現"]}],"caption":"「正在」和「已經」各用一個位元：另一顆 CPU 在等它停下時，看的是正在的那一格。"}},{"type":"aside","kind":"warn","html":"一般資料常把執行緒畫成 Ready、Running、Pending 幾個狀態的狀態機，彷彿各有一個值。原始碼不是這樣：沒有 READY 位元，也沒有 RUNNING 位元。「正在跑」是由 \u003ccode>_kernel.cpus[0].current\u003c/code> 指向誰決定的，不記在 \u003ccode>thread_state\u003c/code> 裡。","limit":null,"title":"和一般說法不同"},{"type":"conclude","html":"Zephyr 沒有 READY 位元；能跑就是 5 個阻擋位元一個都沒設，一次 AND 就能判斷。","proof":"停在 \u003ccode>main\u003c/code>：\u003ccode>p/x z_main_thread.base.thread_state\u003c/code> → \u003ccode>0x80\u003c/code>，\u003ccode>0x80 &amp; 0x1f\u003c/code> = 0，所以 main 算能跑"}]},{"title":"記住執行緒在不在 ready queue 上","goal":"核心不必走訪 ready queue，就知道某個執行緒在不在上面。","problem":"能跑的執行緒要放進 ready queue，排程器才選得到它。但同一個執行緒被放進去兩次，串列就壞了。每次放之前都去佇列裡找一遍太慢。所以需要一個位元，記住「我已經在佇列上了」。","lead":null,"blocks":[{"type":"p","html":"這就是 bit 7 \u003ccode>_THREAD_QUEUED\u003c/code>。把執行緒變成 ready 的函式，先檢查兩件事："},{"type":"code","file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","title":"static inline void ready_thread(struct k_thread *thread)","start":101,"end":118,"lines":[{"n":101,"t":"static inline void ready_thread(struct k_thread *thread)","off":false},{"n":102,"t":"{","off":false},{"n":103,"t":"#ifdef CONFIG_KERNEL_COHERENCE","off":false},{"n":104,"t":"    __ASSERT_NO_MSG(sys_cache_is_mem_coherent(thread));","off":true},{"n":105,"t":"#endif /* CONFIG_KERNEL_COHERENCE */","off":false},{"n":106,"t":"","off":false},{"n":107,"t":"    /* If thread is queued already, do not try and added it to the","off":false},{"n":108,"t":"     * run queue again","off":false},{"n":109,"t":"     */","off":false},{"n":110,"t":"    if (!z_is_thread_queued(thread) && z_is_thread_ready(thread)) {","off":false,"k":"chk","refs":["two-q","two-sl","two-su"],"state":null},{"n":111,"t":"        SYS_PORT_TRACING_OBJ_FUNC(k_thread, sched_ready, thread);","off":false},{"n":112,"t":"","off":false},{"n":113,"t":"        queue_thread(thread);","off":false,"k":"q","refs":["two-q"],"state":null},{"n":114,"t":"        update_cache(0);","off":false,"k":"cache","refs":[],"state":null},{"n":115,"t":"","off":false},{"n":116,"t":"        flag_ipi(ipi_mask_create(thread));","off":false},{"n":117,"t":"    }","off":false},{"n":118,"t":"}","off":false}],"focus":{"chk":110,"q":113,"cache":114},"note":null},{"type":"p","html":"條件有兩半：\u003cspan data-ref=\"two-q\">還沒在佇列上\u003c/span>，而且能跑（上一節的判斷；開頭的 \u003ccode>CONFIG_KERNEL_COHERENCE\u003c/code> 未列在 \u003ccode>B1\u003c/code> 的 \u003ccode>.config\u003c/code>，\u003ccode>B1\u003c/code> 不編譯那行檢查）。兩者都成立，才呼叫 \u003ccode>queue_thread\u003c/code>。"},{"type":"code","file":"zephyr/kernel/include/run_q.h","abs":"~/zephyrproject/zephyr/kernel/include/run_q.h","title":"queue_thread（節錄）","start":86,"end":98,"lines":[{"n":86,"t":"static ALWAYS_INLINE void queue_thread(struct k_thread *thread)","off":false},{"n":87,"t":"{","off":false},{"n":88,"t":"    z_mark_thread_as_queued(thread);","off":false,"k":"mark","refs":["two-q"],"state":null},{"n":89,"t":"    if (should_queue_thread(thread)) {","off":false},{"n":90,"t":"        runq_add(thread);","off":false,"k":"add","refs":[],"state":null}],"focus":{"mark":88,"add":90},"note":null},{"type":"p","html":"\u003ccode>queue_thread\u003c/code> 先把 QUEUED 位元設起來，再真正加進佇列。\u003ccode>dequeue_thread\u003c/code> 正好相反：清掉 QUEUED，再從佇列移除。最後的 \u003ccode>update_cache\u003c/code> 重新算出下一個該跑的執行緒，第 4 回再看。","cite":[{"file":"zephyr/kernel/include/run_q.h","abs":"~/zephyrproject/zephyr/kernel/include/run_q.h","has":"z_mark_thread_as_not_queued(thread);","line":102,"approx":null}]},{"type":"p","html":"把前三節串起來，看第 1 節的例子：執行緒睡到一半又被 \u003ccode>k_thread_suspend\u003c/code> 暫停。注意 \u003cspan data-ref=\"two-sl\">SLEEPING\u003c/span> 清掉之後，它為什麼還不能排隊：","cite":[{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"z_mark_thread_as_not_sleeping(thread);","line":321,"approx":null},{"file":"zephyr/kernel/thread.c","abs":"~/zephyrproject/zephyr/kernel/thread.c","has":"z_mark_thread_as_not_suspended(thread);","line":1729,"approx":null},{"file":"zephyr/kernel/sleep.c","abs":"~/zephyrproject/zephyr/kernel/sleep.c","has":"z_mark_thread_as_sleeping(_current);","line":72,"approx":null}]},{"type":"fig","fig":{"type":"anim","id":"two","title":"兩個阻擋位元都清掉，才會排進隊伍","alt":"執行緒同時有 SLEEPING 和 SUSPENDED。睡覺時間到只清掉 SLEEPING，仍不能跑。解除暫停清掉 SUSPENDED 後，阻擋位元全是 0，才設 QUEUED 進隊伍","width":390,"height":276,"legend":"依原始碼推得，B1 沒有發生，也沒有量時間。程式碼節錄自 4 個函式，第 2、4 步改位元的那兩行沒有列出。thread_state 的其他位元一直是 0，圖中省略。","code":{"cite":"zephyr/kernel/include/kthread.h","lines":["thread->base.thread_state |= _THREAD_SLEEPING;","thread->base.thread_state &= ~_THREAD_SLEEPING;","thread->base.thread_state &= ~_THREAD_SUSPENDED;","thread->base.thread_state |= _THREAD_QUEUED;"],"abs":"~/zephyrproject/zephyr/kernel/include/kthread.h"},"items":{"g1":{"shape":"box","x":134,"y":84,"w":252,"h":112},"g2":{"shape":"box","x":327,"y":84,"w":110,"h":112},"t1":{"shape":"text","x":18,"y":42,"label":"阻擋位元：有一個 1 就不能跑","size":14,"anchor":"start"},"t2":{"shape":"text","x":327,"y":42,"label":"只是記錄","size":14},"sl":{"shape":"box","x":72,"y":92,"w":112,"h":56,"label":"SLEEPING","sub":"0"},"su":{"shape":"box","x":196,"y":92,"w":116,"h":56,"label":"SUSPENDED","sub":"0"},"q":{"shape":"box","x":327,"y":92,"w":94,"h":56,"label":"QUEUED","sub":"1","tone":"ok"},"v":{"shape":"text","x":18,"y":166,"label":"thread_state = 0x80","size":16,"anchor":"start"},"r":{"shape":"box","x":134,"y":220,"w":252,"h":56,"label":"能跑","sub":"兩個阻擋位元都是 0","tone":"ok"},"rq":{"shape":"box","x":327,"y":220,"w":110,"h":56,"label":"在隊伍裡","sub":"ready queue","tone":"ok"}},"edges":{},"hidden":[],"steps":[{"say":"一個執行緒正在跑。阻擋位元都是 0，QUEUED 是 1，表示它在 ready queue 裡。","hot":["v"]},{"say":"它呼叫 k_sleep。核心先把它移出隊伍，QUEUED 變成 0。","set":{"q":{"sub":"0","tone":"plain"},"v":{"label":"thread_state = 0x00"},"rq":{"label":"不在隊伍裡","tone":"mute"}},"hot":["q","rq"]},{"say":"接著把 SLEEPING 設成 1。它被擋住了，不能跑。","line":0,"set":{"sl":{"sub":"1","tone":"warn"},"v":{"label":"thread_state = 0x04"},"r":{"label":"不能跑","sub":"被 SLEEPING 擋住","tone":"warn"}},"hot":["sl","r"]},{"say":"睡到一半，別的執行緒又把它暫停。多設一個 SUSPENDED，SLEEPING 沒有被蓋掉。","set":{"su":{"sub":"1","tone":"warn"},"v":{"label":"thread_state = 0x14"},"r":{"sub":"被兩個位元擋住"}},"hot":["su"]},{"say":"睡覺時間到，核心只清掉 SLEEPING。SUSPENDED 還在，所以還是不能跑，也不進隊伍。","line":1,"set":{"sl":{"sub":"0","tone":"plain"},"v":{"label":"thread_state = 0x10"},"r":{"sub":"被 SUSPENDED 擋住"}},"hot":["sl"]},{"say":"有人呼叫 k_thread_resume，清掉 SUSPENDED。阻擋位元全是 0，現在能跑了。","line":2,"set":{"su":{"sub":"0","tone":"plain"},"v":{"label":"thread_state = 0x00"},"r":{"label":"能跑","sub":"兩個阻擋位元都是 0","tone":"ok"}},"hot":["su","r"]},{"say":"能跑，而且還不在隊伍裡，兩個條件都成立，所以排進去，並把 QUEUED 設成 1。","line":3,"set":{"q":{"sub":"1","tone":"ok"},"v":{"label":"thread_state = 0x80"},"rq":{"label":"在隊伍裡","tone":"ok"}},"hot":["q","rq"]}]}},{"type":"p","html":"睡覺時間到和解除暫停各清各的位元，最後清完的那一個才讓它排隊。第 1 步和最後一步的 \u003ccode>0x80\u003c/code> 只有 QUEUED，也就是 main 正在跑時的值：main 正在跑，仍然在 ready queue 上。"},{"type":"aside","kind":"deep","html":"為什麼正在跑的 main 還在 ready queue 上？\u003ccode>run_q.h\u003c/code> 的 \u003ccode>should_queue_thread\u003c/code> 在單核時一律回傳 true；\u003ccode>sched.c\u003c/code> 的註解說明，單核時目前執行緒要留在佇列裡，否則每個架構的換人組語都得負責把它放回去。","limit":null,"title":null},{"type":"conclude","html":"QUEUED 位元記住執行緒已在 ready queue 上，ready_thread 靠它避免重複加入；正在跑的 main 也帶著這個位元。","proof":"\u003ccode>z_ready_thread(&amp;z_main_thread)\u003c/code> 前後：\u003ccode>thread_state\u003c/code> \u003ccode>0x00\u003c/code> → \u003ccode>0x80\u003c/code>"}]},{"title":"跟著 main 走完它的一生","goal":"看到 main 的 thread_state 從建立到結束，每一步改了哪一個位元。","problem":"前三節各講一個位元。但一個執行緒的狀態是一連串的變化：建立、開始能跑、進佇列、結束。把每一步改的位元串起來，才知道 main 被換下 CPU 的那一刻，它的狀態長什麼樣子。","lead":null,"blocks":[{"type":"p","html":"第一步在建立時。\u003ccode>z_setup_new_thread\u003c/code> 把每個新執行緒的初始狀態設成 SLEEPING，讓它在被明確叫醒前不會被選上：","cite":[{"file":"zephyr/kernel/thread.c","abs":"~/zephyrproject/zephyr/kernel/thread.c","has":"z_init_thread_base(&new_thread->base, prio, _THREAD_SLEEPING, options);","line":888,"approx":null}]},{"type":"p","html":"第二、三步在 \u003ca href=\"../03-boot/index.html\">Ch3\u003c/a> 看過的 \u003ccode>prepare_multithreading\u003c/code>：先 \u003cspan data-state=\"life:wake\">清掉 SLEEPING\u003c/span>，再 \u003cspan data-state=\"life:ready\">\u003ccode>z_ready_thread\u003c/code> 設 QUEUED\u003c/span>。","cite":[{"file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","has":"z_mark_thread_as_not_sleeping(&z_main_thread);","line":453,"approx":null},{"file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","has":"z_ready_thread(&z_main_thread);","line":454,"approx":null}]},{"type":"p","html":"最後一步在 \u003ccode>main()\u003c/code> 返回之後。main 執行緒呼叫 \u003ccode>k_thread_abort\u003c/code> 結束自己，一路走到 \u003ccode>halt_thread\u003c/code>："},{"type":"code","file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","title":"halt_thread（節錄）","start":606,"end":722,"lines":[{"n":606,"t":"static void halt_thread(struct k_thread *thread, uint8_t new_state, k_spinlock_key_t *key)","off":false},{"n":607,"t":"{","off":false},{"n":608,"t":"    bool dummify = false;","off":false},{"n":609,"t":"","off":false},{"n":610,"t":"    /* We hold the lock, and the thread is known not to be running","off":false},{"n":611,"t":"     * anywhere.","off":false},{"n":612,"t":"     */","off":false},{"n":613,"t":"    if ((thread->base.thread_state & new_state) == 0U) {","off":false},{"n":614,"t":"        thread->base.thread_state |= new_state;","off":false,"k":"set","refs":["x-3"],"state":"life:dead"},{"n":615,"t":"        if (z_is_thread_queued(thread)) {","off":false},{"n":616,"t":"            /* Clear idle CPU coverage before removing the thread from the run queue. */","off":false},{"n":617,"t":"            ipi_idle_thread_unreserve(thread);","off":false},{"n":618,"t":"            dequeue_thread(thread);","off":false,"k":"deq","refs":["x-7"],"state":"life:dead"}],"focus":{"set":614,"deq":618},"note":null},{"type":"p","html":"\u003ccode>new_state\u003c/code> 是 \u003ccode>_THREAD_DEAD\u003c/code>。第一行把 \u003cspan data-ref=\"x-3\">DEAD\u003c/span> 設起來；因為 main 還在佇列上，\u003ccode>dequeue_thread\u003c/code> 把它移出佇列，同時清掉 \u003cspan data-ref=\"x-7\">QUEUED\u003c/span>。"},{"type":"fig","fig":{"type":"memory","id":"life","title":"z_main_thread.base.thread_state 的一生","states":[{"name":"create","note":"建立後：0x04（SLEEPING）","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"hot"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]},{"name":"wake","note":"清掉 SLEEPING：0x00","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]},{"name":"ready","note":"進 ready queue：0x80（QUEUED）。main 一直到結束前都是這個值","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"hot"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"dim"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]},{"name":"dead","note":"abort 之後：0x08（DEAD）","regions":[{"id":"x-7","label":"QUEUED","sub":"bit 7","w":3,"cls":"dim"},{"id":"x-6","label":"SUSPENDING","sub":"bit 6","w":3,"cls":"dim"},{"id":"x-5","label":"ABORTING","sub":"bit 5","w":3,"cls":"dim"},{"id":"x-4","label":"SUSPENDED","sub":"bit 4","w":3,"cls":"dim"},{"id":"x-3","label":"DEAD","sub":"bit 3","w":3,"cls":"hot"},{"id":"x-2","label":"SLEEPING","sub":"bit 2","w":3,"cls":"dim"},{"id":"x-1","label":"PENDING","sub":"bit 1","w":3,"cls":"dim"},{"id":"x-0","label":"DUMMY","sub":"bit 0","w":3,"cls":"dim"}]}],"caption":"按上面的按鈕切換。四個值都是在 QEMU 上用 GDB 量到的。"}},{"type":"conclude","html":"main 的 thread_state 依序是 0x04、0x00、0x80，結束時變成 0x08；它被換下 CPU 時是 DEAD、而且已不在 ready queue 上。","proof":"\u003ccode>z_setup_new_thread\u003c/code> 返回後 \u003ccode>0x4\u003c/code>；\u003ccode>z_ready_thread\u003c/code> 前 \u003ccode>0x0\u003c/code>；\u003ccode>z_init_cpu\u003c/code> 時 \u003ccode>0x80\u003c/code>；\u003ccode>arch_swap\u003c/code> 寫 ICSR 前 \u003ccode>0x8\u003c/code>"}]},{"title":"讓 idle 不排隊也一定有得跑","goal":"沒有任何執行緒能跑時，CPU 還是有一個執行緒可以交出去。","problem":"main 結束後，ready queue 就空了。排程器總得選一個執行緒給 CPU。如果把 idle 也放進 ready queue，它會跟一般執行緒一起排隊、一起比優先級。有沒有更簡單的辦法，讓它只在「沒人能跑」時才被選上？","lead":null,"blocks":[{"type":"p","html":"看 idle 是怎麼建立的："},{"type":"code","file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","title":"static void init_idle_thread(int i)","start":354,"end":379,"lines":[{"n":354,"t":"static void init_idle_thread(int i)","off":false},{"n":355,"t":"{","off":false},{"n":356,"t":"    struct k_thread *thread = &z_idle_threads[i];","off":false},{"n":357,"t":"    k_thread_stack_t *stack = z_idle_stacks[i];","off":false},{"n":358,"t":"    size_t stack_size = K_KERNEL_STACK_SIZEOF(z_idle_stacks[i]);","off":false},{"n":359,"t":"","off":false},{"gap":12},{"n":372,"t":"","off":false},{"n":373,"t":"    z_setup_new_thread(thread, stack,","off":false,"k":"setup","refs":[],"state":null},{"n":374,"t":"              stack_size, idle, &_kernel.cpus[i],","off":false},{"n":375,"t":"              NULL, NULL, K_IDLE_PRIO, K_ESSENTIAL,","off":false,"k":"prio","refs":[],"state":null},{"n":376,"t":"              tname);","off":false},{"n":377,"t":"    z_mark_thread_as_not_sleeping(thread);","off":false,"k":"wake","refs":["who-i1"],"state":null},{"n":378,"t":"    z_smp_thread_mark_idle(thread);","off":false},{"n":379,"t":"}","off":false}],"focus":{"setup":373,"prio":375,"wake":377},"note":null},{"type":"p","html":"和 main 一樣，建立後是 SLEEPING，接著 \u003cspan data-ref=\"who-i1\">清掉 SLEEPING\u003c/span>。差別在於：這裡\u003cb>沒有呼叫 \u003ccode>z_ready_thread\u003c/code>\u003c/b>，所以 idle 永遠不會有 QUEUED 位元，從這裡開始，它的 \u003ccode>thread_state\u003c/code> 一直是 0。"},{"type":"p","html":"那 idle 怎麼被選上？\u003ccode>z_init_cpu\u003c/code> 把它記在 \u003ccode>_kernel.cpus[0].idle_thread\u003c/code>；選下一個執行緒的 \u003ccode>next_up\u003c/code> 最後一行是：佇列裡有就用佇列的，沒有就回傳 \u003ccode>idle_thread\u003c/code>。","cite":[{"file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","has":"_kernel.cpus[id].idle_thread = &z_idle_threads[id];","line":384,"approx":null},{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"return (thread != NULL) ? thread : _current_cpu->idle_thread;","line":65,"approx":null}]},{"type":"p","html":"優先級也不同：main 是 0，idle 是 15（\u003ccode>K_IDLE_PRIO\u003c/code>）。把兩者的狀態和「誰正在跑」對齊來看，注意\u003cspan data-ref=\"who-s2\">換人\u003c/span>前後："},{"type":"fig","fig":{"type":"timeline","id":"who","title":"thread_state 不會告訴你誰正在跑","alt":"開機時 current 指向 _thread_dummy，之後是 main，最後是 idle。main 的狀態是 0x04、0x00、0x80、0x08，它在 0x08 時還跑了一小段。idle 的狀態是 0x04 然後一直是 0x00，正在跑時也沒有變","width":390,"height":276,"legend":"綠色是能跑，橘色是被擋住，藍色是正在用 CPU。長度不按比例，先後順序依原始碼。值是實測；idle 開始跑之後沒有再量，依原始碼不會變。","items":{"s1":{"shape":"vline","x":220,"y":118,"h":164},"s2":{"shape":"vline","x":330,"y":118,"h":164},"t1":{"shape":"text","x":220,"y":20,"label":"main 開始跑","size":14},"t2":{"shape":"text","x":330,"y":20,"label":"換人","size":14},"n0":{"shape":"text","x":8,"y":62,"label":"正在跑","size":14,"anchor":"start"},"c0":{"shape":"bar","x":84,"y":62,"w":136,"h":28,"label":"開機程式","tone":"mute"},"c1":{"shape":"bar","x":220,"y":62,"w":110,"h":28,"label":"main","tone":"accent"},"c2":{"shape":"bar","x":330,"y":62,"w":52,"h":28,"label":"idle","tone":"accent"},"n1":{"shape":"text","x":8,"y":122,"label":"main","size":14,"anchor":"start"},"m0":{"shape":"bar","x":84,"y":122,"w":42,"h":28,"label":"0x04","tone":"warn"},"m1":{"shape":"bar","x":126,"y":122,"w":42,"h":28,"label":"0x00","tone":"ok"},"m2":{"shape":"bar","x":168,"y":122,"w":122,"h":28,"label":"0x80：在隊伍裡","tone":"ok"},"m3":{"shape":"bar","x":290,"y":122,"w":92,"h":28,"label":"0x08：DEAD","tone":"warn"},"n2":{"shape":"text","x":8,"y":182,"label":"idle","size":14,"anchor":"start"},"i0":{"shape":"bar","x":168,"y":182,"w":42,"h":28,"label":"0x04","tone":"warn"},"i1":{"shape":"bar","x":210,"y":182,"w":172,"h":28,"label":"0x00：能跑，不在隊伍裡","tone":"ok"},"k":{"shape":"text","x":8,"y":226,"label":"main 標成 DEAD 後還跑了一小段，才換人。","size":14,"anchor":"start"},"k2":{"shape":"text","x":8,"y":250,"label":"idle 開始跑時，它的狀態一個位元都沒變。","size":14,"anchor":"start"}},"edges":{},"hot":["c2"]}},{"type":"p","html":"main 在 \u003ccode>0x80\u003c/code>、idle 在 \u003ccode>0x00\u003c/code> 時，兩者都「能跑」（阻擋位元都是 0），差別只在 QUEUED。誰正在跑，要看 \u003ccode>_kernel.cpus[0].current\u003c/code>，\u003ccode>thread_state\u003c/code> 不會說。"},{"type":"conclude","html":"idle 能跑但永遠不進 ready queue，清掉 SLEEPING 之後 thread_state 就一直是 0x00；佇列空時 next_up 直接回傳它。","proof":"\u003ccode>init_idle_thread\u003c/code> 清 SLEEPING 前 \u003ccode>0x4\u003c/code>；停在 \u003ccode>main\u003c/code> 時 \u003ccode>p/x z_idle_threads[0].base.thread_state\u003c/code> → \u003ccode>0x0\u003c/code>，\u003ccode>p z_idle_threads[0].base.prio\u003c/code> → \u003ccode>15\u003c/code>"}]}],"minutes":14,"prev":{"n":1,"title":"把一個執行緒裝進一個結構","href":"01-thread-struct.html","ready":true},"nextCh":{"n":3,"title":"給每個執行緒一塊自己的堆疊","href":"03-thread-stack.html","ready":true},"toc":[{"n":1,"title":"把一個執行緒裝進一個結構","href":"01-thread-struct.html"},{"n":2,"title":"用一個位元組說出執行緒能不能跑","href":"02-thread-state.html"},{"n":3,"title":"給每個執行緒一塊自己的堆疊","href":"03-thread-stack.html"},{"n":4,"title":"決定換人，並把換人工作交給 PendSV","href":"04-swap-request.html"},{"n":5,"title":"把舊執行緒的暫存器存起來","href":"05-pendsv-save.html"},{"n":6,"title":"換上下一個執行緒並回到它（大完結）","href":"06-pendsv-restore.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/include/zephyr/kernel_structs.h","zephyr/kernel/include/kthread.h","zephyr/kernel/sched.c","zephyr/kernel/include/run_q.h","zephyr/kernel/init.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / samples/hello_world) · 第 6 回部分用 B10 (apps/lab)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

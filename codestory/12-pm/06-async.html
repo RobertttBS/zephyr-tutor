@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch11：時間管理與計時器子系統","href":"../11-timer/index.html"},"next":{"title":"Ch13：統一裝置驅動模型","href":"../13-device/index.html"},"viz":[{"title":"Ch12 電源狀態入門：睡前先看鬧鐘","href":"../../codeviz/12-pm/intro.html"},{"title":"Ch12 電源狀態總覽：睡 300 ms 時 idle 怎麼決定","href":"../../codeviz/12-pm/overview.html"}]},"lab":{"title":"把最深狀態的門檻提高","html":"\u003cp>這個實驗改的是本教材的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/pm\">\u003ccode>apps/pm\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>原本 D 行是 \u003ccode>D sleep 800 ms -&gt; standby\u003c/code>。在 \u003ccode>app.overlay\u003c/code> 把 \u003ccode>deep\u003c/code> 的 \u003ccode>min-residency-us\u003c/code> 從 \u003ccode>500000\u003c/code> 改成 \u003ccode>900000\u003c/code>，A 到 F 哪幾行會變？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/pm -d build-pm-app\nwest build -d build-pm-app -t run\u003c/pre>","answer":"\u003cp>只有 D 變成 \u003ccode>D sleep 800 ms -&gt; suspend-to-idle\u003c/code>。門檻變成 920 ms（92 個 tick），大於剩下的 81 個。E 和 F 本來就因為限制而沒有用到 \u003ccode>deep\u003c/code>。\u003c/p>"},"series":{"title":"Ch12：電源管理","subtitle":"沒有執行緒要跑的時候，idle thread 怎麼決定要睡多深？","count":6},"n":6,"title":"晚一點再關，以及整章回顧（大完結）","predict":{"q":"put_async 之後 100 ms 內又 get 一次。裝置會先暫停再恢復嗎？","a":"不會。核心取消還沒執行的工作，狀態直接改回 active，callback 一次都沒被呼叫。"},"goal":"知道 put_async 怎麼延後暫停，中途又要用時怎麼取消。","done":"put_async 讓裝置進入 suspending 並排一個 100 ms 後的工作；工作跑之前再 get，工作被取消、callback 沒有被呼叫；沒有人再 get，system workqueue 執行 callback，狀態變成 suspended。","question":null,"recall":"上回說到，裝置的開關由使用計數決定：裝置暫停時，第一個 get 恢復它；計數回到 0 時暫停。","next":null,"verify":"\u003cp>回到本章的問題：idle thread 怎麼決定電源狀態？\u003c/p>","verifyFig":{"type":"chain","id":"all","items":[{"id":"a1","fn":"idle：關中斷，算剩幾個 tick","depth":0},{"id":"a2","fn":"pm_system_suspend：有可用狀態嗎、有沒有更早的事件","depth":1},{"id":"a3","fn":"policy：最深、門檻夠、沒被 lock 或 latency 排除","depth":2,"cls":"hot"},{"id":"a4","fn":"pm_state_set → pm_system_resume","depth":2},{"id":"a5","fn":"打開中斷，ISR 執行","depth":0}]},"sections":[{"title":"放手時只預約暫停","goal":"put 立刻返回，真正的暫停延到一段時間之後。","problem":"暫停和恢復可能很慢，裝置又常常被連續使用。最好讓呼叫者不用等，並且給一段「也許馬上又要用」的緩衝時間。","lead":null,"blocks":[{"type":"code","file":"apps/pm/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/pm/src/main.c","title":"範例：兩次 put_async","start":49,"end":87,"lines":[{"n":78,"t":"    show(\"put_async \", pm_device_runtime_put_async(dev, K_MSEC(100)));","off":false},{"n":79,"t":"    show(\"get       \", pm_device_runtime_get(dev));","off":false},{"n":80,"t":"    show(\"put_async \", pm_device_runtime_put_async(dev, K_MSEC(100)));","off":false},{"n":81,"t":"    k_msleep(200);","off":false},{"n":82,"t":"    show(\"after wait\", 0);","off":false}],"focus":{},"note":null},{"type":"code","file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","title":"runtime_suspend（預約）（節錄）","start":138,"end":200,"lines":[{"n":167,"t":"    if (async) {","off":false},{"n":168,"t":"        /* queue suspend */","off":false},{"n":169,"t":"#ifdef CONFIG_PM_DEVICE_RUNTIME_ASYNC","off":false},{"n":170,"t":"        pm->base.state = PM_DEVICE_STATE_SUSPENDING;","off":false,"k":"s","refs":["p-s"],"state":null},{"n":171,"t":"#ifdef CONFIG_PM_DEVICE_RUNTIME_USE_SYSTEM_WQ","off":false},{"n":172,"t":"        (void)k_work_schedule(&pm->work, delay);","off":false,"k":"w","refs":["p-w"],"state":null},{"n":173,"t":"#else","off":false},{"n":174,"t":"        (void)k_work_schedule_for_queue(&pm_device_runtime_wq, &pm->work, delay);","off":true},{"n":175,"t":"#endif /* CONFIG_PM_DEVICE_RUNTIME_USE_SYSTEM_WQ */","off":false},{"n":176,"t":"#endif /* CONFIG_PM_DEVICE_RUNTIME_ASYNC */","off":false}],"focus":{"s":170,"w":172},"note":null},{"type":"p","html":"跟立刻暫停走同一個函式，差別在最後：狀態改成\u003cspan data-ref=\"p-s\"> \u003cb>suspending\u003c/b>（正在暫停）\u003c/span>，再\u003cspan data-ref=\"p-w\">排一個延後執行的工作\u003c/span>到 system workqueue（\u003ca href=\"../06-irq/index.html\">Ch6\u003c/a> 的共用工作執行緒）。callback 這時\u003cb>沒有\u003c/b>被呼叫。"},{"type":"fig","fig":{"type":"table","id":"pa","title":"put_async 返回時（GDB，B15）","cols":["欄位","值"],"rows":[{"id":"p-u","cells":["\u003ccode>usage\u003c/code>","0"]},{"id":"p-s","cells":["\u003ccode>state\u003c/code>","suspending"],"cls":"hot"},{"id":"p-w","cells":["\u003ccode>work\u003c/code>","已排定，100 ms 後"]}]}},{"type":"aside","kind":"deep","html":"\u003cp>\u003ccode>pm_device_state_str\u003c/code> 沒有 suspending 的名稱，會回傳空字串。範例自己判斷後印出 \u003ccode>suspending\u003c/code>。\u003c/p>","limit":null,"title":"進階（可跳過）：印狀態名稱"},{"type":"p","html":"\u003cb>workqueue\u003c/b> 是「一個執行緒加一條待辦清單」：把函式排進去，那個執行緒稍後替你呼叫。\u003ccode>k_work_schedule\u003c/code> 再多一層延遲：先登記一個 timeout，時間到了才排進清單。這讓呼叫者（甚至中斷服務程式）不必自己等。"},{"type":"conclude","html":"put_async 把狀態改成 suspending 並排一個延後工作，呼叫者立刻返回，裝置還沒被暫停。","proof":"\u003ccode>put_async#1: usage=0 state=2\u003c/code>（2 是 suspending；\u003ccode>verify/ch12-async.gdb\u003c/code>）"}]},{"title":"趕在工作執行前又要用","goal":"取消還沒跑的暫停，裝置不用關了再開。","problem":"預約了暫停，100 ms 內又有人 get。裝置實際上還開著，只是狀態寫著 suspending。要做的是撤銷預約。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","title":"get：撤銷預約（節錄）","start":280,"end":411,"lines":[{"n":356,"t":"    runtime_usecount_inc(pm);","off":false},{"n":357,"t":"","off":false},{"n":358,"t":"#ifdef CONFIG_PM_DEVICE_RUNTIME_ASYNC","off":false},{"n":359,"t":"    /*","off":false},{"n":360,"t":"     * Check if the device has a pending suspend operation (not started","off":false},{"n":361,"t":"     * yet) and cancel it. This way we avoid unnecessary operations because","off":false},{"n":362,"t":"     * the device is actually active.","off":false},{"n":363,"t":"     */","off":false},{"n":364,"t":"    if ((pm->base.state == PM_DEVICE_STATE_SUSPENDING) &&","off":false},{"n":365,"t":"        ((k_work_cancel_delayable(&pm->work) & K_WORK_RUNNING) == 0)) {","off":false,"k":"c","refs":["c-2"],"state":null},{"n":366,"t":"        pm->base.state = PM_DEVICE_STATE_ACTIVE;","off":false,"k":"a","refs":["c-3"],"state":null},{"n":367,"t":"        goto unlock;","off":false},{"n":368,"t":"    }","off":false}],"focus":{"c":365,"a":366},"note":null},{"type":"p","html":"計數先加回 1。狀態是 suspending 時，\u003cspan data-ref=\"c-2\">取消那個工作\u003c/span>。回傳值沒有 \u003ccode>K_WORK_RUNNING\u003c/code> 代表它還沒開始跑，\u003cspan data-ref=\"c-3\">把狀態改回 active 就完成\u003c/span>，不呼叫任何 callback。如果工作已經在跑，就只能等它做完，再恢復一次。","cite":[{"file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","has":"while (pm->base.state == PM_DEVICE_STATE_SUSPENDING) {","line":375,"approx":381}]},{"type":"fig","fig":{"type":"table","id":"cancel","title":"get 撤銷預約（GDB，B15）","cols":["時間點","usage","state","callback"],"rows":[{"id":"c-1","cells":["put_async 之後","0","suspending","沒有"]},{"id":"c-2","cells":["get 取消工作","1","suspending","沒有"]},{"id":"c-3","cells":["get 返回","1","active","\u003cb>沒有\u003c/b>"],"cls":"ok"}],"caption":"第 2 列是依原始碼推得的中間狀態；第 1、3 列是實測。"}},{"type":"p","html":"這裡省下的是兩次硬體操作：一次暫停、一次恢復。序列埠的輸出可以直接看到，兩次 \u003ccode>put_async\u003c/code> 中間沒有任何 \u003ccode>sensor:\u003c/code> 開頭的行。緩衝時間要設多長，取決於裝置開關一次要多久、通常多快又會被用到。"},{"type":"conclude","html":"工作還沒執行時 get 只要取消它並把狀態改回 active，裝置的 callback 一次都不用呼叫。","proof":"\u003ccode>get: usage=1 state=0 (sensor_pm_action not called)\u003c/code>（\u003ccode>verify/ch12-async.gdb\u003c/code>）。「工作已在執行」的等待路徑未確認；確認方法：讓 callback 睡 50 ms，期間由另一個執行緒 get"}]},{"title":"時間到了才真的暫停","goal":"沒有人再借時，由工作執行緒完成暫停。","problem":"第二次 put_async 之後沒有人再 get。100 ms 到期，要有人呼叫 callback、更新狀態，並叫醒可能正在等結果的人。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","title":"static void runtime_suspend_work(struct k_work *work)","start":203,"end":235,"lines":[{"n":210,"t":"    ret = pm->base.action_cb(pm->dev, PM_DEVICE_ACTION_SUSPEND);","off":false,"k":"a","refs":["w-2"],"state":null},{"n":211,"t":"","off":false},{"n":212,"t":"    (void)k_sem_take(&pm->lock, K_FOREVER);","off":false},{"n":213,"t":"    if (ret \u003c 0) {","off":false},{"n":214,"t":"        runtime_usecount_inc(pm);","off":false},{"n":215,"t":"        pm->base.state = PM_DEVICE_STATE_ACTIVE;","off":false},{"n":216,"t":"    } else {","off":false},{"n":217,"t":"        pm->base.state = PM_DEVICE_STATE_SUSPENDED;","off":false,"k":"s","refs":["w-3"],"state":null},{"n":218,"t":"        release_domain = (pm->base.usage == 0U) &&","off":false},{"n":219,"t":"                 atomic_test_bit(&pm->base.flags, PM_DEVICE_FLAG_PD_CLAIMED);","off":false},{"n":220,"t":"    }","off":false},{"n":221,"t":"    k_event_set(&pm->event, BIT(pm->base.state));","off":false,"k":"e","refs":["w-4"],"state":null}],"focus":{"a":210,"s":217,"e":221},"note":null},{"type":"p","html":"在工作執行緒裡\u003cspan data-ref=\"w-2\">呼叫暫停\u003c/span>，成功後\u003cspan data-ref=\"w-3\">狀態改成 suspended\u003c/span>，最後\u003cspan data-ref=\"w-4\">用 event 通知\u003c/span>在等的人。"},{"type":"fig","fig":{"type":"chain","id":"wk","items":[{"id":"w-1","fn":"timeout 到期","depth":0,"note":"工作放進 system workqueue"},{"id":"w-2","fn":"sensor_pm_action(SUSPEND)","depth":1,"cls":"hot"},{"id":"w-3","fn":"state = suspended","depth":1},{"id":"w-4","fn":"k_event_set","depth":1}]}},{"type":"p","html":"這個 100 ms 的預約本身也是一個 timeout，所以 idle 算 tick 時看得到它：\u003ccode>main\u003c/code> 睡 200 ms，idle 第一次只算到 11 個 tick，選了 suspend-to-idle。"},{"type":"p","html":"如果暫停失敗（callback 回傳負數），這個函式會把計數加回 1、狀態改回 active，裝置視為還開著。範例的 callback 永遠成功，這條路沒有實測。","cite":[{"file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","has":"pm->base.state = PM_DEVICE_STATE_ACTIVE;","line":215,"approx":234}]},{"type":"conclude","html":"延後工作在 system workqueue 執行緒呼叫暫停 callback，再把狀態改成 suspended。","proof":"\u003ccode>main sleeps 200 ms: idle ticks=11\u003c/code>；\u003ccode>work runs: action=0 in_sysworkq=1 state=2\u003c/code> → \u003ccode>after work: state=1 events=0x2\u003c/code>（\u003ccode>verify/ch12-async.gdb\u003c/code>）"}]},{"title":"把兩套省電機制放在一起看","goal":"回答本章的問題，並分清楚 System PM 和 Device Runtime PM 誰管什麼。","problem":"兩套機制都叫 PM，容易混在一起。要確認在這個 build 裡，它們有沒有互相影響。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"睡前順便暫停全部裝置（這個 build 沒有打開）","start":190,"end":305,"lines":[{"n":234,"t":"#ifdef CONFIG_PM_DEVICE_SYSTEM_MANAGED","off":false},{"n":235,"t":"    if (atomic_sub(&_cpus_active, 1) == 1) {","off":true},{"n":236,"t":"        if ((z_cpus_pm_state[id]->state != PM_STATE_RUNTIME_IDLE) &&","off":true},{"n":237,"t":"            !z_cpus_pm_state[id]->pm_device_disabled) {","off":true},{"n":238,"t":"            if (!pm_suspend_devices()) {","off":true},{"n":239,"t":"                pm_resume_devices();","off":true},{"n":240,"t":"                z_cpus_pm_state[id] = NULL;","off":true},{"n":241,"t":"                (void)atomic_add(&_cpus_active, 1);","off":true},{"n":242,"t":"                SYS_PORT_TRACING_FUNC_EXIT(pm, system_suspend, ticks,","off":true},{"n":243,"t":"                               PM_STATE_ACTIVE);","off":true},{"n":244,"t":"                return false;","off":true},{"n":245,"t":"            }","off":true},{"n":246,"t":"        }","off":true},{"n":247,"t":"    }","off":true},{"n":248,"t":"#endif","off":false},{"n":249,"t":"","off":false},{"n":250,"t":"    exit_latency_ticks = EXIT_LATENCY_US_TO_TICKS(z_cpus_pm_state[id]->exit_latency_us);","off":false}],"focus":{},"note":null},{"type":"p","html":"反灰的這一段是第三種做法，叫 \u003cb>System-Managed Device PM\u003c/b>：睡之前由系統暫停所有裝置（進 runtime-idle 時除外）。打開 \u003ccode>CONFIG_PM_DEVICE_RUNTIME\u003c/code> 時它預設關閉，所以這個 build 裡，idle 選狀態的過程不看任何裝置的 \u003ccode>usage\u003c/code>。","cite":[{"file":"zephyr/subsys/pm/Kconfig","abs":"~/zephyrproject/zephyr/subsys/pm/Kconfig","has":"default y if !PM_DEVICE_RUNTIME","line":268,"approx":null}]},{"type":"p","html":"兩套機制仍有一個地方會碰到：\u003ccode>put_async\u003c/code> 預約的暫停是一個 timeout，idle 算剩下的 tick 時會算進去（第 3 節），所以可能選到較淺的狀態。"},{"type":"fig","fig":{"type":"table","id":"two","title":"兩套機制","cols":["","System PM","Device Runtime PM"],"rows":[{"cells":["誰觸發","idle thread","驅動或應用程式呼叫 get／put"]},{"cells":["看什麼","剩下的 tick、lock、latency","這個裝置的 usage"]},{"cells":["誰執行","SoC 的 \u003ccode>pm_state_set\u003c/code>","驅動的 action callback"]},{"cells":["範圍","整個 CPU／系統","一個裝置"]}]}},{"type":"p","html":"讀表時抓住一個分別：System PM 是核心\u003cb>主動\u003c/b>做的，應用程式什麼都不呼叫也會發生；Device Runtime PM 是\u003cb>被動\u003c/b>的，沒有人呼叫 get 和 put，裝置就一直停在啟用時的狀態。所以驅動若要支援後者，得在每個開始和結束使用硬體的地方自己成對呼叫。序列埠 console 就是一個例子：送字元前 get，送完 put_async。","cite":[{"file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","has":"static int console_out(int c)","line":80,"approx":null}]},{"type":"aside","kind":"deep","html":"\u003cp>要讓「裝置在忙時不要深睡」，可以由驅動呼叫第 3 回的 state lock。Zephyr 另有 \u003ccode>CONFIG_PM_POLICY_DEVICE_CONSTRAINTS\u003c/code> 把它寫進 devicetree；這個 build 沒有打開，本章沒有實測。\u003c/p>","limit":null,"title":"進階（可跳過）：讓裝置影響系統"},{"type":"conclude","html":"idle 依剩下的時間和限制決定系統睡多深，不看裝置的 usage；裝置另外依自己的使用計數開關。","proof":"\u003ccode>.config\u003c/code> 有 \u003ccode># CONFIG_PM_DEVICE_SYSTEM_MANAGED is not set\u003c/code>；序列埠前 6 行是系統狀態、後面是裝置狀態"}]}],"minutes":8,"prev":{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html","ready":true},"nextCh":null,"toc":[{"n":1,"title":"沒事做的時候，先算能睡多久","href":"01-idle-ticks.html"},{"n":2,"title":"挑最深、又來得及回來的狀態","href":"02-pick-state.html"},{"n":3,"title":"不准睡太深的兩種說法","href":"03-constraints.html"},{"n":4,"title":"睡下去，再照順序醒來","href":"04-sleep-wake.html"},{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html"},{"n":6,"title":"晚一點再關，以及整章回顧（大完結）","href":"06-async.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-pm-app/zephyr/.config","hash":"8f0ee61dd7c65c89"},"files":["apps/pm/src/main.c","zephyr/subsys/pm/device_runtime.c","zephyr/subsys/pm/pm.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B15 (qemu_cortex_m3 / apps/pm)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch11：時間管理與計時器子系統","href":"../11-timer/index.html"},"next":{"title":"Ch13：統一裝置驅動模型","href":"../13-device/index.html"},"viz":[{"title":"Ch12 電源狀態入門：睡前先看鬧鐘","href":"../../codeviz/12-pm/intro.html"},{"title":"Ch12 電源狀態總覽：睡 300 ms 時 idle 怎麼決定","href":"../../codeviz/12-pm/overview.html"}]},"lab":{"title":"把最深狀態的門檻提高","html":"\u003cp>這個實驗改的是本教材的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/pm\">\u003ccode>apps/pm\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>原本 D 行是 \u003ccode>D sleep 800 ms -&gt; standby\u003c/code>。在 \u003ccode>app.overlay\u003c/code> 把 \u003ccode>deep\u003c/code> 的 \u003ccode>min-residency-us\u003c/code> 從 \u003ccode>500000\u003c/code> 改成 \u003ccode>900000\u003c/code>，A 到 F 哪幾行會變？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/pm -d build-pm-app\nwest build -d build-pm-app -t run\u003c/pre>","answer":"\u003cp>只有 D 變成 \u003ccode>D sleep 800 ms -&gt; suspend-to-idle\u003c/code>。門檻變成 920 ms（92 個 tick），大於剩下的 81 個。E 和 F 本來就因為限制而沒有用到 \u003ccode>deep\u003c/code>。\u003c/p>"},"series":{"title":"Ch12：電源管理","subtitle":"沒有執行緒要跑的時候，idle thread 怎麼決定要睡多深？","count":6},"n":6,"title":"晚一點再關，以及整章回顧（大完結）","predict":{"q":"put_async 之後 100 ms 內又 get 一次。裝置會先暫停再恢復嗎？","a":"不會。核心取消還沒執行的工作，狀態直接改回 active，callback 一次都沒被呼叫。"},"goal":"知道 put_async 怎麼延後暫停，中途又要用時怎麼取消。","done":"put_async 讓裝置進入 suspending 並排一個 100 ms 後的工作；工作跑之前再 get，工作被取消、callback 沒有被呼叫；沒有人再 get，system workqueue 執行 callback，狀態變成 suspended。","question":null,"recall":"上回說到，裝置的開關由使用計數決定：裝置暫停時，第一個 get 恢復它；計數回到 0 時暫停。","next":null,"verify":"\u003cp>回到本章的問題：idle thread 怎麼決定電源狀態？\u003c/p>","verifyFig":{"type":"chain","id":"all","items":[{"id":"a1","fn":"idle：關中斷，算剩幾個 tick","depth":0},{"id":"a2","fn":"pm_system_suspend：有可用狀態嗎、有沒有更早的事件","depth":1},{"id":"a3","fn":"policy：最深、門檻夠、沒被 lock 或 latency 排除","depth":2,"cls":"hot"},{"id":"a4","fn":"pm_state_set → pm_system_resume","depth":2},{"id":"a5","fn":"打開中斷，ISR 執行","depth":0}]},"sections":[{"title":"放手時只預約暫停","goal":"put 立刻返回，真正的暫停延到一段時間之後。","problem":"暫停和恢復可能很慢，裝置又常常被連續使用。最好讓呼叫者不用等，並且給一段「也許馬上又要用」的緩衝時間。","lead":null,"blocks":[{"type":"code","file":"apps/pm/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/pm/src/main.c","title":"範例：兩次 put_async","start":49,"end":87,"lines":[{"n":78,"t":"    show(\"put_async \", pm_device_runtime_put_async(dev, K_MSEC(100)));","off":false},{"n":79,"t":"    show(\"get       \", pm_device_runtime_get(dev));","off":false},{"n":80,"t":"    show(\"put_async \", pm_device_runtime_put_async(dev, K_MSEC(100)));","off":false},{"n":81,"t":"    k_msleep(200);","off":false},{"n":82,"t":"    show(\"after wait\", 0);","off":false}],"focus":{},"note":null},{"type":"code","file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","title":"runtime_suspend（預約）（節錄）","start":138,"end":200,"lines":[{"n":167,"t":"    if (async) {","off":false},{"n":168,"t":"        /* queue suspend */","off":false},{"n":169,"t":"#ifdef CONFIG_PM_DEVICE_RUNTIME_ASYNC","off":false},{"n":170,"t":"        pm->base.state = PM_DEVICE_STATE_SUSPENDING;","off":false,"k":"s","refs":["p-s"],"state":null},{"n":171,"t":"#ifdef CONFIG_PM_DEVICE_RUNTIME_USE_SYSTEM_WQ","off":false},{"n":172,"t":"        (void)k_work_schedule(&pm->work, delay);","off":false,"k":"w","refs":["p-w"],"state":null},{"n":173,"t":"#else","off":false},{"n":174,"t":"        (void)k_work_schedule_for_queue(&pm_device_runtime_wq, &pm->work, delay);","off":true},{"n":175,"t":"#endif /* CONFIG_PM_DEVICE_RUNTIME_USE_SYSTEM_WQ */","off":false},{"n":176,"t":"#endif /* CONFIG_PM_DEVICE_RUNTIME_ASYNC */","off":false}],"focus":{"s":170,"w":172},"note":null},{"type":"p","html":"跟立刻暫停走同一個函式，差別在最後：狀態改成\u003cspan data-ref=\"p-s\"> \u003cb>suspending\u003c/b>（正在暫停）\u003c/span>，再\u003cspan data-ref=\"p-w\">排一個延後執行的工作\u003c/span>到 system workqueue（\u003ca href=\"../06-irq/index.html\">Ch6\u003c/a> 的共用工作執行緒）。callback 這時\u003cb>沒有\u003c/b>被呼叫。"},{"type":"fig","fig":{"type":"table","id":"pa","title":"put_async 返回時（GDB，B15）","cols":["欄位","值"],"rows":[{"id":"p-u","cells":["\u003ccode>usage\u003c/code>","0"]},{"id":"p-s","cells":["\u003ccode>state\u003c/code>","suspending"],"cls":"hot"},{"id":"p-w","cells":["\u003ccode>work\u003c/code>","已排定，100 ms 後"]}]}},{"type":"aside","kind":"deep","html":"\u003cp>\u003ccode>pm_device_state_str\u003c/code> 沒有 suspending 的名稱，會回傳空字串。範例自己判斷後印出 \u003ccode>suspending\u003c/code>。\u003c/p>","limit":null,"title":"進階（可跳過）：印狀態名稱"},{"type":"p","html":"\u003cb>workqueue\u003c/b> 是「一個執行緒加一條待辦清單」：把函式排進去，那個執行緒稍後替你呼叫。\u003ccode>k_work_schedule\u003c/code> 再多一層延遲：先登記一個 timeout，時間到了才排進清單。這讓呼叫者（甚至中斷服務程式）不必自己等。"},{"type":"conclude","html":"put_async 把狀態改成 suspending 並排一個延後工作，呼叫者立刻返回，裝置還沒被暫停。","proof":"\u003ccode>put_async#1: usage=0 state=2\u003c/code>（2 是 suspending；\u003ccode>verify/ch12-async.gdb\u003c/code>）"}]},{"title":"趕在工作執行前又要用","goal":"取消還沒跑的暫停，裝置不用關了再開。","problem":"預約了暫停，100 ms 內又有人 get。裝置實際上還開著，只是狀態寫著 suspending。要做的是撤銷預約。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","title":"get：撤銷預約（節錄）","start":280,"end":411,"lines":[{"n":356,"t":"    runtime_usecount_inc(pm);","off":false},{"n":357,"t":"","off":false},{"n":358,"t":"#ifdef CONFIG_PM_DEVICE_RUNTIME_ASYNC","off":false},{"n":359,"t":"    /*","off":false},{"n":360,"t":"     * Check if the device has a pending suspend operation (not started","off":false},{"n":361,"t":"     * yet) and cancel it. This way we avoid unnecessary operations because","off":false},{"n":362,"t":"     * the device is actually active.","off":false},{"n":363,"t":"     */","off":false},{"n":364,"t":"    if ((pm->base.state == PM_DEVICE_STATE_SUSPENDING) &&","off":false},{"n":365,"t":"        ((k_work_cancel_delayable(&pm->work) & K_WORK_RUNNING) == 0)) {","off":false,"k":"c","refs":["cancel-wk"],"state":null},{"n":366,"t":"        pm->base.state = PM_DEVICE_STATE_ACTIVE;","off":false,"k":"a","refs":["cancel-s3"],"state":null},{"n":367,"t":"        goto unlock;","off":false},{"n":368,"t":"    }","off":false}],"focus":{"c":365,"a":366},"note":null},{"type":"p","html":"計數先加回 1。狀態是 suspending 時，\u003cspan data-ref=\"cancel-wk\">取消那個工作\u003c/span>。回傳值沒有 \u003ccode>K_WORK_RUNNING\u003c/code> 代表它還沒開始跑，\u003cspan data-ref=\"cancel-s3\">把狀態改回 active 就完成\u003c/span>，不呼叫任何 callback。如果工作已經在跑，就只能等它做完，再恢復一次。","cite":[{"file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","has":"while (pm->base.state == PM_DEVICE_STATE_SUSPENDING) {","line":375,"approx":381}]},{"type":"p","html":"把時間往前推，看預約的那一條和裝置的那一條："},{"type":"fig","fig":{"type":"anim","id":"cancel","title":"100 ms 內又要用，預約就作廢","alt":"put_async 後 usage 歸 0、狀態是 suspending，暫停預約在 100 毫秒後。30 毫秒時又 get，工作被取消，狀態改回 active。到了 100 毫秒什麼事都沒發生，裝置一直開著","width":390,"height":282,"legend":"橫軸是時間，按比例；第 30 ms 又要用是舉例，範例是馬上就 get。usage 和狀態的前後值是 GDB 實測，中間那一步依原始碼。程式碼節錄自 2 個函式，其中兩行寫短了。","code":{"cite":"zephyr/subsys/pm/device_runtime.c","lines":["pm->base.state = PM_DEVICE_STATE_SUSPENDING;","(void)k_work_schedule(&pm->work, delay);","runtime_usecount_inc(pm);","if (state == SUSPENDING &&","(k_work_cancel_delayable(…) & K_WORK_RUNNING) == 0) {","pm->base.state = PM_DEVICE_STATE_ACTIVE;","goto unlock;"],"src":[null,null,null,"if ((pm->base.state == PM_DEVICE_STATE_SUSPENDING) &&","((k_work_cancel_delayable(&pm->work) & K_WORK_RUNNING) == 0)) {",null,null],"abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c"},"items":{"now":{"shape":"vline","x":84,"y":110,"h":146,"tone":"accent"},"nt":{"shape":"text","x":84,"y":24,"label":"現在","tone":"accent","size":14},"wn":{"shape":"text","x":6,"y":66,"label":"預約","anchor":"start","size":14},"wk":{"shape":"bar","x":112,"y":66,"w":200,"label":"100 ms 後暫停","tone":"warn"},"sn":{"shape":"text","x":6,"y":116,"label":"狀態","anchor":"start","size":14},"s1":{"shape":"bar","x":62,"y":116,"w":22,"tone":"ok"},"s2":{"shape":"bar","x":112,"y":116,"w":60,"tone":"warn"},"s3":{"shape":"bar","x":172,"y":116,"w":4,"tone":"ok"},"dn":{"shape":"text","x":6,"y":166,"label":"裝置","anchor":"start","size":14},"d":{"shape":"bar","x":62,"y":166,"w":22,"tone":"ok"},"us":{"shape":"text","x":62,"y":206,"label":"usage = 1","anchor":"start"},"st":{"shape":"text","x":384,"y":206,"label":"state = active","anchor":"end","tone":"ok"},"cb":{"shape":"box","x":195,"y":250,"w":330,"h":40,"label":"這段期間呼叫 callback：0 次","tone":"plain"}},"edges":{},"hidden":["wk","s2","s3"],"steps":[{"say":"起點：有一個人在用，usage 是 1，裝置開著。","hot":["us","d"]},{"say":"這個人呼叫 put_async。usage 變 0，狀態改成 suspending，預約 100 ms 後暫停。裝置其實還開著。","line":1,"show":["wk"],"hot":["wk","us","st"],"set":{"now":{"x":112},"nt":{"x":112},"s1":{"w":50},"d":{"w":50,"label":"開著"},"us":{"label":"usage = 0"},"st":{"label":"state = suspending","tone":"warn"}}},{"say":"過了 30 ms，又有人 get。usage 先加回 1。預約的時間還沒到，工作還沒開始。","line":2,"show":["s2"],"hot":["us"],"set":{"now":{"x":172},"nt":{"x":172},"d":{"w":110},"us":{"label":"usage = 1"}}},{"say":"get 把預約取消。工作還沒跑，所以取消得掉。","line":4,"hot":["wk"],"set":{"wk":{"label":"已取消","tone":"mute"}}},{"say":"狀態改回 active，get 返回。不用叫驅動恢復，因為裝置從來沒有關過。","line":5,"show":["s3"],"hot":["st","s3"],"set":{"st":{"label":"state = active","tone":"ok"}}},{"say":"到了原本預約的時間，什麼事都沒發生。裝置一路開著，省下一次關和一次開。","hot":["d","cb"],"set":{"now":{"x":312},"nt":{"x":312},"d":{"w":250},"s3":{"w":140}}}]}},{"type":"p","html":"這裡省下的是兩次硬體操作：一次暫停、一次恢復。序列埠的輸出可以直接看到，兩次 \u003ccode>put_async\u003c/code> 中間沒有任何 \u003ccode>sensor:\u003c/code> 開頭的行。緩衝時間要設多長，取決於裝置開關一次要多久、通常多快又會被用到。"},{"type":"conclude","html":"工作還沒執行時 get 只要取消它並把狀態改回 active，裝置的 callback 一次都不用呼叫。","proof":"\u003ccode>get: usage=1 state=0 (sensor_pm_action not called)\u003c/code>（\u003ccode>verify/ch12-async.gdb\u003c/code>）。「工作已在執行」的等待路徑未確認；確認方法：讓 callback 睡 50 ms，期間由另一個執行緒 get"}]},{"title":"時間到了才真的暫停","goal":"沒有人再借時，由工作執行緒完成暫停。","problem":"第二次 put_async 之後沒有人再 get。100 ms 到期，要有人呼叫 callback、更新狀態，並叫醒可能正在等結果的人。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","title":"static void runtime_suspend_work(struct k_work *work)","start":203,"end":235,"lines":[{"n":210,"t":"    ret = pm->base.action_cb(pm->dev, PM_DEVICE_ACTION_SUSPEND);","off":false,"k":"a","refs":["wk-w-2"],"state":null},{"n":211,"t":"","off":false},{"n":212,"t":"    (void)k_sem_take(&pm->lock, K_FOREVER);","off":false},{"n":213,"t":"    if (ret \u003c 0) {","off":false},{"n":214,"t":"        runtime_usecount_inc(pm);","off":false},{"n":215,"t":"        pm->base.state = PM_DEVICE_STATE_ACTIVE;","off":false},{"n":216,"t":"    } else {","off":false},{"n":217,"t":"        pm->base.state = PM_DEVICE_STATE_SUSPENDED;","off":false,"k":"s","refs":["wk-w-3"],"state":null},{"n":218,"t":"        release_domain = (pm->base.usage == 0U) &&","off":false},{"n":219,"t":"                 atomic_test_bit(&pm->base.flags, PM_DEVICE_FLAG_PD_CLAIMED);","off":false},{"n":220,"t":"    }","off":false},{"n":221,"t":"    k_event_set(&pm->event, BIT(pm->base.state));","off":false,"k":"e","refs":[],"state":null}],"focus":{"a":210,"s":217,"e":221},"note":null},{"type":"p","html":"在工作執行緒裡\u003cspan data-ref=\"wk-w-2\">呼叫暫停\u003c/span>，成功後\u003cspan data-ref=\"wk-w-3\">狀態改成 suspended\u003c/span>，最後用 event 通知在等的人。"},{"type":"p","html":"看範例最後那 200 ms 裡，每一段時間是誰在執行："},{"type":"fig","fig":{"type":"timeline","id":"wk","title":"沒有人再借，由 workqueue 執行緒關掉裝置","alt":"main 呼叫 put_async 後睡 200 毫秒。idle 先睡到 100 毫秒的預約到期，workqueue 執行緒呼叫暫停，狀態變 suspended，idle 再睡，直到 main 醒來","width":390,"height":262,"legend":"橫軸是時間，大致按比例；暫停那一格畫寬了。idle 第一次算到 11 個 tick、誰執行暫停、前後的狀態是 GDB 實測，其他依原始碼。","items":{"w-1":{"shape":"vline","x":220,"y":134,"h":200,"tone":"accent"},"h1":{"shape":"text","x":220,"y":22,"label":"預約到期","tone":"accent","size":14},"h0":{"shape":"text","x":78,"y":22,"label":"put_async","size":14},"h2":{"shape":"text","x":384,"y":22,"label":"main 睡滿","anchor":"end","size":14},"n1":{"shape":"text","x":6,"y":56,"label":"main","anchor":"start","size":14},"m1":{"shape":"bar","x":74,"y":56,"w":10,"tone":"accent"},"m2":{"shape":"bar","x":86,"y":56,"w":284,"label":"k_msleep(200)","tone":"mute"},"m3":{"shape":"bar","x":372,"y":56,"w":12,"tone":"accent"},"n2":{"shape":"text","x":6,"y":100,"label":"idle","anchor":"start","size":14},"i1":{"shape":"bar","x":86,"y":100,"w":134,"label":"最多睡 11 個 tick","tone":"plain"},"i2":{"shape":"bar","x":272,"y":100,"w":98,"label":"再睡","tone":"plain"},"n3":{"shape":"text","x":6,"y":136,"label":"工作","anchor":"start","size":14},"n3b":{"shape":"text","x":6,"y":153,"label":"執行緒","anchor":"start","size":14},"w-2":{"shape":"bar","x":222,"y":144,"w":48,"label":"暫停","tone":"accent"},"n4":{"shape":"text","x":6,"y":200,"label":"狀態","anchor":"start","size":14},"s1":{"shape":"bar","x":74,"y":200,"w":184,"label":"suspending","tone":"warn"},"w-3":{"shape":"bar","x":260,"y":200,"w":124,"label":"suspended","tone":"mute"},"f":{"shape":"text","x":195,"y":246,"label":"裝置到「暫停」那一格才真的關掉","size":14}},"edges":{}}},{"type":"p","html":"100 ms 的 timeout 到期後，工作才放進 system workqueue，由那個執行緒關掉裝置。這個預約本身也是一個 timeout，所以 idle 算 tick 時看得到它：\u003ccode>main\u003c/code> 睡 200 ms，idle 第一次只算到 11 個 tick，選了 suspend-to-idle。"},{"type":"p","html":"如果暫停失敗（callback 回傳負數），這個函式會把計數加回 1、狀態改回 active，裝置視為還開著。範例的 callback 永遠成功，這條路沒有實測。","cite":[{"file":"zephyr/subsys/pm/device_runtime.c","abs":"~/zephyrproject/zephyr/subsys/pm/device_runtime.c","has":"pm->base.state = PM_DEVICE_STATE_ACTIVE;","line":215,"approx":234}]},{"type":"conclude","html":"延後工作在 system workqueue 執行緒呼叫暫停 callback，再把狀態改成 suspended。","proof":"\u003ccode>main sleeps 200 ms: idle ticks=11\u003c/code>；\u003ccode>work runs: action=0 in_sysworkq=1 state=2\u003c/code> → \u003ccode>after work: state=1 events=0x2\u003c/code>（\u003ccode>verify/ch12-async.gdb\u003c/code>）"}]},{"title":"把兩套省電機制放在一起看","goal":"回答本章的問題，並分清楚 System PM 和 Device Runtime PM 誰管什麼。","problem":"兩套機制都叫 PM，容易混在一起。要確認在這個 build 裡，它們有沒有互相影響。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"睡前順便暫停全部裝置（這個 build 沒有打開）","start":190,"end":305,"lines":[{"n":234,"t":"#ifdef CONFIG_PM_DEVICE_SYSTEM_MANAGED","off":false},{"n":235,"t":"    if (atomic_sub(&_cpus_active, 1) == 1) {","off":true},{"n":236,"t":"        if ((z_cpus_pm_state[id]->state != PM_STATE_RUNTIME_IDLE) &&","off":true},{"n":237,"t":"            !z_cpus_pm_state[id]->pm_device_disabled) {","off":true},{"n":238,"t":"            if (!pm_suspend_devices()) {","off":true},{"n":239,"t":"                pm_resume_devices();","off":true},{"n":240,"t":"                z_cpus_pm_state[id] = NULL;","off":true},{"n":241,"t":"                (void)atomic_add(&_cpus_active, 1);","off":true},{"n":242,"t":"                SYS_PORT_TRACING_FUNC_EXIT(pm, system_suspend, ticks,","off":true},{"n":243,"t":"                               PM_STATE_ACTIVE);","off":true},{"n":244,"t":"                return false;","off":true},{"n":245,"t":"            }","off":true},{"n":246,"t":"        }","off":true},{"n":247,"t":"    }","off":true},{"n":248,"t":"#endif","off":false},{"n":249,"t":"","off":false},{"n":250,"t":"    exit_latency_ticks = EXIT_LATENCY_US_TO_TICKS(z_cpus_pm_state[id]->exit_latency_us);","off":false}],"focus":{},"note":null},{"type":"p","html":"反灰的這一段是第三種做法，叫 \u003cb>System-Managed Device PM\u003c/b>：睡之前由系統暫停所有裝置（進 runtime-idle 時除外）。打開 \u003ccode>CONFIG_PM_DEVICE_RUNTIME\u003c/code> 時它預設關閉，所以這個 build 裡，idle 選狀態的過程不看任何裝置的 \u003ccode>usage\u003c/code>。","cite":[{"file":"zephyr/subsys/pm/Kconfig","abs":"~/zephyrproject/zephyr/subsys/pm/Kconfig","has":"default y if !PM_DEVICE_RUNTIME","line":268,"approx":null}]},{"type":"p","html":"兩套機制仍有一個地方會碰到：\u003ccode>put_async\u003c/code> 預約的暫停是一個 timeout，idle 算剩下的 tick 時會算進去（第 3 節），所以可能選到較淺的狀態。"},{"type":"fig","fig":{"type":"table","id":"two","title":"兩套機制","cols":["","System PM","Device Runtime PM"],"rows":[{"cells":["誰觸發","idle thread","驅動或應用程式呼叫 get／put"]},{"cells":["看什麼","剩下的 tick、lock、latency","這個裝置的 usage"]},{"cells":["誰執行","SoC 的 \u003ccode>pm_state_set\u003c/code>","驅動的 action callback"]},{"cells":["範圍","整個 CPU／系統","一個裝置"]}]}},{"type":"p","html":"讀表時抓住一個分別：System PM 是核心\u003cb>主動\u003c/b>做的，應用程式什麼都不呼叫也會發生；Device Runtime PM 是\u003cb>被動\u003c/b>的，沒有人呼叫 get 和 put，裝置就一直停在啟用時的狀態。所以驅動若要支援後者，得在每個開始和結束使用硬體的地方自己成對呼叫。序列埠 console 就是一個例子：送字元前 get，送完 put_async。","cite":[{"file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","has":"static int console_out(int c)","line":80,"approx":null}]},{"type":"aside","kind":"deep","html":"\u003cp>要讓「裝置在忙時不要深睡」，可以由驅動呼叫第 3 回的 state lock。Zephyr 另有 \u003ccode>CONFIG_PM_POLICY_DEVICE_CONSTRAINTS\u003c/code> 把它寫進 devicetree；這個 build 沒有打開，本章沒有實測。\u003c/p>","limit":null,"title":"進階（可跳過）：讓裝置影響系統"},{"type":"conclude","html":"idle 依剩下的時間和限制決定系統睡多深，不看裝置的 usage；裝置另外依自己的使用計數開關。","proof":"\u003ccode>.config\u003c/code> 有 \u003ccode># CONFIG_PM_DEVICE_SYSTEM_MANAGED is not set\u003c/code>；序列埠前 6 行是系統狀態、後面是裝置狀態"}]}],"minutes":8,"prev":{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html","ready":true},"nextCh":null,"toc":[{"n":1,"title":"沒事做的時候，先算能睡多久","href":"01-idle-ticks.html"},{"n":2,"title":"挑最深、又來得及回來的狀態","href":"02-pick-state.html"},{"n":3,"title":"不准睡太深的兩種說法","href":"03-constraints.html"},{"n":4,"title":"睡下去，再照順序醒來","href":"04-sleep-wake.html"},{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html"},{"n":6,"title":"晚一點再關，以及整章回顧（大完結）","href":"06-async.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-pm-app/zephyr/.config","hash":"8f0ee61dd7c65c89"},"files":["apps/pm/src/main.c","zephyr/subsys/pm/device_runtime.c","zephyr/subsys/pm/pm.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B15 (qemu_cortex_m3 / apps/pm)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

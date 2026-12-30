@@ -11,6 +11,30 @@ const KCM = 'zephyr/kernel/CMakeLists.txt';
 const MP = 'zephyr/kernel/mempool.c';
 const MALLOC = 'zephyr/lib/libc/common/source/stdlib/malloc.c';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
+const GX=[102,200,298,384];
+const row=(p,y,name,w,n,note)=>({[p+'n']:T(6,y-24,name,L),[p+'b']:{shape:'bar',x:6,y,w:GX[n]-6,h:24,tone:n===3?'ok':'warn',label:w},...(note?{[p+'t']:T(GX[n]+8,y,note,L)}:{})});
+const GONE = { type: 'timeline', id: 'gone', title: '原始碼要過三關，才進得了映像', alt: 'k_malloc 停在編譯這一關。kheap.c 編譯了，但沒有被拉進來。malloc 拉進來了，但沒人用，被丟掉。z_impl_k_sem_take 三關都過，進了映像', width: 390, height: 312,
+  legend: '橘色停在半路，綠色進了映像。長度只表示走到哪一關，不是時間。',
+  items: {
+    h1: T(54, 18, '① 編譯'), h2: T(151, 18, '② 拉進 .o'), h3: T(249, 18, '③ 丟沒用的'), h4: T(343, 18, '映像'),
+    ...row('m', 80, 'k_malloc', '沒編譯', 0, '設定是 0，程式碼被跳過'),
+    ...row('k', 148, 'k_heap_alloc', '沒有拉進來', 1, '沒人呼叫它'),
+    ...row('c', 216, 'malloc', '拉進來，又被丟掉', 2, '沒人引用'),
+    ...row('s', 284, 'z_impl_k_sem_take', '三關都過', 3),
+  }, edges: {}, hot: [] };
+const PX=[50,146,242,338];
+const box=(x,y,label,o={})=>({shape:'box',x,y,w:84,h:40,label,...o});
+const PATH = { type: 'timeline', id: 'path', title: '東西都在執行之前備好，執行時只管用', alt: '四個階段：編譯、連結、開機、執行。semaphore 依序是填 1 和 1、填位址、抄到 RAM、拿和還。thread_b 依序是寫參數、排進清單、建好排隊、輪流跑', width: 390, height: 236,
+  legend: '長度不按比例。虛線左邊的事在 main() 之前就做完。',
+  items: {
+    h1: T(PX[0], 20, '編譯'), h2: T(PX[1], 20, '連結'), h3: T(PX[2], 20, '開機'), h4: T(PX[3], 20, '執行', { tone: 'ok' }),
+    r1: T(8, 62, 'thread_a_sem', L), def: box(PX[0], 98, '填 1、1'), link: box(PX[1], 98, '填位址'), copy: box(PX[2], 98, '抄到 RAM'), use: box(PX[3], 98, '拿、還', { tone: 'ok' }),
+    r2: T(8, 158, 'thread_b', L), td: box(PX[0], 194, '寫參數'), lst: box(PX[1], 194, '排進清單'), init: box(PX[2], 194, '建好排隊'), run: box(PX[3], 194, '輪流跑', { tone: 'ok' }),
+    mn: { shape: 'vline', x: 290, y: 128, h: 210, tone: 'mute' },
+  },
+  edges: {}, hot: [] };
+
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，<code>K_THREAD_DEFINE</code> 造出堆疊、<code>struct k_thread</code> 和 flash 裡的一筆 <code>_static_thread_data</code>；開機時 <code>z_init_static_threads</code> 走訪清單，thread_b 的狀態從 <code>0x00</code> 變 <code>0x04</code> 再變 <code>0x80</code>。' +
     'main 用 <code>k_thread_create</code> 建立的 thread_a，記憶體也是 sample 自己宣告的全域變數。')
@@ -121,17 +145,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
      { cite: [MALLOC, 'SYS_INIT(malloc_prepare, POST_KERNEL, CONFIG_KERNEL_INIT_PRIORITY_LIBC);'] })
   .p('可是 <code>B7</code> 沒有任何程式呼叫 <code>malloc</code>。<code>malloc.c</code> 所在的函式庫和 <code>libkernel.a</code> 不同：它連結時帶 <code>--whole-archive</code>，不管有沒有人用，每個 .o 都拉進來。拉進來之後，<code>malloc_prepare</code> 登記在 init level 清單裡（Ch3 第 3 回），所以留下；<code>malloc</code> 和它在同一個 .o 裡，但沒有人引用，所以被連結參數 <code>--gc-sections</code>（丟掉沒人引用的區段）丟掉。結果是：<b>heap 準備好了，但沒有一個函式能從裡面拿記憶體</b>。',
      { cite: ['zephyr/CMakeLists.txt', 'set(WHOLE_ARCHIVE_LIBS ${ZEPHYR_LIBS_PROPERTY})'] })
-  .p('到這裡，「原始碼裡有、映像裡沒有」出現了三種不同的原因：')
-  .fig({
-    type: 'table', id: 'gone',
-    cols: ['原因', '<code>B7</code> 的例子', '怎麼看出來'],
-    rows: [
-      { id: 'g-nc', cells: ['<b>沒有編譯</b>：設定沒開，或 <code>#if</code> 不成立', '<code>dynamic.c</code>、<code>k_malloc</code>', '<code>libkernel.a</code> 裡就沒有'] },
-      { id: 'g-np', cells: ['有編譯，但<b>整個 .o 沒有從 .a 拉進來</b>', '<code>kheap.c</code>、<code>k_free</code>', '<code>libkernel.a</code> 裡有，<code>zephyr.map</code> 裡沒有'] },
-      { id: 'g-gc', cells: ['.o 有拉進來，但<b>沒人引用的區段被丟掉</b>', '<code>malloc</code>', '列在 <code>zephyr.map</code> 的 <code>Discarded input sections</code>'] },
-    ],
-    caption: '三種原因發生在不同時候：第一種在編譯，後兩種在連結。',
-  })
+  .p('到這裡，「原始碼裡有、映像裡沒有」出現了三種不同的原因。下圖每一條代表一個函式，看它走到哪一關停下：')
+  .fig(GONE)
+  .p(`三種原因可以分辨。${r('gone-mb', '沒有編譯')}的，<code>libkernel.a</code> 裡就沒有；<code>dynamic.c</code> 也是這一種。${r('gone-kb', '沒有拉進來')}的，<code>libkernel.a</code> 裡有，<code>zephyr.map</code> 裡沒有；<code>k_free</code> 也是。${r('gone-cb', '拉進來又被丟掉')}的，列在 <code>zephyr.map</code> 的 <code>Discarded input sections</code>。第一種發生在編譯，後兩種發生在連結。`)
 
   .fig({
     type: 'memory', id: 'ram',
@@ -185,29 +201,11 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     goal: '用一張圖重走 thread_a_sem 和 thread_b 從原始碼到開機可用的每一站，每一站都附本章量到的值。',
     problem: '五回下來，每回只看一段。現在把整條路接起來：一行巨集，經過編譯器、連結器、開機程式，最後變成執行緒可以直接用的物件。' +
       '這條路上有<b>哪幾站在編譯期、哪幾站在開機時</b>？執行期有沒有任何一站？' })
-  .fig({
-    type: 'flow', id: 'path',
-    nodes: [
-      { id: 'p-def', label: 'K_SEM_DEFINE', sub: '編譯期 · 第 2 回', kind: 'code', col: 0, row: 0 },
-      { id: 'p-sec', label: '.o 裡的區段', sub: '16 B · 第 2 回', kind: 'mem', col: 1, row: 0 },
-      { id: 'p-link', label: 'k_sem_area', sub: '連結期 · 第 3 回', kind: 'mem', col: 2, row: 0 },
-      { id: 'p-copy', label: 'arch_data_copy', sub: '開機 · 第 3 回', kind: 'hw', col: 2, row: 1 },
-      { id: 'p-use', label: 'k_sem_take', sub: '執行期 · 第 1 回', kind: 'ok', col: 1, row: 1 },
-      { id: 'p-td', label: 'K_THREAD_DEFINE', sub: '編譯期 · 第 4 回', kind: 'code', col: 0, row: 2 },
-      { id: 'p-init', label: '建立 thread_b', sub: '開機 · 第 4 回', kind: 'hw', col: 1, row: 2 },
-    ],
-    edges: [
-      { from: 'p-def', to: 'p-sec', kind: 'data' },
-      { from: 'p-sec', to: 'p-link', kind: 'data' },
-      { from: 'p-link', to: 'p-copy', kind: 'data' },
-      { from: 'p-copy', to: 'p-use', kind: 'call' },
-      { from: 'p-td', to: 'p-init', kind: 'data' },
-      { from: 'p-init', to: 'p-use', kind: 'call' },
-    ],
-    caption: '每格標出它發生的階段。數值：區段 16 B → VMA 0x20000040 / LMA 0x2e44 → 開機複製；thread_b 0x00 → 0x04 → 0x80。只有 k_sem_take 那一格在執行期，而它只是使用。',
-  })
-  .p(`從圖上看得出整條路的分工。${r('p-def', '定義')}在編譯期，${r('p-link', '位址')}在連結期，${r('p-copy', '初值的搬移')}和${r('p-init', '執行緒的啟動')}在開機時，各自只做一次。` +
-     `到了 ${r('p-use', '<code>hello_loop</code>')} 真正開始工作時，所有物件都已經就位，執行緒只是拿著一個連結期就固定的位址去用它。` +
+  .p('下圖的四欄是四個階段。先看虛線左邊做了什麼，再看右邊還剩什麼：')
+  .fig(PATH)
+  .p('本章量到的數值：區段 16 B → RAM 位址 <code>0x20000040</code>、flash 位址 <code>0x2e44</code> → 開機複製；thread_b 的狀態 <code>0x00</code> → <code>0x04</code> → <code>0x80</code>。')
+  .p(`從圖上看得出整條路的分工。${r('path-def', '定義')}在編譯期，${r('path-link', '位址')}在連結期，${r('path-copy', '初值的搬移')}和${r('path-init', '執行緒的啟動')}在開機時，各自只做一次。` +
+     `到了 ${r('path-use', '<code>hello_loop</code>')} 真正開始工作時，所有物件都已經就位，執行緒只是拿著一個連結期就固定的位址去用它。` +
      '這就是本章開頭問題的答案：物件的數量、大小和初值都寫在原始碼裡，又只有一個映像，所以連結器就能把位址全部排完，<b>開機後只剩複製初值和啟動執行緒</b>。Zephyr 也提供執行期的做法（<code>k_sem_init</code>、<code>k_thread_create</code>），但記憶體同樣可以是事先宣告的全域變數（第 4 回）。')
   .conclude('thread_a_sem 和 thread_b 從巨集到可用，只經過編譯、連結和開機三個階段；執行期的 hello_loop 只使用物件，不配置物件。',
     { proof: '本章實測串成一列：<code>objdump -h</code> 區段 <code>0x10</code> → <code>.map</code> VMA <code>0x20000040</code> / LMA <code>0x2e44</code> → 復位時 RAM 還沒有初值（QEMU 上是 0）、<code>main</code> 時為 <code>{0x20000040, 0x20000040, 1, 1}</code> → thread_b 狀態 <code>0x0</code>→<code>0x4</code>→<code>0x80</code> → <code>hello_loop</code> 裡 <code>other_sem</code>=<code>0x20000040</code>' })

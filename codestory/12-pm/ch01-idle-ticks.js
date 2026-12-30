@@ -1,5 +1,30 @@
 // 第 1 回：沒事做的時候，先算能睡多久
-const { P, series, r, IDLE, PM, TO, APP } = require('./common.js');
+const { P, T, LEFT, S14, bar, series, r, IDLE, PM, TO, APP } = require('./common.js');
+
+const BUD = { type: 'timeline', id: 'bud', title: '睡 10 ms，要等到第 2 條 tick 線', alt: '呼叫時這個 tick 已經過了 4 毫秒。第 1 條 tick 線只睡到 6 毫秒，不夠；第 2 條線睡到 16 毫秒，滿 10 毫秒', width: 390, height: 226,
+  legend: '長度按比例。呼叫時這個 tick 已經過了 4 ms，這是舉例；算到 2 個 tick 是實測。',
+  items: {
+    e0: { shape: 'vline', x: 60, y: 122, h: 156, tone: 'mute' }, e1: { shape: 'vline', x: 180, y: 122, h: 156, tone: 'warn' }, e2: { shape: 'vline', x: 300, y: 122, h: 156, tone: 'ok' },
+    h0: T(60, 30, '上一個 tick', { size: 14 }), h1: T(180, 30, '第 1 個 tick', { size: 14 }), h2: T(300, 30, '第 2 個 tick', { size: 14 }),
+    now: T(108, 64, '現在', { size: 14 }),
+    want: bar(108, 92, 120, 'k_msleep(10)', 'accent'),
+    s1: bar(108, 134, 72, '6 ms', 'warn'), t1: T(190, 134, '太早，沒睡滿', LEFT),
+    s2: bar(108, 176, 192, '16 ms，睡滿了', 'ok'), t2: T(310, 176, '2 個 tick', S14),
+    foot: T(180, 212, '相鄰兩條線隔 1 個 tick，也就是 10 ms', { size: 14 }),
+  }, edges: {} };
+
+const PATHS = { type: 'timeline', id: 'paths', title: '兩條路差在中斷什麼時候打開', alt: '回傳 false 時，k_cpu_idle 停住 CPU，叫醒後馬上打開中斷，接著執行 ISR。回傳 true 時，pm_state_set 停住 CPU，叫醒後先由 PM 收尾，idle 才打開中斷，ISR 晚一點執行', width: 390, height: 300,
+  legend: '時間由左往右，長度不按比例。灰色虛線框是 CPU 停住。順序依原始碼，沒有量時間。',
+  items: {
+    wake: { shape: 'vline', x: 216, y: 162, h: 236, tone: 'accent' }, wt: T(216, 24, 'SysTick 叫醒 CPU', { tone: 'accent' }),
+    fh: T(8, 60, '回傳 false', LEFT),
+    f1: T(8, 92, 'CPU', S14), f2: bar(56, 92, 50, 'idle', 'plain'), 'p-false': bar(108, 92, 108, 'k_cpu_idle', 'mute'), f3: bar(218, 92, 44, 'ISR', 'ok'), f4: bar(264, 92, 56, 'main', 'plain'),
+    g1: T(8, 124, '中斷', S14), g2: bar(56, 124, 160, '擋住', 'warn'), g3: bar(218, 124, 164, '打開', 'ok'),
+    th: T(8, 184, '回傳 true', LEFT),
+    t1: T(8, 216, 'CPU', S14), t2: bar(56, 216, 50, 'idle', 'plain'), t3: bar(108, 216, 108, 'pm_state_set', 'mute'), t4: bar(218, 216, 60, 'PM 收尾', 'accent'), t5: bar(280, 216, 44, 'ISR', 'ok'), t6: bar(326, 216, 56, 'main', 'plain'),
+    u1: T(8, 248, '中斷', S14), u2: bar(56, 248, 222, '擋住', 'warn'), 'p-true': bar(280, 248, 102, '打開', 'ok'),
+    u3: T(280, 276, '由 idle 打開', S14), g4: T(224, 152, 'k_cpu_idle 自己打開', S14),
+  }, edges: {} };
 
 P.chapter({ series, n: 1 })
   // ── 1 ──
@@ -34,8 +59,10 @@ P.chapter({ series, n: 1 })
              a: { has: 'system_suspended = pm_system_suspend(_kernel.idle);' } } })
   .p('<code>z_get_next_timeout_expiry</code> 回傳的是 <b>tick</b> 數。tick 是核心計時的最小單位，這個 build 每秒 100 個 tick，1 個 tick 是 10 ms。結果存在 <code>_kernel.idle</code>，也當參數傳給 <code>pm_system_suspend</code>。<code>CONFIG_PM</code> 是 System PM（整個系統的電源管理）的開關。',
      { cite: [TO, 'uint32_t z_get_next_timeout_expiry(void)'] })
-  .p('範例的前幾次睡眠，idle 算到的數字比要求的多 1。原因是登記相對時間的 timeout 時，核心多加 1 個 tick：現在可能正在某個 tick 的中間，不加就會睡不滿。',
+  .p('範例的前幾次睡眠，idle 算到的數字比要求的多 1。原因是登記相對時間的 timeout 時，核心多加 1 個 tick：現在可能正在某個 tick 的中間，不加就會睡不滿。下圖以 10 ms 為例，看哪一條 tick 線才真的睡滿：',
      { cite: [TO, '* the current tick. Rounding up by one tick guarantees'] })
+  .fig(BUD)
+  .p('執行緒呼叫時，核心不知道離下一條線多近，所以多等一條。這就是 Ch11 第 2 回的「再加 1」；只有在到期處理的迴圈裡重新排隊才不加。範例每次實際量到的數字：')
   .fig({ type: 'table', id: 'ticks', title: '要求的時間和 idle 算到的數字（GDB，B15）',
     cols: ['main 呼叫', '換算', 'idle 算到'],
     rows: [ { id: 't-a', cells: ['<code>k_msleep(10)</code>', '1 tick', '<b>2</b>'] },
@@ -57,13 +84,11 @@ P.chapter({ series, n: 1 })
     problem: '不是每次閒下來都值得進電源狀態。只剩 10 ms 時，進出深度睡眠的時間可能比睡到的還長。idle 要能知道「PM 有沒有處理掉這次睡眠」。' })
   .code({ file: IDLE, fn: 'void idle(void *unused1, void *unused2, void *unused3)', from: 'if (system_suspended) {', to: '}', toNear: 75,
     title: 'idle（分成兩條路）（節錄）',
-    focus: { y: { has: 'arch_irq_unlock(key);', refs: ['p-true'] }, n: { has: 'k_cpu_idle();', refs: ['p-false'] } } })
-  .p(`<code>true</code> 代表 PM 已經睡過一次、也醒來了，idle 只要${r('p-true', '打開中斷')}。<code>false</code> 代表 PM 什麼都沒做，idle ${r('p-false', '呼叫 <code>k_cpu_idle</code>')}。它在 Cortex-M 上執行 <code>WFI</code> 指令（wait for interrupt，停住 CPU 直到有中斷），返回時中斷是打開的。`,
+    focus: { y: { has: 'arch_irq_unlock(key);', refs: ['paths-p-true'] }, n: { has: 'k_cpu_idle();', refs: ['paths-p-false'] } } })
+  .p(`<code>true</code> 代表 PM 已經睡過一次、也醒來了，idle 只要${r('paths-p-true', '打開中斷')}。<code>false</code> 代表 PM 什麼都沒做，idle ${r('paths-p-false', '呼叫 <code>k_cpu_idle</code>')}。它在 Cortex-M 上執行 <code>WFI</code> 指令（wait for interrupt，停住 CPU 直到有中斷），返回時中斷是打開的。把兩條路上下對齊，看 CPU 醒來之後、ISR 執行之前多了什麼：`,
      { cite: ['zephyr/arch/arm/core/cortex_m/cpu_idle.c', 'SLEEP_IF_ALLOWED(__WFI);'] })
-  .fig({ type: 'table', id: 'paths', title: '兩條路的差別',
-    cols: ['pm_system_suspend', '誰讓 CPU 睡', '誰打開中斷'],
-    rows: [ { id: 'p-true', cells: ['<code>true</code>', '<code>pm_state_set</code>（第 4 回）', 'idle 的 <code>arch_irq_unlock</code>'] },
-            { id: 'p-false', cells: ['<code>false</code>', '<code>k_cpu_idle</code>', '<code>k_cpu_idle</code> 自己'] } ] })
+  .fig(PATHS)
+  .p('<code>false</code> 那條路醒來就打開中斷。<code>true</code> 那條路由 <code>pm_state_set</code>（第 4 回）讓 CPU 睡，醒來後 PM 先收尾，idle 才打開中斷。')
   .aside('<p>走 <code>false</code> 這條路時，<code>_kernel.idle</code> 仍然不是 0。叫醒 CPU 的是 SysTick；它的 ISR <code>sys_clock_isr</code>（<code>zephyr/drivers/timer/cortex_m_systick.c</code>）處理完到期的 timeout 後，會呼叫 <code>_arch_isr_direct_pm</code>，它看到非 0 就清掉，再呼叫 <code>pm_system_resume</code>。因為沒有進過任何電源狀態，<code>pm_system_resume</code> 檢查旗標後什麼都不做。GDB 實測：進入時 <code>_kernel.idle=2</code>，旗標是 0。</p>',
      { kind: 'deep', title: '進階（可跳過）：沒睡深時，ISR 也會呼叫一次 resume' })
   .conclude('pm_system_suspend 回傳 false 時，idle 改用 k_cpu_idle 做最普通的待命；回傳 true 時 idle 只負責打開中斷。',

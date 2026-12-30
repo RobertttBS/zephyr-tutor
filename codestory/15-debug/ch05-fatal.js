@@ -1,5 +1,42 @@
-const { project, r, APP, FAULT, FS, AFAT, FAT } = require('./common.js');
+const { project, r, T, L, R, B, APP, FAULT, FS, AFAT, FAT } = require('./common.js');
 const P = project('build-debug');
+
+const TRAP = { type: 'anim', id: 'trap', title: '現場留在 crasher 的堆疊，處理程式用另一塊',
+  alt: 'crasher 執行除法，除數是 0。硬體把 8 個暫存器推進 crasher 的堆疊，CPU 改用中斷堆疊執行 z_arm_fault。z_arm_fault 用 PSP 找到剛才那疊暫存器',
+  width: 390, height: 342,
+  legend: 'r0、r1、例外編號 6 和 PSP 指到現場，都是 GDB 量到的。圖中只列 8 個暫存器裡的 3 個。格子大小不按比例。',
+  items: {
+    cpu: B(195, 48, 366, 68, '正在跑：crasher', { sub: 'return total / count;', tone: 'accent' }),
+    r: T(195, 102, '暫存器：r0 = 0xcafe，r1 = 0', { size: 16 }),
+    n1: T(98, 140, 'crasher 的堆疊'), n2: T(292, 140, '中斷堆疊'),
+    f1: B(98, 240, 180, 176), f2: B(292, 192, 180, 80),
+    u: B(98, 180, 160, 40, '函式用掉的'),
+    fr: B(98, 258, 160, 92, '', { tone: 'warn' }), 
+    a: T(98, 224, 'r0 = 0xcafe'), b: T(98, 246, 'r1 = 0'), c: T(98, 268, 'pc = 除法那一行'), d: T(98, 290, '…另外 5 個'),
+    h: B(292, 180, 160, 40, 'z_arm_fault 在用', { tone: 'accent' }),
+    p: B(300, 270, 164, 48, '參數 PSP', { sub: '記著現場在哪裡' }),
+  },
+  edges: { look: { from: 'p', to: 'fr' } },
+  hidden: ['fr', 'a', 'b', 'c', 'd', 'h', 'p', 'look'],
+  steps: [
+    { say: 'crasher 執行到除法。total 在 r0，count 在 r1，值是 0。', hot: ['r'] },
+    { say: '開機時已經打開除以 0 的陷阱。這條除法不給答案，CPU 觸發 usage fault，準備跳去處理程式。', set: { cpu: { label: 'CPU：usage fault', sub: '例外編號 6', tone: 'red' } }, hot: ['cpu'] },
+    { say: '跳走之前，硬體自動把 8 個暫存器推進 crasher 自己的堆疊。這就是現場。', show: ['fr', 'a', 'b', 'c', 'd'], hot: ['fr'] },
+    { say: '接著 CPU 改用中斷堆疊，執行處理程式 z_arm_fault。crasher 的堆疊不會再被動到。', set: { cpu: { label: '正在跑：z_arm_fault', sub: '改用中斷堆疊', tone: 'accent' }, r: { label: '暫存器：已經換成別的值' } }, show: ['h'], hot: ['cpu', 'h'] },
+    { say: '組合語言把 PSP 當參數傳進來。z_arm_fault 順著它，就讀得到出事當下的 r1 = 0。', show: ['p', 'look'], hot: ['look', 'b'] },
+  ] };
+const b = (x, w, label, tone, y) => ({ shape: 'bar', x, y, w, h: 30, tone, label });
+const SPAN = { type: 'timeline', id: 'span', title: '先記錄再停機，因為停機之後不會回來',
+  alt: '由左到右：crasher 出事，核心擋住中斷，印出原因，做 coredump，處理函式印一行後進入空迴圈，不再結束。擋住中斷的狀態從頭蓋到尾，其他執行緒不再執行',
+  width: 390, height: 222,
+  legend: 'B6 的預設處理函式。順序依原始碼，沒有量時間，長度不按比例。crasher 和擋住中斷之間，還有 ARM 層翻代號、印暫存器，圖中省略。',
+  items: {
+    h1: T(8, 18, 'CPU 在做什麼', L),
+    x: b(8, 62, 'crasher', 'red', 48), p: b(84, 66, '印原因', 'plain', 48), c: b(152, 90, 'coredump', 'accent', 48), k: b(244, 138, '停機：空迴圈 …', 'red', 48),
+    h2: T(8, 92, '中斷', L), i: b(84, 298, '從這裡起一直擋住 …', 'warn', 122),
+    h3: T(8, 166, 'main、worker、idle', L), o: b(84, 298, '不會再輪到', 'mute', 196),
+    v: { shape: 'vline', x: 244, y: 52, h: 56 }, vt: T(244, 92, '過了這條線，什麼都做不了'),
+  }, edges: {}, hot: ['c'] };
 
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回量完堆疊，<code>main</code> 接著啟動 <code>crasher</code> 執行緒。它呼叫 <code>handle_packet</code>，裡面算平均值時 <code>count</code> 是 0。')
@@ -15,23 +52,17 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     { id: 'rd3', fn: 'z_fatal_error()', depth: 2, note: '通用核心：印、存、決定' },
     { id: 'rd4', fn: 'coredump()', depth: 3, note: '下一回' },
   ] })
-  .code({ file: APP, fn: '__noinline uint32_t average(uint32_t total, uint32_t count)', focus: { d: { has: 'return total / count;', refs: ['x-1'] } } })
+  .code({ file: APP, fn: '__noinline uint32_t average(uint32_t total, uint32_t count)', focus: { d: { has: 'return total / count;', refs: ['trap-cpu'] } } })
   .p('<code>volatile</code> 讓範例裡的 <code>samples</code> 每次都真的從記憶體讀。少了它，編譯器在編譯時就看得出除數是 0，可能產生別的程式碼。')
-  .code({ file: APP, fn: '__noinline void handle_packet(uint32_t length)', focus: { z: { has: 'volatile uint32_t samples = 0;', refs: ['x-1'] } } })
+  .code({ file: APP, fn: '__noinline void handle_packet(uint32_t length)', focus: { z: { has: 'volatile uint32_t samples = 0;', refs: ['trap-r'] } } })
   .p('<code>__noinline</code> 要求編譯器保留獨立的函式，不要把內容搬進呼叫端。這樣 GDB 的呼叫堆疊才看得到兩層。')
   .p('Cortex-M3 有一個開關控制除以 0 要不要報錯。Zephyr 開機時把它打開：')
   .code({ file: FAULT, title: 'z_arm_fault_init()（節錄）', fn: 'void z_arm_fault_init(void)', to: 'SCB->CCR |= SCB_CCR_DIV_0_TRP_Msk;',
-    focus: { t: { has: 'SCB->CCR |= SCB_CCR_DIV_0_TRP_Msk;', refs: ['x-0'] } } })
+    focus: { t: { has: 'SCB->CCR |= SCB_CCR_DIV_0_TRP_Msk;', refs: ['trap-cpu'] } } })
   .p('之後一執行除法指令就觸發 <b>usage fault</b>，一種<b>例外</b>（exception）：CPU 放下手上的工作，跳到事先登記的處理程式。跳之前，硬體自動把 8 個暫存器推進目前的堆疊，其中 <code>pc</code> 是出事指令的位址、<code>lr</code> 是返回位址。這疊資料叫 <b>exception stack frame</b>。')
-  .fig({ type: 'flow', id: 'hw', title: '出事的瞬間',
-    nodes: [
-      { id: 'x-0', label: '開機', sub: '打開除以 0 陷阱', kind: 'note', col: 0, row: 0 },
-      { id: 'x-1', label: 'total / count', sub: 'count = 0', kind: 'bad', col: 0, row: 1 },
-      { id: 'x-2', label: '硬體', sub: '推 8 個暫存器進 PSP', kind: 'hw', col: 0, row: 2 },
-      { id: 'x-3', label: 'z_arm_fault', sub: '換用 MSP 執行', kind: 'code', col: 0, row: 3 },
-    ],
-    edges: [{ from: 'x-0', to: 'x-1', kind: 'data', dashed: true }, { from: 'x-1', to: 'x-2', kind: 'pass' }, { from: 'x-2', to: 'x-3', kind: 'call' }],
-    caption: 'PSP 是執行緒用的堆疊指標，MSP 是例外和中斷用的（Ch3）。' })
+  .p('這裡有兩塊堆疊。執行緒用自己的，位置記在 <code>PSP</code>；例外和中斷用中斷堆疊，位置記在 <code>MSP</code>（Ch3）。下圖看出事當下的 <code>r0</code> 和 <code>r1</code> 被放到哪一塊，處理程式又怎麼找到它們。')
+  .fig(TRAP)
+  .p('處理程式不用 <code>crasher</code> 的堆疊，所以那疊暫存器不會被它蓋掉。後面印訊息和做 coredump，用的都是這份現場。')
   .p('序列埠的完整輸出裡，<code>r12</code> 是 <code>0xaaaaaaaa</code>，不用緊張。新執行緒第一次執行時，暫存器的初值是從堆疊取回的；核心沒有填 <code>r12</code> 那一格，格子裡還是上一回的塗料。', { cite: ['zephyr/kernel/thread.c', 'memset(buf_start, 0xaa, buf_size);'] })
   .conclude('除法指令在 count 為 0 時讓 CPU 進入 usage fault（例外編號 6），現場的暫存器已經存在 crasher 的堆疊上。',
     { proof: 'GDB 停在 <code>z_arm_fault</code>：<code>ipsr=6 cfsr=0x2000000</code>；堆疊上 <code>r0=0xcafe r1=0x0</code>，存下的 pc 就是 <code>average</code>' })
@@ -74,17 +105,13 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     from: 'unsigned int key = arch_irq_lock();', to: 'k_sys_fatal_error_handler(reason, esf);',
     skip: [['/* The printk lock is not', '*/'], ['/* twister looks for', '*/'], ['/* FIXME: This doesn', '#endif /* CONFIG_ARCH_HAS_NESTED_EXCEPTION_DETECTION */'], ['/*', '#else', 141, 153], ['#endif', '#endif', 155, 155]],
     focus: {
-      l: { has: 'unsigned int key = arch_irq_lock();', refs: ['s-1'] },
-      p: { has: 'EXCEPTION_DUMP(">>> ZEPHYR FATAL ERROR %d: %s on CPU %d"', refs: ['s-2'] },
-      c: { has: 'coredump(reason, esf, thread);', near: 154, refs: ['s-3'] },
-      h: { has: 'k_sys_fatal_error_handler(reason, esf);', refs: ['s-4'] },
+      l: { has: 'unsigned int key = arch_irq_lock();', refs: ['span-i'] },
+      p: { has: 'EXCEPTION_DUMP(">>> ZEPHYR FATAL ERROR %d: %s on CPU %d"', refs: ['span-p'] },
+      c: { has: 'coredump(reason, esf, thread);', near: 154, refs: ['span-c'] },
+      h: { has: 'k_sys_fatal_error_handler(reason, esf);', refs: ['span-k'] },
     } })
-  .fig({ type: 'chain', id: 'order', items: [
-    { id: 's-1', fn: 'arch_irq_lock()', depth: 0, note: '不准被打斷' },
-    { id: 's-2', fn: '印出原因和目前執行緒', depth: 0 },
-    { id: 's-3', fn: 'coredump()', depth: 0, note: '下一回', cls: 'hot' },
-    { id: 's-4', fn: 'k_sys_fatal_error_handler()', depth: 0, note: '預設：停機' },
-  ] })
+  .p('下圖把這幾行攤在時間上。看 <code>coredump</code> 排在哪條線的前面。')
+  .fig(SPAN)
   .p('預設的處理函式印出 <code>Halting system</code>，呼叫 <code>arch_system_halt</code>：關中斷，然後空迴圈。<code>B6</code> 沒有覆寫它，也沒有開 <code>CONFIG_RESET_ON_FATAL_ERROR</code>。', { cite: [FAT, 'for (;;) {'] })
   .p('<b>為什麼要先關中斷</b>：印訊息和倒記憶體要花很多時間，這段期間如果讓其他執行緒繼續跑，它們會改掉正在記錄的資料。原始碼註解也寫明這段程式不能被搶走。', { cite: [FAT, "We can't allow this code to be preempted"] })
   .p('<code>EXCEPTION_DUMP</code> 是核心在出事時用的印訊息巨集，本章的 build 會印出 <code>E:</code> 開頭的行。在它之前，核心先呼叫 <code>printk_panic()</code>，意思是放棄輸出用的鎖：出事的程式可能正好拿著它，等它只會卡死。<code>B6</code> 沒開 <code>CONFIG_PRINTK_SYNC</code>，本來就沒有這把鎖，所以這個呼叫在本章是空的。', { cite: [FAT, 'printk_panic();'] })

@@ -150,7 +150,7 @@
             { "text": "give=2，take=3", "misconception": "把兩個計數器對應的動作弄反了", "why": "give 由 main 做，共 3 次。take 由 worker 做，共 2 次。這個選項剛好相反。" },
             { "text": "give=3，take=2", "correct": true, "why": "計數器跟著真正發生的呼叫走。main 呼叫 3 次 give，worker 呼叫 2 次 take。" }
           ],
-          "evidence": ["main：k_sem_give give 計數 +1", "worker：k_sem_take take 計數 +1"]
+          "evidence": ["每呼叫一次 k_sem_give，give 計數就加 1", "每呼叫一次 k_sem_take，take 計數就加 1"]
         },
         {
           "id": "s4-c2",

@@ -30,3 +30,23 @@ Evidence（2026-12-05 GDB，`B7`，腳本在 scratchpad c5a–c5d.gdb，暫存�
 Status: Accepted
 Decision: `codeviz/05-sched/`：intro（11 步 concept）、overview（11 步 narr，B7 正常執行從開機到 idle，數值為 GDB 實測）、`ctz.html`（OUTLINE 標的 detail 頁，17 步 run：JS port 執行 z_priq_mq_add/remove/best_queue_index/best 與逐位元 rbit/clz，第 ⑤ 階段是假想 prio −3 執行緒的換輸入）。只自動做 1 個 detail 頁（上限 2），overview 的 4 個 drill 都落在 `ctz.html`。
 Verification: code-walkthrough build.js：3 頁 ok；overview、ctz、intro 各截圖 1 步目視。
+
+## 補圖（2026-12-30）
+
+沒有新的量測。圖上的實測值都來自上面的紀錄和 `verify/ch05-*.expected`。
+
+- 第 1 回 `coop`（timeline，取代表 `half`）：同一個重要的執行緒在中斷裡醒來，可搶佔的馬上被換下，cooperative 的會先跑到自己讓出。讀過 `ready_thread`、`update_cache`、`should_preempt`、`z_arm_exc_exit`。優先級 -5、7、-1 是舉例；順序依原始碼，沒有量時間。
+- 第 1 回 `lock`（anim，取代 struct `lock`）：上鎖只改 `sched_locked`，`preempt` 就跨過 `0x7f`。讀過 `k_sched_lock`、`k_sched_unlock`、`thread_is_preemptible`。一層的值是實測，第二層（`0xfe00`）是推算。
+- 第 2 回 `stay`（anim，新增）：進 ready queue、寫進 cache、真的上場是三件事，鎖擋的是第二件。讀過 `ready_thread`、`next_up`、`update_cache`、`should_preempt`、`z_sched_lock_reschedule`、`reschedule`。解鎖前和 coop 入口的狀態是 `ch05-lab` 實測，中間步驟依原始碼。
+- 第 3 回 `walk`（anim，取代 queue `sq`）：SIMPLE 放進去要從頭一個一個比。讀過 `z_priq_simple_add`、`z_sched_prio_cmp`。沒有實測；X（-3）是假想的執行緒。
+- 第 3 回 `rb`（tree，取代表 `rbcmp`）：先比優先級、再比 `order_key`，最左邊最重要。讀過 `z_priq_rb_lessthan`、`z_priq_rb_add`、`z_priq_rb_best`、`rb_insert`、`fix_extra_red`、`rotate`。樹的形狀依原始碼推出，沒有實測。
+- 第 4 回 `rq`（anim，取代 memory `rq`）：排進自己那一格，位元才變 1；格號只在更重要時改。讀過 `z_priq_mq_init`、`get_prio_info`、`z_priq_mq_add`。每加入一人後的值是實測；同一次 add 裡「接尾端 → 設位元 → 改格號」的順序依原始碼。
+- 第 4 回 `rm`（tree，取代 memory `rm`）：那一格空了才清位元、重算格號。讀過 `z_priq_mq_remove`、`z_priq_mq_best_queue_index`。值是實測。
+- 第 5 回 `flip`（anim，取代 memory `flip`）：先顛倒再從左邊數。讀過 `u32_count_trailing_zeros`；指令和 `0x800000`、23 來自上面的 objdump 和 GDB 紀錄；「直接 clz 會得到 8」是推算。
+- 第 5 回 `pick`（tree，取代 struct `pick`）：用快取格號直接拿排頭。讀過 `z_priq_mq_best`。狀態是實測。
+- 第 5 回 `empty`（tree，取代 memory `empty`）：全空時走到第 31 格，得到 NULL，換成 idle。讀過 `z_priq_mq_best`、`next_up`。狀態是實測，NULL 依原始碼。
+- 第 6 回 `edge`（timeline，新增）：為什麼實際是 2 到 3 個 tick。讀過 `slice_reset`、`z_add_timeout`、`sys_clock_announce_locked`。到期的位置依原始碼算出，沒有量；「半個 tick」是舉例。
+- 第 6 回 `rr`（anim，取代 memory `rot`）：到期時先動隊伍、再改 cache，中斷返回才換人。讀過 `slice_timeout`、`z_time_slice`、`move_current_to_end_of_prio_q`、`z_priq_mq_yield`、`update_cache`、`slice_reset`、`z_arm_exc_exit`。`B10` 兩個都跑得到是實測；20、40、60 ms 依原始碼推出，沒有量。原本 `rot` 的 `B7` 前後順序移到圖後正文。
+- 第 6 回 `run`（timeline，新增）：main、thread_b、thread_a、idle 誰接誰，對照最好的格號。讀過 `samples/synchronization/src/main.c`、`z_impl_k_sem_take`、`z_impl_k_sem_give`、`add_to_waitq_locked`、`unready_thread`。main → thread_b → thread_a → idle 是實測；thread_a 睡醒之後的順序依原始碼。長度不按比例。
+
+審查：P1 0 個、P2 5 個，已修；另改 1 處正文（第 3 回：紅黑樹的步數上限）。QEMU 沒有重跑，圖上寫「依原始碼」的順序仍未實測。

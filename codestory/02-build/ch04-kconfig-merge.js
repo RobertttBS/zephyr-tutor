@@ -17,6 +17,58 @@ const SER = 'zephyr/drivers/serial/CMakeLists.txt';
 const EXP = `printf 'CONFIG_MAIN_STACK_SIZE=2048\\n' &gt; /tmp/a.conf
 west build -b qemu_cortex_m3 zephyr/samples/hello_world -d /tmp/build-exp --cmake-only -- -DEXTRA_CONF_FILE=/tmp/a.conf`;
 
+// ── 圖 ──
+const LAYERS = (() => {
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 14, label, ...o });
+  const B = (x, y, label, tone, sub) => ({ shape: 'box', x, y, w: 78, h: 42, label, tone, ...(sub ? { sub } : {}) });
+  return { type: 'tree', id: 'layers', title: '每一個符號，各自取最右邊寫過的值',
+    alt: '三個符號在三份片段裡的值。CONSOLE 只有 defconfig 寫了 y；MAIN_STACK_SIZE 只有 a.conf 寫了 2048；SERIAL 在 defconfig 是 y，被 b.conf 的 n 蓋掉',
+    width: 390, height: 318,
+    legend: 'STACK_SIZE 指 MAIN_STACK_SIZE。a.conf 和 b.conf 是分開做的兩個實驗，這裡畫在同一欄。空白是沒有提到這個符號；綠色是採用的值，灰色是被蓋掉的值。',
+    items: {
+      h1: T(52, 18, 'defconfig'), h2: T(146, 18, 'prj.conf'), h3: T(240, 18, '實驗片段'), h4: T(342, 18, '使用者值', { tone: 'accent' }),
+      s1: T(52, 38, '先讀', { size: 13 }), s2: T(146, 38, '（空的）', { size: 13 }), s3: T(240, 38, '最後讀', { size: 13 }),
+      v1: { shape: 'vline', x: 99, y: 160, h: 300 }, v2: { shape: 'vline', x: 193, y: 160, h: 300 }, v3: { shape: 'vline', x: 288, y: 160, h: 300 },
+      r1: T(10, 74, 'CONSOLE', { anchor: 'start' }), con1: B(52, 106, 'y', 'ok'), conR: B(342, 106, 'y', 'accent'),
+      r2: T(10, 162, 'STACK_SIZE', { anchor: 'start' }), stk3: B(240, 194, '2048', 'ok', 'a.conf'), stkR: B(342, 194, '2048', 'accent'),
+      r3: T(10, 250, 'SERIAL', { anchor: 'start' }), ser1: B(52, 282, 'y', 'mute'), ser3: B(240, 282, 'n', 'ok', 'b.conf'), serR: B(342, 282, 'n', 'accent'),
+    },
+    edges: { 'con1-conR': { from: 'con1', to: 'conR' }, 'stk3-stkR': { from: 'stk3', to: 'stkR' }, 'ser3-serR': { from: 'ser3', to: 'serR' } },
+    hot: ['ser3'] };
+})();
+const KEEP = { type: 'anim', id: 'keep', title: 'menuconfig 改的值，什麼時候會不見',
+  alt: '第一次設定從片段產生 .config 並存下指紋 A。menuconfig 改成 2048 後指紋沒變，沿用 .config；改了 overlay 後指紋變成 B，從片段重做，2048 不見',
+  width: 390, height: 320,
+  legend: '2048 是舉例；輸入是片段、合併後的 DTS 和所有 Kconfig 檔。橘色是只寫在 .config 的改動，或已經過期的指紋。順序依原始碼，另開 build 目錄跑過（直接改 .config 代替 menuconfig）；程式碼省略 FORCED_CONF_FILE。',
+  code: { cite: 'zephyr/cmake/modules/kconfig.cmake',
+    lines: ['set(CREATE_NEW_DOTCONFIG 0)', 'set(input_configs ${merge_config_files} …)', 'set(input_configs ${DOTCONFIG} …)'],
+    src: [null, 'set(input_configs ${merge_config_files} ${FORCED_CONF_FILE})', 'set(input_configs ${DOTCONFIG} ${FORCED_CONF_FILE})'] },
+  items: {
+    inp: { shape: 'box', x: 92, y: 48, w: 168, h: 54, label: '片段、DTS、Kconfig', sub: '現在的指紋 A', tone: 'plain' },
+    fp: { shape: 'box', x: 312, y: 48, w: 132, h: 54, label: '存下的指紋', sub: '還沒有', tone: 'mute' },
+    kp: { shape: 'box', x: 195, y: 170, w: 150, h: 44, label: 'kconfig.py', tone: 'plain' },
+    cfg: { shape: 'box', x: 195, y: 280, w: 240, h: 54, label: 'MAIN_STACK_SIZE', sub: '還沒有 .config', tone: 'mute' },
+    cT: { shape: 'text', x: 12, y: 280, anchor: 'start', size: 15, label: '.config' },
+  },
+  edges: { 'inp-kp': { from: 'inp', to: 'kp' }, 'kp-cfg': { from: 'kp', to: 'cfg' }, 'cfg-kp': { from: 'cfg', to: 'kp', label: '讀它自己' }, 'inp-fp': { from: 'inp', to: 'fp' } },
+  hidden: ['inp-kp', 'kp-cfg', 'cfg-kp', 'inp-fp'],
+  steps: [
+    { say: '第一次設定：沒有 .config，kconfig.py 從片段合併，寫出一份。', line: 1, hot: ['kp', 'cfg'], show: ['inp-kp', 'kp-cfg'],
+      set: { kp: { tone: 'accent' }, cfg: { label: 'MAIN_STACK_SIZE=1024', sub: '預設值，片段沒有寫', tone: 'ok' } } },
+    { say: 'CMake 把這批輸入檔的指紋存起來，叫它 A。', hot: ['fp', 'inp-fp'], hide: ['inp-kp', 'kp-cfg'], show: ['inp-fp'],
+      set: { kp: { tone: 'plain' }, fp: { sub: 'A', tone: 'ok' } } },
+    { say: '你用 menuconfig 把它改成 2048。改到的只有 .config，片段沒有動。', hot: ['cfg'], hide: ['inp-fp'],
+      set: { cfg: { label: 'MAIN_STACK_SIZE=2048', sub: 'menuconfig 改的', tone: 'warn' } } },
+    { say: '再執行 west build。CMake 重算指紋，還是 A，和存下的一樣，所以不必從片段重做。', line: 0, hot: ['inp', 'fp'] },
+    { say: 'kconfig.py 讀的是 .config 自己，不讀片段。2048 留下來了。', line: 2, hot: ['cfg', 'cfg-kp'], show: ['cfg-kp'], set: { kp: { tone: 'accent' } } },
+    { say: '後來你改了一個 overlay。輸入變了，指紋變成 B，和存下的 A 不同。', hot: ['inp', 'fp'], hide: ['cfg-kp'],
+      set: { kp: { tone: 'plain' }, inp: { sub: '現在的指紋 B' }, fp: { tone: 'warn' } } },
+    { say: 'kconfig.py 改從片段重新合併。片段裡沒有 2048，值回到 1024，你的改動不見了。', line: 1, hot: ['cfg', 'inp-kp'], show: ['inp-kp', 'kp-cfg'],
+      set: { kp: { tone: 'accent' }, cfg: { label: 'MAIN_STACK_SIZE=1024', sub: '預設值，片段沒有寫', tone: 'ok' } } },
+    { say: 'CMake 存下新的指紋 B。想留住 2048，要把它寫進 prj.conf。', hot: ['fp', 'inp-fp'], hide: ['inp-kp', 'kp-cfg'], show: ['inp-fp'],
+      set: { kp: { tone: 'plain' }, fp: { sub: 'B', tone: 'ok' } } },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，<code>gen_defines.py</code> 把 UART0 的每個值寫成一行 <code>#define</code>，驅動的 <code>DT_INST_REG_ADDR(0)</code> 展開成 <code>1073790976U</code>，最後成為 flash 裡 <code>0x22c0</code> 的常數。DTS 這條線走完了。' +
     '設定清單的下一項是 <code>kconfig</code>：決定哪些功能要編進來、每個可調數值是多少，例如 <code>uart_stellaris.c</code> 要不要編、main 的堆疊要多大。')
@@ -84,26 +136,15 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     skip: [['    if args.handwritten_input_configs:', '    # Load files']],
     focus: {
       parse: { has: 'kconf = Kconfig(args.kconfig_file, warn_to_stderr=False, suppress_traceback=True)' },
-      first: { has: 'print(kconf.load_config(args.configs_in[0]))', refs: ['o-def'], state: 'ov:讀完第一份' },
-      rest: { has: 'print(kconf.load_config(config, replace=False))', refs: ['o-a'], state: 'ov:讀完全部' },
+      first: { has: 'print(kconf.load_config(args.configs_in[0]))', refs: ['layers-ser1'] },
+      rest: { has: 'print(kconf.load_config(config, replace=False))', refs: ['layers-stk3'] },
     },
   })
-  .p(`第一份片段用預設的 <code>replace=True</code>：先把所有符號標成「沒被設定過」，再讀入 ${r('o-def', '<code>SERIAL</code>')} 與 ${r('o-con', '<code>CONSOLE</code>')}。其餘的用 <code>replace=False</code>：不清除，直接把讀到的值設上去，例如實驗裡把 ${r('o-a', '<code>MAIN_STACK_SIZE</code> 改成 2048')}。同一個符號被設兩次，後設的值就是它的「使用者值」。kconfiglib 的說明寫得很直接：載入一行 <code>CONFIG_FOO=…</code> 等於對 <code>FOO</code> 呼叫一次 <code>set_value()</code>。`,
+  .p(`第一份片段用預設的 <code>replace=True</code>：先把所有符號標成「沒被設定過」，再讀入 ${r('layers-ser1', '<code>SERIAL</code>')} 與 ${r('layers-con1', '<code>CONSOLE</code>')}。其餘的用 <code>replace=False</code>：不清除，直接把讀到的值設上去，例如實驗裡把 ${r('layers-stk3', '<code>MAIN_STACK_SIZE</code> 改成 2048')}。同一個符號被設兩次，後設的值就是它的「使用者值」。kconfiglib 的說明寫得很直接：載入一行 <code>CONFIG_FOO=…</code> 等於對 <code>FOO</code> 呼叫一次 <code>set_value()</code>。`,
      { cite: [KL, 'Loads symbol values from a file in the .config format. Equivalent to'] })
-  .fig({
-    type: 'memory', id: 'ov', title: '3 個符號的使用者值（實驗：多加一個 a.conf）',
-    states: [
-      { name: '讀完第一份', note: '讀完 qemu_cortex_m3_defconfig（replace=True）', regions: [
-        { id: 'o-def', label: 'SERIAL', sub: 'y（defconfig）', w: 4, cls: 'meta' },
-        { id: 'o-con', label: 'CONSOLE', sub: 'y（defconfig）', w: 4, cls: 'meta' },
-        { id: 'o-a', label: 'MAIN_STACK_SIZE', sub: '（沒人設）→ 預設 1024', w: 5, cls: 'free' } ] },
-      { name: '讀完全部', note: '再讀 prj.conf、a.conf（replace=False）：只有 a.conf 提到的符號被改', regions: [
-        { id: 'o-def', label: 'SERIAL', sub: 'y（defconfig）', w: 4, cls: 'meta' },
-        { id: 'o-con', label: 'CONSOLE', sub: 'y（defconfig）', w: 4, cls: 'meta' },
-        { id: 'o-a', label: 'MAIN_STACK_SIZE', sub: '2048（a.conf:1）', w: 5, cls: 'hot' } ] },
-    ],
-    caption: '<code>B1</code> 本身的 prj.conf 是空的，所以這裡用實驗多加一個只有 <code>CONFIG_MAIN_STACK_SIZE=2048</code> 的 a.conf，看後面的片段怎麼蓋過預設值。',
-  })
+  .p('<code>B1</code> 的 <code>prj.conf</code> 是空的，看不出誰蓋過誰。所以下圖借用兩個實驗：<code>a.conf</code> 只有一行 <code>CONFIG_MAIN_STACK_SIZE=2048</code>，<code>b.conf</code> 只有一行 <code>CONFIG_SERIAL=n</code>。一列一列看，每個符號取的是哪一格：')
+  .fig(LAYERS)
+  .p('後面的片段只蓋掉自己寫到的那一格，其他符號不受影響。沒有任何片段寫的符號，不會出現在這張圖上：它沒有使用者值，由預設值決定，例如 <code>B1</code> 的 <code>MAIN_STACK_SIZE</code> 是 1024（下一回）。')
   .aside('本章的「實驗」都是另開一個 build 目錄，只設定、不編譯，不會動到 <code>B1</code> 的 <code>build</code>。以 a.conf 為例，在 <code>~/zephyrproject</code> 執行：' +
      '<div class="code"><pre style="padding:8px 14px">' + EXP + '</pre></div>' +
      '未確認：這條指令是完整形式，沒有逐字跑過。確認方法：log 要有 <code>Merged configuration \'/tmp/a.conf\'</code>，<code>/tmp/build-exp/zephyr/.config</code> 要有 <code>CONFIG_MAIN_STACK_SIZE=2048</code>。',
@@ -114,6 +155,9 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .aside('<b>menuconfig</b> 是在終端機裡用選單改 Kconfig 設定的工具，它直接改 build 目錄裡的 <code>.config</code>。下次設定時，要片段、DTS、Kconfig 檔<b>三者都沒變</b>，這份 <code>.config</code> 才會沿用。' +
      '只改一個 overlay，合併後的 <code>zephyr.dts</code> 就變了，<code>.config</code> 會從片段重新產生，<b>menuconfig 的改動會不見</b>。另外，<code>-p always</code> 會先清空 build 目錄，<code>.config</code> 也一起刪掉（第 1 回第 2 節），所以帶著它重新 build，改動一定不見。想留下的設定要寫進 <code>prj.conf</code>。',
      { kind: 'warn', title: 'menuconfig 的改動什麼時候會不見' })
+  .p('CMake 怎麼知道「都沒變」？它替這批檔案算一個<b>指紋</b>（由檔案內容算出的一串數字，內容改一個字，指紋就不同），每次設定都和上次存下的比。下圖用一次 menuconfig 改動走一遍，看 2048 在哪一步留下、在哪一步不見：')
+  .fig(KEEP)
+  .p('所以 menuconfig 適合試一試；決定要留下的值，就寫進片段。', { cite: [KC, 'set(CREATE_NEW_DOTCONFIG 0)'] })
   .conclude('kconfig.py 先用 replace=True 載入第一份片段，其餘用 replace=False 疊加，同一個符號後設的值生效；多加 a.conf 後 MAIN_STACK_SIZE 從 1024 變成 2048。',
     { proof: 'a.conf 實驗 <code>west build … --cmake-only -- -DEXTRA_CONF_FILE=a.conf</code>：log 依序 <code>Loaded configuration \'…/qemu_cortex_m3_defconfig\'</code>、<code>Merged configuration \'…/prj.conf\'</code>、<code>Merged configuration \'…/a.conf\'</code>；<code>.config</code> 得到 <code>CONFIG_MAIN_STACK_SIZE=2048</code>，<code>.config-trace.json</code> 記錄來源 <code>[\'assign\', [\'…/a.conf\', 1]]</code>（<code>B1</code> 本身是 <code>[\'default\', [\'…/kernel/Kconfig\', 144]]</code>）',
       cite: [[KC, 'set(config_checksum_files ${config_checksum_files};${ZEPHYR_DTS})'], [KC, 'set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS', 495]] })

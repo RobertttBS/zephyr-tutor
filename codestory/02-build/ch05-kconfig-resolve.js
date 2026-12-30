@@ -18,6 +18,51 @@ const AK = 'zephyr/arch/Kconfig';
 const LM = 'zephyr/soc/ti/lm3s6965/Kconfig.defconfig';
 const CON = 'zephyr/drivers/console/Kconfig';
 
+// ── 圖 ──
+const COND = (() => {
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 14, label, ...o });
+  return { type: 'tree', id: 'cond', title: '外層的 if 也算進條件裡',
+    alt: 'if SERIAL 包住 Kconfig.stellaris。SERIAL 和 DT_HAS 兩個條件 AND 起來是 y，default y 才生效，所以 UART_STELLARIS 是 y',
+    width: 390, height: 336,
+    legend: 'DT_HAS_… 是 DT_HAS_TI_STELLARIS_UART_ENABLED 的縮寫。外層的框是檔案，裡面的框是它接進來的檔案。',
+    items: {
+      out: { shape: 'box', x: 195, y: 84, w: 378, h: 156, tone: 'plain' }, oT: T(16, 24, 'drivers/serial/Kconfig', { anchor: 'start' }),
+      ser: { shape: 'box', x: 67, y: 104, w: 112, h: 50, label: 'if SERIAL', sub: 'y（defconfig）', tone: 'ok' },
+      inn: { shape: 'box', x: 252, y: 96, w: 248, h: 116, tone: 'plain' }, iT: T(138, 54, 'Kconfig.stellaris', { anchor: 'start' }),
+      dep: { shape: 'box', x: 192, y: 104, w: 112, h: 50, label: 'DT_HAS_…', sub: 'depends on：y', tone: 'ok' },
+      def: { shape: 'box', x: 316, y: 104, w: 104, h: 50, label: 'default y', sub: '預設值', tone: 'ok' },
+    
+      and: { shape: 'box', x: 130, y: 212, w: 180, h: 50, label: '條件 = y', sub: 'DT_HAS_… && SERIAL', tone: 'ok' },
+      res: { shape: 'box', x: 250, y: 300, w: 200, h: 54, label: 'UART_STELLARIS = y', sub: 'min(預設值 y, 條件 y)', tone: 'accent' },
+    },
+    edges: { 'ser-and': { from: 'ser', to: 'and' }, 'dep-and': { from: 'dep', to: 'and' }, 'and-res': { from: 'and', to: 'res' }, 'def-res': { from: 'def', to: 'res' } },
+    hot: ['ser', 'ser-and'] };
+})();
+const PULL = (() => {
+  const B = (x, y, w, label, sub, tone) => ({ shape: 'box', x, y, w, h: 52, label, sub, tone });
+  return { type: 'anim', id: 'pull', title: '一個符號變了，會一路傳下去',
+    alt: 'SERIAL 和 DT_HAS 是 y，UART_STELLARIS 因此是 y，再 select SERIAL_HAS_DRIVER，UART_CONSOLE 才成立。關掉 SERIAL 後三個依序變成 n',
+    width: 390, height: 340,
+    legend: '綠色是 y，灰色虛線是 n，沒上色的是還沒算；沒標字的箭頭是依賴。UART_CONSOLE 外層還有 if CONSOLE，一直是 y，沒有畫。順序是依賴的方向；kconfiglib 其實是問到誰才算誰。',
+    items: {
+      ser: B(62, 34, 112, 'SERIAL', 'y（defconfig）', 'ok'), dt: B(294, 34, 176, 'DT_HAS_…_UART', 'y（來自 DTS）', 'ok'),
+      stl: B(268, 126, 176, 'UART_STELLARIS', '？', 'plain'), has: B(268, 218, 196, 'SERIAL_HAS_DRIVER', '？', 'plain'),
+      con: B(108, 308, 200, 'UART_CONSOLE', 'defconfig 寫 y', 'plain'),
+    },
+    edges: { 'ser-stl': { from: 'ser', to: 'stl' }, 'dt-stl': { from: 'dt', to: 'stl' }, 'stl-has': { from: 'stl', to: 'has', label: 'select' },
+      'has-con': { from: 'has', to: 'con' }, 'ser-con': { from: 'ser', to: 'con' } },
+    steps: [
+      { say: '先看已經有值的兩個：SERIAL 是板子 defconfig 寫的，DT_HAS 是讀 DTS 得到的，都是 y。', hot: ['ser', 'dt'] },
+      { say: 'UART_STELLARIS 沒有人指派。兩個條件都是 y，所以 default y 生效。', hot: ['stl', 'ser-stl', 'dt-stl'], set: { stl: { tone: 'ok', sub: 'y（default）' } } },
+      { say: '它 select 了 SERIAL_HAS_DRIVER。這個符號自己沒有預設值，是被拉成 y 的。', hot: ['has', 'stl-has'], set: { has: { tone: 'ok', sub: 'y（被 select）' } } },
+      { say: '圖上 UART_CONSOLE 的兩個依賴都成立了，defconfig 寫的 y 才算數。', hot: ['con', 'has-con', 'ser-con'], set: { con: { tone: 'ok', sub: 'y（defconfig）' } } },
+      { say: '現在做上一回的實驗：後面加一份片段，把 SERIAL 改成 n。', hot: ['ser'], set: { ser: { tone: 'mute', sub: 'n（片段）' } } },
+      { say: 'UART_STELLARIS 的條件不成立，default y 不再生效，變成 n。', hot: ['stl', 'ser-stl'], set: { stl: { tone: 'mute', sub: 'n' } } },
+      { say: 'select 的條件跟著不成立，沒有人拉 SERIAL_HAS_DRIVER，它也變成 n。', hot: ['has', 'stl-has'], set: { has: { tone: 'mute', sub: 'n' } } },
+      { say: 'UART_CONSOLE 的依賴不成立。defconfig 還是寫 y，但不被採用，結果是 n，並印出警告。', hot: ['con', 'has-con', 'ser-con'], set: { con: { tone: 'mute', sub: 'n（寫的是 y）' } } },
+    ] };
+})();
+
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，<code>kconfig.py</code> 把 <code>qemu_cortex_m3_defconfig</code> 和 <code>prj.conf</code> 疊起來，寫出 <code>.config</code>（284 個值、422 個 n）和 <code>autoconf.h</code>，CMake 再用 <code>import_kconfig</code> 拿到 <code>CONFIG_UART_STELLARIS=y</code>，把 <code>uart_stellaris.c</code> 加進建置。' +
     '可是 <code>B1</code> 的片段只指派了 4 個符號（<code>CONSOLE</code>、<code>UART_CONSOLE</code>、<code>SERIAL</code>、<code>SCHED_MULTIQ</code>），其餘 280 個值是怎麼來的？')
@@ -72,20 +117,20 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
   .code({
     file: STL, fn: 'config UART_STELLARIS', end: 'select SERIAL_SUPPORT_INTERRUPT',
     focus: {
-      pr: { has: 'bool "Stellaris serial driver"', refs: ['d-vis'] },
-      df: { has: 'default y', refs: ['d-def'] },
-      dep: { has: 'depends on DT_HAS_TI_STELLARIS_UART_ENABLED', refs: ['d-dep'] },
+      pr: { has: 'bool "Stellaris serial driver"' },
+      df: { has: 'default y', refs: ['cond-def'] },
+      dep: { has: 'depends on DT_HAS_TI_STELLARIS_UART_ENABLED', refs: ['cond-dep'] },
     },
   })
-  .p(`<code>bool "…"</code> 表示型別是布林，而且有一段提示文字，所以使用者看得到、可以改它。${r('d-def', '<code>default y</code>')} 是預設值，${r('d-dep', '<code>depends on</code>')} 是依賴。` +
+  .p(`<code>bool "…"</code> 表示型別是布林，而且有一段提示文字，所以使用者看得到、可以改它。${r('cond-def', '<code>default y</code>')} 是預設值，${r('cond-dep', '<code>depends on</code>')} 是依賴。` +
      '別忘了它被接在 <code>if SERIAL</code> 裡面。kconfiglib 在讀完整棵樹之後，會把每個符號的依賴（含外層 <code>if</code> 的條件）<b>AND 進它的每一個 <code>default</code> 條件</b>：')
   .code({
     file: KL, fn: '    def _propagate_deps(self, node, visible_if):', end: '                                   for target, cond, loc in cur.selects]',
     from: '                # Propagate dependencies to defaults',
     skip: [['                # Propagate dependencies to ranges', '                                  for low, high, cond, loc in cur.ranges]']],
     focus: {
-      df: { has: 'cur.defaults = [(default, self._make_and(cond, dep), loc)', refs: ['d-def', 'd-dep'] },
-      sel: { has: 'cur.selects = [(target, self._make_and(cond, dep), loc)', refs: ['d-dep'] },
+      df: { has: 'cur.defaults = [(default, self._make_and(cond, dep), loc)', refs: ['cond-def', 'cond-dep'] },
+      sel: { has: 'cur.selects = [(target, self._make_and(cond, dep), loc)', refs: ['cond-dep'] },
     },
   })
   .p('所以 <code>UART_STELLARIS</code> 的預設值實際上是「<code>y</code>，條件 <code>DT_HAS_TI_STELLARIS_UART_ENABLED &amp;&amp; SERIAL</code>」。算值時：')
@@ -93,25 +138,17 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     file: KL, fn: '    def tri_value(self):', near: 4475, end: '# Weak reverse dependencies are only considered if our', to: 'break', toNear: 4519,
     from: '        vis = self.visibility',
     focus: {
-      vis: { has: 'vis = self.visibility', refs: ['d-vis'] },
-      user: { has: 'if vis and self.user_value is not None:', refs: ['d-vis'] },
-      loop: { has: 'for default, cond, loc in self.defaults:', refs: ['d-def'] },
-      min: { has: 'val = min(expr_value(default), dep_val)', refs: ['d-res'] },
+      vis: { has: 'vis = self.visibility' },
+      user: { has: 'if vis and self.user_value is not None:' },
+      loop: { has: 'for default, cond, loc in self.defaults:', refs: ['cond-def'] },
+      min: { has: 'val = min(expr_value(default), dep_val)', refs: ['cond-res'] },
     },
   })
-  .p(`先看${r('d-vis', '使用者能不能改、有沒有改')}：看得到又有使用者值，就用使用者值（但不超過可見度）。<code>UART_STELLARIS</code> 沒人指派，就走預設值：依序找第一個${r('d-def', '條件成立')}的 <code>default</code>，值取「預設值」和「條件值」中較小的（kconfiglib 源自 Linux，把 <code>n</code> 關閉、<code>m</code> 獨立模組、<code>y</code> 編入映像這三態存成整數 <code>0</code>、<code>1</code>、<code>2</code>；Zephyr 一般只用 <code>n</code> 和 <code>y</code>，但沿用這套 <code>min</code>、<code>max</code> 比大小運算）。` +
-     `<code>B1</code> 的 <code>SERIAL=y</code>、<code>DT_HAS_TI_STELLARIS_UART_ENABLED=y</code>，條件是 y，所以 ${r('d-res', '<code>UART_STELLARIS</code> = min(y, y) = y')}。`)
-  .fig({
-    type: 'table', id: 'calc',
-    cols: ['步驟', 'UART_STELLARIS', '說明'],
-    rows: [
-      { id: 'd-vis', cells: ['使用者值？', '沒有', '2 個片段都沒提到它'], cls: 'dim' },
-      { id: 'd-dep', cells: ['依賴（含 <code>if SERIAL</code>）', '<code>DT_HAS_…_UART_ENABLED</code>=y <code>&amp;&amp;</code> <code>SERIAL</code>=y → y', 'SERIAL 來自板子 defconfig；DT_HAS 來自 DTS（第 4 節）'] },
-      { id: 'd-def', cells: ['第一個成立的 default', '<code>default y</code> if y', '條件已含依賴'] },
-      { id: 'd-res', cells: ['結果', '<b>y</b>', '<code>.config-trace.json</code>：<code>default</code>，<code>Kconfig.stellaris:5</code>'], cls: 'hot' },
-    ],
-    caption: 'kconfiglib 由上往下依序求值：沒有使用者指派時，取第一個條件（含外層 if 與 depends on）成立的 default。',
-  })
+  .p(`先看使用者能不能改、有沒有改：看得到又有使用者值，就用使用者值（但不超過可見度）。<code>UART_STELLARIS</code> 沒人指派，就走預設值：依序找第一個${r('cond-def', '條件成立')}的 <code>default</code>，值取「預設值」和「條件值」中較小的（kconfiglib 源自 Linux，把 <code>n</code> 關閉、<code>m</code> 獨立模組、<code>y</code> 編入映像這三態存成整數 <code>0</code>、<code>1</code>、<code>2</code>；Zephyr 一般只用 <code>n</code> 和 <code>y</code>，但沿用這套 <code>min</code>、<code>max</code> 比大小運算）。` +
+     `<code>B1</code> 的 <code>SERIAL=y</code>、<code>DT_HAS_TI_STELLARIS_UART_ENABLED=y</code>，條件是 y，所以 ${r('cond-res', '<code>UART_STELLARIS</code> = min(y, y) = y')}。`)
+  .p('把寫在兩個檔案裡的條件畫在一起。注意左邊那個 <code>if SERIAL</code>：它不在 <code>UART_STELLARIS</code> 的定義裡，卻一樣要成立：')
+  .fig(COND)
+  .p('任何一個條件是 n，<code>min</code> 就把結果壓成 n，寫了 <code>default y</code> 也沒用。別的板子沒有這種 UART，<code>DT_HAS_…</code> 是 n，這個驅動就不會被編進去。')
   .aside('「可見度」是提示文字的條件值，同樣 AND 了依賴。依賴不成立時可見度是 n，這時就算使用者寫了 <code>=y</code> 也會被 <code>min(user_value, vis)</code> 壓成 n，這正是上一回 <code>UART_CONSOLE</code> 實驗「assigned y but got n」的原因。<br>' +
      '<code>tri_value</code> 的結果會被快取在 <code>_cached_tri_val</code>，某個符號的值改變時，kconfiglib 會把依賴它的符號的快取清掉（<code>_rec_invalidate</code>）。',
      { kind: 'deep' })
@@ -125,7 +162,7 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
       '反過來比較合理：<b>由驅動宣告「我提供了序列埠驅動」</b>，console 只依賴這個宣告。<code>SERIAL_HAS_DRIVER</code> 就是這個宣告，它沒有提示文字，使用者不能直接設，只能被別人拉起來。' })
   .code({
     file: SER, fn: 'config SERIAL_HAS_DRIVER', end: '	  by other drivers which are dependent on serial.'.trim(),
-    focus: { b: { has: 'config SERIAL_HAS_DRIVER', refs: ['s-has'] } },
+    focus: { b: { has: 'config SERIAL_HAS_DRIVER', refs: ['pull-has'] } },
   })
   .p('沒有提示文字的符號也不能在片段裡指派：在 <code>prj.conf</code> 硬寫 <code>CONFIG_SERIAL_HAS_DRIVER=y</code>，<code>kconfig.py</code> 的 <code>check_no_promptless_assign</code> 會中止設定（第 4 回第 3 節）。',
      { cite: ['zephyr/scripts/kconfig/kconfig.py', 'is assigned in a configuration file, but is not directly'] })
@@ -133,39 +170,25 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
   .code({
     file: KL, fn: '    def _add_props_to_sym(self, node):', end: '                self._make_and(sym, cond))',
     from: '        # Modify the reverse dependencies of the selected symbol',
-    focus: { rev: { has: 'target.rev_dep = self._make_or(', refs: ['s-has'] } },
+    focus: { rev: { has: 'target.rev_dep = self._make_or(', refs: ['pull-has'] } },
   })
   .code({
     file: KL, fn: '    def tri_value(self):', near: 4475, end: 'self._origin = _T_SELECT, None # expanded later',
     from: '            # Reverse (select-related) dependencies take precedence',
     focus: {
-      max: { has: 'val = max(dep_val, val)', near: 4534, refs: ['s-has'] },
+      max: { has: 'val = max(dep_val, val)', near: 4534, refs: ['pull-has'] },
       warn: { has: 'self._warn_select_unsatisfied_deps()' },
     },
   })
-  .p(`${r('s-has', '<code>rev_dep</code>')} 是所有「誰 select 了我、在什麼條件下」的 OR。算值時它<b>優先於預設值</b>：結果取兩者較大的。` +
-     `所以 ${r('s-has', '<code>SERIAL_HAS_DRIVER</code>')} = max(<code>UART_STELLARIS &amp;&amp; DT_HAS… &amp;&amp; SERIAL</code>, n) = y。接著 console 的條件就成立了：`)
+  .p(`${r('pull-has', '<code>rev_dep</code>')} 是所有「誰 select 了我、在什麼條件下」的 OR。算值時它<b>優先於預設值</b>：結果取兩者較大的。` +
+     `所以 ${r('pull-has', '<code>SERIAL_HAS_DRIVER</code>')} = max(<code>UART_STELLARIS &amp;&amp; DT_HAS… &amp;&amp; SERIAL</code>, n) = y。接著 console 的條件就成立了：`)
   .code({
     file: CON, fn: 'config UART_CONSOLE', near: 42, end: 'select CONSOLE_HAS_DRIVER',
-    focus: { dep: { has: 'depends on SERIAL && SERIAL_HAS_DRIVER', refs: ['s-con'] } },
+    focus: { dep: { has: 'depends on SERIAL && SERIAL_HAS_DRIVER', refs: ['pull-con'] } },
   })
-  .fig({
-    type: 'flow', id: 'sel',
-    nodes: [
-      { id: 's-ser', label: 'SERIAL', sub: 'y（defconfig）', kind: 'note', col: 0, row: 0 },
-      { id: 's-dts', label: 'DT_HAS_…_UART', sub: 'y（DTS）', kind: 'note', col: 0, row: 1 },
-      { id: 's-stl', label: 'UART_STELLARIS', sub: 'default y', kind: 'code', col: 1, row: 0 },
-      { id: 's-has', label: 'SERIAL_HAS_DRIVER', sub: 'rev_dep 成立 → y', kind: 'mem', col: 2, row: 0 },
-      { id: 's-con', label: 'UART_CONSOLE', sub: 'y（defconfig）', kind: 'ok', col: 2, row: 1 },
-    ],
-    edges: [
-      { from: 's-ser', to: 's-stl', kind: 'data' },
-      { from: 's-dts', to: 's-stl', kind: 'data', route: 'hv' },
-      { from: 's-stl', to: 's-has', kind: 'call', label: 'select' },
-      { from: 's-has', to: 's-con', kind: 'data' },
-    ],
-    caption: 'UART_CONSOLE 依賴 SERIAL 和 SERIAL_HAS_DRIVER（SERIAL 那條線省略未畫）。上一回的實驗把 SERIAL 關掉，整條鏈都斷了，UART_CONSOLE 雖然被指派 y，結果仍是 n。',
-  })
+  .p('這四個符號一個接一個。先看值怎麼從上面傳下來，再看上一回的實驗把 <code>SERIAL</code> 關掉之後，誰跟著倒：')
+  .fig(PULL)
+  .p('<code>UART_CONSOLE</code> 從頭到尾都被 defconfig 指派成 y，結果卻從 y 變成 n。片段寫的是「想要的值」，依賴成立才會變成真正的值。')
   .p('到這裡可以整理了：決定一個 bool 符號值的力量一共有五種。先用一個<b>三層心智模型</b>記住它們的角色：' +
      '第一層是<b>天花板</b>（<code>depends on</code>）：不成立時，使用者的 <code>=y</code> 和 <code>default y</code> 都沒用，結果是 <code>n</code>。使用者值還要多過一道門：符號要<b>有提示文字</b>才看得見（可見度 <code>vis</code> 不為 0），片段才能設它。這道門<b>只擋使用者值</b>：沒有提示文字的符號 <code>vis</code> 永遠是 0，但 <code>default</code> 仍然有效，第 4 節的 <code>DT_HAS_*</code> 就是這樣變成 y 的；' +
      '第二層是<b>基本盤</b>（使用者指派優先，沒指派才看第一個條件成立的 <code>default</code>）；' +

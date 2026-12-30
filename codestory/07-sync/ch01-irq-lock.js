@@ -9,6 +9,48 @@ const SEM = 'zephyr/kernel/sem.c';
 const ASM = 'zephyr/include/zephyr/arch/arm/asm_inline_gcc.h';
 const IRQ = 'zephyr/include/zephyr/irq.h';
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const SM = { size: 14 }, L = { anchor: 'start' }, LS = { anchor: 'start', size: 14 }, RS = { anchor: 'end', size: 14 };
+const RACE = { type: 'anim', id: 'race', title: '兩次 give，計數卻只有 1（假設沒有保護）',
+  alt: '執行緒讀到 0 之後被 ISR 打斷。ISR 把 count 改成 1。執行緒用舊的 0 加 1，寫回 1，蓋掉 ISR 的結果。count 應該是 2',
+  width: 390, height: 206,
+  legend: '依上表的三個動作推演，不是實測。進 ISR 之前，硬體會先保存執行緒的 r3，返回時還原，所以兩邊畫成兩格。',
+  items: {
+    tT: T(66, 22, '執行緒'), tM: T(195, 22, '記憶體'), tI: T(324, 22, 'ISR'),
+    reg: { shape: 'box', x: 66, y: 82, w: 104, h: 56, label: '還沒讀', sub: '手上的 r3', tone: 'accent' },
+    cnt: { shape: 'box', x: 195, y: 82, w: 90, h: 56, label: '0', sub: 'count' },
+    isr: { shape: 'box', x: 324, y: 82, w: 104, h: 56, label: '還沒來', sub: '手上的 r3', tone: 'mute' },
+    st: T(66, 134, '準備 give', SM), sh: T(195, 134, '應該是 0', SM),
+    big: T(195, 180, '執行緒和 ISR 各 give 一次'),
+  },
+  edges: { rd: { from: 'cnt', to: 'reg' }, wi: { from: 'isr', to: 'cnt' }, wr: { from: 'reg', to: 'cnt' } },
+  hidden: ['rd', 'wi', 'wr'],
+  steps: [
+    { say: 'count 是 0。執行緒要 give 一次，ISR 等一下也要 give 一次，所以最後應該是 2。', hot: ['cnt'] },
+    { say: '執行緒先讀 count，r3 拿到 0。', set: { reg: { label: '0' }, st: { label: '讀完了' } }, show: ['rd'], hot: ['reg'] },
+    { say: '就在這時 ISR 插進來，自己做完整的一次：讀 0、加 1、寫回 1。', set: { reg: { tone: 'warn' }, st: { label: '被打斷' }, isr: { label: '1', tone: 'accent' }, cnt: { label: '1' }, sh: { label: '應該是 1' } }, hide: ['rd'], show: ['wi'], hot: ['cnt'] },
+    { say: 'ISR 返回。執行緒不知道 count 變過，r3 還是舊的 0。', set: { reg: { tone: 'accent' }, st: { label: '手上是舊值' }, isr: { label: '已返回', tone: 'mute' } }, hide: ['wi'], hot: ['reg'] },
+    { say: '執行緒把 r3 加 1，得到 1。', set: { reg: { label: '1' }, st: { label: '改完了' } }, hot: ['reg'] },
+    { say: '執行緒寫回 1，蓋掉 ISR 的結果。give 了兩次，count 只有 1。', set: { cnt: { tone: 'red' }, st: { label: '寫完了' }, sh: { label: '應該是 2' }, big: { label: 'ISR 的那次 give 不見了', tone: 'red' } }, show: ['wr'], hot: ['cnt'] },
+  ] };
+const NEST = { type: 'timeline', id: 'nest', title: '內層解鎖只還原自己看到的門檻，門還是關著',
+  alt: '外層上鎖拿到 key 0x0，內層上鎖拿到 key 0x20。內層解鎖寫回 0x20，中斷仍然關著，外層解鎖寫回 0x0 才打開。如果內層解鎖一律寫 0，中斷會提早打開，外層還沒做完',
+  width: 390, height: 292,
+  legend: '橫軸是時間，不按比例。key 的值是 B10 的輸出；最下面一列是假設的錯誤寫法。',
+  items: {
+    v1: { shape: 'vline', x: 86, y: 102, h: 136, tone: 'mute' }, v2: { shape: 'vline', x: 156, y: 102, h: 136, tone: 'mute' },
+    v3: { shape: 'vline', x: 300, y: 146, h: 222, tone: 'mute' }, v4: { shape: 'vline', x: 376, y: 146, h: 222, tone: 'mute' },
+    t1: T(86, 18, '外層上鎖', SM), t2: T(160, 18, '內層上鎖', SM), t3: T(288, 18, '內層解鎖', SM), t4: T(382, 18, '外層解鎖', RS),
+    lo: T(8, 58, '外層', L), n1: { shape: 'bar', x: 86, y: 58, w: 290, h: 28, label: '記住 key = 0x0' },
+    li: T(8, 98, '內層', L), n2: { shape: 'bar', x: 156, y: 98, w: 144, h: 28, label: '記住 key = 0x20' },
+    lb: T(8, 148, 'BASEPRI', LS), bp: { shape: 'bar', x: 86, y: 148, w: 290, h: 28, tone: 'ok', label: '0x20，中斷一直關著' },
+    w0: T(8, 198, '如果內層解鎖一律寫 0：', { ...LS }),
+    lw: T(8, 232, 'BASEPRI', LS), w1: { shape: 'bar', x: 86, y: 232, w: 214, h: 28, tone: 'ok', label: '0x20，關著' },
+    w2: { shape: 'bar', x: 300, y: 232, w: 76, h: 28, tone: 'red', label: '開了' },
+    w3: T(382, 272, '外層還沒做完，中斷就進得來', { ...RS, tone: 'red' }),
+  }, edges: {}, hot: ['bp'] };
+
 P.chapter({ series: __dirname + '/series.json', n: 1 })
 
   // ── 1 ────────────────────────────────────────────────
@@ -33,21 +75,12 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     ],
     caption: '中斷可以發生在任何兩條指令之間。最危險的位置是「讀」之後、「寫」之前。',
   })
-  .p(`假設沒有任何保護。執行緒剛${r('t-l', '讀到')} 0，ISR 就插進來，也做了一次 give。ISR 返回後，執行緒的 r3 還是舊的 0，${r('t-a', '加 1')} 再${r('t-s', '寫回')}：`)
-  .fig({
-    type: 'table', id: 'race', title: '兩次 give，計數卻只有 1（假設沒有保護）',
-    cols: ['順序', '誰', '做了什麼', '記憶體裡的 count'],
-    rows: [
-      { cells: ['1', '執行緒', '讀 count，r3 = 0', '0'] },
-      { cells: ['2', 'ISR', '完整做完一次 give：讀 0、加 1、寫 1', '1'], cls: 'hot' },
-      { cells: ['3', '執行緒', 'r3 = 0 + 1', '1'] },
-      { cells: ['4', '執行緒', '寫回 1，蓋掉 ISR 的結果', '1（應該是 2）'], cls: 'bad' },
-    ],
-    caption: '這種錯誤叫 race condition（競態）：結果取決於誰在哪個瞬間插進來。',
-  })
+  .p(`假設沒有任何保護。執行緒剛${r('t-l', '讀到')} 0，ISR 就插進來，也做了一次 give。ISR 返回後，執行緒的 r3 還是舊的 0，${r('t-a', '加 1')} 再${r('t-s', '寫回')}。看下圖時，比較 count 和「應該是」哪一步開始不同：`)
+  .fig(RACE)
+  .p('ISR 明明把 count 改成 1 了，執行緒卻不知道，照舊值算完就寫回 1，蓋掉 ISR 的結果。這種錯誤叫 <b>race condition</b>（競態）：結果取決於誰在哪個瞬間插進來。')
   .p('所以我們需要一種方法，讓「讀、改、寫」這一小段從頭到尾不被插隊。這種不能被插隊的程式段叫 <b>critical section</b>（臨界區）。')
   .conclude('count += 1 在 Cortex-M3 上是讀、改、寫三個動作；中斷如果插在讀和寫之間，其中一次加法會被蓋掉。',
-    { proof: '<code>objdump -d --disassemble=z_impl_k_sem_give build-lab/zephyr/zephyr.elf</code>：<code>ldrd r3, r2, [r0, #8]</code>、<code>cmp r2, r3</code>、<code>it ne</code>、<code>addne r3, #1</code>、<code>str r3, [r0, #8]</code>。上表的四個步驟是依這些指令推演的，真正的 <code>k_sem_give</code> 有上鎖，不會發生' })
+    { proof: '<code>objdump -d --disassemble=z_impl_k_sem_give build-lab/zephyr/zephyr.elf</code>：<code>ldrd r3, r2, [r0, #8]</code>、<code>cmp r2, r3</code>、<code>it ne</code>、<code>addne r3, #1</code>、<code>str r3, [r0, #8]</code>。上圖的步驟是依這些指令推演的，真正的 <code>k_sem_give</code> 有上鎖，不會發生' })
 
   // ── 2 ────────────────────────────────────────────────
   .section('把中斷擋在門外', {
@@ -93,30 +126,22 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   .code({
     file: ASM, fn: 'static ALWAYS_INLINE void arch_irq_unlock(unsigned int key)', title: 'arch_irq_unlock（節錄）',
     from: '#elif defined(CONFIG_ARMV7_M_ARMV8_M_MAINLINE)', to: '__set_BASEPRI(key);',
-    focus: { set: { has: '__set_BASEPRI(key);', refs: ['n-3', 'n-4'] } },
+    focus: { set: { has: '__set_BASEPRI(key);', refs: ['nest-n1', 'nest-n2'] } },
   })
   .p('只有一行：把 key 寫回去。範例 <code>B10</code> 故意上鎖兩次，並把每一步看到的值印出來：')
   .code({
     file: APP, fn: 'void lab_irq_nested(void)',
     focus: {
-      o:  { has: 'unsigned int outer = irq_lock();', refs: ['n-1'] },
-      i:  { has: 'unsigned int inner = irq_lock();', refs: ['n-2'] },
-      ui: { has: 'irq_unlock(inner);', refs: ['n-3'] },
-      uo: { has: 'irq_unlock(outer);', refs: ['n-4'] },
+      o:  { has: 'unsigned int outer = irq_lock();', refs: ['nest-n1'] },
+      i:  { has: 'unsigned int inner = irq_lock();', refs: ['nest-n2'] },
+      ui: { has: 'irq_unlock(inner);', refs: ['nest-bp', 'nest-t3'] },
+      uo: { has: 'irq_unlock(outer);', refs: ['nest-t4'] },
     },
   })
-  .fig({
-    type: 'table', id: 'nest', title: '巢狀上鎖的四步（B10 的輸出）',
-    cols: ['步驟', 'key', '做完後的 BASEPRI', '中斷'],
-    rows: [
-      { id: 'n-1', cells: ['外層 <code>irq_lock()</code>', 'outer = <code>0x0</code>', '<code>0x20</code>', '關'] },
-      { id: 'n-2', cells: ['內層 <code>irq_lock()</code>', 'inner = <code>0x20</code>', '<code>0x20</code>', '關'] },
-      { id: 'n-3', cells: ['內層 <code>irq_unlock(inner)</code>', '寫回 <code>0x20</code>', '<code>0x20</code>', '<b>還是關</b>'], cls: 'hot' },
-      { id: 'n-4', cells: ['外層 <code>irq_unlock(outer)</code>', '寫回 <code>0x0</code>', '<code>0x0</code>', '開'], cls: 'ok' },
-    ],
-    caption: '每一層只負責恢復自己看到的舊值，不需要知道外面還有幾層。所以 key 必須依相反順序還回去。',
-  })
-  .p(`關鍵在第 2 步：內層上鎖時門檻已經是 <code>0x20</code>，所以它拿到的 key 就是 ${r('n-2', '<code>0x20</code>')}。${r('n-3', '內層解鎖')}只是把 <code>0x20</code> 再寫一次，什麼都沒打開。`)
+  .p('把這四步依時間排開。上半是真實的做法，最下面一列是「一律寫 0」的假設，比較內層解鎖之後的差別：')
+  .fig(NEST)
+  .p(`關鍵在第二次上鎖：內層上鎖時門檻已經是 <code>0x20</code>，所以它拿到的 key 就是 ${r('nest-n2', '<code>0x20</code>')}。${r('nest-t3', '內層解鎖')}只是把 <code>0x20</code> 再寫一次，什麼都沒打開；外層解鎖寫回 <code>0x0</code>，門檻才真的降下來。`)
+  .p('每一層只負責恢復自己看到的舊值，不需要知道外面還有幾層。所以 key 必須依相反順序還回去。')
   .conclude('irq_unlock 把 key 寫回 BASEPRI；內層拿到的 key 是 0x20，解鎖後門檻不變，要到最外層寫回 0 才打開中斷。',
     { proof: '<code>verify/serial.sh</code>：<code>irq_nested: outer=0x0 inner=0x20 after_inner=0x20 after_outer=0x0</code>', cite: [IRQ, 'passing each of the keys to irq_unlock() in the reverse order they were'] })
 

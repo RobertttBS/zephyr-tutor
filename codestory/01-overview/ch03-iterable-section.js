@@ -10,6 +10,37 @@ const RAMLD = 'zephyr/include/zephyr/linker/common-ram.ld';
 const TOOL = 'zephyr/include/zephyr/linker/linker-tool-gcc.h';
 const IT = 'zephyr/include/zephyr/sys/iterable_sections.h';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
+const ARR = { type: 'tree', id: 'arr', title: '不管檔案裡誰先誰後，連結器按名字重排', alt: '左邊 main.c.obj 裡 thread_b_sem 在前、thread_a_sem 在後。右邊連結後的 RAM 是 thread_a_sem 在前，頭尾各一個符號', width: 390, height: 300,
+  legend: '每個 semaphore 都是 16 B，中間沒有空隙。頭尾兩個符號只是位址，不佔記憶體。',
+  items: {
+    to: T(80, 18, '連結前'), to2: T(80, 40, 'main.c.obj'), tr: T(312, 18, '連結後'), tr2: T(312, 40, 'RAM'),
+    ob: { shape: 'box', x: 80, y: 120, w: 144, h: 52, label: 'thread_b_sem', sub: '區段編號 18' },
+    oa: { shape: 'box', x: 80, y: 210, w: 144, h: 52, label: 'thread_a_sem', sub: '區段編號 19', tone: 'accent' },
+    start: T(312, 78, '_k_sem_list_start ↓', { size: 14 }),
+    a: { shape: 'box', x: 312, y: 130, w: 132, h: 70, label: 'thread_a_sem', sub: '0x20000040', tone: 'accent' },
+    b: { shape: 'box', x: 312, y: 202, w: 132, h: 70, label: 'thread_b_sem', sub: '0x20000050' },
+    end: T(312, 256, '_k_sem_list_end ↑', { size: 14 }), end2: T(312, 278, '0x20000060', { size: 14 }),
+  },
+  edges: { 'oa-a': { from: 'oa', to: 'a' }, 'ob-b': { from: 'ob', to: 'b' } }, hot: ['a'] };
+const row=(p,y,n1,n2)=>({[p+'f']:{shape:'box',x:250,y,w:272,h:56,tone:'mute'},[p+'n']:T(6,y-12,n1,L),[p+'m']:T(6,y+10,n2,{...L,size:14}),[p+'h']:T(176,y,'—'),[p+'c']:T(286,y,'—'),[p+'l']:T(354,y,'—')});
+const COPY = { type: 'anim', id: 'copy', title: '初值住在 flash，每次開機抄一份到 RAM', alt: '編譯器填 1 和 1，連結器補上位址，整份存進 flash。開機時抄到 RAM。之後只改 RAM，斷電後 RAM 消失，再開機又從 flash 抄一次', width: 390, height: 336,
+  legend: '畫的是 thread_a_sem 的 4 個欄位；head 和 tail 的值相同，合成一格。「?」是還沒有初值：QEMU 上讀到 0，真實晶片不保證。第 6、7 步依原始碼，沒有實跑。',
+  items: {
+    k1: T(176, 18, 'head、tail'), k2: T(286, 18, 'count'), k3: T(354, 18, 'limit'),
+    ...row('o', 66, '.o 檔', '電腦上'), ...row('r', 172, 'flash', '0x2e44'), ...row('m', 290, 'RAM', '0x20000040'),
+  },
+  edges: { 'o-r': { from: 'of', to: 'rf', label: '連結器' }, 'r-m': { from: 'rf', to: 'mf', label: '開機時複製' } }, hidden: ['o-r', 'r-m'],
+  steps: [
+    { say: '編譯器先填 .o 檔。count 和 limit 是 1；位址還不知道，所以 head 和 tail 先留 0。', set: { of: { tone: 'plain' }, oh: { label: '0（待填）' }, oc: { label: '1' }, ol: { label: '1' } }, hot: ['of'] },
+    { say: '連結器排好位置，補上位址 0x20000040。這一份完整的初值會燒進 flash。', set: { of: { tone: 'mute' }, rf: { tone: 'plain' }, rh: { label: '0x20000040' }, rc: { label: '1' }, rl: { label: '1' } }, show: ['o-r'], hot: ['rf', 'o-r'] },
+    { say: '上電。flash 裡有初值，但程式要用的那一份在 RAM，現在還沒有值。', set: { mf: { tone: 'warn' }, mh: { label: '?' }, mc: { label: '?' }, ml: { label: '?' } }, hide: ['o-r'], hot: ['mf'] },
+    { say: '開機程式把 flash 那份抄到 RAM。這時還沒進 main()，semaphore 就能用了。', set: { mf: { tone: 'ok' }, mh: { label: '0x20000040' }, mc: { label: '1' }, ml: { label: '1' } }, show: ['r-m'], hot: ['mf', 'r-m'] },
+    { say: 'thread_a 拿走一次，count 變成 0。只有 RAM 那份變了，flash 還是 1。', set: { mc: { label: '0' } }, hide: ['r-m'], hot: ['mc'] },
+    { say: '斷電。RAM 的內容消失，flash 那份還在。', set: { mf: { tone: 'warn' }, mh: { label: '?' }, mc: { label: '?' }, ml: { label: '?' } }, hot: ['mf'] },
+    { say: '再上電，又從 flash 抄一次。count 回到 1，之前減掉的不會記得。', set: { mf: { tone: 'ok' }, mh: { label: '0x20000040' }, mc: { label: '1' }, ml: { label: '1' } }, show: ['r-m'], hot: ['mc', 'r-m'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，<code>K_SEM_DEFINE(thread_a_sem, 1, 1)</code> 展開成一個帶初值的全域 <code>struct k_sem</code>，放在 <code>main.c.obj</code> 裡一個叫 <code>._k_sem.static.thread_a_sem_</code> 的 16 B 區段。' +
     '初值 <code>{0x20000040, 0x20000040, 1, 1}</code> 在燒進 flash 時就寫好了，位置是 <code>0x2e44</code>。但變數本身在 RAM 的 <code>0x20000040</code>，而且 .o 檔裡 thread_b_sem 排在前面，連結後卻排在後面。')
@@ -25,42 +56,25 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: LIT, fn: '#define Z_LINK_ITERABLE_GC_ALLOWED(struct_type)', end: 'PLACE_SYMBOL_HERE(_CONCAT(_##struct_type, _list_end));',
     focus: {
-      st: { has: 'PLACE_SYMBOL_HERE(_CONCAT(_##struct_type, _list_start)); \\', refs: ['l-start'] },
-      all: { has: '*(SORT_BY_NAME(._##struct_type.static.*)); \\', refs: ['l-a', 'l-b'] },
-      en: { has: 'PLACE_SYMBOL_HERE(_CONCAT(_##struct_type, _list_end));', refs: ['l-end'] },
+      st: { has: 'PLACE_SYMBOL_HERE(_CONCAT(_##struct_type, _list_start)); \\', refs: ['arr-start'] },
+      all: { has: '*(SORT_BY_NAME(._##struct_type.static.*)); \\', refs: ['arr-a', 'arr-b'] },
+      en: { has: 'PLACE_SYMBOL_HERE(_CONCAT(_##struct_type, _list_end));', refs: ['arr-end'] },
     },
   })
-  .p(`三行剛好是三件事：${r('l-start', '在目前位置放符號 <code>_k_sem_list_start</code>')}，${r('l-a', '把所有 <code>._k_sem.static.*</code> 區段按名字排好放進來')}，${r('l-end', '在後面放符號 <code>_k_sem_list_end</code>')}。<code>PLACE_SYMBOL_HERE(sym)</code> 在 <code>B7</code> 就是 <code>sym = .</code>。` +
+  .p(`三行剛好是三件事：${r('arr-start', '在目前位置放符號 <code>_k_sem_list_start</code>')}，${r('arr-a', '把所有 <code>._k_sem.static.*</code> 區段按名字排好放進來')}，${r('arr-end', '在後面放符號 <code>_k_sem_list_end</code>')}。<code>PLACE_SYMBOL_HERE(sym)</code> 在 <code>B7</code> 就是 <code>sym = .</code>。` +
      '<code>B7</code> 建置時產生的 <code>linker.cmd</code> 裡，這條規則展開後是一行：',
      { cite: ['zephyr/include/zephyr/linker/linker-defs.h', '#define PLACE_SYMBOL_HERE(symbol) symbol = .'] })
   .code({
     file: LCMD, fn: 'k_sem_area : ALIGN_WITH_INPUT', end: 'k_sem_area : ALIGN_WITH_INPUT',
     title: 'build-sync/zephyr/linker.cmd（建置時產生）',
-    focus: { line: { has: 'k_sem_area : ALIGN_WITH_INPUT', refs: ['l-start', 'l-a', 'l-b', 'l-end'] } },
+    focus: { line: { has: 'k_sem_area : ALIGN_WITH_INPUT', refs: ['arr-start', 'arr-a', 'arr-b', 'arr-end'] } },
     note: '這一行很長，結尾是 <code>_k_sem_list_end = .;; } &gt; RAM AT &gt; FLASH</code>，第 2 節會用到。',
   })
-  .p(`<code>k_sem_area</code> 是這塊輸出區段的名字。排序依的是區段名：<code>thread_a_sem_</code> 比 <code>thread_b_sem_</code> 小，所以 ${r('l-a', 'thread_a_sem')} 排在前、${r('l-b', 'thread_b_sem')} 排在後，跟它們在 .o 檔裡的順序無關。` +
+  .p(`<code>k_sem_area</code> 是這塊輸出區段的名字。排序依的是區段名：<code>thread_a_sem_</code> 比 <code>thread_b_sem_</code> 小，所以 ${r('arr-a', 'thread_a_sem')} 排在前、${r('arr-b', 'thread_b_sem')} 排在後，跟它們在 .o 檔裡的順序無關。` +
      '這很重要：<code>main.c</code> 裡 <code>thread_a_sem</code> 寫在前面，但 GCC 寫出 <code>main.c.obj</code> 時把 <code>thread_b_sem_</code> 排在前面。原始碼的先後靠不住，所以要靠 <code>SORT_BY_NAME</code> 定下順序。')
-  .fig({
-    type: 'memory', id: 'arr', title: 'k_sem_area（B7，RAM）',
-    states: [
-      { name: '.o 檔裡的順序', note: 'main.c.obj 的區段表：thread_b_sem_ 是第 18 個，thread_a_sem_ 是第 19 個。',
-        regions: [
-          { id: 'l-b', label: 'thread_b_sem_', sub: '第 18 個區段', w: 6, cls: 'meta' },
-          { id: 'l-a', label: 'thread_a_sem_', sub: '第 19 個區段', w: 6, cls: 'hot' },
-        ], ptrs: [] },
-      { name: '連結之後', note: 'SORT_BY_NAME 之後：a 在 0x20000040、b 在 0x20000050，頭尾符號夾住整排。',
-        regions: [
-          { id: 'l-a', label: 'thread_a_sem', sub: '0x20000040 · 16 B', w: 6, cls: 'hot' },
-          { id: 'l-b', label: 'thread_b_sem', sub: '0x20000050 · 16 B', w: 6, cls: 'meta' },
-        ],
-        ptrs: [
-          { id: 'l-start', label: '_k_sem_list_start 0x20000040', at: 'l-a' },
-          { id: 'l-end', label: '_k_sem_list_end 0x20000060', at: 'l-b:end', side: 'top' },
-        ] },
-    ],
-    caption: '切換兩個狀態，看連結器怎麼重排。陣列裡沒有任何額外欄位，就是兩個 struct k_sem 頭尾相接。',
-  })
+  .p('下圖左邊是連結前，右邊是連結後。看兩條箭頭怎麼交叉：')
+  .fig(ARR)
+  .p(`交叉就是重排：不管 .o 檔裡誰先，${r('arr-a', '名字排序較前的')}一定在前。${r('arr-start', '<code>_k_sem_list_start</code>')} 和 ${r('arr-end', '<code>_k_sem_list_end</code>')} 夾住整排，陣列裡沒有任何額外欄位，就是兩個 <code>struct k_sem</code> 頭尾相接。`)
   .aside('產生的 <code>.map</code> 裡看到的是 <code>*(SORT_BY_NAME(SORT_BY_ALIGNMENT(._k_sem.static.*)))</code>，比 <code>linker.cmd</code> 多一層 <code>SORT_BY_ALIGNMENT</code>。<code>.map</code> 是連結器實際處理後的紀錄；多出的這層來自 <code>build.ninja</code> 裡的連結參數 <code>-Wl,--sort-section=alignment</code>，原始碼的巨集裡沒有。這裡兩個區段對齊都是 4，不影響結果。' +
      '<br><code>B7</code> 的 <code>CONFIG_LINKER_ITERABLE_SUBALIGN</code> 是 4。不過 <code>ITERABLE_SECTION_RAM_GC_ALLOWED</code> 收下 <code>subalign</code> 參數後並沒有用到它。',
      { kind: 'deep' })
@@ -81,10 +95,10 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: LIT, fn: '#define ITERABLE_SECTION_RAM_GC_ALLOWED(struct_type, subalign)', end: '} GROUP_DATA_LINK_IN(RAMABLE_REGION, ROMABLE_REGION)',
     near: 149,
-    focus: { grp: { has: '} GROUP_DATA_LINK_IN(RAMABLE_REGION, ROMABLE_REGION)', near: 152, refs: ['v-ram', 'v-rom'] } },
+    focus: { grp: { has: '} GROUP_DATA_LINK_IN(RAMABLE_REGION, ROMABLE_REGION)', near: 152, refs: ['copy-mf', 'copy-rf'] } },
   })
   .p(`重點在最後的 <code>GROUP_DATA_LINK_IN(RAMABLE_REGION, ROMABLE_REGION)</code>。<code>B7</code> 是從 flash 直接執行程式（<code>CONFIG_XIP=y</code>），所以它展開成 <code>&gt; RAM AT &gt; FLASH</code>：` +
-     `<code>&gt; RAM</code> 是 ${r('v-ram', '執行時的位址（VMA，Virtual Memory Address）')} 放在 RAM，<code>AT &gt; FLASH</code> 是 ${r('v-rom', '載入初值的存放位址（LMA，Load Memory Address）')} 放在 flash。上面 <code>linker.cmd</code> 那一行結尾的 <code>&gt; RAM AT &gt; FLASH</code> 就是它。`,
+     `<code>&gt; RAM</code> 是 ${r('copy-mf', '執行時的位址（VMA，Virtual Memory Address）')} 放在 RAM，<code>AT &gt; FLASH</code> 是 ${r('copy-rf', '載入初值的存放位址（LMA，Load Memory Address）')} 放在 flash。上面 <code>linker.cmd</code> 那一行結尾的 <code>&gt; RAM AT &gt; FLASH</code> 就是它。`,
      { cite: [TOOL, '#define GROUP_DATA_LINK_IN(vregion, lregion) > vregion AT > lregion', 143] })
   .aside('可以把 flash 裡的 <b>LMA</b> 想成「出廠唯讀備份格」，把 RAM 裡的 <b>VMA</b> 想成「開機後真正讀寫的工作桌」。程式裡寫 <code>&amp;thread_a_sem</code> 拿到的永遠是工作桌位址 VMA（<code>0x20000040</code>）；備份格位址 LMA（<code>0x2e44</code>）只有燒錄器和開機搬運程式會看。',
      { kind: 'analogy', title: '雙位址直覺：出廠備份格 vs 開機工作桌',
@@ -92,36 +106,9 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .p('搬家的工作在開機時做（Ch3 第 2 回會細講）：<code>z_prep_c</code> 呼叫 <code>arch_data_copy()</code>，把整段 data 區從 <code>__data_region_load_start</code>（flash）複製到 <code>__data_region_start</code>（RAM）。<code>k_sem_area</code> 就在這段 data 區裡，所以它跟著被複製，不需要任何 semaphore 專用的程式。' +
      '複製之前，RAM 裡的值不能用：QEMU 上剛好是 0，真實晶片上電時內容不確定。沒有初值的全域變數（<code>.bss</code>）也一樣，由 <code>z_prep_c</code> 呼叫 <code>arch_bss_zero()</code> 清成 0。',
      { cite: [['zephyr/arch/common/xip.c', 'arch_early_memcpy(&__data_region_start, &__data_region_load_start,'], ['zephyr/arch/arm/core/cortex_m/prep_c.c', 'arch_bss_zero();']] })
-  .fig({
-    type: 'memory', id: 'lma', title: 'thread_a_sem 的兩個位址',
-    states: [
-      { name: '復位時', note: 'flash 裡已經有初值；RAM 還沒有（QEMU 上讀到 0，真實晶片不保證）。',
-        regions: [
-          { id: 'v-rom', label: 'flash 0x2e44', sub: '40 00 00 20 · 40 00 00 20 · 1 · 1', w: 10, cls: 'info' },
-          { id: 'v-gap', label: '⋯', w: 2, cls: 'dim' },
-          { id: 'v-ram', label: 'RAM 0x20000040', sub: '0 · 0 · 0 · 0', w: 10, cls: 'free' },
-        ], ptrs: [] },
-      { name: 'arch_data_copy 之後', note: 'RAM 的內容和 flash 一模一樣；之後 take/give 只改 RAM 這份。',
-        regions: [
-          { id: 'v-rom', label: 'flash 0x2e44', sub: '40 00 00 20 · 40 00 00 20 · 1 · 1', w: 10, cls: 'info' },
-          { id: 'v-gap', label: '⋯', w: 2, cls: 'dim' },
-          { id: 'v-ram', label: 'RAM 0x20000040', sub: '0x20000040 · 0x20000040 · 1 · 1', w: 10, cls: 'hot' },
-        ], ptrs: [] },
-    ],
-    caption: 'flash 那份只在開機時被讀一次；之後程式用的都是 RAM 那份，flash 那份不再被讀。',
-  })
-  .p('把上一回和這一節接起來，<code>thread_a_sem</code> 的 4 個 word 是分三次填好的：')
-  .fig({
-    type: 'table', id: 'when',
-    cols: ['時刻', '誰做的', 'head / tail', 'count / limit', '內容在哪裡'],
-    rows: [
-      { id: 'wh-cc', cells: ['編譯完 <code>main.c.obj</code>', '編譯器', '0 / 0，附兩筆「待填位址」', '1 / 1', '.o 的區段'] },
-      { id: 'wh-ld', cells: ['連結完 <code>zephyr.elf</code>', '連結器', '<code>0x20000040</code> / <code>0x20000040</code>', '1 / 1', 'flash <code>0x2e44</code>'], cls: 'info' },
-      { id: 'wh-rst', cells: ['復位', '—', '還沒有初值', '還沒有初值', 'RAM <code>0x20000040</code>'], cls: 'dim' },
-      { id: 'wh-cp', cells: ['<code>arch_data_copy</code> 之後', '開機程式', '<code>0x20000040</code> / <code>0x20000040</code>', '1 / 1', 'RAM <code>0x20000040</code>'], cls: 'hot' },
-    ],
-    caption: '編譯器填得出 1 / 1，填不出位址；連結器補上位址，但只寫進 flash 那一份；開機程式才把整份搬到 RAM。',
-  })
+  .p('把上一回和這一節接起來。下圖從編譯開始，走到斷電再開機。看每一步是哪一份在變：')
+  .fig(COPY)
+  .p(`編譯器填得出 1 和 1，填不出位址；連結器補上位址，但只寫進 ${r('copy-rf', 'flash 那一份')}；開機程式才把整份搬到 ${r('copy-mf', 'RAM')}。之後 take/give 只改 RAM 這份，flash 那份只在開機時被讀一次。`)
   .aside('data 區的 LMA 從 <code>0x2e04</code> 開始，對應 VMA <code>0x20000000</code>。<code>k_sem_area</code> 在 VMA <code>0x20000040</code>，偏移 0x40，所以 LMA 是 <code>0x2e04 + 0x40 = 0x2e44</code>。' +
      '<br>「flash 那份不再被讀」用 GDB 量過：對 <code>0x2e44</code> 起的 32 B 設 <code>rwatch</code>，第一次觸發在 <code>arch_data_copy</code> 呼叫的 <code>memcpy</code>。從 <code>z_cstart</code> 到第 20 次 <code>k_sem_take</code>，沒有再觸發（<code>verify/ch01-flash.gdb</code>）。',
      { kind: 'deep' })

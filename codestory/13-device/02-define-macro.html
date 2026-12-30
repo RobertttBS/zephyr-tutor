@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"next":{"title":"Ch14：對稱多處理（SMP）","href":"../14-smp/index.html"},"viz":[{"title":"Ch13 入門：一張索引卡、一張函式表","href":"../../codeviz/13-device/intro.html"},{"title":"Ch13 總覽：printf 的第一個字元走到 UART","href":"../../codeviz/13-device/overview.html"}]},"lab":null,"series":{"title":"Ch13：統一裝置驅動模型","subtitle":"三個 UART 共用一份 driver 程式，程式怎麼知道現在服務的是哪一個？","count":5},"n":2,"title":"一行巨集生出一組物件","predict":{"q":"console 要用 UART0。它是在開機時用名字字串去找，還是編譯時就知道位址？","a":"編譯時就知道。DEVICE_DT_GET 展開成某個變數的位址，由 linker 填好。"},"goal":"看懂 DEVICE_DT_DEFINE 在編譯時幫你宣告了哪些變數。","done":"每個啟用的 UART 節點各展開一次，得到 state、struct device、開機清單項目各一個，加上 driver 自己宣告的 config 和 data；其他檔案用 DEVICE_DT_GET 在編譯時就拿到位址。","question":null,"recall":"上回看到，每個 UART 有一筆 \u003ccode>struct device\u003c/code>，指向自己的 config、data、state 和共用的 api。這些表是誰寫的？driver 只寫了一次巨集。","next":"東西生出來了。下一回看它們分別放在 Flash 還是 RAM。","verify":"\u003cp>\u003ccode>verify/run.sh ch13-struct\u003c/code> 確認三個裝置物件和清單都在：\u003c/p>","verifyFig":{"type":"table","id":"v","cols":["節點","struct device","清單順位"],"rows":[{"cells":["uart0（ord 18）","\u003ccode>0x2124\u003c/code>","第 1 筆"],"cls":"hot"},{"cells":["uart1（ord 19）","\u003ccode>0x2108\u003c/code>","第 2 筆"]},{"cells":["uart2（ord 22）","\u003ccode>0x20ec\u003c/code>","第 3 筆"]}],"caption":"清單順序依 ordinal；裝置物件在記憶體裡的先後不代表順序。"},"sections":[{"title":"讓每個啟用的節點各展開一次","goal":"知道 driver 檔案最後兩段程式，怎麼依 devicetree 重複三次。","problem":"driver 不知道板子上有幾個 UART，這由 devicetree 決定。driver 需要一種寫法：「有幾個啟用的節點，就重複幾次」。","lead":null,"blocks":[{"type":"p","html":"\u003cb>巨集\u003c/b>是編譯前的文字代換：前處理器把名字換成你寫好的一段程式。\u003ccode>##n\u003c/code> 是把 \u003ccode>n\u003c/code> 黏到名字後面，\u003ccode>n = 0\u003c/code> 就得到 \u003ccode>uart_stellaris_dev_cfg_0\u003c/code>。"},{"type":"code","file":"zephyr/drivers/serial/uart_stellaris.c","abs":"~/zephyrproject/zephyr/drivers/serial/uart_stellaris.c","title":"#define UART_STELLARIS_INIT(n)","start":571,"end":588,"lines":[{"n":571,"t":"#define UART_STELLARIS_INIT(n)                                                                     \\","off":false},{"n":572,"t":"    IF_ENABLED(CONFIG_UART_INTERRUPT_DRIVEN, (UART_STELLARIS_IRQ_INIT(n)))                     \\","off":false},{"n":573,"t":"                                                                                                   \\","off":false},{"n":574,"t":"    static const struct uart_stellaris_config uart_stellaris_dev_cfg_##n = {                   \\","off":false,"k":"cf","refs":["o-cfg"],"state":null},{"n":575,"t":"        .uart = (volatile struct _uart *)DT_INST_REG_ADDR(n),                              \\","off":false},{"n":576,"t":"        .sys_clk_freq = DT_INST_PROP_BY_PHANDLE(n, clocks, clock_frequency),               \\","off":false},{"n":577,"t":"        IF_ENABLED(CONFIG_UART_INTERRUPT_DRIVEN,                                           \\","off":false},{"n":578,"t":"             (.irq_config_func = irq_config_func_##n,)) };                             \\","off":false},{"n":579,"t":"                                                                                                   \\","off":false},{"n":580,"t":"    static struct uart_stellaris_dev_data_t uart_stellaris_dev_data_##n = {                    \\","off":false,"k":"dt","refs":["o-data"],"state":null},{"n":581,"t":"        .baud_rate = DT_INST_PROP(n, current_speed),                                       \\","off":false},{"n":582,"t":"    };                                                                                         \\","off":false},{"n":583,"t":"                                                                                                   \\","off":false},{"n":584,"t":"    DEVICE_DT_INST_DEFINE(n, uart_stellaris_init, NULL, &uart_stellaris_dev_data_##n,          \\","off":false,"k":"df","refs":["o-dev","o-state","o-init"],"state":null},{"n":585,"t":"                  &uart_stellaris_dev_cfg_##n, PRE_KERNEL_1,                           \\","off":false},{"n":586,"t":"                  CONFIG_SERIAL_INIT_PRIORITY, (void *)&uart_stellaris_driver_api);","off":false},{"n":587,"t":"","off":false},{"n":588,"t":"DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)","off":false,"k":"fe","refs":[],"state":null}],"focus":{"cf":574,"dt":580,"df":584,"fe":588},"note":null},{"type":"p","html":"最後一行是迴圈：對每個啟用的節點 \u003ccode>n\u003c/code> 展開一次上面整段。每次展開有三件事：\u003cspan data-ref=\"o-cfg\">宣告 config\u003c/span>、\u003cspan data-ref=\"o-data\">宣告 data\u003c/span>、呼叫 \u003cspan data-ref=\"o-dev\">DEVICE_DT_INST_DEFINE\u003c/span> 生出其他東西。\u003ccode>DT_INST_REG_ADDR(n)\u003c/code> 這類巨集在編譯前把 devicetree 的值代進來。"},{"type":"fig","fig":{"type":"table","id":"o","title":"n = 0 展開後宣告的變數","cols":["宣告","誰寫的"],"rows":[{"id":"o-cfg","cells":["\u003ccode>uart_stellaris_dev_cfg_0\u003c/code>","driver 自己"]},{"id":"o-data","cells":["\u003ccode>uart_stellaris_dev_data_0\u003c/code>","driver 自己"]},{"id":"o-state","cells":["\u003ccode>__devstate_dts_ord_18\u003c/code>","巨集"],"cls":"meta"},{"id":"o-dev","cells":["\u003ccode>__device_dts_ord_18\u003c/code>","巨集"],"cls":"hot"},{"id":"o-init","cells":["\u003ccode>__init___device_dts_ord_18\u003c/code>","巨集"],"cls":"meta"}],"caption":"18 是 devicetree 給這個節點的編號，叫 dependency ordinal。另外兩個 UART 是 19 和 22。"}},{"type":"aside","kind":"deep","html":"\u003cp>為什麼名字裡是 \u003ccode>dts_ord_18\u003c/code> 而不是 \u003ccode>uart0\u003c/code>：\u003ccode>Z_DEVICE_DT_DEV_ID\u003c/code> 預設用節點的 ordinal 組名字，每個節點的 ordinal 不同，所以名字不會撞。\u003c/p>","limit":null,"title":null},{"type":"conclude","html":"DT_INST_FOREACH_STATUS_OKAY 讓同一段巨集依啟用節點數展開三次，每次各宣告自己的 config、data 和裝置物件。","proof":"對 \u003ccode>uart_stellaris.c\u003c/code> 只跑前處理（\u003ccode>gcc -E\u003c/code>）：出現 \u003ccode>uart_stellaris_dev_cfg_0\u003c/code>、\u003ccode>_1\u003c/code> 和 \u003ccode>__device_dts_ord_18\u003c/code>、\u003ccode>_19\u003c/code>","cite":[{"file":"zephyr/drivers/serial/uart_stellaris.c","abs":"~/zephyrproject/zephyr/drivers/serial/uart_stellaris.c","has":"DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)","line":588,"approx":null}]}]},{"title":"一次生出狀態、裝置和開機清單","goal":"看懂 \u003ccode>DEVICE_DT_DEFINE\u003c/code> 宣告的三樣東西。","problem":"一個裝置除了 \u003ccode>struct device\u003c/code>，還需要放初始化結果的地方，以及一筆「開機時要叫我」的紀錄。漏掉任何一個，裝置就不完整，所以由巨集一起生。","lead":null,"blocks":[{"type":"p","html":"\u003ccode>DEVICE_DT_INST_DEFINE\u003c/code> 一路轉呼叫到 \u003ccode>Z_DEVICE_DEFINE\u003c/code>。先看它的上一層，它先宣告 state："},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"#define DEVICE_DT_DEINIT_DEFINE(node_id, init_fn, deinit_fn, pm, data, config, \\","start":249,"end":257,"lines":[{"n":249,"t":"#define DEVICE_DT_DEINIT_DEFINE(node_id, init_fn, deinit_fn, pm, data, config, \\","off":false},{"n":250,"t":"                level, prio, api, ...)                         \\","off":false},{"n":251,"t":"    Z_DEVICE_STATE_DEFINE(Z_DEVICE_DT_DEV_ID(node_id));                    \\","off":false,"k":"st","refs":["e-s"],"state":null},{"n":252,"t":"    Z_DEVICE_DEFINE(node_id, Z_DEVICE_DT_DEV_ID(node_id),                  \\","off":false,"k":"df","refs":["e-d","e-i"],"state":null},{"n":253,"t":"            DEVICE_DT_NAME(node_id), init_fn, deinit_fn,           \\","off":false},{"n":254,"t":"            Z_DEVICE_DT_FLAGS(node_id), pm, data, config, level,   \\","off":false},{"n":255,"t":"            prio, api,                                             \\","off":false},{"n":256,"t":"            &Z_DEVICE_STATE_NAME(Z_DEVICE_DT_DEV_ID(node_id)),     \\","off":false},{"n":257,"t":"            __VA_ARGS__)","off":false}],"focus":{"st":251,"df":252},"note":null},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"#define Z_DEVICE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags, pm,   \\","start":1461,"end":1480,"lines":[{"n":1461,"t":"#define Z_DEVICE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags, pm,   \\","off":false},{"n":1462,"t":"            data, config, level, prio, api, state, ...)             \\","off":false},{"n":1463,"t":"    Z_DEVICE_NAME_CHECK(name);                                              \\","off":false},{"n":1464,"t":"                                                                                \\","off":false},{"n":1465,"t":"    IF_ENABLED(CONFIG_DEVICE_DEPS,                                          \\","off":false},{"n":1466,"t":"           (Z_DEVICE_DEPS_DEFINE(node_id, dev_id, __VA_ARGS__);))       \\","off":false},{"n":1467,"t":"                                                                                \\","off":false},{"n":1468,"t":"    IF_ENABLED(CONFIG_DEVICE_DT_METADATA,                                   \\","off":false},{"n":1469,"t":"           (IF_ENABLED(DT_NODE_EXISTS(node_id),                         \\","off":false},{"n":1470,"t":"                  (Z_DEVICE_DT_METADATA_DEFINE(node_id, dev_id);))))\\","off":false},{"n":1471,"t":"                                                                                \\","off":false},{"n":1472,"t":"    Z_DEVICE_BASE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags,  \\","off":false,"k":"base","refs":["e-d"],"state":null},{"n":1473,"t":"                 pm, data, config, level, prio, api, state,         \\","off":false},{"n":1474,"t":"                 Z_DEVICE_DEPS_NAME(dev_id));                       \\","off":false},{"n":1475,"t":"                                                                                \\","off":false},{"n":1476,"t":"    Z_DEVICE_INIT_ENTRY_DEFINE(node_id, dev_id, level, prio);               \\","off":false,"k":"ent","refs":["e-i"],"state":null},{"n":1477,"t":"                                                                                \\","off":false},{"n":1478,"t":"    IF_ENABLED(CONFIG_LLEXT,                                                \\","off":false},{"n":1479,"t":"           (IF_ENABLED(DT_NODE_EXISTS(node_id),                         \\","off":false},{"n":1480,"t":"                (Z_DEVICE_EXPORT(node_id);))))","off":false}],"focus":{"base":1472,"ent":1476},"note":null},{"type":"p","html":"\u003ccode>IF_ENABLED(開關, (…))\u003c/code> 表示開關開了才留下括號裡的內容；本 build 這幾個開關都沒開。剩下的兩件事是：生出裝置物件，再生出開機清單的一筆。"},{"type":"fig","fig":{"type":"table","id":"e","title":"一次巨集呼叫生出的東西","cols":["生出","裝什麼"],"rows":[{"id":"e-s","cells":["state","初始化結果"]},{"id":"e-d","cells":["struct device","那張表"],"cls":"hot"},{"id":"e-i","cells":["init_entry","開機清單的一筆"]}],"caption":"三樣都由同一行 DEVICE_DT_INST_DEFINE 生出。"}},{"type":"p","html":"\u003ccode>struct device\u003c/code> 的欄位由 \u003ccode>Z_DEVICE_INIT\u003c/code> 一一填入。這裡的 \u003ccode>.name = name_\u003c/code> 是 C 的「指定欄位初始化」：用欄位名字給值。"},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"Z_DEVICE_INIT（節錄）","start":1342,"end":1351,"lines":[{"n":1342,"t":"#define Z_DEVICE_INIT(name_, init_fn_, deinit_fn_, flags_, pm_, data_, config_, api_,   \\","off":false},{"n":1343,"t":"              state_, deps_, node_id_, dev_id_)                    \\","off":false},{"n":1344,"t":"    {                                        \\","off":false},{"n":1345,"t":"        .name = name_,                                \\","off":false},{"n":1346,"t":"        .config = (config_),                            \\","off":false,"k":"c","refs":["e-d"],"state":null},{"n":1347,"t":"        .api = (api_),                                \\","off":false},{"n":1348,"t":"        .state = (state_),                            \\","off":false,"k":"s","refs":["e-s"],"state":null},{"n":1349,"t":"        .data = (data_),                            \\","off":false},{"n":1350,"t":"        .ops = Z_DEVICE_OPS(init_fn_, deinit_fn_),                \\","off":false},{"n":1351,"t":"        .flags = (flags_),                            \\","off":false}],"focus":{"c":1346,"s":1348},"note":null},{"type":"conclude","html":"一行 DEVICE_DT_INST_DEFINE 生出 state、struct device 和開機清單的一筆 init_entry；後兩者的值在編譯時填好，state 一開始是 0。","proof":"\u003ccode>nm zephyr.elf\u003c/code> 看到 \u003ccode>__device_dts_ord_18\u003c/code>（28 B）和 \u003ccode>__init___device_dts_ord_18\u003c/code>（8 B）；開機清單第一筆 \u003ccode>init_fn=0x0 dev=0x2124\u003c/code>（\u003ccode>verify/ch13-struct.gdb\u003c/code>）"}]},{"title":"讓開機清單帶著排序的資訊","goal":"看懂開機清單的項目怎麼帶著「哪一階段、多優先」。","problem":"清單的項目散在各個 driver 檔案裡。開機時要依固定順序執行，但每個檔案是分開編譯的，不知道彼此。順序的資訊只能寫在項目自己身上。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"Z_DEVICE_INIT_ENTRY_DEFINE（前半）","start":1429,"end":1436,"lines":[{"n":1429,"t":"#define Z_DEVICE_INIT_ENTRY_DEFINE(node_id, dev_id, level, prio)                                   \\","off":false},{"n":1430,"t":"    Z_DEVICE_CHECK_INIT_LEVEL(level)                                                           \\","off":false},{"n":1431,"t":"                                                                                                   \\","off":false},{"n":1432,"t":"    static const Z_DECL_ALIGN(struct init_entry) __used __noasan Z_INIT_ENTRY_SECTION(         \\","off":false},{"n":1433,"t":"        level, prio, Z_DEVICE_INIT_SUB_PRIO(node_id))                                      \\","off":false,"k":"sec","refs":["n-s"],"state":null},{"n":1434,"t":"        Z_INIT_ENTRY_NAME(DEVICE_NAME_GET(dev_id)) = {                                     \\","off":false},{"n":1435,"t":"            .init_fn = NULL,                                                           \\","off":false},{"n":1436,"t":"            .dev = (const struct device *)&DEVICE_NAME_GET(dev_id),                    \\","off":false,"k":"dev","refs":["n-d"],"state":null}],"focus":{"sec":1433,"dev":1436},"note":null},{"type":"p","html":"\u003ccode>Z_INIT_ENTRY_SECTION\u003c/code> 把階段、優先級和子順序\u003cb>寫進分區名稱\u003c/b>。UART0 的分區名稱展開後是下面這個字串。"},{"type":"code","file":"zephyr/include/zephyr/init.h","abs":"~/zephyrproject/zephyr/include/zephyr/init.h","title":"#define Z_INIT_ENTRY_SECTION(level, prio, sub_prio)                                                \\","start":119,"end":121,"lines":[{"n":119,"t":"#define Z_INIT_ENTRY_SECTION(level, prio, sub_prio)                                                \\","off":false},{"n":120,"t":"    __attribute__((__section__(                                                                \\","off":false},{"n":121,"t":"        \".z_init_\" #level \"_P_\" STRINGIFY(prio) \"_SUB_\" STRINGIFY(sub_prio)\"_\")))","off":false,"k":"n","refs":["n-s"],"state":null}],"focus":{"n":121},"note":null},{"type":"fig","fig":{"type":"struct","id":"n","name":"UART0 的清單項目（前處理結果）","fields":[{"id":"n-s","name":"分區名稱","val":".z_init_PRE_KERNEL_1_P_50_SUB_00018_","note":"階段 _P_ 優先級 _SUB_ ordinal","cls":"hot"},{"id":"n-i","name":"init_fn","val":"NULL","note":"裝置不用這欄"},{"id":"n-d","name":"dev","val":"&__device_dts_ord_18","note":"要初始化的裝置"}]}},{"type":"p","html":"\u003ccode>PRE_KERNEL_1\u003c/code> 是核心啟動很早的一個階段，那時還沒有執行緒。\u003ccode>50\u003c/code> 是 \u003ccode>CONFIG_SERIAL_INIT_PRIORITY\u003c/code>。\u003cb>linker\u003c/b> 是把各個編譯好的檔案接成一個程式的工具，\u003cb>linker script\u003c/b> 是告訴它怎麼擺放的設定檔。它先依優先級是幾位數分批，1 位數的在前；同一批再依名稱排序，所以優先級的數字小的排前面。優先級相同時，再比名稱後面的部分。第 4 回看這個順序實際執行出來的樣子。","cite":[{"file":"build/zephyr/.config","abs":"~/zephyrproject/build/zephyr/.config","has":"CONFIG_SERIAL_INIT_PRIORITY=50","line":753,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_?_*)));","line":72,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_??_*)));","line":73,"approx":null}]},{"type":"conclude","html":"清單項目的分區名稱帶著階段、優先級和 ordinal，linker 先依優先級的位數分批，每批再依名稱排序，就排出開機順序。","proof":"\u003ccode>zephyr_final.map\u003c/code> 依序列出 \u003ccode>.z_init_PRE_KERNEL_1_P_50_SUB_00018_\u003c/code>、\u003ccode>_00019_\u003c/code>、\u003ccode>_00022_\u003c/code>","cite":[{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_??_*)));","line":73,"approx":null}]}]},{"title":"讓別的檔案在編譯時就拿到指標","goal":"知道 console 怎麼指到 UART0，不需要在執行中搜尋。","problem":"console 是「\u003ccode>printf\u003c/code> 的文字送到哪裡」這件事。它要用 UART0，但 UART0 的 \u003ccode>struct device\u003c/code> 宣告在另一個檔案。如果開機時用名字字串找，要花時間，打錯字也要到執行時才發現。","lead":null,"blocks":[{"type":"p","html":"devicetree 用 \u003ccode>zephyr,console\u003c/code> 這個選項指定哪個節點當 console。console 的程式這樣取得它："},{"type":"code","file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","title":"static const struct device *const uart_console_dev =","start":41,"end":42,"lines":[{"n":41,"t":"static const struct device *const uart_console_dev =","off":false},{"n":42,"t":"    DEVICE_DT_GET(DT_CHOSEN(zephyr_console));","off":false,"k":"g","refs":["g-a"],"state":null}],"focus":{"g":42},"note":null},{"type":"p","html":"\u003ccode>DT_CHOSEN(zephyr_console)\u003c/code> 查出節點是 uart0。\u003ccode>DEVICE_DT_GET\u003c/code> 則是取那個裝置變數的位址："},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"#define DEVICE_DT_GET(node_id) (&DEVICE_DT_NAME_GET(node_id))","start":323,"end":323,"lines":[{"n":323,"t":"#define DEVICE_DT_GET(node_id) (&DEVICE_DT_NAME_GET(node_id))","off":false,"k":"n","refs":["g-a"],"state":null}],"focus":{"n":323},"note":null},{"type":"p","html":"所以整行展開後是 \u003ccode>&amp;__device_dts_ord_18\u003c/code>。位址由 \u003cb>linker\u003c/b>（把各個編譯好的檔案接成一個程式的工具）填上。寫錯節點時，程式裡沒有這個名字，編譯就停在 \u003ccode>undeclared\u003c/code> 錯誤。節點啟用、但沒有任何 driver 定義它時，改在連結階段失敗（\u003ccode>undefined reference\u003c/code>）。","cite":[{"file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","has":"#define DEVICE_DT_GET(node_id)","line":323,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"g","title":"兩種取得裝置的方法","cols":["寫法","什麼時候找到","打錯時"],"rows":[{"id":"g-a","cells":["\u003ccode>DEVICE_DT_GET(…)\u003c/code>","編譯和連結時","build 失敗（編譯或連結）"],"cls":"ok"},{"id":"g-b","cells":["\u003ccode>device_get_binding(\"名字\")\u003c/code>","執行時，逐一比字串","回傳 NULL"]}],"caption":"第二種寫法在第 5 回會用到。"}},{"type":"conclude","html":"DEVICE_DT_GET 只是取裝置變數的位址，編譯時就決定了；console 拿到的是 UART0 的 0x2124。","proof":"GDB：停在 \u003ccode>uart_stellaris_poll_out\u003c/code> 時 \u003ccode>r0=0x2124\u003c/code>，就是 \u003ccode>&amp;__device_dts_ord_18\u003c/code>（\u003ccode>verify/ch13-poll.gdb\u003c/code>、\u003ccode>ch13-struct.gdb\u003c/code>）"}]}],"minutes":8,"prev":{"n":1,"title":"一個硬體，一張固定的表","href":"01-struct-device.html","ready":true},"nextCh":{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html","ready":true},"toc":[{"n":1,"title":"一個硬體，一張固定的表","href":"01-struct-device.html"},{"n":2,"title":"一行巨集生出一組物件","href":"02-define-macro.html"},{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html"},{"n":4,"title":"開機時照清單初始化","href":"04-boot-init.html"},{"n":5,"title":"同一個 API，走到不同的 driver（大完結）","href":"05-one-api.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/drivers/serial/uart_stellaris.c","zephyr/include/zephyr/device.h","zephyr/include/zephyr/init.h","zephyr/drivers/console/uart_console.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / hello_world)；第 5 回 B16 (qemu_cortex_m3 / apps/device)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"next":{"title":"Ch14：對稱多處理（SMP）","href":"../14-smp/index.html"},"viz":[{"title":"Ch13 入門：一張索引卡、一張函式表","href":"../../codeviz/13-device/intro.html"},{"title":"Ch13 總覽：printf 的第一個字元走到 UART","href":"../../codeviz/13-device/overview.html"}]},"lab":null,"series":{"title":"Ch13：統一裝置驅動模型","subtitle":"三個 UART 共用一份 driver 程式，程式怎麼知道現在服務的是哪一個？","count":5},"n":2,"title":"一行巨集生出一組物件","predict":{"q":"console 要用 UART0。它是在開機時用名字字串去找，還是編譯時就知道位址？","a":"編譯時就知道。DEVICE_DT_GET 展開成某個變數的位址，由 linker 填好。"},"goal":"看懂 DEVICE_DT_DEFINE 在編譯時幫你宣告了哪些變數。","done":"每個啟用的 UART 節點各展開一次，得到 state、struct device、開機清單項目各一個，加上 driver 自己宣告的 config 和 data；其他檔案用 DEVICE_DT_GET 在編譯時就拿到位址。","question":null,"recall":"上回看到，每個 UART 有一筆 \u003ccode>struct device\u003c/code>，指向自己的 config、data、state 和共用的 api。這些表是誰寫的？driver 只寫了一次巨集。","next":"東西生出來了。下一回看它們分別放在 Flash 還是 RAM。","verify":"\u003cp>\u003ccode>verify/run.sh ch13-struct\u003c/code> 確認三個裝置物件和清單都在：\u003c/p>","verifyFig":{"type":"table","id":"v","cols":["節點","struct device","清單順位"],"rows":[{"cells":["uart0（ord 18）","\u003ccode>0x2124\u003c/code>","第 1 筆"],"cls":"hot"},{"cells":["uart1（ord 19）","\u003ccode>0x2108\u003c/code>","第 2 筆"]},{"cells":["uart2（ord 22）","\u003ccode>0x20ec\u003c/code>","第 3 筆"]}],"caption":"清單順序依 ordinal；裝置物件在記憶體裡的先後不代表順序。"},"sections":[{"title":"讓每個啟用的節點各展開一次","goal":"知道 driver 檔案最後兩段程式，怎麼依 devicetree 重複三次。","problem":"driver 不知道板子上有幾個 UART，這由 devicetree 決定。driver 需要一種寫法：「有幾個啟用的節點，就重複幾次」。","lead":null,"blocks":[{"type":"p","html":"\u003cb>巨集\u003c/b>是編譯前的文字代換：前處理器把名字換成你寫好的一段程式。\u003ccode>##n\u003c/code> 是把 \u003ccode>n\u003c/code> 黏到名字後面，\u003ccode>n = 0\u003c/code> 就得到 \u003ccode>uart_stellaris_dev_cfg_0\u003c/code>。"},{"type":"code","file":"zephyr/drivers/serial/uart_stellaris.c","abs":"~/zephyrproject/zephyr/drivers/serial/uart_stellaris.c","title":"#define UART_STELLARIS_INIT(n)","start":571,"end":588,"lines":[{"n":571,"t":"#define UART_STELLARIS_INIT(n)                                                                     \\","off":false},{"n":572,"t":"    IF_ENABLED(CONFIG_UART_INTERRUPT_DRIVEN, (UART_STELLARIS_IRQ_INIT(n)))                     \\","off":false},{"n":573,"t":"                                                                                                   \\","off":false},{"n":574,"t":"    static const struct uart_stellaris_config uart_stellaris_dev_cfg_##n = {                   \\","off":false,"k":"cf","refs":["o-cfg"],"state":null},{"n":575,"t":"        .uart = (volatile struct _uart *)DT_INST_REG_ADDR(n),                              \\","off":false},{"n":576,"t":"        .sys_clk_freq = DT_INST_PROP_BY_PHANDLE(n, clocks, clock_frequency),               \\","off":false},{"n":577,"t":"        IF_ENABLED(CONFIG_UART_INTERRUPT_DRIVEN,                                           \\","off":false},{"n":578,"t":"             (.irq_config_func = irq_config_func_##n,)) };                             \\","off":false},{"n":579,"t":"                                                                                                   \\","off":false},{"n":580,"t":"    static struct uart_stellaris_dev_data_t uart_stellaris_dev_data_##n = {                    \\","off":false,"k":"dt","refs":["o-data"],"state":null},{"n":581,"t":"        .baud_rate = DT_INST_PROP(n, current_speed),                                       \\","off":false},{"n":582,"t":"    };                                                                                         \\","off":false},{"n":583,"t":"                                                                                                   \\","off":false},{"n":584,"t":"    DEVICE_DT_INST_DEFINE(n, uart_stellaris_init, NULL, &uart_stellaris_dev_data_##n,          \\","off":false,"k":"df","refs":["o-dev","o-state","o-init"],"state":null},{"n":585,"t":"                  &uart_stellaris_dev_cfg_##n, PRE_KERNEL_1,                           \\","off":false},{"n":586,"t":"                  CONFIG_SERIAL_INIT_PRIORITY, (void *)&uart_stellaris_driver_api);","off":false},{"n":587,"t":"","off":false},{"n":588,"t":"DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)","off":false,"k":"fe","refs":[],"state":null}],"focus":{"cf":574,"dt":580,"df":584,"fe":588},"note":null},{"type":"p","html":"最後一行是迴圈：對每個啟用的節點 \u003ccode>n\u003c/code> 展開一次上面整段。每次展開有三件事：\u003cspan data-ref=\"o-cfg\">宣告 config\u003c/span>、\u003cspan data-ref=\"o-data\">宣告 data\u003c/span>、呼叫 \u003cspan data-ref=\"o-dev\">DEVICE_DT_INST_DEFINE\u003c/span> 生出其他東西。\u003ccode>DT_INST_REG_ADDR(n)\u003c/code> 這類巨集在編譯前把 devicetree 的值代進來。"},{"type":"fig","fig":{"type":"table","id":"o","title":"n = 0 展開後宣告的變數","cols":["宣告","誰寫的"],"rows":[{"id":"o-cfg","cells":["\u003ccode>uart_stellaris_dev_cfg_0\u003c/code>","driver 自己"]},{"id":"o-data","cells":["\u003ccode>uart_stellaris_dev_data_0\u003c/code>","driver 自己"]},{"id":"o-state","cells":["\u003ccode>__devstate_dts_ord_18\u003c/code>","巨集"],"cls":"meta"},{"id":"o-dev","cells":["\u003ccode>__device_dts_ord_18\u003c/code>","巨集"],"cls":"hot"},{"id":"o-init","cells":["\u003ccode>__init___device_dts_ord_18\u003c/code>","巨集"],"cls":"meta"}],"caption":"18 是 devicetree 給這個節點的編號，叫 dependency ordinal。另外兩個 UART 是 19 和 22。"}},{"type":"aside","kind":"deep","html":"\u003cp>為什麼名字裡是 \u003ccode>dts_ord_18\u003c/code> 而不是 \u003ccode>uart0\u003c/code>：\u003ccode>Z_DEVICE_DT_DEV_ID\u003c/code> 預設用節點的 ordinal 組名字，每個節點的 ordinal 不同，所以名字不會撞。\u003c/p>","limit":null,"title":null},{"type":"conclude","html":"DT_INST_FOREACH_STATUS_OKAY 讓同一段巨集依啟用節點數展開三次，每次各宣告自己的 config、data 和裝置物件。","proof":"對 \u003ccode>uart_stellaris.c\u003c/code> 只跑前處理（\u003ccode>gcc -E\u003c/code>）：出現 \u003ccode>uart_stellaris_dev_cfg_0\u003c/code>、\u003ccode>_1\u003c/code> 和 \u003ccode>__device_dts_ord_18\u003c/code>、\u003ccode>_19\u003c/code>","cite":[{"file":"zephyr/drivers/serial/uart_stellaris.c","abs":"~/zephyrproject/zephyr/drivers/serial/uart_stellaris.c","has":"DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)","line":588,"approx":null}]}]},{"title":"一次生出狀態、裝置和開機清單","goal":"看懂 \u003ccode>DEVICE_DT_DEFINE\u003c/code> 宣告的三樣東西。","problem":"一個裝置除了 \u003ccode>struct device\u003c/code>，還需要放初始化結果的地方，以及一筆「開機時要叫我」的紀錄。漏掉任何一個，裝置就不完整，所以由巨集一起生。","lead":null,"blocks":[{"type":"p","html":"\u003ccode>DEVICE_DT_INST_DEFINE\u003c/code> 一路轉呼叫到 \u003ccode>Z_DEVICE_DEFINE\u003c/code>。先看它的上一層，它先宣告 state："},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"#define DEVICE_DT_DEINIT_DEFINE(node_id, init_fn, deinit_fn, pm, data, config, \\","start":249,"end":257,"lines":[{"n":249,"t":"#define DEVICE_DT_DEINIT_DEFINE(node_id, init_fn, deinit_fn, pm, data, config, \\","off":false},{"n":250,"t":"                level, prio, api, ...)                         \\","off":false},{"n":251,"t":"    Z_DEVICE_STATE_DEFINE(Z_DEVICE_DT_DEV_ID(node_id));                    \\","off":false,"k":"st","refs":["gen-st"],"state":null},{"n":252,"t":"    Z_DEVICE_DEFINE(node_id, Z_DEVICE_DT_DEV_ID(node_id),                  \\","off":false,"k":"df","refs":["gen-dev","gen-ent"],"state":null},{"n":253,"t":"            DEVICE_DT_NAME(node_id), init_fn, deinit_fn,           \\","off":false},{"n":254,"t":"            Z_DEVICE_DT_FLAGS(node_id), pm, data, config, level,   \\","off":false},{"n":255,"t":"            prio, api,                                             \\","off":false},{"n":256,"t":"            &Z_DEVICE_STATE_NAME(Z_DEVICE_DT_DEV_ID(node_id)),     \\","off":false},{"n":257,"t":"            __VA_ARGS__)","off":false}],"focus":{"st":251,"df":252},"note":null},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"#define Z_DEVICE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags, pm,   \\","start":1461,"end":1480,"lines":[{"n":1461,"t":"#define Z_DEVICE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags, pm,   \\","off":false},{"n":1462,"t":"            data, config, level, prio, api, state, ...)             \\","off":false},{"n":1463,"t":"    Z_DEVICE_NAME_CHECK(name);                                              \\","off":false},{"n":1464,"t":"                                                                                \\","off":false},{"n":1465,"t":"    IF_ENABLED(CONFIG_DEVICE_DEPS,                                          \\","off":false},{"n":1466,"t":"           (Z_DEVICE_DEPS_DEFINE(node_id, dev_id, __VA_ARGS__);))       \\","off":false},{"n":1467,"t":"                                                                                \\","off":false},{"n":1468,"t":"    IF_ENABLED(CONFIG_DEVICE_DT_METADATA,                                   \\","off":false},{"n":1469,"t":"           (IF_ENABLED(DT_NODE_EXISTS(node_id),                         \\","off":false},{"n":1470,"t":"                  (Z_DEVICE_DT_METADATA_DEFINE(node_id, dev_id);))))\\","off":false},{"n":1471,"t":"                                                                                \\","off":false},{"n":1472,"t":"    Z_DEVICE_BASE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags,  \\","off":false,"k":"base","refs":["gen-dev"],"state":null},{"n":1473,"t":"                 pm, data, config, level, prio, api, state,         \\","off":false},{"n":1474,"t":"                 Z_DEVICE_DEPS_NAME(dev_id));                       \\","off":false},{"n":1475,"t":"                                                                                \\","off":false},{"n":1476,"t":"    Z_DEVICE_INIT_ENTRY_DEFINE(node_id, dev_id, level, prio);               \\","off":false,"k":"ent","refs":["gen-ent"],"state":null},{"n":1477,"t":"                                                                                \\","off":false},{"n":1478,"t":"    IF_ENABLED(CONFIG_LLEXT,                                                \\","off":false},{"n":1479,"t":"           (IF_ENABLED(DT_NODE_EXISTS(node_id),                         \\","off":false},{"n":1480,"t":"                (Z_DEVICE_EXPORT(node_id);))))","off":false}],"focus":{"base":1472,"ent":1476},"note":null},{"type":"p","html":"\u003ccode>IF_ENABLED(開關, (…))\u003c/code> 表示開關開了才留下括號裡的內容；本 build 這幾個開關都沒開。剩下的兩件事是：生出裝置物件，再生出開機清單的一筆。"},{"type":"p","html":"下圖把整段展開走一遍。看哪些東西每個 UART 各有一份，哪個只有一份："},{"type":"fig","fig":{"type":"anim","id":"gen","title":"每展開一次，就多出一整組變數","alt":"展開 n = 0：driver 宣告 config 和 data，巨集生出 state、struct device 和清單項目。struct device 指向 config、data、state 和共用的 api。n = 1 和 n = 2 再各生一組，指向同一張 api","width":390,"height":372,"legend":"最上面的框是正在展開的巨集，下面每個框是一個變數。整個過程在編譯和連結時完成，不是開機時。名字字串省略沒畫。","items":{"mac":{"shape":"box","x":195,"y":30,"w":300,"h":46,"label":"uart_stellaris.c","sub":"還沒展開任何節點"},"ent":{"shape":"box","x":56,"y":150,"w":104,"h":46,"label":"init_entry","sub":"開機清單"},"dev":{"shape":"box","x":201,"y":150,"w":130,"h":46,"label":"struct device"},"cfg":{"shape":"box","x":344,"y":92,"w":88,"h":46,"label":"config","sub":"driver 宣告"},"dat":{"shape":"box","x":344,"y":150,"w":88,"h":46,"label":"data","sub":"driver 宣告"},"st":{"shape":"box","x":344,"y":208,"w":88,"h":46,"label":"state","sub":"先是 0"},"lab":{"shape":"text","x":10,"y":104,"size":15,"label":"n = 0，UART0","anchor":"start"},"api":{"shape":"box","x":201,"y":256,"w":130,"h":46,"label":"api","sub":"函式表，一張"},"g1":{"shape":"box","x":100,"y":338,"w":176,"h":50,"label":"n = 1，UART1","sub":"自己的五個變數"},"g2":{"shape":"box","x":290,"y":338,"w":176,"h":50,"label":"n = 2，UART2","sub":"自己的五個變數"}},"edges":{"ent-dev":{"from":"ent","to":"dev"},"dev-cfg":{"from":"dev","to":"cfg"},"dev-dat":{"from":"dev","to":"dat"},"dev-st":{"from":"dev","to":"st"},"dev-api":{"from":"dev","to":"api"},"g1-api":{"from":"g1","to":"api"},"g2-api":{"from":"g2","to":"api"}},"hidden":["ent","dev","cfg","dat","st","lab","g1","g2"],"steps":[{"say":"一開始只有 driver 寫好的函式表 api。它在巨集外面，所以只有一張。","hot":["api"]},{"say":"展開 n = 0，也就是 UART0。driver 自己先宣告 config 和 data。","set":{"mac":{"label":"UART_STELLARIS_INIT(0)","sub":"展開第一個節點","tone":"accent"}},"show":["lab","cfg","dat"],"hot":["cfg","dat"]},{"say":"接著輪到 DEVICE_DT_INST_DEFINE。它先生出 state，用來放初始化結果。","set":{"mac":{"label":"DEVICE_DT_INST_DEFINE(0, …)","sub":"UART_STELLARIS_INIT(0) 的最後一行"}},"show":["st"],"hot":["st"]},{"say":"再生出 struct device，把 config、data、state、api 的位址填進去。","show":["dev"],"hot":["dev","dev-cfg","dev-dat","dev-st","dev-api"]},{"say":"最後生出開機清單的一筆 init_entry。它記著要初始化哪個裝置。","show":["ent"],"hot":["ent","ent-dev"]},{"say":"換 n = 1，整段再展開一次。UART1 也有自己的五個變數，但指向同一張 api。","set":{"mac":{"label":"UART_STELLARIS_INIT(1)","sub":"展開第二個節點"}},"show":["g1"],"hot":["g1","g1-api"]},{"say":"n = 2 也一樣。driver 只寫一次，得到三組變數，共用一張 api。","set":{"mac":{"label":"UART_STELLARIS_INIT(2)","sub":"展開第三個節點"}},"show":["g2"],"hot":["g2","g2-api"]}]}},{"type":"p","html":"state、\u003ccode>struct device\u003c/code> 和清單項目，三樣都由同一行 \u003ccode>DEVICE_DT_INST_DEFINE\u003c/code> 生出。driver 自己只宣告 config 和 data。"},{"type":"p","html":"\u003ccode>struct device\u003c/code> 的欄位由 \u003ccode>Z_DEVICE_INIT\u003c/code> 一一填入。這裡的 \u003ccode>.name = name_\u003c/code> 是 C 的「指定欄位初始化」：用欄位名字給值。"},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"Z_DEVICE_INIT（節錄）","start":1342,"end":1351,"lines":[{"n":1342,"t":"#define Z_DEVICE_INIT(name_, init_fn_, deinit_fn_, flags_, pm_, data_, config_, api_,   \\","off":false},{"n":1343,"t":"              state_, deps_, node_id_, dev_id_)                    \\","off":false},{"n":1344,"t":"    {                                        \\","off":false},{"n":1345,"t":"        .name = name_,                                \\","off":false},{"n":1346,"t":"        .config = (config_),                            \\","off":false,"k":"c","refs":["gen-dev"],"state":null},{"n":1347,"t":"        .api = (api_),                                \\","off":false},{"n":1348,"t":"        .state = (state_),                            \\","off":false,"k":"s","refs":["gen-st"],"state":null},{"n":1349,"t":"        .data = (data_),                            \\","off":false},{"n":1350,"t":"        .ops = Z_DEVICE_OPS(init_fn_, deinit_fn_),                \\","off":false},{"n":1351,"t":"        .flags = (flags_),                            \\","off":false}],"focus":{"c":1346,"s":1348},"note":null},{"type":"conclude","html":"一行 DEVICE_DT_INST_DEFINE 生出 state、struct device 和開機清單的一筆 init_entry；後兩者的值在編譯時填好，state 一開始是 0。","proof":"\u003ccode>nm zephyr.elf\u003c/code> 看到 \u003ccode>__device_dts_ord_18\u003c/code>（28 B）和 \u003ccode>__init___device_dts_ord_18\u003c/code>（8 B）；開機清單第一筆 \u003ccode>init_fn=0x0 dev=0x2124\u003c/code>（\u003ccode>verify/ch13-struct.gdb\u003c/code>）"}]},{"title":"讓開機清單帶著排序的資訊","goal":"看懂開機清單的項目怎麼帶著「哪一階段、多優先」。","problem":"清單的項目散在各個 driver 檔案裡。開機時要依固定順序執行，但每個檔案是分開編譯的，不知道彼此。順序的資訊只能寫在項目自己身上。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"Z_DEVICE_INIT_ENTRY_DEFINE（前半）","start":1429,"end":1436,"lines":[{"n":1429,"t":"#define Z_DEVICE_INIT_ENTRY_DEFINE(node_id, dev_id, level, prio)                                   \\","off":false},{"n":1430,"t":"    Z_DEVICE_CHECK_INIT_LEVEL(level)                                                           \\","off":false},{"n":1431,"t":"                                                                                                   \\","off":false},{"n":1432,"t":"    static const Z_DECL_ALIGN(struct init_entry) __used __noasan Z_INIT_ENTRY_SECTION(         \\","off":false},{"n":1433,"t":"        level, prio, Z_DEVICE_INIT_SUB_PRIO(node_id))                                      \\","off":false,"k":"sec","refs":["n-s"],"state":null},{"n":1434,"t":"        Z_INIT_ENTRY_NAME(DEVICE_NAME_GET(dev_id)) = {                                     \\","off":false},{"n":1435,"t":"            .init_fn = NULL,                                                           \\","off":false},{"n":1436,"t":"            .dev = (const struct device *)&DEVICE_NAME_GET(dev_id),                    \\","off":false,"k":"dev","refs":["n-d"],"state":null}],"focus":{"sec":1433,"dev":1436},"note":null},{"type":"p","html":"\u003ccode>Z_INIT_ENTRY_SECTION\u003c/code> 把階段、優先級和子順序\u003cb>寫進分區名稱\u003c/b>。UART0 的分區名稱展開後是下面這個字串。"},{"type":"code","file":"zephyr/include/zephyr/init.h","abs":"~/zephyrproject/zephyr/include/zephyr/init.h","title":"#define Z_INIT_ENTRY_SECTION(level, prio, sub_prio)                                                \\","start":119,"end":121,"lines":[{"n":119,"t":"#define Z_INIT_ENTRY_SECTION(level, prio, sub_prio)                                                \\","off":false},{"n":120,"t":"    __attribute__((__section__(                                                                \\","off":false},{"n":121,"t":"        \".z_init_\" #level \"_P_\" STRINGIFY(prio) \"_SUB_\" STRINGIFY(sub_prio)\"_\")))","off":false,"k":"n","refs":["n-s"],"state":null}],"focus":{"n":121},"note":null},{"type":"fig","fig":{"type":"struct","id":"n","name":"UART0 的清單項目（前處理結果）","fields":[{"id":"n-s","name":"分區名稱","val":".z_init_PRE_KERNEL_1_P_50_SUB_00018_","note":"階段 _P_ 優先級 _SUB_ ordinal","cls":"hot"},{"id":"n-i","name":"init_fn","val":"NULL","note":"裝置不用這欄"},{"id":"n-d","name":"dev","val":"&__device_dts_ord_18","note":"要初始化的裝置"}]}},{"type":"p","html":"\u003ccode>PRE_KERNEL_1\u003c/code> 是核心啟動很早的一個階段，那時還沒有執行緒。\u003ccode>50\u003c/code> 是 \u003ccode>CONFIG_SERIAL_INIT_PRIORITY\u003c/code>。\u003cb>linker\u003c/b> 是把各個編譯好的檔案接成一個程式的工具，\u003cb>linker script\u003c/b> 是告訴它怎麼擺放的設定檔。它先依優先級是幾位數分批，1 位數的在前；同一批再依名稱排序，所以優先級的數字小的排前面。優先級相同時，再比名稱後面的部分。第 4 回看這個順序實際執行出來的樣子。","cite":[{"file":"build/zephyr/.config","abs":"~/zephyrproject/build/zephyr/.config","has":"CONFIG_SERIAL_INIT_PRIORITY=50","line":753,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_?_*)));","line":72,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_??_*)));","line":73,"approx":null}]},{"type":"conclude","html":"清單項目的分區名稱帶著階段、優先級和 ordinal，linker 先依優先級的位數分批，每批再依名稱排序，就排出開機順序。","proof":"\u003ccode>zephyr_final.map\u003c/code> 依序列出 \u003ccode>.z_init_PRE_KERNEL_1_P_50_SUB_00018_\u003c/code>、\u003ccode>_00019_\u003c/code>、\u003ccode>_00022_\u003c/code>","cite":[{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_??_*)));","line":73,"approx":null}]}]},{"title":"讓別的檔案在編譯時就拿到指標","goal":"知道 console 怎麼指到 UART0，不需要在執行中搜尋。","problem":"console 是「\u003ccode>printf\u003c/code> 的文字送到哪裡」這件事。它要用 UART0，但 UART0 的 \u003ccode>struct device\u003c/code> 宣告在另一個檔案。如果開機時用名字字串找，要花時間，打錯字也要到執行時才發現。","lead":null,"blocks":[{"type":"p","html":"devicetree 用 \u003ccode>zephyr,console\u003c/code> 這個選項指定哪個節點當 console。console 的程式這樣取得它："},{"type":"code","file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","title":"static const struct device *const uart_console_dev =","start":41,"end":42,"lines":[{"n":41,"t":"static const struct device *const uart_console_dev =","off":false},{"n":42,"t":"    DEVICE_DT_GET(DT_CHOSEN(zephyr_console));","off":false,"k":"g","refs":["g-a"],"state":null}],"focus":{"g":42},"note":null},{"type":"p","html":"\u003ccode>DT_CHOSEN(zephyr_console)\u003c/code> 查出節點是 uart0。\u003ccode>DEVICE_DT_GET\u003c/code> 則是取那個裝置變數的位址："},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"#define DEVICE_DT_GET(node_id) (&DEVICE_DT_NAME_GET(node_id))","start":323,"end":323,"lines":[{"n":323,"t":"#define DEVICE_DT_GET(node_id) (&DEVICE_DT_NAME_GET(node_id))","off":false,"k":"n","refs":["g-a"],"state":null}],"focus":{"n":323},"note":null},{"type":"p","html":"所以整行展開後是 \u003ccode>&amp;__device_dts_ord_18\u003c/code>。位址由 \u003cb>linker\u003c/b>（把各個編譯好的檔案接成一個程式的工具）填上。寫錯節點時，程式裡沒有這個名字，編譯就停在 \u003ccode>undeclared\u003c/code> 錯誤。節點啟用、但沒有任何 driver 定義它時，改在連結階段失敗（\u003ccode>undefined reference\u003c/code>）。","cite":[{"file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","has":"#define DEVICE_DT_GET(node_id)","line":323,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"g","title":"兩種取得裝置的方法","cols":["寫法","什麼時候找到","打錯時"],"rows":[{"id":"g-a","cells":["\u003ccode>DEVICE_DT_GET(…)\u003c/code>","編譯和連結時","build 失敗（編譯或連結）"],"cls":"ok"},{"id":"g-b","cells":["\u003ccode>device_get_binding(\"名字\")\u003c/code>","執行時，逐一比字串","回傳 NULL"]}],"caption":"第二種寫法在第 5 回會用到。"}},{"type":"conclude","html":"DEVICE_DT_GET 只是取裝置變數的位址，編譯時就決定了；console 拿到的是 UART0 的 0x2124。","proof":"GDB：停在 \u003ccode>uart_stellaris_poll_out\u003c/code> 時 \u003ccode>r0=0x2124\u003c/code>，就是 \u003ccode>&amp;__device_dts_ord_18\u003c/code>（\u003ccode>verify/ch13-poll.gdb\u003c/code>、\u003ccode>ch13-struct.gdb\u003c/code>）"}]}],"minutes":9,"prev":{"n":1,"title":"一個硬體，一張固定的表","href":"01-struct-device.html","ready":true},"nextCh":{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html","ready":true},"toc":[{"n":1,"title":"一個硬體，一張固定的表","href":"01-struct-device.html"},{"n":2,"title":"一行巨集生出一組物件","href":"02-define-macro.html"},{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html"},{"n":4,"title":"開機時照清單初始化","href":"04-boot-init.html"},{"n":5,"title":"同一個 API，走到不同的 driver（大完結）","href":"05-one-api.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/drivers/serial/uart_stellaris.c","zephyr/include/zephyr/device.h","zephyr/include/zephyr/init.h","zephyr/drivers/console/uart_console.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / hello_world)；第 5 回 B16 (qemu_cortex_m3 / apps/device)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

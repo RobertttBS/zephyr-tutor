@@ -100,7 +100,7 @@
       "goal": "知道 Cortex-M 怎麼用中斷號碼找到要執行的程式，以及 Zephyr 為什麼準備兩張表。",
       "done": "向量表前 16 格是系統例外、後 43 格是外部中斷，硬體只認這張表；B8 第 0–40 格指向 _isr_wrapper、第 41、42 格直接指向 isr2、isr1；_sw_isr_table 每格是 8 B 的 {arg, isr}，第 39、40 格是 isr4、isr3 和它們的參數。",
       "status": "written",
-      "minutes": 12,
+      "minutes": 13,
       "conclusions": [
         "向量表第 n 格放例外 n 的處理函式位址；CPU 收到例外 n 時讀 VTOR + 4 × n，跳到那個位址。",
         "_irq_vector_table 的 43 格由 linker 接在 16 格系統例外後面，從 0x40 開始；IRQ n 在第 16 + n 格。",
@@ -138,7 +138,7 @@
       "goal": "把散在各 .o 的紀錄，排成以中斷號碼為索引的陣列，並放進最終的 ELF。",
       "done": "第一次連結產生 zephyr_pre0.elf，表格先用預設值佔位；gen_isr_tables.py 讀它的 .intList，沒人登記的格子填預設值，產出 isr_tables.c；第二次連結時位址不變、.intList 被丟掉；B8 的 isr_tables.c 第 39–42 格與 GDB 讀值一致。",
       "status": "written",
-      "minutes": 13,
+      "minutes": 14,
       "conclusions": [
         "ISR 表格要等第一次連結知道位址後才產生；B8 先連結出 zephyr_pre0.elf，gen_isr_tables.py 讀它產生 isr_tables.c，再連結出 zephyr.elf。",
         "arch/common/isr_tables.c 提供同樣大小的佔位表，只在第一次連結被用到；換成產生的表後，B8 兩張表和所有 ISR 的位址都沒有變。",
@@ -157,7 +157,7 @@
       "goal": "讓所有一般中斷共用一個入口，由它查表呼叫正確的 ISR，結束時決定要不要換執行緒。",
       "done": "_isr_wrapper 讀 IPSR 減 16 得到中斷號碼，查 _sw_isr_table 呼叫 isr(arg)，最後跳到 z_arm_exc_exit 檢查要不要觸發 PendSV；GDB 在 B8 觸發第 39 號中斷時看到 IPSR=55、r0=0xca55e77e。",
       "status": "written",
-      "minutes": 10,
+      "minutes": 12,
       "conclusions": [
         "NVIC 的 pending 位元被設起後，CPU 存好 8 個暫存器、改用中斷堆疊，跳到第 55 格的 _isr_wrapper，此時 IPSR = 55。",
         "_isr_wrapper 用一條 mrs 讀出 IPSR，減 16 得到 IRQ 號碼；B8 觸發 IRQ 39 時讀到 55，減 16 是 39。",
@@ -176,7 +176,7 @@
       "goal": "知道 direct ISR 省掉了哪些步驟、要自己補哪些事，以及任何 ISR 都不能做的事。",
       "done": "IRQ_DIRECT_CONNECT 讓向量表那一格直接指向 ISR，ISR_DIRECT_DECLARE 包上 header/footer，由回傳值決定要不要呼叫 z_arm_int_exit；k_is_in_isr 用 IPSR 是否為 0 判斷；ISR 裡不能等待；GDB 在第 42 號中斷看到 isr1 直接被呼叫，IPSR=58，堆疊上沒有 _isr_wrapper。",
       "status": "written",
-      "minutes": 13,
+      "minutes": 14,
       "conclusions": [
         "IRQ_DIRECT_CONNECT 在 .intList 留下 flags = 1、param = NULL 的紀錄；腳本據此把 isr1 的位址直接寫進向量表第 58 格。",
         "ISR_DIRECT_DECLARE 用 interrupt 屬性讓 GCC 補上 SP 對齊，再把使用者的函式本體包在 header 和 footer 之間；CPU 直接跳進 isr1，IPSR = 58，呼叫堆疊上沒有 _isr_wrapper。",
@@ -195,7 +195,7 @@
       "goal": "讓 ISR（或任何人）把一件工作排進佇列，由 workqueue 執行緒稍後執行。",
       "done": "k_work_submit 把 work 接到 k_sys_work_q 的 pending 串列、設 QUEUED、叫醒等在 notifyq 上的 workqueue 執行緒；work_queue_main 取出 work、設 RUNNING、呼叫 handler；B9 的 sysworkq 優先級 -1，所以 thread_a 呼叫 k_work_submit 還沒返回，handler 就已經跑完。",
       "status": "written",
-      "minutes": 16,
+      "minutes": 18,
       "conclusions": [
         "K_WORK_DEFINE 產生一個 16 B 的 struct k_work，handler 欄位指向 demo_work_handler，其他欄位都是 0。",
         "開機時 sys_work_q_init 建立優先級 -1 的 sysworkq；沒有工作時它在 work_queue_main 裡呼叫 z_sched_wait，睡在 notifyq 上。",

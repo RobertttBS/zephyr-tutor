@@ -7,6 +7,39 @@ const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 const MAIN = 'zephyr/samples/synchronization/src/main.c';
 const SYS = 'build-sync/zephyr/include/generated/zephyr/syscalls/kernel.h';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
+const CALLC = { type: 'tree', id: 'callc', title: '同一個實作，一條路直接到，一條路要過關', alt: '左邊是 B7：hello_loop 用一條 bl 直接跳到 z_impl_k_sem_take。右邊是開了使用者模式：使用者執行緒先用 svc 進核心，核心檢查參數，才到同一個 z_impl_k_sem_take', width: 390, height: 280,
+  legend: 'B7 走左邊。右邊是對照，B7 沒有編譯：要開 CONFIG_USERSPACE，而且由使用者執行緒來呼叫，才會走這條路（Ch10）。',
+  items: {
+    h1: T(98, 18, 'B7', { tone: 'accent' }), h2: T(292, 18, '開了使用者模式'),
+    bl: { shape: 'box', x: 98, y: 60, w: 160, h: 44, label: 'hello_loop', tone: 'accent' },
+    svc: { shape: 'box', x: 292, y: 60, w: 160, h: 44, label: '使用者執行緒' },
+    gate: { shape: 'box', x: 292, y: 142, w: 160, h: 44, label: '核心檢查參數', tone: 'warn' },
+    impl: { shape: 'box', x: 195, y: 244, w: 354, h: 48, label: 'z_impl_k_sem_take', sub: '真正做事的函式（同一個）', tone: 'ok' },
+  },
+  edges: { 'bl-impl': { from: 'bl', to: 'impl', label: 'bl' }, 'svc-gate': { from: 'svc', to: 'gate', label: 'svc' }, 'gate-impl': { from: 'gate', to: 'impl' } }, hot: ['bl'] };
+const TURN = { type: 'anim', id: 'turn', title: '我還你、你還我，兩個執行緒就輪流跑', alt: 'thread_b 先跑但拿不到，只好等。thread_a 拿到，做完事把 thread_b_sem 還出去，叫醒 thread_b。thread_a 回頭再拿就換它等', width: 390, height: 270,
+  legend: '順序依原始碼，沒有量時間。兩個執行緒在「還」之前都會先睡 500 ms，圖中省略。還的時候有人在等，就直接叫醒他，計數不加。',
+  code: { cite: 'zephyr/samples/synchronization/src/main.c', lines: ['k_sem_take(my_sem, K_FOREVER);', 'k_sem_give(other_sem);'] },
+  items: {
+    a: { shape: 'box', x: 90, y: 40, w: 150, h: 52, label: 'thread_a', sub: '還沒開始' },
+    b: { shape: 'box', x: 300, y: 40, w: 150, h: 52, label: 'thread_b', sub: '還沒開始' },
+    sa: { shape: 'box', x: 90, y: 190, w: 150, h: 52, label: 'thread_a_sem', sub: '0x20000040' },
+    sb: { shape: 'box', x: 300, y: 190, w: 150, h: 52, label: 'thread_b_sem', sub: '0x20000050' },
+    ca: T(90, 238, '計數 1', { size: 16 }), cb: T(300, 238, '計數 0', { size: 16 }),
+  },
+  edges: { 'a-sa': { from: 'a', to: 'sa', label: '拿' }, 'b-sb': { from: 'b', to: 'sb', label: '拿' }, 'a-sb': { from: 'a', to: 'sb', label: '還' }, 'b-sa': { from: 'b', to: 'sa', label: '還' } },
+  hidden: ['a-sa', 'b-sb', 'a-sb', 'b-sa'],
+  steps: [
+    { say: '起點：thread_a_sem 的計數是 1，thread_b_sem 是 0。兩個執行緒都還沒開始。', hot: ['ca', 'cb'] },
+    { say: 'thread_b 先跑，去拿 thread_b_sem。計數是 0，拿不到，它停下來等。', line: 0, set: { b: { sub: '等待', tone: 'warn' } }, show: ['b-sb'], hot: ['b', 'b-sb'] },
+    { say: '換 thread_a，去拿 thread_a_sem。計數是 1，拿到了，計數減成 0，它繼續跑。', line: 0, set: { a: { sub: '正在跑', tone: 'accent' }, ca: { label: '計數 0' } }, show: ['a-sa'], hot: ['a', 'ca', 'a-sa'] },
+    { say: 'thread_a 印完字，還 thread_b_sem。有人在等，所以直接叫醒 thread_b，計數不加。', line: 1, set: { b: { sub: '可以跑', tone: 'ok' } }, hide: ['a-sa', 'b-sb'], show: ['a-sb'], hot: ['b', 'a-sb'] },
+    { say: 'thread_a 回到迴圈開頭，再拿 thread_a_sem。計數是 0，這次換它等。', line: 0, set: { a: { sub: '等待', tone: 'warn' } }, hide: ['a-sb'], show: ['a-sa'], hot: ['a', 'a-sa'] },
+    { say: '輪到 thread_b。它印完字，還 thread_a_sem，叫醒 thread_a。', line: 1, set: { b: { sub: '正在跑', tone: 'accent' }, a: { sub: '可以跑', tone: 'ok' } }, hide: ['a-sa'], show: ['b-sa'], hot: ['a', 'b', 'b-sa'] },
+    { say: 'thread_b 再拿 thread_b_sem，又要等，換 thread_a 跑。之後一直這樣輪流。', line: 0, set: { b: { sub: '等待', tone: 'warn' }, a: { sub: '正在跑', tone: 'accent' } }, hide: ['b-sa'], show: ['b-sb'], hot: ['a', 'b'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 1 })
 
   // ── 1 ────────────────────────────────────────────────
@@ -66,21 +99,15 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   .code({
     file: SYS, fn: 'static inline int k_sem_take(struct k_sem * sem, k_timeout_t timeout)',
     focus: {
-      impl: { has: 'return z_impl_k_sem_take(sem, timeout);', refs: ['c-bl'] },
+      impl: { has: 'return z_impl_k_sem_take(sem, timeout);', refs: ['callc-bl'] },
     },
   })
-  .p(`包裝函式分兩段。${r('c-svc', '<code>#ifdef CONFIG_USERSPACE</code> 那段')}在使用者模式下用 <code>arch_syscall_invoke3</code> 陷入核心；<code>B7</code> 沒有開 <code>CONFIG_USERSPACE</code>，所以這段不會被編譯，頁面上顯示成灰色。` +
-     `剩下的只有 ${r('c-bl', '<code>return z_impl_k_sem_take(sem, timeout);</code>')}：直接呼叫核心裡真正的實作。<code>compiler_barrier()</code> 只是叫編譯器不要把前後的記憶體存取調換順序，不會產生任何指令。`)
+  .p(`包裝函式分兩段。${r('callc-svc', '<code>#ifdef CONFIG_USERSPACE</code> 那段')}在使用者模式下用 <code>arch_syscall_invoke3</code> 陷入核心；<code>B7</code> 沒有開 <code>CONFIG_USERSPACE</code>，所以這段不會被編譯，頁面上顯示成灰色。` +
+     `剩下的只有 ${r('callc-bl', '<code>return z_impl_k_sem_take(sem, timeout);</code>')}：直接呼叫核心裡真正的實作。<code>compiler_barrier()</code> 只是叫編譯器不要把前後的記憶體存取調換順序，不會產生任何指令。`)
   .p('因為包裝是 <code>static inline</code>，編譯器會把它展開在呼叫的地方。所以 <code>hello_loop</code> 裡的 <code>k_sem_take(my_sem, K_FOREVER)</code>，編譯出來就是一條 <code>bl</code>。<code>bl</code> 是 ARM 的「呼叫函式」指令：把返回位址存進 <code>lr</code>，然後跳到目標位址。')
-  .fig({
-    type: 'table', id: 'callc',
-    cols: ['設定', '<code>k_sem_take</code> 編成什麼', '經過例外嗎'],
-    rows: [
-      { id: 'c-bl', cells: ['<code>B7</code>：沒有 <code>CONFIG_USERSPACE</code>', '<code>bl z_impl_k_sem_take</code>', '不經過'], cls: 'hot' },
-      { id: 'c-svc', cells: ['開了 <code>CONFIG_USERSPACE</code>（Ch10）', '使用者執行緒：<code>svc</code> 陷入核心，由核心檢查參數再呼叫 <code>z_impl_k_sem_take</code>', '經過 SVC'], cls: 'dim' },
-    ],
-    caption: 'B7 走第一列。第二列是對照：要開 CONFIG_USERSPACE，而且由使用者執行緒來呼叫，才會走這條路（Ch10）。',
-  })
+  .p('看下圖的兩條路。左邊是 <code>B7</code>，右邊是開了使用者模式的對照：')
+  .fig(CALLC)
+  .p(`${r('callc-bl', '左邊')}只有一步，不經過例外。${r('callc-gate', '右邊')}多一道關卡：使用者執行緒用 <code>svc</code> 陷入核心，由核心檢查參數，再呼叫 <code>z_impl_k_sem_take</code>。兩條路最後到的是同一個函式。`)
   .aside('使用者模式下的 SVC 路徑（<code>z_syscall_trap</code>、<code>arch_syscall_invoke3</code>）要等 Ch10 的 <code>B3</code> 才編得到；<code>B7</code> 的 objdump 裡，<code>hello_loop</code> 從頭到尾沒有任何 <code>svc</code> 指令。', { kind: 'deep' })
   .conclude('B7 沒有使用者模式，k_sem_take 的包裝被展開成一條 bl z_impl_k_sem_take，和呼叫 printk 沒有差別。',
     { proof: '<code>arm-zephyr-eabi-objdump -d zephyr.elf</code>：<code>hello_loop</code> 在 <code>0x100</code> 是 <code>bl 106c &lt;z_impl_k_sem_take&gt;</code>，在 <code>0x11a</code> 是 <code>bl 214e &lt;printk&gt;</code>；整個函式沒有 <code>svc</code>' })
@@ -133,6 +160,10 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     ],
     caption: '兩個執行緒的 SP 各在自己的堆疊裡，但它們存取 semaphore 用的是同一個絕對位址。',
   })
+  .p('兩個執行緒拿著同樣的兩個位址，能做什麼？一步一步按下圖，看每次「還」的是誰的 semaphore：')
+  .fig(TURN)
+  .p(`thread_a 還的，正是 thread_b 在等的 ${r('turn-sb', '<code>thread_b_sem</code>')}；反過來也一樣。沒有人排班，兩個執行緒只靠兩個共用的位址就會輪流跑。`,
+     { cite: ['zephyr/samples/synchronization/src/main.c', 'k_msleep(SLEEPTIME);'] })
   .aside('lm3s6965 的設定檔（Kconfig）只宣告了 <code>CPU_CORTEX_M3</code> 和 <code>CPU_CORTEX_M_HAS_DWT</code>，沒有宣告 <code>CPU_HAS_ARM_MPU</code>，所以 <code>B7</code> 沒有啟用 MPU，任何執行緒都能讀寫任何位址。Ch10 換到有 MPU 的 <code>mps2/an385</code>，才會看到執行緒之間的隔離。' +
      '<br>ELF 的 program header 也看得出這件事：4 個 <code>LOAD</code> 段裡，程式碼段的 VirtAddr 和 PhysAddr 都是 <code>0x00000000</code>，bss 段都是 <code>0x20000060</code>。只有 data 段的 PhysAddr（<code>0x2e04</code>，flash）和 VirtAddr（<code>0x20000000</code>，RAM）不同，那是開機時要從 flash 複製到 RAM 的初值，第 3 回會講。',
      { kind: 'deep' })

@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch6：中斷處理與延遲執行","href":"../06-irq/index.html"},"next":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"viz":[{"title":"Ch7 等待與叫醒入門：關門、排隊、請出排頭","href":"../../codeviz/07-sync/intro.html"},{"title":"Ch7 等待與叫醒總覽：兩個人等同一個 semaphore","href":"../../codeviz/07-sync/overview.html"},{"title":"Ch7 細看：從 ready queue 走到 wait queue，再走回來","href":"../../codeviz/07-sync/pend-wake.html"}]},"lab":null,"series":{"title":"Ch7：核心同步與鎖機制","subtitle":"一個執行緒要等別人時，怎麼安全地睡著，又怎麼被正確地叫醒？","count":6},"n":3,"title":"只擋其他執行緒，不擋中斷","predict":{"q":"main 呼叫 k_sched_lock 之後空轉 40 ms，一個 10 ms 的計時器在這段期間到期。計時器的 ISR 會執行嗎？","a":"會。k_sched_lock 只阻止換執行緒，不影響中斷。"},"goal":"分清楚 irq_lock 和 k_sched_lock 各擋住誰，以及什麼時候用哪一個。","done":"同一個 10 ms 計時器：在 k_sched_lock 期間 ISR 照常執行 1 次；在 irq_lock 期間是 0 次，解鎖後才執行。資料會被 ISR 改到時，k_sched_lock 不夠。","question":null,"recall":"上回說到，核心用 \u003ccode>k_spin_lock\u003c/code> 上鎖；單核時它只剩下關中斷，\u003ccode>struct k_spinlock\u003c/code> 的大小是 0。關中斷很有效，但它一次擋住所有人：不相干的中斷也得等。","next":"到目前為止都在講怎麼「不被打斷」。接下來換一個方向：執行緒發現條件不成立，決定讓出 CPU 去等。它會離開 ready queue，但不能就這樣消失。下一回看它排進哪一個隊伍，又是依什麼順序排。","verify":"\u003cp>同一次執行（\u003ccode>verify/serial.sh\u003c/code>）和 \u003ccode>verify/run.sh ch07-lock\u003c/code>：\u003c/p>\u003col>\u003cli>\u003ccode>in_sched_lock=1\u003c/code>：\u003ccode>k_sched_lock\u003c/code> 期間 ISR 準時執行，當時 \u003ccode>sched_locked=0xff\u003c/code>、\u003ccode>basepri=0x0\u003c/code>。\u003c/li>\u003cli>\u003ccode>in_irq_lock=0 after=1\u003c/code>：\u003ccode>irq_lock\u003c/code> 期間不執行，解鎖後才補上。\u003c/li>\u003cli>\u003ccode>locked=0 unlocked=1\u003c/code>：被延後的執行緒在解鎖時立刻上場。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"只把「換執行緒」關掉","goal":"用一個 byte 告訴排程器「先別換掉我」，中斷維持打開。","problem":"假設 main 要連續更新一張表，要花 5 ms，而這張表只有執行緒會用，ISR 不會碰。用 \u003ccode>irq_lock\u003c/code> 的話，5 ms 內所有中斷都進不來，UART 可能因此漏收字元。我們真正想擋的只有「別的執行緒」。\u003ca href=\"../05-sched/01-priority-numbers.html\">Ch5 第 1 回\u003c/a>看過一個現成的位置：\u003ccode>base.sched_locked\u003c/code>，只要不是 0，\u003ccode>preempt\u003c/code> 就會大於 \u003ccode>0x7f\u003c/code>，排程器便不會換掉目前的執行緒。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/scheduler.c","abs":"~/zephyrproject/zephyr/kernel/scheduler.c","title":"void k_sched_lock(void)","start":27,"end":39,"lines":[{"n":27,"t":"void k_sched_lock(void)","off":false},{"n":28,"t":"{","off":false},{"n":29,"t":"    Z_SCHED_SPINLOCK {","off":false,"k":"z","refs":["s-irq"],"state":null},{"n":30,"t":"        SYS_PORT_TRACING_FUNC(k_thread, sched_lock);","off":false},{"n":31,"t":"","off":false},{"n":32,"t":"        __ASSERT(!arch_is_in_isr(), \"\");","off":false},{"n":33,"t":"        __ASSERT(_current->base.sched_locked != 1U, \"\");","off":false},{"n":34,"t":"","off":false},{"n":35,"t":"        --_current->base.sched_locked;","off":false,"k":"dec","refs":["s-lk"],"state":null},{"n":36,"t":"","off":false},{"n":37,"t":"        compiler_barrier();","off":false},{"n":38,"t":"    }","off":false},{"n":39,"t":"}","off":false}],"focus":{"z":29,"dec":35},"note":null},{"type":"p","html":"真正做事的只有 \u003cspan data-ref=\"s-lk\">減 1\u003c/span> 那一行：0 減 1 變成 \u003ccode>0xff\u003c/code>。外面包了上一回的 \u003cspan data-ref=\"s-irq\">\u003ccode>Z_SCHED_SPINLOCK\u003c/code>\u003c/span>，所以中斷確實關了一下，但只關「改這個 byte」的幾條指令。函式返回時中斷已經恢復。"},{"type":"fig","fig":{"type":"table","id":"span","title":"更新一張表的 5 ms 裡，誰被擋住","cols":["做法","中斷關多久","排程器停多久"],"rows":[{"id":"s-full","cells":["\u003ccode>irq_lock()\u003c/code> … \u003ccode>irq_unlock()\u003c/code>","整段 5 ms","整段 5 ms"],"cls":"bad"},{"id":"s-irq","cells":["\u003ccode>k_sched_lock()\u003c/code> … \u003ccode>k_sched_unlock()\u003c/code>","只有頭尾各一小段：上鎖約十條指令，解鎖要重新選人，約幾十條","整段 5 ms"],"cls":"ok"}],"caption":"兩種做法都能阻止換執行緒。差別在中斷要不要一起等。"}},{"type":"fig","fig":{"type":"struct","id":"fld","name":"main 的 base（k_sched_lock 前後）","fields":[{"id":"s-prio","name":"prio","type":"int8_t","val":"0","note":"優先級沒有變"},{"id":"s-lk","name":"sched_locked","type":"uint8_t","val":"0 → 0xff","note":"不是 0 就不能被搶","cls":"hot"},{"id":"s-bp","name":"BASEPRI（CPU 暫存器）","val":"0x0","note":"返回後中斷是開的","cls":"meta"}]}},{"type":"conclude","html":"k_sched_lock 只把目前執行緒的 sched_locked 從 0 減成 0xff；函式返回後 BASEPRI 是 0，中斷維持打開。","proof":"GDB 停在上鎖期間執行的 \u003ccode>lock_timer_isr\u003c/code>：\u003ccode>main sched_locked=0xff basepri=0x0\u003c/code>（\u003ccode>verify/ch07-lock.gdb\u003c/code>）"}]},{"title":"用同一個計時器比較兩種鎖","goal":"量到 ISR 在 k_sched_lock 期間照常執行，在 irq_lock 期間則要等。","problem":"讀原始碼得到的結論是「中斷還是開的」，那就用實驗確認。做法很簡單：讓同一個 10 ms 計時器在兩種鎖裡各到期一次，數 ISR 跑了幾次。","lead":null,"blocks":[{"type":"code","file":"apps/lab/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/lab/src/main.c","title":"void lab_irq_lock(void)","start":96,"end":115,"lines":[{"n":96,"t":"void lab_irq_lock(void)","off":false},{"n":97,"t":"{","off":false},{"n":98,"t":"    k_timer_start(&lock_timer, K_MSEC(10), K_NO_WAIT);","off":false},{"n":99,"t":"    k_sched_lock();","off":false,"k":"sl","refs":["r-s"],"state":null},{"n":100,"t":"    k_busy_wait(40000);","off":false},{"n":101,"t":"    uint32_t in_sched_lock = lock_isr_ran;","off":false,"k":"s1","refs":["r-s"],"state":null},{"n":102,"t":"","off":false},{"n":103,"t":"    k_sched_unlock();","off":false},{"n":104,"t":"","off":false},{"n":105,"t":"    lock_isr_ran = 0;","off":false},{"n":106,"t":"    k_timer_start(&lock_timer, K_MSEC(10), K_NO_WAIT);","off":false},{"n":107,"t":"    unsigned int key = irq_lock();","off":false,"k":"il","refs":["r-i"],"state":null},{"n":108,"t":"","off":false},{"n":109,"t":"    k_busy_wait(40000);","off":false},{"n":110,"t":"    uint32_t in_irq_lock = lock_isr_ran;","off":false,"k":"i1","refs":["r-i"],"state":null},{"n":111,"t":"","off":false},{"n":112,"t":"    irq_unlock(key);","off":false,"k":"af","refs":["r-a"],"state":null},{"n":113,"t":"    k_busy_wait(1000);","off":false},{"n":114,"t":"    printk(\"irq_lock: in_sched_lock=%u in_irq_lock=%u after=%u\\n\", in_sched_lock, in_irq_lock, lock_isr_ran);","off":false},{"n":115,"t":"}","off":false}],"focus":{"sl":99,"s1":101,"il":107,"i1":110,"af":112},"note":null},{"type":"p","html":"兩段的結構一樣：啟動計時器、上鎖、空轉 40 ms、讀 ISR 的次數、解鎖。下半段就是第 1 回看過的。輸出是 \u003ccode>irq_lock: in_sched_lock=1 in_irq_lock=0 after=1\u003c/code>："},{"type":"fig","fig":{"type":"table","id":"res","title":"10 ms 計時器的 ISR 執行次數（B10）","cols":["量的時間點","ISR 次數","意思"],"rows":[{"id":"r-s","cells":["\u003ccode>k_sched_lock\u003c/code> 期間，空轉 40 ms 後","\u003cb>1\u003c/b>","準時執行，打斷了上鎖的 main"],"cls":"ok"},{"id":"r-i","cells":["\u003ccode>irq_lock\u003c/code> 期間，空轉 40 ms 後","\u003cb>0\u003c/b>","被 BASEPRI 擋住"],"cls":"bad"},{"id":"r-a","cells":["\u003ccode>irq_unlock\u003c/code> 之後","1","晚了大約 20～30 ms 才執行"]}],"caption":"從啟動計時器算起，它在 10～20 ms 之間到期，而 main 到第 40 ms 才解鎖，所以第三列晚了大約 20～30 ms。"}},{"type":"p","html":"設定 10 ms，為什麼到期時間是一個範圍？核心在這裡以 10 ms 為一格計時（\u003ccode>CONFIG_SYS_CLOCK_TICKS_PER_SEC=100\u003c/code>）。計時器可能在一格的中間才啟動，所以核心會多算一格，保證至少等滿 10 ms。","cite":[{"file":"zephyr/kernel/timeout.c","abs":"~/zephyrproject/zephyr/kernel/timeout.c","has":"the current tick. Rounding up by one tick guarantees","line":201,"approx":null}]},{"type":"p","html":"ISR 打斷上鎖的 main，跑完之後回到哪裡？還是 main。中斷返回時會檢查要不要換人（\u003ca href=\"../06-irq/04-isr-wrapper.html\">Ch6 第 4 回\u003c/a>），但 \u003ccode>sched_locked\u003c/code> 不是 0，\u003ccode>ready_q.cache\u003c/code> 仍然是 main。"},{"type":"conclude","html":"同一個 10 ms 計時器，在 k_sched_lock 期間 ISR 準時執行 1 次，在 irq_lock 期間是 0 次，解鎖後才補上。","proof":"\u003ccode>verify/serial.sh\u003c/code>：\u003ccode>irq_lock: in_sched_lock=1 in_irq_lock=0 after=1\u003c/code>；GDB 在第一次 \u003ccode>lock_timer_isr\u003c/code>：\u003ccode>ipsr=15\u003c/code>、\u003ccode>current\u003c/code> 是 main"}]},{"title":"解鎖時補上被延後的換人","goal":"上鎖期間來了更重要的執行緒，解鎖的那一刻就換過去。","problem":"\u003ccode>irq_unlock\u003c/code> 之後，被擋住的中斷由硬體自動送進來。排程器沒有這種硬體，被延後的換人要由誰記得？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/scheduler.c","abs":"~/zephyrproject/zephyr/kernel/scheduler.c","title":"void k_sched_unlock(void)","start":41,"end":51,"lines":[{"n":41,"t":"void k_sched_unlock(void)","off":false},{"n":42,"t":"{","off":false},{"n":43,"t":"    SYS_PORT_TRACING_FUNC(k_thread, sched_unlock);","off":false},{"n":44,"t":"","off":false},{"n":45,"t":"    k_spinlock_key_t key = z_sched_spinlock_lock();","off":false},{"n":46,"t":"","off":false},{"n":47,"t":"    __ASSERT(_current->base.sched_locked != 0U, \"\");","off":false},{"n":48,"t":"    __ASSERT(!arch_is_in_isr(), \"\");","off":false},{"n":49,"t":"    ++_current->base.sched_locked;","off":false,"k":"inc","refs":["u-2"],"state":null},{"n":50,"t":"    z_sched_lock_reschedule(key);","off":false,"k":"re","refs":["u-3"],"state":null},{"n":51,"t":"}","off":false}],"focus":{"inc":49,"re":50},"note":null},{"type":"p","html":"不需要特別記。更重要的執行緒早就\u003cspan data-ref=\"u-1\">排在 ready queue 裡\u003c/span>，只是沒被選上。\u003cspan data-ref=\"u-2\">加回 1\u003c/span> 之後，\u003cspan data-ref=\"u-3\">\u003ccode>z_sched_lock_reschedule\u003c/code>\u003c/span> 重新挑一次人（\u003ca href=\"../05-sched/02-preempt-rule.html\">Ch5 第 2 回\u003c/a>的 \u003ccode>update_cache(0)\u003c/code>），這次就會選到它。","cite":[{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"update_cache(0);","line":249,"approx":249}]},{"type":"p","html":"範例的 \u003ccode>lab_sched_lock\u003c/code> 在上鎖期間啟動一個更重要的執行緒 \u003ccode>coop\u003c/code>（優先級 -14），比較解鎖前後它跑了沒有："},{"type":"fig","fig":{"type":"table","id":"un","title":"上鎖期間啟動 coop（B10 的輸出）","cols":["時間點","main 的 sched_locked","coop 在哪裡","\u003ccode>coop_ran\u003c/code>"],"rows":[{"id":"u-1","cells":["上鎖、啟動 coop 之後","\u003ccode>0xff\u003c/code>","在 ready queue，沒有被選上","0"]},{"id":"u-2","cells":["\u003ccode>k_sched_unlock\u003c/code> 加 1","\u003ccode>0\u003c/code>","還在 ready queue","0"]},{"id":"u-3","cells":["\u003ccode>k_sched_unlock\u003c/code> 返回時","\u003ccode>0\u003c/code>","已經跑完","1"],"cls":"ok"}],"caption":"main 呼叫 k_sched_unlock，等到它返回時，coop 已經跑完了。中間的列依原始碼順序寫出，沒有另外停下來量。"}},{"type":"conclude","html":"k_sched_unlock 把 sched_locked 加回 0 之後立刻重新選人，上鎖期間變成能跑的重要執行緒在函式返回之前就先執行。","proof":"\u003ccode>verify/serial.sh\u003c/code>：\u003ccode>sched_lock: locked=0 unlocked=1\u003c/code>"}]},{"title":"依「誰會碰這份資料」選鎖","goal":"看到一份共用資料，能說出該用哪一種保護方式。","problem":"現在手上有兩種鎖，擋的範圍不同。選錯的後果也不同：鎖得太多，中斷變慢；鎖得太少，資料壞掉，而且很難重現。","lead":null,"blocks":[{"type":"p","html":"判斷方法只有一個問題：\u003cb>除了我，還有誰會改這份資料？\u003c/b>只有\u003cspan data-ref=\"p-t\">其他執行緒\u003c/span>，擋排程器就夠了。只要有\u003cspan data-ref=\"p-i\">一個 ISR\u003c/span> 也會碰，就一定要關中斷，因為 \u003ccode>k_sched_lock\u003c/code> 完全擋不住它。"},{"type":"fig","fig":{"type":"table","id":"pick","title":"三種保護方式各擋住誰（單核）","cols":["","ISR","其他執行緒","適合"],"rows":[{"id":"p-n","cells":["什麼都不做","擋不住","擋不住","只有自己會用的資料"],"cls":"dim"},{"id":"p-t","cells":["\u003ccode>k_sched_lock\u003c/code>","擋不住","擋住","只有執行緒會碰，時間較長"]},{"id":"p-i","cells":["\u003ccode>irq_lock\u003c/code> / \u003ccode>k_spin_lock\u003c/code>","擋住","擋住","ISR 也會碰，時間很短"],"cls":"hot"}],"caption":"semaphore 的計數屬於最後一列：ISR 可以呼叫 k_sem_give，所以 sem.c 用的是 k_spin_lock。"}},{"type":"aside","kind":"warn","html":"\u003ccode>kernel.h\u003c/code> 的註解提醒：\u003ccode>k_sched_lock\u003c/code> 不能阻止其他 CPU 上的執行緒（多核），也擋不住 Meta-IRQ 執行緒（\u003ca href=\"../05-sched/02-preempt-rule.html\">Ch5 第 2 回\u003c/a>），並稱它是 a historical API not well-suited to modern applications。執行緒之間的互斥，一般用 \u003ccode>k_mutex\u003c/code>（\u003ca href=\"../08-ipc/index.html\">Ch8\u003c/a>）。","limit":null,"title":"官方的提醒"},{"type":"p","html":"還有一個容易忽略的情況：上鎖的執行緒自己去等別人會怎樣？註解的回答是：它會照常被換下；等它再上場時，仍然是上鎖狀態。鎖只擋「被搶」，不擋「自己讓出」。這就把問題帶到了下一步：自己讓出的執行緒，去了哪裡？","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"it will be context switched out in the normal manner. When the thread","line":1493,"approx":null}]},{"type":"conclude","html":"只有執行緒會碰的資料，用 k_sched_lock 就夠；ISR 也會碰的資料一定要關中斷，semaphore 的計數就屬於後者。","proof":"第 2 節的實驗：\u003ccode>k_sched_lock\u003c/code> 期間 ISR 仍執行 1 次，所以它保護不了 ISR 也會改的資料"}]}],"minutes":8,"prev":{"n":2,"title":"單核上，spinlock 還剩下什麼","href":"02-spinlock.html","ready":true},"nextCh":{"n":4,"title":"把等待的執行緒依優先級排好","href":"04-wait-queue.html","ready":true},"toc":[{"n":1,"title":"讓一段程式不被中斷插隊","href":"01-irq-lock.html"},{"n":2,"title":"單核上，spinlock 還剩下什麼","href":"02-spinlock.html"},{"n":3,"title":"只擋其他執行緒，不擋中斷","href":"03-sched-lock.html"},{"n":4,"title":"把等待的執行緒依優先級排好","href":"04-wait-queue.html"},{"n":5,"title":"放開鎖，同時睡著","href":"05-pend-curr.html"},{"n":6,"title":"叫醒一個人，或等到逾時（大完結）","href":"06-wake.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-lab/zephyr/.config","hash":"5898442fd283965c"},"files":["zephyr/kernel/scheduler.c","apps/lab/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B10 (qemu_cortex_m3 / apps/lab)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch6：中斷處理與延遲執行","href":"../06-irq/index.html"},"next":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"viz":[{"title":"Ch7 等待與叫醒入門：關門、排隊、請出排頭","href":"../../codeviz/07-sync/intro.html"},{"title":"Ch7 等待與叫醒總覽：兩個人等同一個 semaphore","href":"../../codeviz/07-sync/overview.html"},{"title":"Ch7 細看：從 ready queue 走到 wait queue，再走回來","href":"../../codeviz/07-sync/pend-wake.html"}]},"lab":null,"series":{"title":"Ch7：核心同步與鎖機制","subtitle":"一個執行緒要等別人時，怎麼安全地睡著，又怎麼被正確地叫醒？","count":6},"n":3,"title":"只擋其他執行緒，不擋中斷","predict":{"q":"main 呼叫 k_sched_lock 之後空轉 40 ms，一個 10 ms 的計時器在這段期間到期。計時器的 ISR 會執行嗎？","a":"會。k_sched_lock 只阻止換執行緒，不影響中斷。"},"goal":"分清楚 irq_lock 和 k_sched_lock 各擋住誰，以及什麼時候用哪一個。","done":"同一個 10 ms 計時器：在 k_sched_lock 期間 ISR 照常執行 1 次；在 irq_lock 期間是 0 次，解鎖後才執行。資料會被 ISR 改到時，k_sched_lock 不夠。","question":null,"recall":"上回說到，核心用 \u003ccode>k_spin_lock\u003c/code> 上鎖；單核時它只剩下關中斷，\u003ccode>struct k_spinlock\u003c/code> 的大小是 0。關中斷很有效，但它一次擋住所有人：不相干的中斷也得等。","next":"到目前為止都在講怎麼「不被打斷」。接下來換一個方向：執行緒發現條件不成立，決定讓出 CPU 去等。它會離開 ready queue，但不能就這樣消失。下一回看它排進哪一個隊伍，又是依什麼順序排。","verify":"\u003cp>同一次執行（\u003ccode>verify/serial.sh\u003c/code>）和 \u003ccode>verify/run.sh ch07-lock\u003c/code>：\u003c/p>\u003col>\u003cli>\u003ccode>in_sched_lock=1\u003c/code>：\u003ccode>k_sched_lock\u003c/code> 期間 ISR 準時執行，當時 \u003ccode>sched_locked=0xff\u003c/code>、\u003ccode>basepri=0x0\u003c/code>。\u003c/li>\u003cli>\u003ccode>in_irq_lock=0 after=1\u003c/code>：\u003ccode>irq_lock\u003c/code> 期間不執行，解鎖後才補上。\u003c/li>\u003cli>\u003ccode>locked=0 unlocked=1\u003c/code>：被延後的執行緒在解鎖時立刻上場。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"只把「換執行緒」關掉","goal":"用一個 byte 告訴排程器「先別換掉我」，中斷維持打開。","problem":"假設 main 要連續更新一張表，要花 5 ms，而這張表只有執行緒會用，ISR 不會碰。用 \u003ccode>irq_lock\u003c/code> 的話，5 ms 內所有中斷都進不來，UART 可能因此漏收字元。我們真正想擋的只有「別的執行緒」。\u003ca href=\"../05-sched/01-priority-numbers.html\">Ch5 第 1 回\u003c/a>看過一個現成的位置：\u003ccode>base.sched_locked\u003c/code>，只要不是 0，\u003ccode>preempt\u003c/code> 就會大於 \u003ccode>0x7f\u003c/code>，排程器便不會換掉目前的執行緒。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/scheduler.c","abs":"~/zephyrproject/zephyr/kernel/scheduler.c","title":"void k_sched_lock(void)","start":27,"end":39,"lines":[{"n":27,"t":"void k_sched_lock(void)","off":false},{"n":28,"t":"{","off":false},{"n":29,"t":"    Z_SCHED_SPINLOCK {","off":false,"k":"z","refs":["s-irq"],"state":null},{"n":30,"t":"        SYS_PORT_TRACING_FUNC(k_thread, sched_lock);","off":false},{"n":31,"t":"","off":false},{"n":32,"t":"        __ASSERT(!arch_is_in_isr(), \"\");","off":false},{"n":33,"t":"        __ASSERT(_current->base.sched_locked != 1U, \"\");","off":false},{"n":34,"t":"","off":false},{"n":35,"t":"        --_current->base.sched_locked;","off":false,"k":"dec","refs":["s-lk"],"state":null},{"n":36,"t":"","off":false},{"n":37,"t":"        compiler_barrier();","off":false},{"n":38,"t":"    }","off":false},{"n":39,"t":"}","off":false}],"focus":{"z":29,"dec":35},"note":null},{"type":"p","html":"真正做事的只有 \u003cspan data-ref=\"s-lk\">減 1\u003c/span> 那一行：0 減 1 變成 \u003ccode>0xff\u003c/code>。外面包了上一回的 \u003cspan data-ref=\"s-irq\">\u003ccode>Z_SCHED_SPINLOCK\u003c/code>\u003c/span>，所以中斷確實關了一下，但只關「改這個 byte」的幾條指令。函式返回時中斷已經恢復。"},{"type":"fig","fig":{"type":"table","id":"span","title":"更新一張表的 5 ms 裡，誰被擋住","cols":["做法","中斷關多久","排程器停多久"],"rows":[{"id":"s-full","cells":["\u003ccode>irq_lock()\u003c/code> … \u003ccode>irq_unlock()\u003c/code>","整段 5 ms","整段 5 ms"],"cls":"bad"},{"id":"s-irq","cells":["\u003ccode>k_sched_lock()\u003c/code> … \u003ccode>k_sched_unlock()\u003c/code>","只有頭尾各一小段：上鎖約十條指令，解鎖要重新選人，約幾十條","整段 5 ms"],"cls":"ok"}],"caption":"兩種做法都能阻止換執行緒。差別在中斷要不要一起等。"}},{"type":"fig","fig":{"type":"struct","id":"fld","name":"main 的 base（k_sched_lock 前後）","fields":[{"id":"s-prio","name":"prio","type":"int8_t","val":"0","note":"優先級沒有變"},{"id":"s-lk","name":"sched_locked","type":"uint8_t","val":"0 → 0xff","note":"不是 0 就不能被搶","cls":"hot"},{"id":"s-bp","name":"BASEPRI（CPU 暫存器）","val":"0x0","note":"返回後中斷是開的","cls":"meta"}]}},{"type":"conclude","html":"k_sched_lock 只把目前執行緒的 sched_locked 從 0 減成 0xff；函式返回後 BASEPRI 是 0，中斷維持打開。","proof":"GDB 停在上鎖期間執行的 \u003ccode>lock_timer_isr\u003c/code>：\u003ccode>main sched_locked=0xff basepri=0x0\u003c/code>（\u003ccode>verify/ch07-lock.gdb\u003c/code>）"}]},{"title":"用同一個計時器比較兩種鎖","goal":"量到 ISR 在 k_sched_lock 期間照常執行，在 irq_lock 期間則要等。","problem":"讀原始碼得到的結論是「中斷還是開的」，那就用實驗確認。做法很簡單：讓同一個 10 ms 計時器在兩種鎖裡各到期一次，數 ISR 跑了幾次。","lead":null,"blocks":[{"type":"code","file":"apps/lab/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/lab/src/main.c","title":"void lab_irq_lock(void)","start":96,"end":115,"lines":[{"n":96,"t":"void lab_irq_lock(void)","off":false},{"n":97,"t":"{","off":false},{"n":98,"t":"    k_timer_start(&lock_timer, K_MSEC(10), K_NO_WAIT);","off":false},{"n":99,"t":"    k_sched_lock();","off":false,"k":"sl","refs":["res-h1"],"state":null},{"n":100,"t":"    k_busy_wait(40000);","off":false},{"n":101,"t":"    uint32_t in_sched_lock = lock_isr_ran;","off":false,"k":"s1","refs":["res-a2"],"state":null},{"n":102,"t":"","off":false},{"n":103,"t":"    k_sched_unlock();","off":false},{"n":104,"t":"","off":false},{"n":105,"t":"    lock_isr_ran = 0;","off":false},{"n":106,"t":"    k_timer_start(&lock_timer, K_MSEC(10), K_NO_WAIT);","off":false},{"n":107,"t":"    unsigned int key = irq_lock();","off":false,"k":"il","refs":["res-h2"],"state":null},{"n":108,"t":"","off":false},{"n":109,"t":"    k_busy_wait(40000);","off":false},{"n":110,"t":"    uint32_t in_irq_lock = lock_isr_ran;","off":false,"k":"i1","refs":["res-b1"],"state":null},{"n":111,"t":"","off":false},{"n":112,"t":"    irq_unlock(key);","off":false,"k":"af","refs":["res-i"],"state":null},{"n":113,"t":"    k_busy_wait(1000);","off":false},{"n":114,"t":"    printk(\"irq_lock: in_sched_lock=%u in_irq_lock=%u after=%u\\n\", in_sched_lock, in_irq_lock, lock_isr_ran);","off":false},{"n":115,"t":"}","off":false}],"focus":{"sl":99,"s1":101,"il":107,"i1":110,"af":112},"note":null},{"type":"p","html":"兩段的結構一樣：啟動計時器、上鎖、空轉 40 ms、讀 ISR 的次數、解鎖。下半段就是第 1 回看過的。輸出是 \u003ccode>irq_lock: in_sched_lock=1 in_irq_lock=0 after=1\u003c/code>。下圖把兩段上下對齊，看計時器到期之後，ISR 各在什麼時候執行："},{"type":"fig","fig":{"type":"timeline","id":"res","title":"同一個計時器，一種鎖準時進來，一種鎖要等到解鎖","alt":"兩段實驗都空轉 40 毫秒。k_sched_lock 期間計時器到期，ISR 馬上打斷 main 執行一次。irq_lock 期間到期只能掛號，解鎖後 ISR 才執行","width":390,"height":330,"legend":"main 的長度按比例。到期畫在 15 ms，實際落在 10～20 ms 之間，沒有量。ISR 很短，圖中放寬了。","items":{"v":{"shape":"vline","x":175,"y":176,"h":252,"tone":"accent"},"vt":{"shape":"text","x":175,"y":34,"label":"計時器到期","size":14,"tone":"accent"},"v2":{"shape":"vline","x":350,"y":176,"h":252,"tone":"mute"},"v2t":{"shape":"text","x":350,"y":34,"label":"解鎖","size":14},"h1":{"shape":"text","x":8,"y":12,"label":"k_sched_lock：中斷開著","anchor":"start","size":14},"m1":{"shape":"text","x":8,"y":72,"label":"main","anchor":"start","size":14},"a1":{"shape":"bar","x":70,"y":72,"w":105,"h":28,"label":"空轉"},"a2":{"shape":"bar","x":187,"y":72,"w":163,"h":28,"label":"空轉，讀到 1 次"},"i1":{"shape":"text","x":8,"y":116,"label":"ISR","anchor":"start","size":14},"s":{"shape":"bar","x":175,"y":116,"w":12,"h":28,"tone":"ok"},"s1":{"shape":"text","x":197,"y":116,"label":"準時執行","anchor":"start","size":14},"h2":{"shape":"text","x":8,"y":166,"label":"irq_lock：中斷關著","anchor":"start","size":14},"m2":{"shape":"text","x":8,"y":206,"label":"main","anchor":"start","size":14},"b1":{"shape":"bar","x":70,"y":206,"w":280,"h":28,"label":"空轉，讀到 0 次"},"i2":{"shape":"text","x":8,"y":250,"label":"ISR","anchor":"start","size":14},"p":{"shape":"bar","x":175,"y":250,"w":175,"h":28,"tone":"warn","label":"掛號，進不來"},"i":{"shape":"bar","x":350,"y":250,"w":12,"h":28,"tone":"ok"},"x0":{"shape":"text","x":70,"y":316,"label":"0","size":14},"x1":{"shape":"text","x":175,"y":316,"label":"10～20","size":14},"x2":{"shape":"text","x":350,"y":316,"label":"40 ms","size":14}},"edges":{},"hot":["s","i"]}},{"type":"p","html":"上半的 ISR \u003cspan data-ref=\"res-s\">準時執行\u003c/span>，直接打斷上鎖的 main。下半的 ISR 被 BASEPRI 擋住，只能\u003cspan data-ref=\"res-p\">掛號\u003c/span>，解鎖後才執行，次數從 0 變成 1。從啟動計時器算起，它在 10～20 ms 之間到期，而 main 到第 40 ms 才解鎖，所以晚了大約 20～30 ms。"},{"type":"p","html":"設定 10 ms，為什麼到期時間是一個範圍？核心在這裡以 10 ms 為一格計時（\u003ccode>CONFIG_SYS_CLOCK_TICKS_PER_SEC=100\u003c/code>）。計時器可能在一格的中間才啟動，所以核心會多算一格，保證至少等滿 10 ms。","cite":[{"file":"zephyr/kernel/timeout.c","abs":"~/zephyrproject/zephyr/kernel/timeout.c","has":"the current tick. Rounding up by one tick guarantees","line":201,"approx":null}]},{"type":"p","html":"ISR 打斷上鎖的 main，跑完之後回到哪裡？還是 main。中斷返回時會檢查要不要換人（\u003ca href=\"../06-irq/04-isr-wrapper.html\">Ch6 第 4 回\u003c/a>），但 \u003ccode>sched_locked\u003c/code> 不是 0，\u003ccode>ready_q.cache\u003c/code> 仍然是 main。"},{"type":"conclude","html":"同一個 10 ms 計時器，在 k_sched_lock 期間 ISR 準時執行 1 次，在 irq_lock 期間是 0 次，解鎖後才補上。","proof":"\u003ccode>verify/serial.sh\u003c/code>：\u003ccode>irq_lock: in_sched_lock=1 in_irq_lock=0 after=1\u003c/code>；GDB 在第一次 \u003ccode>lock_timer_isr\u003c/code>：\u003ccode>ipsr=15\u003c/code>、\u003ccode>current\u003c/code> 是 main"}]},{"title":"解鎖時補上被延後的換人","goal":"上鎖期間來了更重要的執行緒，解鎖的那一刻就換過去。","problem":"\u003ccode>irq_unlock\u003c/code> 之後，被擋住的中斷由硬體自動送進來。排程器沒有這種硬體，被延後的換人要由誰記得？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/scheduler.c","abs":"~/zephyrproject/zephyr/kernel/scheduler.c","title":"void k_sched_unlock(void)","start":41,"end":51,"lines":[{"n":41,"t":"void k_sched_unlock(void)","off":false},{"n":42,"t":"{","off":false},{"n":43,"t":"    SYS_PORT_TRACING_FUNC(k_thread, sched_unlock);","off":false},{"n":44,"t":"","off":false},{"n":45,"t":"    k_spinlock_key_t key = z_sched_spinlock_lock();","off":false},{"n":46,"t":"","off":false},{"n":47,"t":"    __ASSERT(_current->base.sched_locked != 0U, \"\");","off":false},{"n":48,"t":"    __ASSERT(!arch_is_in_isr(), \"\");","off":false},{"n":49,"t":"    ++_current->base.sched_locked;","off":false,"k":"inc","refs":["un-main"],"state":null},{"n":50,"t":"    z_sched_lock_reschedule(key);","off":false,"k":"re","refs":["un-c"],"state":null},{"n":51,"t":"}","off":false}],"focus":{"inc":49,"re":50},"note":null},{"type":"p","html":"不需要特別記。更重要的執行緒早就\u003cspan data-ref=\"un-coop\">排在 ready queue 裡\u003c/span>，只是沒被選上。\u003cspan data-ref=\"un-main\">加回 1\u003c/span> 之後，\u003cspan data-ref=\"un-c\">\u003ccode>z_sched_lock_reschedule\u003c/code>\u003c/span> 重新挑一次人（\u003ca href=\"../05-sched/02-preempt-rule.html\">Ch5 第 2 回\u003c/a>的 \u003ccode>update_cache(0)\u003c/code>），這次就會選到它。","cite":[{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"update_cache(0);","line":249,"approx":249}]},{"type":"p","html":"範例的 \u003ccode>lab_sched_lock\u003c/code> 在上鎖期間啟動一個更重要的執行緒 \u003ccode>coop\u003c/code>（優先級 -14），比較解鎖前後它跑了沒有。看箭頭什麼時候離開 main："},{"type":"fig","fig":{"type":"anim","id":"un","title":"被擋下的換人，在解鎖的那一刻補上","alt":"main 上鎖後啟動更重要的 coop。coop 進了 ready queue 但沒有被選上。main 解鎖，重新選人，CPU 換給 coop。coop 跑完，才回到 main，k_sched_unlock 這時才返回","width":390,"height":246,"legend":"箭頭是「CPU 現在跑誰」。程式碼節錄自 2 個函式：第 1 行是 k_sched_lock，後 2 行是 k_sched_unlock。第 4、5 步的順序依原始碼，沒有另外停下來量。","code":{"cite":"zephyr/kernel/scheduler.c","lines":["--_current->base.sched_locked;","++_current->base.sched_locked;","z_sched_lock_reschedule(key);"],"abs":"~/zephyrproject/zephyr/kernel/scheduler.c"},"items":{"rq":{"shape":"box","x":195,"y":166,"w":374,"h":104},"rqt":{"shape":"text","x":18,"y":130,"label":"ready queue","anchor":"start","size":14},"cpu":{"shape":"box","x":195,"y":34,"w":120,"h":44,"label":"CPU","tone":"accent"},"main":{"shape":"box","x":100,"y":178,"w":156,"h":56,"label":"main（0）","sub":"sched_locked = 0"},"coop":{"shape":"box","x":290,"y":178,"w":156,"h":56,"label":"coop（-14）","sub":"更重要","tone":"warn"},"out":{"shape":"text","x":195,"y":234,"label":"coop_ran = 0"}},"edges":{"m":{"from":"cpu","to":"main"},"c":{"from":"cpu","to":"coop"}},"hidden":["coop","c"],"steps":[{"say":"main 正在跑，優先級是 0。sched_locked 是 0，更重要的人來了就能換掉它。","hot":["main"]},{"say":"main 呼叫 k_sched_lock，sched_locked 減 1，變成 0xff。從現在起不能換掉它。","line":0,"set":{"main":{"sub":"sched_locked = 0xff"}},"hot":["main"]},{"say":"main 啟動 coop。coop 更重要，也進了 ready queue，但 CPU 還是 main 的。","show":["coop"],"hot":["coop"]},{"say":"main 呼叫 k_sched_unlock，先把 sched_locked 加回 0。這一行還沒有換人。","line":1,"set":{"main":{"sub":"sched_locked = 0"}},"hot":["main"]},{"say":"接著重新選人。coop 一直在隊伍裡，這次選到它，CPU 換過去。","line":2,"hide":["m"],"show":["c"],"set":{"coop":{"tone":"ok","sub":"正在跑"},"out":{"label":"coop_ran = 1"}},"hot":["coop"]},{"say":"coop 跑完離開，CPU 回到 main。k_sched_unlock 到這時才返回，所以 main 讀到 1。","hide":["c","coop"],"show":["m"],"hot":["out"]}]}},{"type":"p","html":"coop 在第 3 步就能跑了，CPU 卻到第 5 步才換過去。main 只呼叫一次 \u003ccode>k_sched_unlock\u003c/code>，等到它返回時，coop 已經跑完了。"},{"type":"conclude","html":"k_sched_unlock 把 sched_locked 加回 0 之後立刻重新選人，上鎖期間變成能跑的重要執行緒在函式返回之前就先執行。","proof":"\u003ccode>verify/serial.sh\u003c/code>：\u003ccode>sched_lock: locked=0 unlocked=1\u003c/code>"}]},{"title":"依「誰會碰這份資料」選鎖","goal":"看到一份共用資料，能說出該用哪一種保護方式。","problem":"現在手上有兩種鎖，擋的範圍不同。選錯的後果也不同：鎖得太多，中斷變慢；鎖得太少，資料壞掉，而且很難重現。","lead":null,"blocks":[{"type":"p","html":"判斷方法只有一個問題：\u003cb>除了我，還有誰會改這份資料？\u003c/b>只有\u003cspan data-ref=\"p-t\">其他執行緒\u003c/span>，擋排程器就夠了。只要有\u003cspan data-ref=\"p-i\">一個 ISR\u003c/span> 也會碰，就一定要關中斷，因為 \u003ccode>k_sched_lock\u003c/code> 完全擋不住它。"},{"type":"fig","fig":{"type":"table","id":"pick","title":"三種保護方式各擋住誰（單核）","cols":["","ISR","其他執行緒","適合"],"rows":[{"id":"p-n","cells":["什麼都不做","擋不住","擋不住","只有自己會用的資料"],"cls":"dim"},{"id":"p-t","cells":["\u003ccode>k_sched_lock\u003c/code>","擋不住","擋住","只有執行緒會碰，時間較長"]},{"id":"p-i","cells":["\u003ccode>irq_lock\u003c/code> / \u003ccode>k_spin_lock\u003c/code>","擋住","擋住","ISR 也會碰，時間很短"],"cls":"hot"}],"caption":"semaphore 的計數屬於最後一列：ISR 可以呼叫 k_sem_give，所以 sem.c 用的是 k_spin_lock。"}},{"type":"aside","kind":"warn","html":"\u003ccode>kernel.h\u003c/code> 的註解提醒：\u003ccode>k_sched_lock\u003c/code> 不能阻止其他 CPU 上的執行緒（多核），也擋不住 Meta-IRQ 執行緒（\u003ca href=\"../05-sched/02-preempt-rule.html\">Ch5 第 2 回\u003c/a>），並稱它是 a historical API not well-suited to modern applications。執行緒之間的互斥，一般用 \u003ccode>k_mutex\u003c/code>（\u003ca href=\"../08-ipc/index.html\">Ch8\u003c/a>）。","limit":null,"title":"官方的提醒"},{"type":"p","html":"還有一個容易忽略的情況：上鎖的執行緒自己去等別人會怎樣？註解的回答是：它會照常被換下；等它再上場時，仍然是上鎖狀態。鎖只擋「被搶」，不擋「自己讓出」。這就把問題帶到了下一步：自己讓出的執行緒，去了哪裡？","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"it will be context switched out in the normal manner. When the thread","line":1493,"approx":null}]},{"type":"conclude","html":"只有執行緒會碰的資料，用 k_sched_lock 就夠；ISR 也會碰的資料一定要關中斷，semaphore 的計數就屬於後者。","proof":"第 2 節的實驗：\u003ccode>k_sched_lock\u003c/code> 期間 ISR 仍執行 1 次，所以它保護不了 ISR 也會改的資料"}]}],"minutes":9,"prev":{"n":2,"title":"單核上，spinlock 還剩下什麼","href":"02-spinlock.html","ready":true},"nextCh":{"n":4,"title":"把等待的執行緒依優先級排好","href":"04-wait-queue.html","ready":true},"toc":[{"n":1,"title":"讓一段程式不被中斷插隊","href":"01-irq-lock.html"},{"n":2,"title":"單核上，spinlock 還剩下什麼","href":"02-spinlock.html"},{"n":3,"title":"只擋其他執行緒，不擋中斷","href":"03-sched-lock.html"},{"n":4,"title":"把等待的執行緒依優先級排好","href":"04-wait-queue.html"},{"n":5,"title":"放開鎖，同時睡著","href":"05-pend-curr.html"},{"n":6,"title":"叫醒一個人，或等到逾時（大完結）","href":"06-wake.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-lab/zephyr/.config","hash":"5898442fd283965c"},"files":["zephyr/kernel/scheduler.c","apps/lab/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B10 (qemu_cortex_m3 / apps/lab)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

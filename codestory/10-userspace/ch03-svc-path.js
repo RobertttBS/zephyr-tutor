@@ -2,6 +2,37 @@
 const { P, r, F, SER } = require('./common');
 const SVC = F.SVC;
 
+// 圖用的小工具：text 和 box
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, sub, tone) => ({ shape: 'box', x, y, w, h, ...(label && { label }), ...(sub && { sub }), ...(tone && { tone }) });
+const L = { anchor: 'start' }, s = { size: 14 };
+const FRK = {type:'anim',id:'frk',title:'核心換掉返回位址，例外一結束就落在核心裡',
+  alt:'左邊是 alice_stack，右邊是特權堆疊。硬體把 8 個字壓在左邊。核心在右邊仿造一份，把返回位址換成 z_arm_do_syscall，讓 PSP 指過去。例外結束後，CPU 從右邊取回，跑到 z_arm_do_syscall',width:390,height:320,
+  legend:'低位址在上，格子大小不按比例；那 7 個字裡，最後一個其實排在返回位址下面。0x20003bd8 是由特權堆疊頂端減 40 算出來的，其他位址是實測。程式碼是節錄，中間省略。',
+  code:{cite:'zephyr/arch/arm/core/cortex_m/svc.S',lines:['stmia r2!, {r4-r7}','str r1, [ip, #…RETADDR_OFFSET]','msr PSP, ip','msr CONTROL, r2','bx lr'],
+   src:[null,'str r1, [ip, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* Execution return to z_arm_do_syscall */',null,null,null]},
+  items:{
+   us:B(97,214,178,152),ps:B(293,214,178,152,null,null,'warn'),
+   ul:T(97,306,'alice_stack',s),pl:T(293,306,'特權堆疊（只有特權可寫）',s),
+   now:T(8,18,'正在執行：alice',L),priv:T(8,42,'CONTROL bit 0 = 1（非特權）',{...L,...s}),
+   psp:B(195,92,120,46,'PSP','0x20002fc8'),
+   u1:B(97,164,162,32,'參數等 7 個字'),u2:B(97,204,162,48,'返回位址','svc 的下一條指令'),
+   u3:B(97,258,162,44,'alice 的資料'),
+   p1:B(293,164,162,32,'參數等 7 個字'),p2:B(293,204,162,48,'返回位址','（還沒填）','mute'),
+   p3:B(293,258,162,44,'2 個字','原堆疊指標、原 lr'),
+  },
+  edges:{e0:{from:'psp',to:'u3'},e1:{from:'psp',to:'u1'},e2:{from:'psp',to:'p1'},e3:{from:'psp',to:'p3'}},
+  hidden:['u1','u2','p1','p2','p3','e1','e2','e3'],
+  steps:[
+   {say:'alice 正要執行 svc 3。PSP 指著自己的堆疊，身分是非特權。',hot:['psp']},
+   {say:'svc 觸發例外。硬體把 8 個字壓進 alice_stack，其中一個是返回位址。',hide:['e0'],show:['u1','u2','e1'],set:{now:{label:'正在執行：SVC 例外（一定有特權）'},priv:{label:'CONTROL bit 0 = 1（例外結束後：非特權）'},psp:{sub:'0x20002fa8'}},hot:['u1','u2']},
+   {say:'核心在特權堆疊上抄一份。只有返回位址不抄，先空著。底下另外記原本的堆疊指標和 lr。',line:0,show:['p1','p2','p3'],hot:['p1','p2','p3']},
+   {say:'空格填進 z_arm_do_syscall。alice 真正的返回位址另外存在 r8，回程才用。',line:1,set:{p2:{sub:'z_arm_do_syscall',tone:'accent'}},hot:['p2']},
+   {say:'PSP 改指仿造的這一份。',line:2,hide:['e1'],show:['e2'],set:{psp:{sub:'0x20003bd8'}},hot:['psp','e2']},
+   {say:'清掉 CONTROL 的 bit 0。例外結束之後，跑的程式就有特權。',line:3,set:{priv:{label:'CONTROL bit 0 = 0（例外結束後：特權）',tone:'warn'}},hot:['priv']},
+   {say:'例外結束。CPU 從 PSP 取回 8 個字，照返回位址跳到 z_arm_do_syscall，不是回到 alice。',line:4,hide:['p1','p2','e2'],show:['e3'],set:{now:{label:'正在執行：z_arm_do_syscall'},priv:{label:'CONTROL bit 0 = 0（特權）'},psp:{sub:'0x20003bf8'}},hot:['now','psp']},
+  ]};
+
 P.chapter({ series: SER, n: 3 })
   .recall('上回說到，alice 能寫的只有分享變數、libc 資料和自己的堆疊。<code>granted_sem</code> 在 <code>0x20000938</code>，只落在特權才能碰的那一格。可是 alice 呼叫 <code>k_sem_give</code> 成功了。')
 
@@ -83,8 +114,8 @@ P.chapter({ series: SER, n: 3 })
     title: '找特權堆疊的頂端（節錄）', from: 'ldr ip, [ip, #_thread_offset_to_priv_stack_start]', to: 'sub ip, r8', toNear: 291,
     skip: [['#ifdef CONFIG_FPU_SHARING', '#else']],
     focus: {
-      top: { has: 'add ip, #CONFIG_PRIVILEGED_STACK_SIZE', refs: ['s-top'] },
-      sub: { has: 'sub ip, r8', toNear: 291, refs: ['s-new'] },
+      top: { has: 'add ip, #CONFIG_PRIVILEGED_STACK_SIZE', refs: ['frk-ps'] },
+      sub: { has: 'sub ip, r8', toNear: 291, refs: ['frk-ps'] },
     },
     note: '<code>ip</code> 是一個暫存器（r12）。8 個位元組用來記原本的 user 堆疊指標和 <code>lr</code>（暫存器，平常放返回位址），32 個位元組放仿造的那一份。',
   })
@@ -93,36 +124,21 @@ P.chapter({ series: SER, n: 3 })
     title: '仿造的返回位址指向 z_arm_do_syscall，PSP 切過去（節錄）', from: 'add r8, #4', to: 'msr PSP, ip',
     skip: [['/* basic stack frame is copied', '#endif', 386]],
     focus: {
-      ret: { has: 'str r5, [ip, r8]', refs: ['s-new'] },
-      pc:  { has: 'str r1, [ip, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* Execution return to z_arm_do_syscall */', refs: ['s-new'] },
-      sw:  { has: 'msr PSP, ip', refs: ['s-new'] },
+      ret: { has: 'str r5, [ip, r8]', refs: ['frk-p3'] },
+      pc:  { has: 'str r1, [ip, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* Execution return to z_arm_do_syscall */', refs: ['frk-p2'] },
+      sw:  { has: 'msr PSP, ip', refs: ['frk-psp'] },
     },
     note: '<code>r5</code> 此時是 alice 原本的 <code>lr</code>，另存一份，回程用它還原 <code>lr</code>。回到 alice 靠的是另一個值：硬體壓的返回位址（<code>svc</code> 的下一條指令），程式把它放進 <code>r8</code>。',
   })
   .code({
     file: SVC, fn: 'SECTION_FUNC(TEXT, z_arm_svc)', end: 'return from SVC to the modified LR',
     title: '拿掉非特權限制（節錄）', from: 'ldr r1, [r0, #_thread_offset_to_mode]', to: 'msr CONTROL, r2',
-    focus: { n: { has: 'bic r2, #1' }, w: { has: 'msr CONTROL, r2' } },
+    focus: { n: { has: 'bic r2, #1', refs: ['frk-priv'] }, w: { has: 'msr CONTROL, r2', refs: ['frk-priv'] } },
     note: '<code>bic</code> 是「清掉指定位元」。<code>r2</code> 裡是進來時讀到的 <code>CONTROL</code>。',
   })
-  .fig({
-    type: 'memory', id: 'st', title: 'PSP 換了地方（GDB，B14）',
-    regions: [
-      { id: 's-ustk', label: 'alice_stack', sub: 'user 可寫', w: 4, cls: 'ok' },
-      { id: 's-frame', label: '硬體壓的 8 字', sub: '32 B', w: 3, cls: 'ok' },
-      { id: 's-gap', label: '…', w: 1, cls: 'dim' },
-      { id: 's-low', label: '特權堆疊', sub: '只有特權可寫', w: 4, cls: 'meta' },
-      { id: 's-new', label: '仿造的 8 字', sub: '32 B', w: 3, cls: 'hot' },
-      { id: 's-two', label: '2 字', sub: '8 B', w: 2, cls: 'info' },
-      { id: 's-top', label: '頂端', sub: '0x20003c00', w: 2, cls: 'dim' },
-    ],
-    ptrs: [
-      { id: 'a', label: '壓完後 PSP 0x20002fa8', at: 's-frame' },
-      { id: 'b', label: 'priv_stack_start 0x20003800', at: 's-low' },
-      { id: 'c', label: '返回後 PSP 0x20003bf8', at: 's-two', side: 'bottom' },
-    ],
-    caption: '寬度不按比例。返回時硬體取走仿造的 32 B，PSP 停在最後 8 B（原本的 user 堆疊指標和 <code>lr</code>）上。',
-  })
+  .p('下圖把這幾段程式連起來。看兩件事：'+r('frk-psp','PSP')+' 指到哪一塊堆疊，和它指到的'+r('frk-p2','返回位址')+'是誰：')
+  .fig(FRK)
+  .p('例外處理中 CPU 本來就有特權；bit 0 決定的是例外結束<b>之後</b>的身分。特權堆疊從 <code>0x20003800</code> 到 <code>0x20003c00</code>，最後 8 B 留著原本的 user 堆疊指標和 <code>lr</code>，回程要用。')
   .conclude('核心在 alice 的特權堆疊上仿造返回資料，清掉 CONTROL bit 0；例外一結束，就在特權模式執行 z_arm_do_syscall。',
     { proof: 'GDB 停在 <code>z_arm_do_syscall</code>：<code>ipsr=0 control=0x2 psp=0x20003bf8 priv_start=0x20003800</code>（<code>verify/ch10-svc.gdb</code>）' })
 

@@ -86,7 +86,7 @@
       "goal": "讓應用程式呼叫核心服務，就像呼叫一個普通函式。",
       "done": "B7 的 main.c 和核心被連結進同一個 zephyr.elf；k_sem_take 編譯成一條 bl z_impl_k_sem_take；兩個執行緒用同一個位址 0x20000040 存取 thread_a_sem。",
       "status": "written",
-      "minutes": 12,
+      "minutes": 13,
       "conclusions": [
         "main.c 被編成 app/libapp.a，和 libkernel.a 在內的所有 Zephyr 靜態函式庫一起連結成唯一的 zephyr.elf。",
         "B7 沒有使用者模式，k_sem_take 的包裝被展開成一條 bl z_impl_k_sem_take，和呼叫 printk 沒有差別。",
@@ -104,7 +104,7 @@
       "goal": "讓一行 K_SEM_DEFINE 在程式燒進 flash 之前，就產生一個初值已經填好的 struct k_sem。",
       "done": "K_SEM_DEFINE(thread_a_sem, 1, 1) 展開成一個帶初值的全域變數，放在 ._k_sem.static.thread_a_sem_ 區段；初值 {0x20000040, 0x20000040, 1, 1} 已寫在 flash 裡；錯誤的初值編譯不過。",
       "status": "written",
-      "minutes": 13,
+      "minutes": 15,
       "conclusions": [
         "K_SEM_DEFINE 宣告一個帶初值的全域 struct k_sem；thread_a_sem 的四個 word 在燒進 flash 的映像裡就已經是 {0x20000040, 0x20000040, 1, 1}。",
         "K_SEM_DEFINE 用 BUILD_ASSERT 在編譯期檢查三個條件；寫成 K_SEM_DEFINE(bad_sem, 2, 1) 會直接編譯失敗。",
@@ -140,7 +140,7 @@
       "goal": "讓 K_THREAD_DEFINE 定義的執行緒，不必任何人呼叫建立函式，開機後就進入 ready queue。",
       "done": "K_THREAD_DEFINE 造出堆疊、struct k_thread 和一筆 flash 裡的 _static_thread_data；z_init_static_threads 走訪清單，把 thread_b 的 thread_state 從 0x0 改成 0x4 再改成 0x80（QUEUED）；thread_a 由 main 在執行期建立，但記憶體一樣是靜態的。",
       "status": "written",
-      "minutes": 18,
+      "minutes": 19,
       "conclusions": [
         "K_THREAD_DEFINE 造出三樣東西：RAM 裡的堆疊和 struct k_thread，以及 flash 裡一筆 48 B 的 _static_thread_data。",
         "thread_b 的建立參數是 flash 裡的一筆 48 B 常數，被 KEEP 保留在 _static_thread_data_area 這張只有頭尾符號的清單裡。",
@@ -160,7 +160,7 @@
       "goal": "證明 B7 的每一個核心物件在連結期就有位址，並找出動態配置的程式在哪裡、為什麼沒有被用到。",
       "done": "B7 的執行緒、堆疊和 semaphore 全部在 .map 裡有固定位址；dynamic.c 沒有編進來、k_malloc 不存在；libc 的 z_malloc_heap 開機時被準備好，但 malloc 沒有被連結；整條路徑從巨集到 .map 串起來。",
       "status": "written",
-      "minutes": 17,
+      "minutes": 18,
       "conclusions": [
         "B7 的 5 個執行緒結構（含 _thread_dummy）、5 塊堆疊、2 個 semaphore 和 _kernel 全部在連結期就有位址，映像用到的 RAM 結束在 _end = 0x20001a18。",
         "三個動態配置的檔案都存在，但 B7 沒有開 DYNAMIC_THREAD、系統 heap 大小是 0、k_heap 沒人用，所以映像裡沒有任何核心的動態配置函式。",

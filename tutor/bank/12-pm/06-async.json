@@ -120,7 +120,7 @@
             { "text": "時鐘中斷，因為是它發現到期的", "misconception": "以為 callback 在時鐘中斷裡執行", "why": "到期時只是把工作放進 system workqueue。callback 在執行緒裡執行，中斷照常進來。" },
             { "text": "沒有誰，每個工作各有自己的執行緒", "misconception": "以為每排一個工作就會多一個執行緒", "why": "system workqueue 是大家共用的，只有一個執行緒。所有工作都排在同一條清單上。" }
           ],
-          "evidence": ["timeout 到期 工作放進 system workqueue", "在工作執行緒裡呼叫暫停"]
+          "evidence": ["100 ms 的 timeout 到期後，工作才放進 system workqueue", "在工作執行緒裡呼叫暫停"]
         }
       ],
       "reteach": "把這件事想成兩個人接力。你離開會議室前，請大樓管理處晚一點來關燈。第一棒是時鐘，它只負責說「時間到了」，並把工作交出去。第二棒是值班人員，他依序做三件事：真的去關燈，把門口的牌子翻成「已關閉」，再按鈴通知正在等結果的人。你自己兩棒都沒有參與。值班人員就是 system workqueue 的執行緒，牌子就是 `state`，按鈴就是 `k_event_set`。比喻只適用於燈順利關掉的時候。如果 callback 失敗，程式會把計數加回 1，狀態改回 active。",

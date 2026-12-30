@@ -24,6 +24,9 @@ const TOOLS = [
       block: { type: 'INTEGER', description: '教材裡〔〕的編號' },
       from: { type: 'INTEGER', description: '程式碼的起始原始行號（選填）' },
       to: { type: 'INTEGER', description: '程式碼的結束原始行號（選填）' },
+      step: { type: 'INTEGER', description: '區塊是【動畫】時，要停在第幾步（選填）。講下一步之前再呼叫一次' },
+      move: S('區塊是【動畫】時，往後或往前走一步（選填）', { enum: ['next', 'prev'] }),
+      part: S('區塊是【圖表】或【動畫】時，要標出來的部分，寫圖上的字，例如方塊的名稱（選填）'),
     }, required: ['block'] } },
 ];
 
@@ -72,6 +75,9 @@ function systemText({ lesson, page }) {
 - 出現值得以後再看的岔題，用 defer_topic 默默記下。
 - 開始講某一段或某幾行程式碼之前先呼叫 point_at，換到另一處時再呼叫一次，同一處不要重複呼叫；〔〕編號只給你用，不要唸出來。
 - 作答結果裡有 pointed 時，畫面已經標好那幾處，從那裡講起；換到別處時再呼叫 point_at。
+- 講【動畫】時，每講一步之前先用 step 停在那一步，畫面和你說的才會一致。結果裡有 held 時，代表使用者正在自己操作動畫，畫面沒有換步，先講 held 的那一步。
+- 作答結果裡有 reader_view 時，代表使用者自己把那張動畫停在那一步。先講那一步，再接到 pointed 的地方。
+- 講【圖表】的某個方塊時，用 part 標出它。
 
 界線：
 - 對錯只由工具判定。工具回傳之前，絕對不要說「對」或「錯」，也不要暗示哪個選項是答案。

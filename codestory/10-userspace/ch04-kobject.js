@@ -1,6 +1,42 @@
 // 第 4 回：核心怎麼認得這個指標
 const { P, r, F, SER } = require('./common');
 
+// 圖用的小工具：text 和 box
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, sub, tone) => ({ shape: 'box', x, y, w, h, ...(label && { label }), ...(sub && { sub }), ...(tone && { tone }) });
+const L = { anchor: 'start' }, s = { size: 14 };
+const BLD = {type:'tree',id:'bld',title:'先連結才知道位址，再連結才把表放進去',
+  alt:'你的程式先連結成一個帶除錯資訊的 ELF（zephyr_pre1），腳本讀它寫出物件表。物件表和你的程式再一起連結成最後的韌體',width:390,height:262,
+  legend:'B14 一共連結 3 次。更早的一次用來估物件表要留多大的空位，圖中省略。',
+  items:{
+   src:B(92,46,164,50,'你的程式','K_SEM_DEFINE(…)'),elf:B(300,46,166,50,'幾乎完整的 ELF','zephyr_pre1.elf'),
+   py:B(300,134,166,50,'讀出型別和位址','gen_kobject_list.py'),
+   tab:B(300,222,166,50,'物件表','B14：22 筆','accent'),fw:B(92,222,164,50,'最後的韌體','程式 + 物件表','ok'),
+  },edges:{'src-elf':{from:'src',to:'elf'},'elf-py':{from:'elf',to:'py'},'py-tab':{from:'py',to:'tab'},'tab-fw':{from:'tab',to:'fw'},'src-fw':{from:'src',to:'fw',label:'最後一次連結'}},hot:['tab']};
+const LOOK = {type:'anim',id:'look',title:'算一次格號，比一次位址',
+  alt:'granted_sem 的位址算出一格，那一格的 name 相同，回傳那一筆。再拿 kernel_secret 的位址來查，算出的格子記著別的位址，比對不同，回傳 NULL',width:390,height:300,
+  legend:'只畫 22 筆中的 3 筆，照實測的先後排。kernel_secret 算到哪一格是舉例；這次查詢依程式碼推得，沒有實測。',
+  code:{cite:'build-user-app/zephyr/kobject_hash.c',lines:['unsigned int key = hash((const char *)&str, len);','const char *s = wordlist[key].name;','if (str == s)','return &wordlist[key];','return (struct k_object *) 0;']},
+  items:{
+   tb:B(288,138,186,236),tl:T(288,36,'物件表：每格記一個 name',s),
+   s1:B(288,76,166,44,'0x20000948','semaphore'),s2:B(288,128,166,44,'0x20000938','semaphore'),s3:B(288,180,166,44,'0x20000c60','執行緒 alice'),s4:B(288,232,166,40,'……'),
+   a:B(82,46,148,48,'0x20000938','alice 給的位址','accent'),h:B(82,128,148,44,'算出格號','hash'),
+   c:B(82,204,148,44,'相同嗎？','比對 name'),
+   rt:T(8,284,'回傳：',L),r:T(60,284,'還不知道',L),
+  },
+  edges:{'a-h':{from:'a',to:'h'},'h-s2':{from:'h',to:'s2'},'h-s3':{from:'h',to:'s3'},'c-s2':{from:'s2',to:'c'},'c-s3':{from:'s3',to:'c'}},
+  hidden:['a-h','h-s2','h-s3','c-s2','c-s3'],
+  steps:[
+   {say:'alice 說「我要用 0x20000938」。核心還不知道那裡是什麼。',hot:['a']},
+   {say:'用這個位址算出格號。一次就指到一格，其他格不用看。',line:0,show:['a-h','h-s2'],hot:['h','s2']},
+   {say:'拿出那一格記的 name，和 alice 給的位址比。兩個相同。',line:2,hide:['a-h','h-s2'],show:['c-s2'],set:{c:{label:'相同',tone:'ok'}},hot:['c','s2']},
+   {say:'查到了：回傳這一筆，裡面有型別和權限。',line:3,set:{r:{label:'granted_sem 的那一筆',tone:'ok'},s2:{tone:'ok'}},hot:['r']},
+   {say:'換一個：alice 填 0x20000868，那是 kernel_secret，不是核心物件。',hide:['c-s2'],set:{a:{label:'0x20000868'},c:{label:'相同嗎？',tone:'plain'},s2:{tone:'plain'},r:{label:'還不知道',tone:'plain'}},hot:['a']},
+   {say:'照樣算格號。算式不認得好壞，任何數字都算得出一個結果。',line:0,show:['a-h','h-s3'],hot:['h','s3']},
+   {say:'比對那一格的 name：0x20000c60 和 0x20000868 不同。',line:2,hide:['a-h','h-s3'],show:['c-s3'],set:{c:{label:'不同',tone:'red'}},hot:['c','s3']},
+   {say:'所以回傳 NULL，意思是「這個位址不是核心物件」。',line:4,set:{r:{label:'NULL',tone:'red'}},hot:['r']},
+  ]};
+
 P.chapter({ series: SER, n: 4 })
   .recall('上回說到，系統呼叫走到 <code>z_mrsh_k_sem_give</code>，它把參數 <code>0x20000938</code> 交給 <code>z_vrfy_k_sem_give</code>。這個數字是 alice 給的，可以是任何值。')
 
@@ -40,8 +76,11 @@ P.chapter({ series: SER, n: 4 })
   .section('建置時先把物件列成表', {
     goal: '知道「哪些位址是核心物件」這份名單從哪裡來。',
     problem: '記憶體裡的位元組不會自己標明「我是 semaphore」。如果讓 user thread 自己登記，它可以說謊。可靠的來源是編譯出來的程式本身：<code>K_SEM_DEFINE</code> 宣告的變數在哪裡、什麼型別，除錯資訊裡全都有。' })
-  .p('建置流程先把程式連結一次，得到一個幾乎完整的 ELF 檔（可執行檔格式）。Python 腳本讀它的 <b>DWARF</b>（除錯資訊：每個變數的型別與位址），挑出型別是核心物件的全域變數，寫成一張表；再把表編譯、連結進最後的韌體。',
+  .p('建置流程先把程式連結成一個幾乎完整的 ELF 檔（可執行檔格式）。Python 腳本讀它的 <b>DWARF</b>（除錯資訊：每個變數的型別與位址），挑出型別是核心物件的全域變數，寫成一張表；再把表編譯、連結進最後的韌體。',
      { cite: [['zephyr/CMakeLists.txt', 'elf file. More information in gen_kobject_list.py --help.'], [F.GK, 'if not elf.has_dwarf_info():']] })
+  .p('下圖看物件表怎麼繞一圈回到韌體裡：')
+  .fig(BLD)
+  .p('表在韌體執行之前就做好了，user thread 沒有機會參與。連結這個 ELF 時就先留好空位，所以加進表之後，物件的位址不變。', { cite: ['zephyr/CMakeLists.txt', '# the same between linking zephyr_prebuilt.elf and zephyr.elf, as'] })
   .code({
     file: F.GK, fn: 'def write_gperf_table(fp, syms, objs, little_endian, static_begin, static_end):', end: 'fp.write(footer)',
     title: '寫表：每個物件一列（節錄）',
@@ -81,22 +120,16 @@ P.chapter({ series: SER, n: 4 })
   .code({
     file: F.HASH, fn: 'z_object_lookup ( const char *str,  size_t len)', end: '#line 44', title: '查表',
     focus: {
-      h: { has: 'unsigned int key = hash((const char *)&str, len);', refs: ['h-k'] },
-      c: { has: 'const char *s = wordlist[key].name;', refs: ['h-c'] },
-      e: { has: 'if (str == s)', refs: ['h-c'] },
+      h: { has: 'unsigned int key = hash((const char *)&str, len);', refs: ['look-h'] },
+      c: { has: 'const char *s = wordlist[key].name;', refs: ['look-c'] },
+      e: { has: 'if (str == s)', refs: ['look-c'] },
     },
   })
   .p('<code>hash</code> 拿位址的最低兩個位元組去查兩次小表再相加，得到格號；然後<b>比對那一格記的位址是否完全相同</b>。alice 亂填的數字就算算出某個格號，位址比不上，結果是 <code>NULL</code>。',
      { cite: [F.HASH, 'return asso_values[(unsigned char)str[1]] + asso_values[(unsigned char)str[0]];'] })
-  .fig({
-    type: 'table', id: 'hk', title: '兩種輸入',
-    cols: ['步驟', 'granted_sem 的位址', '亂填的位址'],
-    rows: [
-      { id: 'h-k', cells: ['算格號', '某一格', '某一格，或超出範圍'] },
-      { id: 'h-c', cells: ['比對 name', '相同 → 回傳那一筆', '不同 → <code>NULL</code>'] },
-    ],
-    caption: '亂填的那一欄是依程式碼推得，沒有另外實測。',
-  })
+  .p('下圖查兩次：先給真的 semaphore，再給 <code>kernel_secret</code> 的位址。看是哪一步把假的擋下來：')
+  .fig(LOOK)
+  .p('擋下它的是'+r('look-c','比對')+'，不是算格號。格號也可能超出表的範圍，這時不用比對，直接回傳 <code>NULL</code>。', { cite: [F.HASH, 'if (key <= MAX_HASH_VALUE)'] })
   .p('<code>k_object_find</code> 在 B14 上就是這個查表函式的別名。<code>nm</code> 顯示兩者同一個位址 <code>0x000000c0</code>。',
      { cite: [F.HASH, '#ifndef CONFIG_DYNAMIC_OBJECTS'] })
   .p('B14 只查這張表。執行期建立物件的設定另有一條串列查找，在 <code>userspace.c</code>。', { cite: [F.UC, 'SYS_DLIST_FOR_EACH_CONTAINER(&obj_list, node, dobj_list) {'] })

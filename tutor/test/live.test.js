@@ -73,7 +73,8 @@ test('走完四節：每節新連線、只帶當節教材、存下筆記、金�
   const all = r.ev.filter(e => e.type === 'point').map(e => e.data), points = all.filter(p => !Array.isArray(p)); // 陣列是程式標的，其他是模型標的
   assert.ok(all.length - points.length >= 4, '每一節作答後，程式都會標');
   assert.equal(points.length, 4);
-  assert.ok(points.every(p => p.type === 'code' && Array.isArray(p.lines) && p.lines.length === 2));
+  const anims = page.sections.map(s => s.blocks.find(b => b.fig?.type === 'anim')); // 有動畫的節先停在第 2 步，其他節標程式碼的行號
+  points.forEach((p, i) => assert.ok(anims[i] ? p.type === 'fig' && p.step === 2 : p.type === 'code' && p.lines?.length === 2, `第 ${i + 1} 節`));
 });
 
 test('用說的要停：存成 wip', async t => {
@@ -318,7 +319,7 @@ test('工具呼叫變成文字：還沒講解就出題，或是其他工具，�
 
 // ---- 講解時的標示（2026-12-27 使用者回報講解時沒有標示） ----
 const page = require('../lib/page').loadPage(bank.page);
-const evidence = async (n, q) => { const { evidencePoints, pointTarget } = await import('../web/core-page.mjs'), sec = page.sections[n - 1]; return evidencePoints(sec, q.evidence).map(p => pointTarget(sec, p.block, p.from, p.to)); };
+const evidence = async (n, q) => { const { evidencePoints, pointTarget } = await import('../web/core-page.mjs'), sec = page.sections[n - 1]; return evidencePoints(sec, q.evidence).map(p => pointTarget(sec, p.block, p.from, p.to, { step: p.step })); };
 const isPoint = t => t === 'point';
 
 test('作答後由程式標出要講的地方，並告訴家教標在哪裡；用點的和用說的都一樣', async t => {

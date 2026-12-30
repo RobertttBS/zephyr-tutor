@@ -686,12 +686,22 @@ async function pages({ url, base, files }) {
     const r = await p.eval(() => { const top = s => document.querySelector(s)?.getBoundingClientRect().top; return { order: top('.chs') < (top('#env') ?? Infinity), draft: [...document.querySelectorAll('.chs .st')].some(e => !/^約 \d+ 分鐘$/.test(e.textContent)), env: document.querySelector('#env')?.textContent.trim().length > 20, bar: document.querySelector('.top').offsetHeight, over: document.documentElement.scrollWidth > innerWidth }; });
     assert.ok(r.order && !r.draft && r.env && r.bar <= 58 && !r.over, `${f}：${JSON.stringify(r)}`);
   }
-  await Promise.all(Array.from({ length: 4 }, async (_, k) => { const t = await A(); await t.view(390, 'light'); for (const l of listLessons().filter((_, i) => i % 4 === k)) {
+  let anims = 0;
+  // 每條平行線要有自己的視窗：同一個視窗只有最前面的分頁會跑 requestAnimationFrame，其他分頁的動畫不會動
+  const lanes = 6;
+  await Promise.all(Array.from({ length: lanes }, async (_, k) => { const t = await (await device())(); await t.view(390, 'light'); for (const l of listLessons().filter((_, i) => i % lanes === k)) {
     await t.go(`${base}/${l.page}`);
     const r = await t.eval(() => ({ skew: (([a, b]) => Math.abs(a - b))([...document.querySelectorAll('#crumb > *')].slice(0, 2).map(e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(); return b.top + b.height / 2; })), bar: document.querySelector('.top').offsetHeight, home: document.querySelector('#home').checkVisibility(), over: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('.top a, .top button, nav.toc summary, .aside summary, .conclude summary')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 40).map(e => `${e.textContent} ${e.getBoundingClientRect().height}`) }));
     assert.ok(r.skew <= 2 && r.bar <= 58 && !r.home && !r.over && !r.small.length, `${l.page}：${JSON.stringify(r)}`);
+    // 有動畫的回：按「下一步」走得到最後一步，沒有錯誤
+    const got = await t.eval(async () => { const out = []; for (const h of document.querySelectorAll('figure.fig .af-fig')) if (h.afApi) {
+      const n = h.afApi.steps, next = h.querySelector('.af-next'), at = () => h.querySelector('.af-count').textContent;
+      for (let i = 2; i <= n; i++) { next.click(); for (let j = 0; j < 60 && at() !== `${i} / ${n}`; j++) await new Promise(r => setTimeout(r, 50)); }
+      out.push([at() === `${n} / ${n}` && next.disabled, h.querySelector('.af-cap-live').textContent === h.afApi.say(n)]);
+    } return out; });
+    assert.ok(got.flat().every(Boolean), `${l.page} 的動畫走不到最後一步`); assert.deepEqual(t.problems.splice(0), [], l.page); anims += got.length;
   } }));
-  ok('章節首頁先看到地圖和目錄；手機頂列只有一行，都好按');
+  ok(`章節首頁先看到地圖和目錄；手機頂列只有一行，都好按；${anims} 張動畫都能一步一步走完`);
 
   // 每一個圖解頁都從頭按到尾，再退一步。「先想再看」打開時，有些步驟要按兩次
   const walk = [...files.keys()].filter(f => f.startsWith('codeviz/') && f.endsWith('.html') && !f.endsWith('/index.html')), broken = []; let steps = 0; assert.ok(walk.length);

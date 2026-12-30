@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch5：確定性排程器","href":"../05-sched/index.html"},"next":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"viz":[{"title":"Ch6 k_work 入門：一件工作、一條清單、一個專門做事的執行緒","href":"../../codeviz/06-irq/intro.html"},{"title":"Ch6 k_work 總覽：送出一件工作，到 handler 被執行","href":"../../codeviz/06-irq/overview.html"}]},"lab":{"title":"在 ISR 裡把同一件工作送出兩次","html":"\u003cp>這個實驗改的是本教材的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\">\u003ccode>apps/lab\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>把 \u003ccode>lab_timer_isr\u003c/code> 裡送出工作的那一行換成：\u003c/p>\u003cpre>submit_ret = k_work_submit(&amp;lab_work);\nsubmit_ret = submit_ret * 10 + k_work_submit(&amp;lab_work);\u003c/pre>\u003cp>原本輸出 \u003ccode>ret=1\u003c/code>。現在十位數是第一次的回傳值，個位數是第二次的。會印出多少？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run\u003c/pre>","answer":"\u003cp>印出 \u003ccode>ret=10\u003c/code>：第一次回傳 1（已排入），第二次回傳 0（已經在排隊，不重複加入）。ISR 還沒結束，工作執行緒沒有機會把它取走。\u003c/p>\u003cp>\u003cb>做完請還原\u003c/b>：各章的實驗和量測共用同一份 \u003ccode>apps/lab\u003c/code> 和 \u003ccode>build-lab\u003c/code>。在教材 repo 執行 \u003ccode>git restore apps/lab\u003c/code>（或把剛才的改動改回去），再用上面同一條 \u003ccode>west build\u003c/code> 重建一次。\u003c/p>"},"series":{"title":"Ch6：中斷處理與延遲執行","subtitle":"IRQ_CONNECT 寫下的 ISR，最後怎麼變成向量表裡的一格？ISR 做不完的事又交給誰？","count":6},"n":6,"title":"把做不完的事交給執行緒（大完結）","predict":{"q":"ISR 呼叫 \u003ccode>k_work_submit\u003c/code> 送出一件工作。工作會在這個呼叫返回之前執行嗎？","a":"不會。ISR 裡不會當場換人，要等中斷結束，才輪到工作執行緒執行。"},"goal":"讓 ISR（或任何人）把一件工作排進佇列，由 workqueue 執行緒稍後執行。","done":"k_work_submit 把 work 接到 k_sys_work_q 的 pending 串列、設 QUEUED、叫醒等在 notifyq 上的 workqueue 執行緒；work_queue_main 取出 work、設 RUNNING、呼叫 handler；B9 的 sysworkq 優先級 -1，所以 thread_a 呼叫 k_work_submit 還沒返回，handler 就已經跑完。","question":null,"recall":"上回說到，direct ISR 讓向量表那一格直接指向 ISR，由回傳值決定要不要呼叫 \u003ccode>z_arm_int_exit\u003c/code>。不管哪一種 ISR 都不能等待：\u003ccode>k_sem_take\u003c/code> 在 ISR 裡只能用 \u003ccode>K_NO_WAIT\u003c/code>，\u003ccode>z_pend_curr\u003c/code> 在 ISR 裡直接 \u003ccode>k_panic\u003c/code>。可是驅動常常要在中斷之後做很多事，中間還要等。這回看 Zephyr 的做法：把「之後要做的事」包成一個 \u003ccode>k_work\u003c/code>，交給一個專門的執行緒。這回改用 \u003ccode>B9\u003c/code>，由 \u003ccode>thread_a\u003c/code>（優先級 7）送出工作。","next":null,"verify":"\u003ccode>thread_a\u003c/code> 呼叫一次 \u003ccode>k_work_submit(&amp;demo_work)\u003c/code>，回傳值是 1；四個時間點在 GDB 量到：","verifyFig":{"type":"table","id":"tl","title":"demo_work 與 sysworkq 的狀態（B9）","cols":["時間點","demo_work.flags","pending","sysworkq","誰在跑"],"rows":[{"cells":["送出之前","\u003ccode>0x0\u003c/code>","空","PENDING（\u003ccode>0x2\u003c/code>）睡在 notifyq","thread_a"]},{"cells":["\u003ccode>z_reschedule\u003c/code> 之前","\u003ccode>0x4\u003c/code> QUEUED","\u003ccode>demo_work\u003c/code>","在 ready queue（\u003ccode>0x80\u003c/code>），cache 指向它","thread_a"],"cls":"hot"},{"cells":["handler 裡","\u003ccode>0x1\u003c/code> RUNNING","空","執行中，IPSR = 0","sysworkq"],"cls":"hot"},{"cells":["\u003ccode>k_sem_take\u003c/code> 返回後","\u003ccode>0x0\u003c/code>","空","PENDING（\u003ccode>0x2\u003c/code>）又睡回 notifyq","thread_a"]}]},"sections":[{"title":"把「之後要做的事」包成一個物件","goal":"demo_work 是一個 16 B 的物件，裡面記著要呼叫的 handler。","problem":"要讓別的執行緒替我們做事，就要把「做什麼」交出去。C 語言裡「做什麼」就是一個函式指標。另外還要能把很多件工作排成一列，並記住每件工作現在的狀態（排隊中、執行中）。","lead":null,"blocks":[{"type":"code","file":"zephyr/samples/subsys/tracing/basic/src/main.c","abs":"~/zephyrproject/zephyr/samples/subsys/tracing/basic/src/main.c","title":"static void demo_work_handler(struct k_work *work)","start":61,"end":69,"lines":[{"n":61,"t":"static void demo_work_handler(struct k_work *work)","off":false},{"n":62,"t":"{","off":false},{"n":63,"t":"    ARG_UNUSED(work);","off":false},{"n":64,"t":"","off":false},{"n":65,"t":"    /* Runs in the system work queue thread context. */","off":false},{"n":66,"t":"    sys_trace_named_event(\"work_run\", 0, 0);","off":false},{"n":67,"t":"    k_sem_give(&work_done);","off":false,"k":"h","refs":["w-h"],"state":null},{"n":68,"t":"}","off":false},{"n":69,"t":"K_WORK_DEFINE(demo_work, demo_work_handler);","off":false,"k":"d","refs":["w-h"],"state":null}],"focus":{"h":67,"d":69},"note":null},{"type":"p","html":"範例的 handler 只做一件事：對一個 semaphore 做 give，讓等待的 \u003ccode>thread_a\u003c/code> 知道工作做完了（\u003ccode>sys_trace_named_event\u003c/code> 是空的，因為 \u003ccode>B9\u003c/code> 關掉了 tracing）。\u003cspan data-ref=\"w-h\">\u003ccode>K_WORK_DEFINE\u003c/code>\u003c/span> 定義一個全域的 \u003ccode>struct k_work\u003c/code>，把 handler 填進去：","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"struct k_work work = Z_WORK_INITIALIZER(work_handler)","line":5415,"approx":null},{"file":"zephyr/include/zephyr/tracing/tracing.h","abs":"~/zephyrproject/zephyr/include/zephyr/tracing/tracing.h","has":"#define sys_trace_named_event(name, arg0, arg1)","line":143,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_work","start":4926,"end":4951,"lines":[{"n":4926,"t":"struct k_work {","off":false},{"n":4927,"t":"/**","off":false},{"n":4928,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":4929,"t":" */","off":false},{"n":4930,"t":"    /* All fields are protected by the work module spinlock. */","off":false},{"n":4931,"t":"","off":false},{"n":4932,"t":"    /* Node to link into k_work_q pending list. */","off":false},{"n":4933,"t":"    sys_snode_t node;","off":false,"k":"n","refs":["w-n"],"state":null},{"n":4934,"t":"","off":false},{"n":4935,"t":"    /* The function to be invoked by the work queue thread. */","off":false},{"n":4936,"t":"    k_work_handler_t handler;","off":false,"k":"h","refs":["w-h"],"state":null},{"n":4937,"t":"","off":false},{"n":4938,"t":"    /* The queue on which the work item was last submitted. */","off":false},{"n":4939,"t":"    struct k_work_q *queue;","off":false,"k":"q","refs":["w-q"],"state":null},{"n":4940,"t":"","off":false},{"gap":6},{"n":4947,"t":"    uint32_t flags;","off":false,"k":"f","refs":["w-f"],"state":null},{"n":4948,"t":"/**","off":false},{"n":4949,"t":" * INTERNAL_HIDDEN @endcond","off":false},{"n":4950,"t":" */","off":false},{"n":4951,"t":"};","off":false}],"focus":{"n":4933,"h":4936,"q":4939,"f":4947},"note":null},{"type":"p","html":"四個欄位各 4 B：\u003cspan data-ref=\"w-n\">\u003ccode>node\u003c/code>\u003c/span> 是單向串列的「下一個」指標，用來排隊；\u003cspan data-ref=\"w-h\">\u003ccode>handler\u003c/code>\u003c/span> 是要呼叫的函式；\u003cspan data-ref=\"w-q\">\u003ccode>queue\u003c/code>\u003c/span> 記住最後送去哪個工作佇列；\u003cspan data-ref=\"w-f\">\u003ccode>flags\u003c/code>\u003c/span> 是狀態位元。這回會看到兩個位元：bit 2 \u003ccode>QUEUED\u003c/code>（在佇列裡排隊）和 bit 0 \u003ccode>RUNNING\u003c/code>（handler 正在執行）。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"K_WORK_QUEUED_BIT = 2,","line":4856,"approx":null}]},{"type":"fig","fig":{"type":"struct","id":"w0","name":"demo_work，送出之前（GDB，B9）","fields":[{"id":"w-n","name":"node.next","val":"0x0"},{"id":"w-h","name":"handler","val":"0xed","note":"demo_work_handler + 1（Thumb）","cls":"hot"},{"id":"w-q","name":"queue","val":"0x0","note":"還沒送出過"},{"id":"w-f","name":"flags","val":"0x0","note":"不在排隊，也沒在執行"}],"caption":"靜態定義剛完成時只有 handler 填好函式位址（+1 為 Thumb 標記），其餘排隊指標與狀態旗標都是 0。"}},{"type":"conclude","html":"K_WORK_DEFINE 產生一個 16 B 的 struct k_work，handler 欄位指向 demo_work_handler，其他欄位都是 0。","proof":"\u003ccode>run_tracing_workload\u003c/code> 斷點：\u003ccode>p/x demo_work\u003c/code> → \u003ccode>{node = {next = 0x0}, handler = 0xed, queue = 0x0, flags = 0x0}\u003c/code>；\u003ccode>sizeof(struct k_work)\u003c/code> = 16"}]},{"title":"準備一個專門等工作的執行緒","goal":"開機後有一個優先級 -1 的執行緒 sysworkq，平常睡在 notifyq 上等工作。","problem":"工作要有人做。Zephyr 準備了一個「系統工作佇列」\u003ccode>k_sys_work_q\u003c/code>：一個串列放排隊的工作，加上一個執行緒負責一件一件拿出來做。沒有工作時，這個執行緒不能空轉浪費 CPU，要睡著；有工作時，要有人把它叫醒。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/system_work_q.c","abs":"~/zephyrproject/zephyr/kernel/system_work_q.c","title":"static void sys_work_q_init(void)","start":22,"end":35,"lines":[{"n":22,"t":"static void sys_work_q_init(void)","off":false},{"n":23,"t":"{","off":false},{"n":24,"t":"    static const struct k_work_queue_config cfg = {","off":false},{"n":25,"t":"        .name = \"sysworkq\",","off":false},{"n":26,"t":"        .no_yield = IS_ENABLED(CONFIG_SYSTEM_WORKQUEUE_NO_YIELD),","off":false},{"n":27,"t":"        .essential = true,","off":false},{"n":28,"t":"        .work_timeout_ms = CONFIG_SYSTEM_WORKQUEUE_WORK_TIMEOUT_MS,","off":false},{"n":29,"t":"    };","off":false},{"n":30,"t":"","off":false},{"n":31,"t":"    k_work_queue_start(&k_sys_work_q,","off":false,"k":"st","refs":["q-t"],"state":null},{"n":32,"t":"                sys_work_q_stack,","off":false},{"n":33,"t":"                K_KERNEL_STACK_SIZEOF(sys_work_q_stack),","off":false},{"n":34,"t":"                CONFIG_SYSTEM_WORKQUEUE_PRIORITY, &cfg);","off":false,"k":"pr","refs":["q-p"],"state":null},{"n":35,"t":"}","off":false}],"focus":{"st":31,"pr":34},"note":null},{"type":"p","html":"\u003cspan data-ref=\"q-t\">\u003ccode>k_work_queue_start\u003c/code>\u003c/span> 用 \u003ccode>sys_work_q_stack\u003c/code>（1024 B）建立一個名叫 \u003ccode>sysworkq\u003c/code> 的執行緒，優先級是 \u003cspan data-ref=\"q-p\">\u003ccode>CONFIG_SYSTEM_WORKQUEUE_PRIORITY\u003c/code>\u003c/span>，\u003ccode>B9\u003c/code> 是 -1，比 \u003ccode>thread_a\u003c/code> 的 7 重要。\u003ccode>sys_work_q_init\u003c/code> 由 \u003ccode>K_KERNEL_INIT_POST\u003c/code> 登記，在開機初始化時執行。工作佇列的結構：","cite":[{"file":"zephyr/kernel/system_work_q.c","abs":"~/zephyrproject/zephyr/kernel/system_work_q.c","has":"K_KERNEL_INIT_POST(sys_work_q_init);","line":41,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_work_q","start":5124,"end":5161,"lines":[{"n":5124,"t":"struct k_work_q {","off":false},{"n":5125,"t":"/**","off":false},{"n":5126,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":5127,"t":" */","off":false},{"n":5128,"t":"    /* The thread that animates the work. */","off":false},{"n":5129,"t":"    __deprecated struct k_thread thread;","off":false,"k":"th","refs":["q-t"],"state":null},{"n":5130,"t":"","off":false},{"n":5131,"t":"    /* The thread ID that animates the work. This may be an external thread","off":false},{"n":5132,"t":"     * if k_work_queue_run() is used.","off":false},{"n":5133,"t":"     */","off":false},{"n":5134,"t":"    k_tid_t thread_id;","off":false},{"n":5135,"t":"","off":false},{"gap":3},{"n":5139,"t":"","off":false},{"n":5140,"t":"    /* List of k_work items to be worked. */","off":false},{"n":5141,"t":"    sys_slist_t pending;","off":false,"k":"p","refs":["q-pend"],"state":null},{"n":5142,"t":"","off":false},{"n":5143,"t":"    /* Wait queue for idle work thread. */","off":false},{"n":5144,"t":"    _wait_q_t notifyq;","off":false,"k":"n","refs":["q-nq"],"state":null},{"n":5145,"t":"","off":false},{"n":5146,"t":"    /* Wait queue for threads waiting for the queue to drain. */","off":false},{"n":5147,"t":"    _wait_q_t drainq;","off":false},{"n":5148,"t":"","off":false},{"n":5149,"t":"    /* Flags describing queue state. */","off":false},{"n":5150,"t":"    uint32_t flags;","off":false,"k":"f","refs":["q-f"],"state":null},{"n":5151,"t":"","off":false},{"gap":6},{"n":5158,"t":"/**","off":false},{"n":5159,"t":" * INTERNAL_HIDDEN @endcond","off":false},{"n":5160,"t":" */","off":false},{"n":5161,"t":"};","off":false}],"focus":{"th":5129,"p":5141,"n":5144,"f":5150},"note":null},{"type":"p","html":"最前面的 \u003cspan data-ref=\"q-t\">\u003ccode>thread\u003c/code>\u003c/span> 就是 sysworkq 這個執行緒的結構，\u003ccode>thread_id\u003c/code> 指回它，所以兩者位址相同。\u003cspan data-ref=\"q-pend\">\u003ccode>pending\u003c/code>\u003c/span> 是排隊的工作串列，\u003cspan data-ref=\"q-nq\">\u003ccode>notifyq\u003c/code>\u003c/span> 是一個等待佇列（\u003ccode>_wait_q_t\u003c/code>），空閒的工作執行緒就睡在這裡。執行緒的主迴圈每一圈先看 \u003ccode>pending\u003c/code>，拿不到工作時這樣睡："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static void work_queue_main(void *workq_ptr, void *p2, void *p3)","start":671,"end":801,"lines":[{"n":734,"t":"        if (work == NULL) {","off":false},{"gap":5},{"n":740,"t":"","off":false},{"n":741,"t":"            (void)z_sched_wait(&work_lock, key, &queue->notifyq,","off":false,"k":"w","refs":["q-st","q-nq"],"state":null},{"n":742,"t":"                       K_FOREVER, NULL);","off":false},{"n":743,"t":"            continue;","off":false},{"n":744,"t":"        }","off":false}],"focus":{"w":741},"note":null},{"type":"p","html":"\u003cspan data-ref=\"q-st\">\u003ccode>z_sched_wait\u003c/code>\u003c/span> 把自己放進 \u003ccode>notifyq\u003c/code>、狀態設成 PENDING，然後換別人跑。等有人叫醒它，就 \u003ccode>continue\u003c/code> 回到迴圈開頭，再看一次 \u003ccode>pending\u003c/code>。"},{"type":"fig","fig":{"type":"struct","id":"q0","name":"k_sys_work_q，送出之前（GDB，B9）","fields":[{"id":"q-t","name":"thread_id","val":"&k_sys_work_q.thread","note":"執行緒結構就嵌在佇列最前面"},{"id":"q-p","name":"thread.base.prio","val":"-1","cls":"hot"},{"id":"q-st","name":"thread.base.thread_state","val":"0x2","note":"_THREAD_PENDING：睡著"},{"id":"q-nq","name":"thread.base.pended_on","val":"&k_sys_work_q.notifyq"},{"id":"q-pend","name":"pending","val":"{head = 0x0, tail = 0x0}","note":"沒有工作"},{"id":"q-f","name":"flags","val":"0x1","note":"bit 0 STARTED"}],"caption":"struct k_work_q 開頭直接內嵌 struct k_thread，因此佇列的位址同時也是 sysworkq 執行緒本身的位址。"}},{"type":"conclude","html":"開機時 sys_work_q_init 建立優先級 -1 的 sysworkq；沒有工作時它在 work_queue_main 裡呼叫 z_sched_wait，睡在 notifyq 上。","proof":"\u003ccode>run_tracing_workload\u003c/code> 斷點：\u003ccode>k_sys_work_q.thread.base.thread_state\u003c/code> = \u003ccode>0x2\u003c/code>、\u003ccode>pended_on\u003c/code> = \u003ccode>0x2000055c\u003c/code>（\u003ccode>&amp;k_sys_work_q.notifyq\u003c/code>）、\u003ccode>pending\u003c/code> 為空、\u003ccode>flags\u003c/code> = \u003ccode>0x1\u003c/code>、\u003ccode>prio\u003c/code> = -1"}]},{"title":"把工作排進佇列，叫醒工作執行緒","goal":"k_work_submit 之後，demo_work 在 pending 串列上、flags 是 QUEUED，sysworkq 變成可以執行。","problem":"送出工作要做三件事：把 \u003ccode>demo_work\u003c/code> 接到 \u003ccode>pending\u003c/code> 串列尾端、在它身上記「排隊中」、把睡在 \u003ccode>notifyq\u003c/code> 上的執行緒叫醒。還要擋掉一個情況：同一件工作已經在排隊，又被送一次，不能在串列上出現兩次。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"int k_work_submit(struct k_work *work)","start":410,"end":419,"lines":[{"n":410,"t":"int k_work_submit(struct k_work *work)","off":false},{"n":411,"t":"{","off":false},{"n":412,"t":"    SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_work, submit, work);","off":false},{"n":413,"t":"","off":false},{"n":414,"t":"    int ret = z_work_submit_to_queue(&k_sys_work_q, work);","off":false,"k":"s","refs":["s-q"],"state":null},{"n":415,"t":"","off":false},{"n":416,"t":"    SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_work, submit, work, ret);","off":false},{"n":417,"t":"","off":false},{"n":418,"t":"    return ret;","off":false},{"n":419,"t":"}","off":false}],"focus":{"s":414},"note":null},{"type":"p","html":"\u003ccode>k_work_submit\u003c/code> 就是「送到 \u003cspan data-ref=\"s-q\">\u003ccode>k_sys_work_q\u003c/code>\u003c/span>」。\u003ccode>B9\u003c/code> 沒開 TRACING，前後兩行是空的。往下一層，\u003ccode>submit_to_queue_locked\u003c/code> 先看工作的狀態："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static int submit_to_queue_locked(struct k_work *work, …)","start":320,"end":365,"lines":[{"n":325,"t":"    if (flag_test(&work->flags, K_WORK_CANCELING_BIT)) {","off":false},{"gap":2},{"n":328,"t":"    } else if (!flag_test(&work->flags, K_WORK_QUEUED_BIT)) {","off":false,"k":"chk","refs":["s-f"],"state":null},{"n":329,"t":"        /* Not currently queued */","off":false},{"n":330,"t":"        ret = 1;","off":false},{"n":331,"t":"","off":false},{"gap":5},{"n":337,"t":"","off":false},{"gap":9},{"n":347,"t":"","off":false},{"n":348,"t":"        int rc = queue_submit_locked(*queuep, work);","off":false,"k":"sub","refs":["s-pend"],"state":null},{"n":349,"t":"","off":false},{"n":350,"t":"        if (rc \u003c 0) {","off":false},{"n":351,"t":"            ret = rc;","off":false},{"n":352,"t":"        } else {","off":false},{"n":353,"t":"            flag_set(&work->flags, K_WORK_QUEUED_BIT);","off":false,"k":"set","refs":["s-f"],"state":null},{"n":354,"t":"            work->queue = *queuep;","off":false,"k":"q","refs":["s-q"],"state":null},{"n":355,"t":"        }","off":false},{"n":356,"t":"    } else {","off":false},{"n":357,"t":"        /* Already queued, do nothing. */","off":false},{"n":358,"t":"    }","off":false}],"focus":{"chk":328,"sub":348,"set":353,"q":354},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-f\">只有 \u003ccode>QUEUED\u003c/code> 還沒設\u003c/span>才真的送出；已經在排隊就什麼都不做，回傳 0。送出成功後設 \u003ccode>QUEUED\u003c/code>、把 \u003cspan data-ref=\"s-q\">\u003ccode>queue\u003c/code>\u003c/span> 記成 \u003ccode>k_sys_work_q\u003c/code>。中間略過的兩段處理「沒指定佇列」和「工作正在執行」的情況。真正接上串列的是 \u003ccode>queue_submit_locked\u003c/code>："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static inline int queue_submit_locked(struct k_work_q *queue, …)","start":260,"end":292,"lines":[{"n":279,"t":"    if (!flag_test(&queue->flags, K_WORK_QUEUE_STARTED_BIT)) {","off":false},{"n":280,"t":"        ret = -ENODEV;","off":false},{"n":281,"t":"    } else if (draining && !chained) {","off":false},{"n":282,"t":"        ret = -EBUSY;","off":false},{"n":283,"t":"    } else if (plugged && !draining) {","off":false},{"n":284,"t":"        ret = -EBUSY;","off":false},{"n":285,"t":"    } else {","off":false},{"n":286,"t":"        sys_slist_append(&queue->pending, &work->node);","off":false,"k":"ap","refs":["s-pend"],"state":null},{"n":287,"t":"        ret = 1;","off":false},{"n":288,"t":"        (void)notify_queue_locked(queue);","off":false,"k":"nt","refs":["s-st"],"state":null},{"n":289,"t":"    }","off":false}],"focus":{"ap":286,"nt":288},"note":null},{"type":"p","html":"佇列要已經啟動、沒有在排空（drain）或被塞住（plug）。通過後 \u003cspan data-ref=\"s-pend\">\u003ccode>sys_slist_append\u003c/code>\u003c/span> 把 \u003ccode>demo_work.node\u003c/code> 接到 \u003ccode>pending\u003c/code> 尾端，然後 \u003cspan data-ref=\"s-st\">\u003ccode>notify_queue_locked\u003c/code>\u003c/span> 叫醒等的人："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static inline bool notify_queue_locked(struct k_work_q *queue)","start":230,"end":239,"lines":[{"n":230,"t":"static inline bool notify_queue_locked(struct k_work_q *queue)","off":false},{"n":231,"t":"{","off":false},{"n":232,"t":"    bool rv = false;","off":false},{"n":233,"t":"","off":false},{"n":234,"t":"    if (queue != NULL) {","off":false},{"n":235,"t":"        rv = z_sched_wake(&queue->notifyq, 0, NULL);","off":false,"k":"wk","refs":["s-st"],"state":null},{"n":236,"t":"    }","off":false},{"n":237,"t":"","off":false},{"n":238,"t":"    return rv;","off":false},{"n":239,"t":"}","off":false}],"focus":{"wk":235},"note":null},{"type":"p","html":"\u003ccode>z_sched_wake\u003c/code> 從 \u003ccode>notifyq\u003c/code> 取出第一個等待的執行緒，讓它變成可以執行，放進 ready queue。sysworkq 的優先級比 \u003ccode>thread_a\u003c/code> 高，所以 \u003ccode>ready_q.cache\u003c/code> 變成 sysworkq。"},{"type":"fig","fig":{"type":"struct","id":"q1","name":"送出後、z_reschedule 之前（GDB，work.c:390）","fields":[{"id":"s-f","name":"demo_work.flags","val":"0x4","note":"bit 2 QUEUED","cls":"hot"},{"id":"s-q","name":"demo_work.queue","val":"&k_sys_work_q"},{"id":"s-pend","name":"k_sys_work_q.pending","val":"head = tail = &demo_work.node","note":"唯一一件","cls":"hot"},{"id":"s-st","name":"sysworkq 的 thread_state","val":"0x80","note":"_THREAD_QUEUED：在 ready queue 裡；pended_on = 0x0"},{"id":"s-c","name":"_kernel.ready_q.cache","val":"sysworkq"},{"id":"s-cur","name":"_kernel.cpus[0].current","val":"thread_a（prio 7）"}],"caption":"這是呼叫 z_reschedule 前一刻的快照：sysworkq 已被叫醒並寫進 ready_q.cache，但處理器還在低優先級的 thread_a 手上。"}},{"type":"conclude","html":"submit_to_queue_locked 設 QUEUED、queue_submit_locked 把 demo_work 接到 pending 尾端並叫醒 sysworkq；這時 sysworkq 已在 ready queue，cache 指向它，但 CPU 還在 thread_a。","proof":"\u003ccode>work.c:390\u003c/code> 斷點：\u003ccode>demo_work.flags\u003c/code> = \u003ccode>0x4\u003c/code>、\u003ccode>pending\u003c/code> = \u003ccode>{0x20000008, 0x20000008}\u003c/code>、sysworkq \u003ccode>thread_state\u003c/code> = \u003ccode>0x80\u003c/code>、\u003ccode>pended_on\u003c/code> = \u003ccode>0x0\u003c/code>、\u003ccode>cache\u003c/code> = \u003ccode>0x20000498\u003c/code>、\u003ccode>current\u003c/code> = \u003ccode>0x200000d0\u003c/code>"}]},{"title":"換工作執行緒上場，呼叫 handler","goal":"thread_a 還在 k_work_submit 裡，sysworkq 就搶到 CPU，取出 demo_work、設 RUNNING、呼叫 handler。","problem":"上一節結束時，比較重要的 sysworkq 已經能跑，CPU 卻還在 \u003ccode>thread_a\u003c/code>。要有人檢查「該不該換人」，然後 sysworkq 要從 \u003ccode>z_sched_wait\u003c/code> 醒來，拿到那件工作。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"int z_work_submit_to_queue(struct k_work_q *queue, …)","start":378,"end":396,"lines":[{"n":386,"t":"    int ret = submit_to_queue_locked(work, &queue);","off":false},{"n":387,"t":"","off":false},{"n":388,"t":"    /* No need to reschedule if the submission failed. */","off":false},{"n":389,"t":"    if (ret > 0) {","off":false},{"n":390,"t":"        z_reschedule(&work_lock, key);","off":false,"k":"rs","refs":["h-sw"],"state":null},{"n":391,"t":"    } else {","off":false},{"n":392,"t":"        k_spin_unlock(&work_lock, key);","off":false},{"n":393,"t":"    }","off":false}],"focus":{"rs":390},"note":null},{"type":"p","html":"送出成功時 \u003ccode>ret\u003c/code> 大於 0：一般是 1；如果工作正在執行時又被送一次，是 2。這次是 1，所以呼叫 \u003cspan data-ref=\"h-sw\">\u003ccode>z_reschedule\u003c/code>\u003c/span>。上回看過它裡面的 \u003ccode>resched\u003c/code>：不在 ISR 裡、中斷沒鎖，而且 cache ≠ current，所以呼叫 \u003ccode>z_swap\u003c/code>，經過 \u003ca href=\"../04-thread/index.html\">Ch4\u003c/a> 的 PendSV 換成 sysworkq。sysworkq 從 \u003ccode>z_sched_wait\u003c/code> 返回，\u003ccode>continue\u003c/code> 回到迴圈開頭：","cite":[{"file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","has":"ret = 2;","line":345,"approx":null},{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"if (resched(key.key) && need_swap()) {","line":231,"approx":null}]},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static void work_queue_main(void *workq_ptr, void *p2, void *p3)","start":671,"end":801,"lines":[{"n":686,"t":"        node = sys_slist_get(&queue->pending);","off":false,"k":"g","refs":["h-pend"],"state":null},{"n":687,"t":"        if (node != NULL) {","off":false},{"gap":3},{"n":691,"t":"            flag_set(&queue->flags, K_WORK_QUEUE_BUSY_BIT);","off":false,"k":"b","refs":["h-qf"],"state":null},{"n":692,"t":"            work = CONTAINER_OF(node, struct k_work, node);","off":false},{"n":693,"t":"            flag_set(&work->flags, K_WORK_RUNNING_BIT);","off":false,"k":"rn","refs":["h-f"],"state":null},{"n":694,"t":"            flag_clear(&work->flags, K_WORK_QUEUED_BIT);","off":false,"k":"cq","refs":["h-f"],"state":null},{"n":695,"t":"","off":false},{"gap":12},{"n":708,"t":"            handler = work->handler;","off":false},{"gap":23},{"n":732,"t":"        }","off":false}],"focus":{"g":686,"b":691,"rn":693,"cq":694},"note":null},{"type":"p","html":"\u003cspan data-ref=\"h-pend\">\u003ccode>sys_slist_get\u003c/code>\u003c/span> 從串列頭拿出 \u003ccode>demo_work.node\u003c/code>；\u003ccode>CONTAINER_OF\u003c/code> 從 \u003ccode>node\u003c/code> 的位址算回整個 \u003ccode>struct k_work\u003c/code>（\u003ccode>node\u003c/code> 是第一個欄位，所以位址相同）。接著\u003cspan data-ref=\"h-f\">設 \u003ccode>RUNNING\u003c/code>、清 \u003ccode>QUEUED\u003c/code>\u003c/span>，佇列也\u003cspan data-ref=\"h-qf\">設 \u003ccode>BUSY\u003c/code>\u003c/span>。略過的是佇列正在排空或要停止時走的分支。放開鎖之後才呼叫 handler："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static void work_queue_main(void *workq_ptr, void *p2, void *p3)","start":671,"end":801,"lines":[{"n":752,"t":"        __ASSERT_NO_MSG(handler != NULL);","off":false},{"n":753,"t":"        SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_work, handler, work);","off":false},{"n":754,"t":"        handler(work);","off":false,"k":"c","refs":["h-bt"],"state":null},{"n":755,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_work, handler, work);","off":false}],"focus":{"c":754},"note":null},{"type":"p","html":"\u003cspan data-ref=\"h-bt\">\u003ccode>handler(work)\u003c/code>\u003c/span> 是在 sysworkq 這個執行緒裡執行的：IPSR 是 0，這裡可以等待、可以拿 mutex（互斥鎖，一次只讓一個執行緒持有，\u003ca href=\"../08-ipc/index.html\">Ch8\u003c/a> 詳講）。\u003cb>但等待有代價\u003c/b>：整個佇列只有 sysworkq 這一個執行緒，handler 返回之前，排在後面的工作都不能執行，而所有用 \u003ccode>k_work_submit\u003c/code> 的程式都共用這個佇列。handler 返回後，迴圈清掉 \u003ccode>RUNNING\u003c/code> 和 \u003ccode>BUSY\u003c/code>，再回去看 \u003ccode>pending\u003c/code>；空了就又睡回 \u003ccode>notifyq\u003c/code>。","cite":[{"file":"zephyr/doc/kernel/services/threads/workqueue.rst","abs":"~/zephyrproject/zephyr/doc/kernel/services/threads/workqueue.rst","has":"its queue until the handler function finishes executing.","line":79,"approx":null}]},{"type":"fig","fig":{"type":"struct","id":"h1","name":"demo_work_handler 斷點（GDB，B9）","fields":[{"id":"h-sw","name":"_kernel.cpus[0].current","val":"sysworkq","cls":"hot"},{"id":"h-f","name":"demo_work.flags","val":"0x1","note":"bit 0 RUNNING；QUEUED 已清","cls":"hot"},{"id":"h-pend","name":"k_sys_work_q.pending","val":"{head = 0x0, tail = 0x0}","note":"已被取走"},{"id":"h-qf","name":"k_sys_work_q.flags","val":"0x3","note":"STARTED | BUSY"},{"id":"h-bt","name":"IPSR","val":"0","note":"執行緒模式，不是 ISR"}],"caption":"換上 sysworkq 後，IPSR 為 0（一般執行緒模式），demo_work 已從 pending 取下並改標 RUNNING。handler 內可以呼叫會等待的 API，但後面的工作會跟著一起等。"}},{"type":"conclude","html":"z_reschedule 讓優先級 -1 的 sysworkq 搶到 CPU；work_queue_main 取出 demo_work、設 RUNNING、清 QUEUED，在執行緒模式呼叫 demo_work_handler。","proof":"\u003ccode>demo_work_handler\u003c/code> 斷點：\u003ccode>demo_work.flags\u003c/code> = \u003ccode>0x1\u003c/code>、\u003ccode>pending\u003c/code> 為空、\u003ccode>k_sys_work_q.flags\u003c/code> = \u003ccode>0x3\u003c/code>、IPSR = 0、\u003ccode>current\u003c/code> = \u003ccode>0x20000498\u003c/code>；\u003ccode>bt\u003c/code>：\u003ccode>demo_work_handler\u003c/code> ← \u003ccode>work_queue_main (work.c:754)\u003c/code> ← \u003ccode>z_thread_entry\u003c/code>"}]},{"title":"從中斷到 handler：把整章接起來","goal":"看清楚一個驅動怎麼把這 6 回串起來：硬體中斷 → ISR 只做最少的事 → k_work_submit → 工作執行緒做剩下的事。","problem":"\u003ccode>B9\u003c/code> 的範例從執行緒送出工作。真實驅動通常是在 ISR 裡送出：ISR 讀完硬體、清掉中斷，把後續交給 \u003ccode>k_work\u003c/code>。在 ISR 裡呼叫 \u003ccode>k_work_submit\u003c/code> 時，上一節的 \u003ccode>z_reschedule\u003c/code> 會怎麼做？這一節改用本教材的範例 \u003ccode>B10\u003c/code>，它在計時器 ISR 裡送出工作。","lead":null,"blocks":[{"type":"code","file":"apps/lab/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/lab/src/main.c","title":"void lab_timer_isr(struct k_timer *timer)","start":36,"end":40,"lines":[{"n":36,"t":"void lab_timer_isr(struct k_timer *timer)","off":false},{"n":37,"t":"{","off":false},{"n":38,"t":"    isr_ipsr = __get_IPSR();","off":false},{"n":39,"t":"    submit_ret = k_work_submit(&lab_work);","off":false,"k":"sub","refs":["f-isr"],"state":null},{"n":40,"t":"}","off":false}],"focus":{"sub":39},"note":null},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static inline int queue_submit_locked(struct k_work_q *queue, …)","start":260,"end":292,"lines":[{"n":268,"t":"    bool chained = (_current == queue->thread_id) && !k_is_in_isr();","off":false,"k":"ch","refs":["f-isr"],"state":null}],"focus":{"ch":268},"note":null},{"type":"p","html":"工作佇列的程式碼本身就考慮到 ISR：判斷「是不是工作執行緒自己送的」時，要先排除 \u003cspan data-ref=\"f-isr\">\u003ccode>k_is_in_isr()\u003c/code>\u003c/span>，因為\u003cspan data-ref=\"f-hw\">硬體中斷\u003c/span>經\u003cspan data-ref=\"f-vt\">向量表\u003c/span>與 \u003cspan data-ref=\"f-wr\">\u003ccode>_isr_wrapper\u003c/code>\u003c/span> 進來執行 ISR 時，\u003ccode>_current\u003c/code> 是被打斷的執行緒，可能剛好就是工作執行緒。\u003ccode>k_work_submit\u003c/code> 這條路上只有 spinlock（一種很短的鎖：拿鎖時關中斷，拿不到也不會睡著），沒有任何等待，所以 ISR 可以呼叫它。上回看過，\u003ccode>resched\u003c/code> 在 ISR 裡回傳 false，\u003ccode>z_reschedule\u003c/code> 不當場換人；ISR 結束時 \u003cspan data-ref=\"f-ex\">\u003ccode>z_arm_exc_exit\u003c/code>\u003c/span> 看到 cache ≠ current，設 PendSV，等所有 ISR 返回後才換成 \u003cspan data-ref=\"f-wq\">\u003ccode>sysworkq\u003c/code>\u003c/span> 呼叫 \u003cspan data-ref=\"f-h\">\u003ccode>handler(work)\u003c/code>\u003c/span>。"},{"type":"p","html":"\u003ccode>B10\u003c/code> 的入口和上面說的有一點不同。它用的是 SysTick（例外 15），不是外部中斷：向量表第 15 格直接放 \u003ccode>sys_clock_isr\u003c/code>，不經過 \u003ccode>_isr_wrapper\u003c/code>。\u003ccode>sys_clock_isr\u003c/code> 呼叫計時器的到期函式 \u003ccode>lab_timer_isr\u003c/code>，最後自己呼叫 \u003ccode>z_arm_int_exit\u003c/code>（上回說過，就是 \u003ccode>z_arm_exc_exit\u003c/code>）。從 \u003ccode>k_work_submit\u003c/code> 開始，兩種入口走的路完全相同。","cite":[{"file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","has":"__attribute__((interrupt(\"IRQ\"))) void sys_clock_isr(void)","line":307,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"cmp","title":"同一個 k_work_submit，從執行緒送和從 ISR 送","cols":["","thread_a 送出（B9）","計時器 ISR 送出（B10）"],"rows":[{"cells":["\u003ccode>k_is_in_isr()\u003c/code>","0（IPSR = 0）","1（IPSR = 15，SysTick）"]},{"cells":["\u003ccode>resched()\u003c/code>","true","false"]},{"cells":["\u003ccode>z_reschedule\u003c/code>","呼叫 \u003ccode>z_swap\u003c/code>，當場換人","不換人，直接返回"]},{"cells":["誰讓工作執行緒上場","\u003ccode>z_swap\u003c/code>","ISR 收尾的 \u003ccode>z_arm_exc_exit\u003c/code>：cache ≠ current 時設 PendSV"],"cls":"hot"},{"cells":["handler 什麼時候跑","\u003ccode>k_work_submit\u003c/code> 返回之前","所有 ISR 都返回之後"]}],"caption":"執行緒送出時當場透過 z_swap 讓位；ISR 送出時只改好 ready_q.cache，把真正的換人留給中斷收尾的 PendSV。B10 的 IPSR、cache、current 是 GDB 讀到的，其他由原始碼得出。"}},{"type":"p","html":"從 ISR 送出時，事情分散在三個地方發生。照時間排開，每一列是 \u003ccode>B10\u003c/code> 上一個 GDB 停點："},{"type":"fig","fig":{"type":"table","id":"when","title":"從 ISR 送出一件工作的時間順序（B10，GDB）","cols":["停在哪裡","CPU 正在處理","current","接下來發生的事"],"rows":[{"cells":["① \u003ccode>lab_timer_isr\u003c/code>","例外 15（SysTick）","idle","呼叫 \u003ccode>k_work_submit\u003c/code>：工作排進佇列、叫醒 sysworkq"]},{"cells":["② \u003ccode>z_arm_exc_exit\u003c/code>","還在同一個 ISR","idle；\u003ccode>cache\u003c/code> 已是 sysworkq","\u003ccode>lab_work.flags\u003c/code> 已是 \u003ccode>0x4\u003c/code>（QUEUED）。cache ≠ current，所以設 PendSV"],"cls":"hot"},{"cells":["③ \u003ccode>z_arm_pendsv\u003c/code>","例外 14（PendSV）","idle，正要換掉","存下 idle 的暫存器，換成 sysworkq（Ch4）"],"cls":"hot"},{"cells":["④ \u003ccode>lab_work_handler\u003c/code>","沒有例外（IPSR = 0）","sysworkq","在執行緒模式做剩下的事"]}],"caption":"①② 是同一個 ISR，③ 換人，④ 才是執行緒。工作在 ① 就送出了，卻要到 ④ 才開始做。③ 的 current 沒有單獨量，由 ② 和 Ch4 的程式碼推得。"}},{"type":"fig","fig":{"type":"flow","id":"all","title":"一個中斷的後續工作怎麼被執行（第 1–6 回）","nodes":[{"id":"f-hw","label":"IRQ n 發生","sub":"NVIC pending","kind":"hw","col":0,"row":0},{"id":"f-vt","label":"向量表第 16+n 格","sub":"第 1–3 回","kind":"mem","col":1,"row":0},{"id":"f-wr","label":"_isr_wrapper","sub":"查 _sw_isr_table（第 4 回）","kind":"code","col":2,"row":0},{"id":"f-isr","label":"ISR","sub":"k_work_submit；不能等待","kind":"code","col":2,"row":1},{"id":"f-ex","label":"z_arm_exc_exit","sub":"cache ≠ current → PendSV","kind":"code","col":1,"row":1},{"id":"f-wq","label":"sysworkq","sub":"work_queue_main 取出 work","kind":"code","col":0,"row":1},{"id":"f-h","label":"handler(work)","sub":"執行緒模式，可以等待","kind":"ok","col":0,"row":2}],"edges":[{"from":"f-hw","to":"f-vt","kind":"pass"},{"from":"f-vt","to":"f-wr","kind":"call"},{"from":"f-wr","to":"f-isr","kind":"call"},{"from":"f-isr","to":"f-ex","kind":"pass"},{"from":"f-ex","to":"f-wq","kind":"pass"},{"from":"f-wq","to":"f-h","kind":"call"}],"caption":"上半部（前五格）在中斷模式快速收尾，下半部（後兩格）切回執行緒模式慢慢做完可等待的工作。"}},{"type":"conclude","html":"ISR 只做讀硬體和 k_work_submit；submit 不會等待，ISR 裡也不當場換人，而是由 z_arm_exc_exit 設 PendSV，返回後由工作執行緒呼叫 handler。","proof":"\u003ccode>B10\u003c/code>，計時器 ISR 呼叫 \u003ccode>k_work_submit\u003c/code>：ISR 裡 IPSR=15、current 是 idle。到 \u003ccode>z_arm_exc_exit\u003c/code>：\u003ccode>lab_work.flags\u003c/code>=\u003ccode>0x4\u003c/code>（QUEUED）、cache 已是 sysworkq、current 仍是 idle。接著進入 PendSV（VECTACTIVE=14）。handler 裡 IPSR=0、current 是 sysworkq"}]}],"minutes":16,"prev":{"n":5,"title":"跳過查表：direct ISR 與 ISR 的限制","href":"05-direct-isr.html","ready":true},"nextCh":null,"toc":[{"n":1,"title":"讓 CPU 知道中斷來了要跳去哪","href":"01-two-tables.html"},{"n":2,"title":"把 IRQ_CONNECT 的參數留在 ELF 裡","href":"02-irq-connect.html"},{"n":3,"title":"在 build 時把紀錄排成兩張表","href":"03-gen-isr-tables.html"},{"n":4,"title":"中斷發生時找到 ISR 和它的參數","href":"04-isr-wrapper.html"},{"n":5,"title":"跳過查表：direct ISR 與 ISR 的限制","href":"05-direct-isr.html"},{"n":6,"title":"把做不完的事交給執行緒（大完結）","href":"06-k-work.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-work/zephyr/.config","hash":"f9c10a907952ff31"},"files":["zephyr/samples/subsys/tracing/basic/src/main.c","zephyr/include/zephyr/kernel.h","zephyr/kernel/system_work_q.c","zephyr/kernel/work.c","apps/lab/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B8 (qemu_cortex_m3 / tests/arch/common/gen_isr_table)：第 1–5 回 · B9 (qemu_cortex_m3 / samples/subsys/tracing/basic, TRACING=n)：第 6 回 · 第 6 回最後一節（從 ISR 送出工作）用 B10 (apps/lab)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch5：確定性排程器","href":"../05-sched/index.html"},"next":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"viz":[{"title":"Ch6 k_work 入門：一件工作、一條清單、一個專門做事的執行緒","href":"../../codeviz/06-irq/intro.html"},{"title":"Ch6 k_work 總覽：送出一件工作，到 handler 被執行","href":"../../codeviz/06-irq/overview.html"}]},"lab":{"title":"在 ISR 裡把同一件工作送出兩次","html":"\u003cp>這個實驗改的是本教材的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/lab\">\u003ccode>apps/lab\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>把 \u003ccode>lab_timer_isr\u003c/code> 裡送出工作的那一行換成：\u003c/p>\u003cpre>submit_ret = k_work_submit(&amp;lab_work);\nsubmit_ret = submit_ret * 10 + k_work_submit(&amp;lab_work);\u003c/pre>\u003cp>原本輸出 \u003ccode>ret=1\u003c/code>。現在十位數是第一次的回傳值，個位數是第二次的。會印出多少？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_m3 &lt;repo&gt;/apps/lab -d build-lab\nwest build -d build-lab -t run\u003c/pre>","answer":"\u003cp>印出 \u003ccode>ret=10\u003c/code>：第一次回傳 1（已排入），第二次回傳 0（已經在排隊，不重複加入）。ISR 還沒結束，工作執行緒沒有機會把它取走。\u003c/p>\u003cp>\u003cb>做完請還原\u003c/b>：各章的實驗和量測共用同一份 \u003ccode>apps/lab\u003c/code> 和 \u003ccode>build-lab\u003c/code>。在教材 repo 執行 \u003ccode>git restore apps/lab\u003c/code>（或把剛才的改動改回去），再用上面同一條 \u003ccode>west build\u003c/code> 重建一次。\u003c/p>"},"series":{"title":"Ch6：中斷處理與延遲執行","subtitle":"IRQ_CONNECT 寫下的 ISR，最後怎麼變成向量表裡的一格？ISR 做不完的事又交給誰？","count":6},"n":6,"title":"把做不完的事交給執行緒（大完結）","predict":{"q":"ISR 呼叫 \u003ccode>k_work_submit\u003c/code> 送出一件工作。工作會在這個呼叫返回之前執行嗎？","a":"不會。ISR 裡不會當場換人，要等中斷結束，才輪到工作執行緒執行。"},"goal":"讓 ISR（或任何人）把一件工作排進佇列，由 workqueue 執行緒稍後執行。","done":"k_work_submit 把 work 接到 k_sys_work_q 的 pending 串列、設 QUEUED、叫醒等在 notifyq 上的 workqueue 執行緒；work_queue_main 取出 work、設 RUNNING、呼叫 handler；B9 的 sysworkq 優先級 -1，所以 thread_a 呼叫 k_work_submit 還沒返回，handler 就已經跑完。","question":null,"recall":"上回說到，direct ISR 讓向量表那一格直接指向 ISR，由回傳值決定要不要呼叫 \u003ccode>z_arm_int_exit\u003c/code>。不管哪一種 ISR 都不能等待：\u003ccode>k_sem_take\u003c/code> 在 ISR 裡只能用 \u003ccode>K_NO_WAIT\u003c/code>，\u003ccode>z_pend_curr\u003c/code> 在 ISR 裡直接 \u003ccode>k_panic\u003c/code>。可是驅動常常要在中斷之後做很多事，中間還要等。這回看 Zephyr 的做法：把「之後要做的事」包成一個 \u003ccode>k_work\u003c/code>，交給一個專門的執行緒。這回改用 \u003ccode>B9\u003c/code>，由 \u003ccode>thread_a\u003c/code>（優先級 7）送出工作。","next":null,"verify":"\u003ccode>thread_a\u003c/code> 呼叫一次 \u003ccode>k_work_submit(&amp;demo_work)\u003c/code>，回傳值是 1；四個時間點在 GDB 量到：","verifyFig":{"type":"table","id":"tl","title":"demo_work 與 sysworkq 的狀態（B9）","cols":["時間點","demo_work.flags","pending","sysworkq","誰在跑"],"rows":[{"cells":["送出之前","\u003ccode>0x0\u003c/code>","空","PENDING（\u003ccode>0x2\u003c/code>）睡在 notifyq","thread_a"]},{"cells":["\u003ccode>z_reschedule\u003c/code> 之前","\u003ccode>0x4\u003c/code> QUEUED","\u003ccode>demo_work\u003c/code>","在 ready queue（\u003ccode>0x80\u003c/code>），cache 指向它","thread_a"],"cls":"hot"},{"cells":["handler 裡","\u003ccode>0x1\u003c/code> RUNNING","空","執行中，IPSR = 0","sysworkq"],"cls":"hot"},{"cells":["\u003ccode>k_sem_take\u003c/code> 返回後","\u003ccode>0x0\u003c/code>","空","PENDING（\u003ccode>0x2\u003c/code>）又睡回 notifyq","thread_a"]}]},"sections":[{"title":"把「之後要做的事」包成一個物件","goal":"demo_work 是一個 16 B 的物件，裡面記著要呼叫的 handler。","problem":"要讓別的執行緒替我們做事，就要把「做什麼」交出去。C 語言裡「做什麼」就是一個函式指標。另外還要能把很多件工作排成一列，並記住每件工作現在的狀態（排隊中、執行中）。","lead":null,"blocks":[{"type":"code","file":"zephyr/samples/subsys/tracing/basic/src/main.c","abs":"~/zephyrproject/zephyr/samples/subsys/tracing/basic/src/main.c","title":"static void demo_work_handler(struct k_work *work)","start":61,"end":69,"lines":[{"n":61,"t":"static void demo_work_handler(struct k_work *work)","off":false},{"n":62,"t":"{","off":false},{"n":63,"t":"    ARG_UNUSED(work);","off":false},{"n":64,"t":"","off":false},{"n":65,"t":"    /* Runs in the system work queue thread context. */","off":false},{"n":66,"t":"    sys_trace_named_event(\"work_run\", 0, 0);","off":false},{"n":67,"t":"    k_sem_give(&work_done);","off":false,"k":"h","refs":["w-h"],"state":null},{"n":68,"t":"}","off":false},{"n":69,"t":"K_WORK_DEFINE(demo_work, demo_work_handler);","off":false,"k":"d","refs":["w-h"],"state":null}],"focus":{"h":67,"d":69},"note":null},{"type":"p","html":"範例的 handler 只做一件事：對一個 semaphore 做 give，讓等待的 \u003ccode>thread_a\u003c/code> 知道工作做完了（\u003ccode>sys_trace_named_event\u003c/code> 是空的，因為 \u003ccode>B9\u003c/code> 關掉了 tracing）。\u003cspan data-ref=\"w-h\">\u003ccode>K_WORK_DEFINE\u003c/code>\u003c/span> 定義一個全域的 \u003ccode>struct k_work\u003c/code>，把 handler 填進去：","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"struct k_work work = Z_WORK_INITIALIZER(work_handler)","line":5415,"approx":null},{"file":"zephyr/include/zephyr/tracing/tracing.h","abs":"~/zephyrproject/zephyr/include/zephyr/tracing/tracing.h","has":"#define sys_trace_named_event(name, arg0, arg1)","line":143,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_work","start":4926,"end":4951,"lines":[{"n":4926,"t":"struct k_work {","off":false},{"n":4927,"t":"/**","off":false},{"n":4928,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":4929,"t":" */","off":false},{"n":4930,"t":"    /* All fields are protected by the work module spinlock. */","off":false},{"n":4931,"t":"","off":false},{"n":4932,"t":"    /* Node to link into k_work_q pending list. */","off":false},{"n":4933,"t":"    sys_snode_t node;","off":false,"k":"n","refs":["w-n"],"state":null},{"n":4934,"t":"","off":false},{"n":4935,"t":"    /* The function to be invoked by the work queue thread. */","off":false},{"n":4936,"t":"    k_work_handler_t handler;","off":false,"k":"h","refs":["w-h"],"state":null},{"n":4937,"t":"","off":false},{"n":4938,"t":"    /* The queue on which the work item was last submitted. */","off":false},{"n":4939,"t":"    struct k_work_q *queue;","off":false,"k":"q","refs":["w-q"],"state":null},{"n":4940,"t":"","off":false},{"gap":6},{"n":4947,"t":"    uint32_t flags;","off":false,"k":"f","refs":["w-f"],"state":null},{"n":4948,"t":"/**","off":false},{"n":4949,"t":" * INTERNAL_HIDDEN @endcond","off":false},{"n":4950,"t":" */","off":false},{"n":4951,"t":"};","off":false}],"focus":{"n":4933,"h":4936,"q":4939,"f":4947},"note":null},{"type":"p","html":"四個欄位各 4 B：\u003cspan data-ref=\"w-n\">\u003ccode>node\u003c/code>\u003c/span> 是單向串列的「下一個」指標，用來排隊；\u003cspan data-ref=\"w-h\">\u003ccode>handler\u003c/code>\u003c/span> 是要呼叫的函式；\u003cspan data-ref=\"w-q\">\u003ccode>queue\u003c/code>\u003c/span> 記住最後送去哪個工作佇列；\u003cspan data-ref=\"w-f\">\u003ccode>flags\u003c/code>\u003c/span> 是狀態位元。這回會看到兩個位元：bit 2 \u003ccode>QUEUED\u003c/code>（在佇列裡排隊）和 bit 0 \u003ccode>RUNNING\u003c/code>（handler 正在執行）。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"K_WORK_QUEUED_BIT = 2,","line":4856,"approx":null}]},{"type":"fig","fig":{"type":"struct","id":"w0","name":"demo_work，送出之前（GDB，B9）","fields":[{"id":"w-n","name":"node.next","val":"0x0"},{"id":"w-h","name":"handler","val":"0xed","note":"demo_work_handler + 1（Thumb）","cls":"hot"},{"id":"w-q","name":"queue","val":"0x0","note":"還沒送出過"},{"id":"w-f","name":"flags","val":"0x0","note":"不在排隊，也沒在執行"}],"caption":"靜態定義剛完成時只有 handler 填好函式位址（+1 為 Thumb 標記），其餘排隊指標與狀態旗標都是 0。"}},{"type":"conclude","html":"K_WORK_DEFINE 產生一個 16 B 的 struct k_work，handler 欄位指向 demo_work_handler，其他欄位都是 0。","proof":"\u003ccode>run_tracing_workload\u003c/code> 斷點：\u003ccode>p/x demo_work\u003c/code> → \u003ccode>{node = {next = 0x0}, handler = 0xed, queue = 0x0, flags = 0x0}\u003c/code>；\u003ccode>sizeof(struct k_work)\u003c/code> = 16"}]},{"title":"準備一個專門等工作的執行緒","goal":"開機後有一個優先級 -1 的執行緒 sysworkq，平常睡在 notifyq 上等工作。","problem":"工作要有人做。Zephyr 準備了一個「系統工作佇列」\u003ccode>k_sys_work_q\u003c/code>：一個串列放排隊的工作，加上一個執行緒負責一件一件拿出來做。沒有工作時，這個執行緒不能空轉浪費 CPU，要睡著；有工作時，要有人把它叫醒。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/system_work_q.c","abs":"~/zephyrproject/zephyr/kernel/system_work_q.c","title":"static void sys_work_q_init(void)","start":22,"end":35,"lines":[{"n":22,"t":"static void sys_work_q_init(void)","off":false},{"n":23,"t":"{","off":false},{"n":24,"t":"    static const struct k_work_queue_config cfg = {","off":false},{"n":25,"t":"        .name = \"sysworkq\",","off":false},{"n":26,"t":"        .no_yield = IS_ENABLED(CONFIG_SYSTEM_WORKQUEUE_NO_YIELD),","off":false},{"n":27,"t":"        .essential = true,","off":false},{"n":28,"t":"        .work_timeout_ms = CONFIG_SYSTEM_WORKQUEUE_WORK_TIMEOUT_MS,","off":false},{"n":29,"t":"    };","off":false},{"n":30,"t":"","off":false},{"n":31,"t":"    k_work_queue_start(&k_sys_work_q,","off":false,"k":"st","refs":["q-t"],"state":null},{"n":32,"t":"                sys_work_q_stack,","off":false},{"n":33,"t":"                K_KERNEL_STACK_SIZEOF(sys_work_q_stack),","off":false},{"n":34,"t":"                CONFIG_SYSTEM_WORKQUEUE_PRIORITY, &cfg);","off":false,"k":"pr","refs":["q-p"],"state":null},{"n":35,"t":"}","off":false}],"focus":{"st":31,"pr":34},"note":null},{"type":"p","html":"\u003cspan data-ref=\"q-t\">\u003ccode>k_work_queue_start\u003c/code>\u003c/span> 用 \u003ccode>sys_work_q_stack\u003c/code>（1024 B）建立一個名叫 \u003ccode>sysworkq\u003c/code> 的執行緒，優先級是 \u003cspan data-ref=\"q-p\">\u003ccode>CONFIG_SYSTEM_WORKQUEUE_PRIORITY\u003c/code>\u003c/span>，\u003ccode>B9\u003c/code> 是 -1，比 \u003ccode>thread_a\u003c/code> 的 7 重要。\u003ccode>sys_work_q_init\u003c/code> 由 \u003ccode>K_KERNEL_INIT_POST\u003c/code> 登記，在開機初始化時執行。工作佇列的結構：","cite":[{"file":"zephyr/kernel/system_work_q.c","abs":"~/zephyrproject/zephyr/kernel/system_work_q.c","has":"K_KERNEL_INIT_POST(sys_work_q_init);","line":41,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_work_q","start":5124,"end":5161,"lines":[{"n":5124,"t":"struct k_work_q {","off":false},{"n":5125,"t":"/**","off":false},{"n":5126,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":5127,"t":" */","off":false},{"n":5128,"t":"    /* The thread that animates the work. */","off":false},{"n":5129,"t":"    __deprecated struct k_thread thread;","off":false,"k":"th","refs":["q-t"],"state":null},{"n":5130,"t":"","off":false},{"n":5131,"t":"    /* The thread ID that animates the work. This may be an external thread","off":false},{"n":5132,"t":"     * if k_work_queue_run() is used.","off":false},{"n":5133,"t":"     */","off":false},{"n":5134,"t":"    k_tid_t thread_id;","off":false},{"n":5135,"t":"","off":false},{"gap":3},{"n":5139,"t":"","off":false},{"n":5140,"t":"    /* List of k_work items to be worked. */","off":false},{"n":5141,"t":"    sys_slist_t pending;","off":false,"k":"p","refs":["q-pend"],"state":null},{"n":5142,"t":"","off":false},{"n":5143,"t":"    /* Wait queue for idle work thread. */","off":false},{"n":5144,"t":"    _wait_q_t notifyq;","off":false,"k":"n","refs":["q-nq"],"state":null},{"n":5145,"t":"","off":false},{"n":5146,"t":"    /* Wait queue for threads waiting for the queue to drain. */","off":false},{"n":5147,"t":"    _wait_q_t drainq;","off":false},{"n":5148,"t":"","off":false},{"n":5149,"t":"    /* Flags describing queue state. */","off":false},{"n":5150,"t":"    uint32_t flags;","off":false,"k":"f","refs":["q-f"],"state":null},{"n":5151,"t":"","off":false},{"gap":6},{"n":5158,"t":"/**","off":false},{"n":5159,"t":" * INTERNAL_HIDDEN @endcond","off":false},{"n":5160,"t":" */","off":false},{"n":5161,"t":"};","off":false}],"focus":{"th":5129,"p":5141,"n":5144,"f":5150},"note":null},{"type":"p","html":"最前面的 \u003cspan data-ref=\"q-t\">\u003ccode>thread\u003c/code>\u003c/span> 就是 sysworkq 這個執行緒的結構，\u003ccode>thread_id\u003c/code> 指回它，所以兩者位址相同。\u003cspan data-ref=\"q-pend\">\u003ccode>pending\u003c/code>\u003c/span> 是排隊的工作串列，\u003cspan data-ref=\"q-nq\">\u003ccode>notifyq\u003c/code>\u003c/span> 是一個等待佇列（\u003ccode>_wait_q_t\u003c/code>），空閒的工作執行緒就睡在這裡。執行緒的主迴圈每一圈先看 \u003ccode>pending\u003c/code>，拿不到工作時這樣睡："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static void work_queue_main(void *workq_ptr, void *p2, void *p3)","start":671,"end":801,"lines":[{"n":734,"t":"        if (work == NULL) {","off":false},{"gap":5},{"n":740,"t":"","off":false},{"n":741,"t":"            (void)z_sched_wait(&work_lock, key, &queue->notifyq,","off":false,"k":"w","refs":["q-st","q-nq"],"state":null},{"n":742,"t":"                       K_FOREVER, NULL);","off":false},{"n":743,"t":"            continue;","off":false},{"n":744,"t":"        }","off":false}],"focus":{"w":741},"note":null},{"type":"p","html":"\u003cspan data-ref=\"q-st\">\u003ccode>z_sched_wait\u003c/code>\u003c/span> 把自己放進 \u003ccode>notifyq\u003c/code>、狀態設成 PENDING，然後換別人跑。等有人叫醒它，就 \u003ccode>continue\u003c/code> 回到迴圈開頭，再看一次 \u003ccode>pending\u003c/code>。"},{"type":"fig","fig":{"type":"struct","id":"q0","name":"k_sys_work_q，送出之前（GDB，B9）","fields":[{"id":"q-t","name":"thread_id","val":"&k_sys_work_q.thread","note":"執行緒結構就嵌在佇列最前面"},{"id":"q-p","name":"thread.base.prio","val":"-1","cls":"hot"},{"id":"q-st","name":"thread.base.thread_state","val":"0x2","note":"_THREAD_PENDING：睡著"},{"id":"q-nq","name":"thread.base.pended_on","val":"&k_sys_work_q.notifyq"},{"id":"q-pend","name":"pending","val":"{head = 0x0, tail = 0x0}","note":"沒有工作"},{"id":"q-f","name":"flags","val":"0x1","note":"bit 0 STARTED"}],"caption":"struct k_work_q 開頭直接內嵌 struct k_thread，因此佇列的位址同時也是 sysworkq 執行緒本身的位址。"}},{"type":"conclude","html":"開機時 sys_work_q_init 建立優先級 -1 的 sysworkq；沒有工作時它在 work_queue_main 裡呼叫 z_sched_wait，睡在 notifyq 上。","proof":"\u003ccode>run_tracing_workload\u003c/code> 斷點：\u003ccode>k_sys_work_q.thread.base.thread_state\u003c/code> = \u003ccode>0x2\u003c/code>、\u003ccode>pended_on\u003c/code> = \u003ccode>0x2000055c\u003c/code>（\u003ccode>&amp;k_sys_work_q.notifyq\u003c/code>）、\u003ccode>pending\u003c/code> 為空、\u003ccode>flags\u003c/code> = \u003ccode>0x1\u003c/code>、\u003ccode>prio\u003c/code> = -1"}]},{"title":"把工作排進佇列，叫醒工作執行緒","goal":"k_work_submit 之後，demo_work 在 pending 串列上、flags 是 QUEUED，sysworkq 變成可以執行。","problem":"送出工作要做三件事：把 \u003ccode>demo_work\u003c/code> 接到 \u003ccode>pending\u003c/code> 串列尾端、在它身上記「排隊中」、把睡在 \u003ccode>notifyq\u003c/code> 上的執行緒叫醒。還要擋掉一個情況：同一件工作已經在排隊，又被送一次，不能在串列上出現兩次。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"int k_work_submit(struct k_work *work)","start":410,"end":419,"lines":[{"n":410,"t":"int k_work_submit(struct k_work *work)","off":false},{"n":411,"t":"{","off":false},{"n":412,"t":"    SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_work, submit, work);","off":false},{"n":413,"t":"","off":false},{"n":414,"t":"    int ret = z_work_submit_to_queue(&k_sys_work_q, work);","off":false,"k":"s","refs":["s-q"],"state":null},{"n":415,"t":"","off":false},{"n":416,"t":"    SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_work, submit, work, ret);","off":false},{"n":417,"t":"","off":false},{"n":418,"t":"    return ret;","off":false},{"n":419,"t":"}","off":false}],"focus":{"s":414},"note":null},{"type":"p","html":"\u003ccode>k_work_submit\u003c/code> 就是「送到 \u003cspan data-ref=\"s-q\">\u003ccode>k_sys_work_q\u003c/code>\u003c/span>」。\u003ccode>B9\u003c/code> 沒開 TRACING，前後兩行是空的。往下一層，\u003ccode>submit_to_queue_locked\u003c/code> 先看工作的狀態："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static int submit_to_queue_locked(struct k_work *work, …)","start":320,"end":365,"lines":[{"n":325,"t":"    if (flag_test(&work->flags, K_WORK_CANCELING_BIT)) {","off":false},{"gap":2},{"n":328,"t":"    } else if (!flag_test(&work->flags, K_WORK_QUEUED_BIT)) {","off":false,"k":"chk","refs":["s-f"],"state":null},{"n":329,"t":"        /* Not currently queued */","off":false},{"n":330,"t":"        ret = 1;","off":false},{"n":331,"t":"","off":false},{"gap":5},{"n":337,"t":"","off":false},{"gap":9},{"n":347,"t":"","off":false},{"n":348,"t":"        int rc = queue_submit_locked(*queuep, work);","off":false,"k":"sub","refs":["s-pend"],"state":null},{"n":349,"t":"","off":false},{"n":350,"t":"        if (rc \u003c 0) {","off":false},{"n":351,"t":"            ret = rc;","off":false},{"n":352,"t":"        } else {","off":false},{"n":353,"t":"            flag_set(&work->flags, K_WORK_QUEUED_BIT);","off":false,"k":"set","refs":["s-f"],"state":null},{"n":354,"t":"            work->queue = *queuep;","off":false,"k":"q","refs":["s-q"],"state":null},{"n":355,"t":"        }","off":false},{"n":356,"t":"    } else {","off":false},{"n":357,"t":"        /* Already queued, do nothing. */","off":false},{"n":358,"t":"    }","off":false}],"focus":{"chk":328,"sub":348,"set":353,"q":354},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-f\">只有 \u003ccode>QUEUED\u003c/code> 還沒設\u003c/span>才真的送出；已經在排隊就什麼都不做，回傳 0。送出成功後設 \u003ccode>QUEUED\u003c/code>、把 \u003cspan data-ref=\"s-q\">\u003ccode>queue\u003c/code>\u003c/span> 記成 \u003ccode>k_sys_work_q\u003c/code>。中間略過的兩段處理「沒指定佇列」和「工作正在執行」的情況。真正接上串列的是 \u003ccode>queue_submit_locked\u003c/code>："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static inline int queue_submit_locked(struct k_work_q *queue, …)","start":260,"end":292,"lines":[{"n":279,"t":"    if (!flag_test(&queue->flags, K_WORK_QUEUE_STARTED_BIT)) {","off":false},{"n":280,"t":"        ret = -ENODEV;","off":false},{"n":281,"t":"    } else if (draining && !chained) {","off":false},{"n":282,"t":"        ret = -EBUSY;","off":false},{"n":283,"t":"    } else if (plugged && !draining) {","off":false},{"n":284,"t":"        ret = -EBUSY;","off":false},{"n":285,"t":"    } else {","off":false},{"n":286,"t":"        sys_slist_append(&queue->pending, &work->node);","off":false,"k":"ap","refs":["s-pend"],"state":null},{"n":287,"t":"        ret = 1;","off":false},{"n":288,"t":"        (void)notify_queue_locked(queue);","off":false,"k":"nt","refs":["s-st"],"state":null},{"n":289,"t":"    }","off":false}],"focus":{"ap":286,"nt":288},"note":null},{"type":"p","html":"佇列要已經啟動、沒有在排空（drain）或被塞住（plug）。通過後 \u003cspan data-ref=\"s-pend\">\u003ccode>sys_slist_append\u003c/code>\u003c/span> 把 \u003ccode>demo_work.node\u003c/code> 接到 \u003ccode>pending\u003c/code> 尾端，然後 \u003cspan data-ref=\"s-st\">\u003ccode>notify_queue_locked\u003c/code>\u003c/span> 叫醒等的人："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static inline bool notify_queue_locked(struct k_work_q *queue)","start":230,"end":239,"lines":[{"n":230,"t":"static inline bool notify_queue_locked(struct k_work_q *queue)","off":false},{"n":231,"t":"{","off":false},{"n":232,"t":"    bool rv = false;","off":false},{"n":233,"t":"","off":false},{"n":234,"t":"    if (queue != NULL) {","off":false},{"n":235,"t":"        rv = z_sched_wake(&queue->notifyq, 0, NULL);","off":false,"k":"wk","refs":["s-st"],"state":null},{"n":236,"t":"    }","off":false},{"n":237,"t":"","off":false},{"n":238,"t":"    return rv;","off":false},{"n":239,"t":"}","off":false}],"focus":{"wk":235},"note":null},{"type":"p","html":"\u003ccode>z_sched_wake\u003c/code> 從 \u003ccode>notifyq\u003c/code> 取出第一個等待的執行緒，讓它變成可以執行，放進 ready queue。sysworkq 的優先級比 \u003ccode>thread_a\u003c/code> 高，所以 \u003ccode>ready_q.cache\u003c/code> 變成 sysworkq。"},{"type":"fig","fig":{"type":"struct","id":"q1","name":"送出後、z_reschedule 之前（GDB，work.c:390）","fields":[{"id":"s-f","name":"demo_work.flags","val":"0x4","note":"bit 2 QUEUED","cls":"hot"},{"id":"s-q","name":"demo_work.queue","val":"&k_sys_work_q"},{"id":"s-pend","name":"k_sys_work_q.pending","val":"head = tail = &demo_work.node","note":"唯一一件","cls":"hot"},{"id":"s-st","name":"sysworkq 的 thread_state","val":"0x80","note":"_THREAD_QUEUED：在 ready queue 裡；pended_on = 0x0"},{"id":"s-c","name":"_kernel.ready_q.cache","val":"sysworkq"},{"id":"s-cur","name":"_kernel.cpus[0].current","val":"thread_a（prio 7）"}],"caption":"這是呼叫 z_reschedule 前一刻的快照：sysworkq 已被叫醒並寫進 ready_q.cache，但處理器還在低優先級的 thread_a 手上。"}},{"type":"conclude","html":"submit_to_queue_locked 設 QUEUED、queue_submit_locked 把 demo_work 接到 pending 尾端並叫醒 sysworkq；這時 sysworkq 已在 ready queue，cache 指向它，但 CPU 還在 thread_a。","proof":"\u003ccode>work.c:390\u003c/code> 斷點：\u003ccode>demo_work.flags\u003c/code> = \u003ccode>0x4\u003c/code>、\u003ccode>pending\u003c/code> = \u003ccode>{0x20000008, 0x20000008}\u003c/code>、sysworkq \u003ccode>thread_state\u003c/code> = \u003ccode>0x80\u003c/code>、\u003ccode>pended_on\u003c/code> = \u003ccode>0x0\u003c/code>、\u003ccode>cache\u003c/code> = \u003ccode>0x20000498\u003c/code>、\u003ccode>current\u003c/code> = \u003ccode>0x200000d0\u003c/code>"}]},{"title":"換工作執行緒上場，呼叫 handler","goal":"thread_a 還在 k_work_submit 裡，sysworkq 就搶到 CPU，取出 demo_work、設 RUNNING、呼叫 handler。","problem":"上一節結束時，比較重要的 sysworkq 已經能跑，CPU 卻還在 \u003ccode>thread_a\u003c/code>。要有人檢查「該不該換人」，然後 sysworkq 要從 \u003ccode>z_sched_wait\u003c/code> 醒來，拿到那件工作。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"int z_work_submit_to_queue(struct k_work_q *queue, …)","start":378,"end":396,"lines":[{"n":386,"t":"    int ret = submit_to_queue_locked(work, &queue);","off":false},{"n":387,"t":"","off":false},{"n":388,"t":"    /* No need to reschedule if the submission failed. */","off":false},{"n":389,"t":"    if (ret > 0) {","off":false},{"n":390,"t":"        z_reschedule(&work_lock, key);","off":false,"k":"rs","refs":["h-sw"],"state":null},{"n":391,"t":"    } else {","off":false},{"n":392,"t":"        k_spin_unlock(&work_lock, key);","off":false},{"n":393,"t":"    }","off":false}],"focus":{"rs":390},"note":null},{"type":"p","html":"送出成功時 \u003ccode>ret\u003c/code> 大於 0：一般是 1；如果工作正在執行時又被送一次，是 2。這次是 1，所以呼叫 \u003cspan data-ref=\"h-sw\">\u003ccode>z_reschedule\u003c/code>\u003c/span>。上回看過它裡面的 \u003ccode>resched\u003c/code>：不在 ISR 裡、中斷沒鎖，而且 cache ≠ current，所以呼叫 \u003ccode>z_swap\u003c/code>，經過 \u003ca href=\"../04-thread/index.html\">Ch4\u003c/a> 的 PendSV 換成 sysworkq。sysworkq 從 \u003ccode>z_sched_wait\u003c/code> 返回，\u003ccode>continue\u003c/code> 回到迴圈開頭：","cite":[{"file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","has":"ret = 2;","line":345,"approx":null},{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"if (resched(key.key) && need_swap()) {","line":231,"approx":null}]},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static void work_queue_main(void *workq_ptr, void *p2, void *p3)","start":671,"end":801,"lines":[{"n":686,"t":"        node = sys_slist_get(&queue->pending);","off":false,"k":"g","refs":["h-pend"],"state":null},{"n":687,"t":"        if (node != NULL) {","off":false},{"gap":3},{"n":691,"t":"            flag_set(&queue->flags, K_WORK_QUEUE_BUSY_BIT);","off":false,"k":"b","refs":["h-qf"],"state":null},{"n":692,"t":"            work = CONTAINER_OF(node, struct k_work, node);","off":false},{"n":693,"t":"            flag_set(&work->flags, K_WORK_RUNNING_BIT);","off":false,"k":"rn","refs":["h-f"],"state":null},{"n":694,"t":"            flag_clear(&work->flags, K_WORK_QUEUED_BIT);","off":false,"k":"cq","refs":["h-f"],"state":null},{"n":695,"t":"","off":false},{"gap":12},{"n":708,"t":"            handler = work->handler;","off":false},{"gap":23},{"n":732,"t":"        }","off":false}],"focus":{"g":686,"b":691,"rn":693,"cq":694},"note":null},{"type":"p","html":"\u003cspan data-ref=\"h-pend\">\u003ccode>sys_slist_get\u003c/code>\u003c/span> 從串列頭拿出 \u003ccode>demo_work.node\u003c/code>；\u003ccode>CONTAINER_OF\u003c/code> 從 \u003ccode>node\u003c/code> 的位址算回整個 \u003ccode>struct k_work\u003c/code>（\u003ccode>node\u003c/code> 是第一個欄位，所以位址相同）。接著\u003cspan data-ref=\"h-f\">設 \u003ccode>RUNNING\u003c/code>、清 \u003ccode>QUEUED\u003c/code>\u003c/span>，佇列也\u003cspan data-ref=\"h-qf\">設 \u003ccode>BUSY\u003c/code>\u003c/span>。略過的是佇列正在排空或要停止時走的分支。放開鎖之後才呼叫 handler："},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static void work_queue_main(void *workq_ptr, void *p2, void *p3)","start":671,"end":801,"lines":[{"n":752,"t":"        __ASSERT_NO_MSG(handler != NULL);","off":false},{"n":753,"t":"        SYS_PORT_TRACING_OBJ_FUNC_ENTER(k_work, handler, work);","off":false},{"n":754,"t":"        handler(work);","off":false,"k":"c","refs":["h-bt"],"state":null},{"n":755,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_work, handler, work);","off":false}],"focus":{"c":754},"note":null},{"type":"p","html":"\u003cspan data-ref=\"h-bt\">\u003ccode>handler(work)\u003c/code>\u003c/span> 是在 sysworkq 這個執行緒裡執行的：IPSR 是 0，這裡可以等待、可以拿 mutex（互斥鎖，一次只讓一個執行緒持有，\u003ca href=\"../08-ipc/index.html\">Ch8\u003c/a> 詳講）。\u003cb>但等待有代價\u003c/b>：整個佇列只有 sysworkq 這一個執行緒，handler 返回之前，排在後面的工作都不能執行，而所有用 \u003ccode>k_work_submit\u003c/code> 的程式都共用這個佇列。handler 返回後，迴圈清掉 \u003ccode>RUNNING\u003c/code> 和 \u003ccode>BUSY\u003c/code>，再回去看 \u003ccode>pending\u003c/code>；空了就又睡回 \u003ccode>notifyq\u003c/code>。","cite":[{"file":"zephyr/doc/kernel/services/threads/workqueue.rst","abs":"~/zephyrproject/zephyr/doc/kernel/services/threads/workqueue.rst","has":"its queue until the handler function finishes executing.","line":79,"approx":null}]},{"type":"fig","fig":{"type":"struct","id":"h1","name":"demo_work_handler 斷點（GDB，B9）","fields":[{"id":"h-sw","name":"_kernel.cpus[0].current","val":"sysworkq","cls":"hot"},{"id":"h-f","name":"demo_work.flags","val":"0x1","note":"bit 0 RUNNING；QUEUED 已清","cls":"hot"},{"id":"h-pend","name":"k_sys_work_q.pending","val":"{head = 0x0, tail = 0x0}","note":"已被取走"},{"id":"h-qf","name":"k_sys_work_q.flags","val":"0x3","note":"STARTED | BUSY"},{"id":"h-bt","name":"IPSR","val":"0","note":"執行緒模式，不是 ISR"}],"caption":"換上 sysworkq 後，IPSR 為 0（一般執行緒模式），demo_work 已從 pending 取下並改標 RUNNING。handler 內可以呼叫會等待的 API，但後面的工作會跟著一起等。"}},{"type":"p","html":"那 \u003ccode>thread_a\u003c/code> 這時停在哪裡？它還在 \u003ccode>k_work_submit\u003c/code> 裡面。下圖把兩個執行緒放在同一條時間軸上，看 handler 落在「呼叫」和「返回」的哪一邊："},{"type":"fig","fig":{"type":"timeline","id":"mid","title":"handler 在 k_work_submit 返回之前就跑完了","alt":"thread_a 呼叫 k_work_submit，換成 sysworkq 執行 handler，sysworkq 又睡著後，thread_a 才從 k_work_submit 返回","width":390,"height":206,"legend":"B9 的一次送出。橫軸是時間，長度是示意；藍色是 thread_a 在 k_work_submit 裡面的時間。順序由 GDB 的停點確認，沒有量時間。","items":{"call":{"shape":"vline","x":142,"y":112,"h":120},"callT":{"shape":"text","x":142,"y":40,"label":"呼叫","size":14},"ret":{"shape":"vline","x":350,"y":112,"h":120},"retT":{"shape":"text","x":350,"y":40,"label":"返回 1","size":14},"spanT":{"shape":"text","x":246,"y":40,"label":"k_work_submit","size":14,"tone":"accent"},"n1":{"shape":"text","x":4,"y":72,"label":"sysworkq","anchor":"start","size":14},"p1":{"shape":"text","x":4,"y":90,"label":"優先級 −1","anchor":"start","size":13},"n2":{"shape":"text","x":4,"y":132,"label":"thread_a","anchor":"start","size":14},"p2":{"shape":"text","x":4,"y":150,"label":"優先級 7","anchor":"start","size":13},"a0":{"shape":"bar","x":84,"y":140,"w":58,"h":30,"tone":"plain"},"a1":{"shape":"bar","x":142,"y":140,"w":64,"h":30,"tone":"accent","label":"排進佇列"},"s":{"shape":"bar","x":206,"y":80,"w":128,"h":30,"tone":"ok","label":"取出，跑 handler"},"a2":{"shape":"bar","x":334,"y":140,"w":16,"h":30,"tone":"accent"},"a3":{"shape":"bar","x":350,"y":140,"w":34,"h":30,"tone":"plain"}},"edges":{},"hot":["s"]}},{"type":"p","html":"sysworkq 做完又睡著，\u003ccode>thread_a\u003c/code> 才拿回 CPU，從 \u003ccode>k_work_submit\u003c/code> 返回。會這樣是因為 sysworkq 比較重要，而且送出的是執行緒。從 ISR 送出時就不同了，下一節會看到。"},{"type":"conclude","html":"z_reschedule 讓優先級 -1 的 sysworkq 搶到 CPU；work_queue_main 取出 demo_work、設 RUNNING、清 QUEUED，在執行緒模式呼叫 demo_work_handler。","proof":"\u003ccode>demo_work_handler\u003c/code> 斷點：\u003ccode>demo_work.flags\u003c/code> = \u003ccode>0x1\u003c/code>、\u003ccode>pending\u003c/code> 為空、\u003ccode>k_sys_work_q.flags\u003c/code> = \u003ccode>0x3\u003c/code>、IPSR = 0、\u003ccode>current\u003c/code> = \u003ccode>0x20000498\u003c/code>；\u003ccode>bt\u003c/code>：\u003ccode>demo_work_handler\u003c/code> ← \u003ccode>work_queue_main (work.c:754)\u003c/code> ← \u003ccode>z_thread_entry\u003c/code>"}]},{"title":"從中斷到 handler：把整章接起來","goal":"看清楚一個驅動怎麼把這 6 回串起來：硬體中斷 → ISR 只做最少的事 → k_work_submit → 工作執行緒做剩下的事。","problem":"\u003ccode>B9\u003c/code> 的範例從執行緒送出工作。真實驅動通常是在 ISR 裡送出：ISR 讀完硬體、清掉中斷，把後續交給 \u003ccode>k_work\u003c/code>。在 ISR 裡呼叫 \u003ccode>k_work_submit\u003c/code> 時，上一節的 \u003ccode>z_reschedule\u003c/code> 會怎麼做？這一節改用本教材的範例 \u003ccode>B10\u003c/code>，它在計時器 ISR 裡送出工作。","lead":null,"blocks":[{"type":"code","file":"apps/lab/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/lab/src/main.c","title":"void lab_timer_isr(struct k_timer *timer)","start":36,"end":40,"lines":[{"n":36,"t":"void lab_timer_isr(struct k_timer *timer)","off":false},{"n":37,"t":"{","off":false},{"n":38,"t":"    isr_ipsr = __get_IPSR();","off":false},{"n":39,"t":"    submit_ret = k_work_submit(&lab_work);","off":false,"k":"sub","refs":["f-isr"],"state":null},{"n":40,"t":"}","off":false}],"focus":{"sub":39},"note":null},{"type":"code","file":"zephyr/kernel/work.c","abs":"~/zephyrproject/zephyr/kernel/work.c","title":"static inline int queue_submit_locked(struct k_work_q *queue, …)","start":260,"end":292,"lines":[{"n":268,"t":"    bool chained = (_current == queue->thread_id) && !k_is_in_isr();","off":false,"k":"ch","refs":["f-isr"],"state":null}],"focus":{"ch":268},"note":null},{"type":"p","html":"工作佇列的程式碼本身就考慮到 ISR：判斷「是不是工作執行緒自己送的」時，要先排除 \u003cspan data-ref=\"f-isr\">\u003ccode>k_is_in_isr()\u003c/code>\u003c/span>，因為\u003cspan data-ref=\"f-hw\">硬體中斷\u003c/span>經\u003cspan data-ref=\"f-vt\">向量表\u003c/span>與 \u003cspan data-ref=\"f-wr\">\u003ccode>_isr_wrapper\u003c/code>\u003c/span> 進來執行 ISR 時，\u003ccode>_current\u003c/code> 是被打斷的執行緒，可能剛好就是工作執行緒。\u003ccode>k_work_submit\u003c/code> 這條路上只有 spinlock（一種很短的鎖：拿鎖時關中斷，拿不到也不會睡著），沒有任何等待，所以 ISR 可以呼叫它。上回看過，\u003ccode>resched\u003c/code> 在 ISR 裡回傳 false，\u003ccode>z_reschedule\u003c/code> 不當場換人；ISR 結束時 \u003cspan data-ref=\"f-ex\">\u003ccode>z_arm_exc_exit\u003c/code>\u003c/span> 看到 cache ≠ current，設 PendSV，等所有 ISR 返回後才換成 \u003cspan data-ref=\"f-wq\">\u003ccode>sysworkq\u003c/code>\u003c/span> 呼叫 \u003cspan data-ref=\"f-h\">\u003ccode>handler(work)\u003c/code>\u003c/span>。"},{"type":"p","html":"\u003ccode>B10\u003c/code> 的入口和上面說的有一點不同。它用的是 SysTick（例外 15），不是外部中斷：向量表第 15 格直接放 \u003ccode>sys_clock_isr\u003c/code>，不經過 \u003ccode>_isr_wrapper\u003c/code>。\u003ccode>sys_clock_isr\u003c/code> 呼叫計時器的到期函式 \u003ccode>lab_timer_isr\u003c/code>，最後自己呼叫 \u003ccode>z_arm_int_exit\u003c/code>（上回說過，就是 \u003ccode>z_arm_exc_exit\u003c/code>）。從 \u003ccode>k_work_submit\u003c/code> 開始，兩種入口走的路完全相同。","cite":[{"file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","has":"__attribute__((interrupt(\"IRQ\"))) void sys_clock_isr(void)","line":307,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"cmp","title":"同一個 k_work_submit，從執行緒送和從 ISR 送","cols":["","thread_a 送出（B9）","計時器 ISR 送出（B10）"],"rows":[{"cells":["\u003ccode>k_is_in_isr()\u003c/code>","0（IPSR = 0）","1（IPSR = 15，SysTick）"]},{"cells":["\u003ccode>resched()\u003c/code>","true","false"]},{"cells":["\u003ccode>z_reschedule\u003c/code>","呼叫 \u003ccode>z_swap\u003c/code>，當場換人","不換人，直接返回"]},{"cells":["誰讓工作執行緒上場","\u003ccode>z_swap\u003c/code>","ISR 收尾的 \u003ccode>z_arm_exc_exit\u003c/code>：cache ≠ current 時設 PendSV"],"cls":"hot"},{"cells":["handler 什麼時候跑","\u003ccode>k_work_submit\u003c/code> 返回之前","所有 ISR 都返回之後"]}],"caption":"執行緒送出時當場透過 z_swap 讓位；ISR 送出時只改好 ready_q.cache，把真正的換人留給中斷收尾的 PendSV。B10 的 IPSR、cache、current 是 GDB 讀到的，其他由原始碼得出。"}},{"type":"p","html":"從 ISR 送出時，事情分散在三個地方發生：ISR、PendSV、sysworkq。下圖跟著時間走，看 \u003ccode>lab_work\u003c/code> 在 \u003ccode>pending\u003c/code> 裡待了多久，CPU 又換了幾次手："},{"type":"fig","fig":{"type":"anim","id":"when","title":"ISR 只負責交出去，等它結束、換人之後才開始做","alt":"idle 被計時器 ISR 打斷。ISR 把 lab_work 放進 pending 後結束，PendSV 把 idle 換成 sysworkq，sysworkq 取出 lab_work 執行 handler","width":390,"height":256,"legend":"B10 的一次送出。最下面一列是工作佇列的 pending 串列；「掛號」是記下 PendSV 要跑（第 4 回），兩件事不同。橫軸是時間，不按比例；順序由 GDB 的停點確認，沒有量時間。","items":{"now":{"shape":"vline","x":116,"y":134,"h":220},"nowT":{"shape":"text","x":116,"y":14,"label":"現在","size":14},"m1":{"shape":"text","x":4,"y":48,"label":"計時器 ISR","anchor":"start","size":14},"m2":{"shape":"text","x":4,"y":94,"label":"PendSV","anchor":"start","size":14},"m3":{"shape":"text","x":4,"y":140,"label":"sysworkq","anchor":"start","size":14},"m4":{"shape":"text","x":4,"y":186,"label":"idle","anchor":"start","size":14},"m5":{"shape":"text","x":4,"y":232,"label":"pending","anchor":"start","size":14},"idle":{"shape":"bar","x":86,"y":186,"w":30,"h":28,"tone":"accent"},"isr":{"shape":"bar","x":116,"y":48,"w":20,"h":28,"tone":"accent"},"pv":{"shape":"bar","x":216,"y":94,"w":50,"h":28,"tone":"accent","label":"換人"},"wait":{"shape":"bar","x":136,"y":140,"w":70,"h":28,"tone":"warn","label":"等 CPU"},"wq":{"shape":"bar","x":266,"y":140,"w":114,"h":28,"tone":"accent","label":"handler"},"q":{"shape":"bar","x":136,"y":232,"w":70,"h":28,"tone":"warn","label":"lab_work"},"set":{"shape":"text","x":208,"y":94,"label":"已掛號","anchor":"end","size":14}},"edges":{},"hidden":["isr","pv","wait","wq","q","set"],"steps":[{"say":"沒有事做，CPU 在跑 idle。藍色代表現在佔用 CPU。","hot":["idle"]},{"say":"計時器到期，ISR 打斷 idle。","show":["isr"],"set":{"now":{"x":136},"nowT":{"x":136},"idle":{"tone":"plain"}},"hot":["isr"]},{"say":"ISR 呼叫 k_work_submit：lab_work 排進 pending，sysworkq 被叫醒。但 CPU 還在 ISR 手上。","show":["q","wait"],"set":{"now":{"x":206},"nowT":{"x":206},"isr":{"w":90}},"hot":["q","wait"]},{"say":"ISR 收尾時發現下一個該跑的是 sysworkq，不是 idle，就替 PendSV 掛號。","show":["set"],"set":{"now":{"x":216},"nowT":{"x":216},"isr":{"w":100},"wait":{"w":80},"q":{"w":80}},"hot":["set"]},{"say":"ISR 都結束了，PendSV 才跑，把 idle 換成 sysworkq。lab_work 還在排隊。","show":["pv"],"set":{"now":{"x":266},"nowT":{"x":266},"isr":{"tone":"plain"},"wait":{"w":130},"q":{"w":130}},"hot":["pv"]},{"say":"sysworkq 拿到 CPU，取出 lab_work，執行 handler。這時不在中斷裡，可以等待。","show":["wq"],"set":{"now":{"x":380},"nowT":{"x":372},"pv":{"tone":"plain"},"q":{"w":144}},"hot":["wq"]}]}},{"type":"p","html":"工作在 ISR 裡就送出了，卻要等換人之後才開始做。\u003ccode>B10\u003c/code> 用 GDB 停在四個地方確認這個順序：\u003ccode>lab_timer_isr\u003c/code>（例外 15）；\u003ccode>z_arm_exc_exit\u003c/code>（還在同一個 ISR，\u003ccode>lab_work.flags\u003c/code> 已是 \u003ccode>0x4\u003c/code>，cache 已是 sysworkq）；\u003ccode>z_arm_pendsv\u003c/code>（例外 14）；\u003ccode>lab_work_handler\u003c/code>（IPSR = 0）。PendSV 那一停沒有單獨讀 \u003ccode>current\u003c/code>，它是 idle 這件事由前一停和 \u003ca href=\"../04-thread/index.html\">Ch4\u003c/a> 的程式碼推得。"},{"type":"fig","fig":{"type":"flow","id":"all","title":"一個中斷的後續工作怎麼被執行（第 1–6 回）","nodes":[{"id":"f-hw","label":"IRQ n 發生","sub":"NVIC pending","kind":"hw","col":0,"row":0},{"id":"f-vt","label":"向量表第 16+n 格","sub":"第 1–3 回","kind":"mem","col":1,"row":0},{"id":"f-wr","label":"_isr_wrapper","sub":"查 _sw_isr_table（第 4 回）","kind":"code","col":2,"row":0},{"id":"f-isr","label":"ISR","sub":"k_work_submit；不能等待","kind":"code","col":2,"row":1},{"id":"f-ex","label":"z_arm_exc_exit","sub":"cache ≠ current → PendSV","kind":"code","col":1,"row":1},{"id":"f-wq","label":"sysworkq","sub":"work_queue_main 取出 work","kind":"code","col":0,"row":1},{"id":"f-h","label":"handler(work)","sub":"執行緒模式，可以等待","kind":"ok","col":0,"row":2}],"edges":[{"from":"f-hw","to":"f-vt","kind":"pass"},{"from":"f-vt","to":"f-wr","kind":"call"},{"from":"f-wr","to":"f-isr","kind":"call"},{"from":"f-isr","to":"f-ex","kind":"pass"},{"from":"f-ex","to":"f-wq","kind":"pass"},{"from":"f-wq","to":"f-h","kind":"call"}],"caption":"上半部（前五格）在中斷模式快速收尾，下半部（後兩格）切回執行緒模式慢慢做完可等待的工作。"}},{"type":"conclude","html":"ISR 只做讀硬體和 k_work_submit；submit 不會等待，ISR 裡也不當場換人，而是由 z_arm_exc_exit 設 PendSV，返回後由工作執行緒呼叫 handler。","proof":"\u003ccode>B10\u003c/code>，計時器 ISR 呼叫 \u003ccode>k_work_submit\u003c/code>：ISR 裡 IPSR=15、current 是 idle。到 \u003ccode>z_arm_exc_exit\u003c/code>：\u003ccode>lab_work.flags\u003c/code>=\u003ccode>0x4\u003c/code>（QUEUED）、cache 已是 sysworkq、current 仍是 idle。接著進入 PendSV（VECTACTIVE=14）。handler 裡 IPSR=0、current 是 sysworkq"}]}],"minutes":18,"prev":{"n":5,"title":"跳過查表：direct ISR 與 ISR 的限制","href":"05-direct-isr.html","ready":true},"nextCh":null,"toc":[{"n":1,"title":"讓 CPU 知道中斷來了要跳去哪","href":"01-two-tables.html"},{"n":2,"title":"把 IRQ_CONNECT 的參數留在 ELF 裡","href":"02-irq-connect.html"},{"n":3,"title":"在 build 時把紀錄排成兩張表","href":"03-gen-isr-tables.html"},{"n":4,"title":"中斷發生時找到 ISR 和它的參數","href":"04-isr-wrapper.html"},{"n":5,"title":"跳過查表：direct ISR 與 ISR 的限制","href":"05-direct-isr.html"},{"n":6,"title":"把做不完的事交給執行緒（大完結）","href":"06-k-work.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-work/zephyr/.config","hash":"f9c10a907952ff31"},"files":["zephyr/samples/subsys/tracing/basic/src/main.c","zephyr/include/zephyr/kernel.h","zephyr/kernel/system_work_q.c","zephyr/kernel/work.c","apps/lab/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B8 (qemu_cortex_m3 / tests/arch/common/gen_isr_table)：第 1–5 回 · B9 (qemu_cortex_m3 / samples/subsys/tracing/basic, TRACING=n)：第 6 回 · 第 6 回最後一節（從 ISR 送出工作）用 B10 (apps/lab)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

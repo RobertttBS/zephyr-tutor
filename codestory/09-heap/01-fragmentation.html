@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"next":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"viz":[{"title":"Ch9 記憶體配置入門：切蛋糕、記帳、合併","href":"../../codeviz/09-heap/intro.html"},{"title":"Ch9 總覽：借一段、切開、歸還、合併","href":"../../codeviz/09-heap/overview.html"},{"title":"Ch9 細看：chunk 怎麼切開、怎麼合併","href":"../../codeviz/09-heap/split-merge.html"}]},"lab":null,"series":{"title":"Ch9：記憶體配置器與物件池","subtitle":"沒有 MMU 時，核心怎麼在有限的步數內找到可用的空間？","count":6},"n":1,"title":"空間夠，卻要不到","predict":{"q":"空著的位元組加起來有 92，要 60 個位元組，一定成功嗎？","a":"不一定。配置器要給的是一段連續的空間，92 B 分散在幾個小洞裡，最大的洞不到 60 B 就會失敗。"},"goal":"看懂什麼是記憶體碎片，以及核心為什麼不能靠搬動資料解決。","done":"256 B 的 heap 裡空著 92 B，要 60 B 卻回傳 NULL；把中間那塊也歸還後，三塊相鄰的空間併成一塊，同一個要求成功。","question":null,"recall":null,"next":"先看第一條路：如果每一塊都一樣大，借和還可以簡單到什麼程度？下一回看 \u003ccode>k_mem_slab\u003c/code>。","verify":"\u003cp>跑一次 \u003ccode>apps/heap\u003c/code>，\u003ccode>fragment:\u003c/code> 和 \u003ccode>merge:\u003c/code> 兩行就是本回的完成狀態：\u003c/p>\u003col>\u003cli>\u003ccode>alloc60=0\u003c/code>：空著 92 B，借 60 B 失敗。\u003c/li>\u003cli>\u003ccode>merge: alloc60=0x20000284\u003c/code>：再還掉中間的 B，同一個要求成功，而且拿到 A 原本的位置。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"借一塊記憶體，用完還回去","goal":"知道「動態配置」在做什麼，以及一個 heap 能借出多少。","problem":"寫程式時不一定知道需要多少記憶體，例如收到的封包有長有短。如果每種情況都先宣告一個最大的陣列，RAM 很快就不夠。我們希望有一塊公用的記憶體，誰需要就借，用完就還。","lead":null,"blocks":[{"type":"p","html":"這種「公用的一塊記憶體，加上借和還的規則」叫做 \u003cb>heap\u003c/b>（堆積）。借叫做 allocate（配置），還叫做 free（釋放）。本回的範例把一個 256 B 的陣列 \u003ccode>heap_mem\u003c/code> 交給 Zephyr 的 \u003ccode>sys_heap\u003c/code> 管理，先借四塊 40 B，再還掉其中兩塊："},{"type":"code","file":"apps/heap/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/heap/src/main.c","title":"void lab_fragment(void)","start":19,"end":46,"lines":[{"n":21,"t":"    sys_heap_init(&lab_sys_heap, heap_mem, sizeof(heap_mem));","off":false,"k":"i","refs":[],"state":"m:剛初始化"},{"gap":1},{"n":23,"t":"","off":false},{"n":24,"t":"    pa = sys_heap_alloc(&lab_sys_heap, 40);","off":false},{"gap":1},{"n":26,"t":"    pb = sys_heap_alloc(&lab_sys_heap, 40);","off":false},{"n":27,"t":"    pc = sys_heap_alloc(&lab_sys_heap, 40);","off":false},{"n":28,"t":"    pd = sys_heap_alloc(&lab_sys_heap, 40);","off":false,"k":"a","refs":[],"state":"m:借了四塊"},{"gap":1},{"n":30,"t":"","off":false},{"n":31,"t":"    sys_heap_free(&lab_sys_heap, pa);","off":false},{"gap":1},{"n":33,"t":"    sys_heap_free(&lab_sys_heap, pc);","off":false,"k":"f","refs":[],"state":"m:還掉AC"},{"gap":1},{"n":35,"t":"","off":false},{"n":36,"t":"    /* 空的總量夠，但沒有一段連續的夠大 */","off":false},{"n":37,"t":"    pe = sys_heap_alloc(&lab_sys_heap, 60);","off":false,"k":"e","refs":[],"state":"m:還掉AC"},{"n":38,"t":"    printk(\"fragment: a=%p b=%p c=%p d=%p alloc60=%p\\n\", pa, pb, pc, pd, pe);","off":false}],"focus":{"i":21,"a":28,"f":33,"e":37},"note":null},{"type":"p","html":"\u003ccode>sys_heap_alloc\u003c/code> 回傳一個指標，指向借給你的那段位元組；借不到就回傳 \u003ccode>NULL\u003c/code>（值是 0）。\u003ccode>sys_heap_free\u003c/code> 只收這個指標，不必告訴它大小。"},{"type":"fig","fig":{"type":"memory","id":"m","title":"heap_mem 的 256 B（單位：8 B；c 後面是起點編號）","states":[{"name":"剛初始化","note":"還沒借出任何東西。空的 25 單位中，使用者最多拿到 196 B。","regions":[{"id":"s0-h","label":"管理資料","sub":"c0·6","w":6,"cls":"info"},{"id":"s0-big","label":"空","sub":"c6·25","w":25,"cls":"free"}]},{"name":"借了四塊","note":"借出四塊。每塊佔 6 單位（48 B），其中 44 B 可以用。","regions":[{"id":"s1-h","label":"管理資料","sub":"c0·6","w":6,"cls":"info"},{"id":"s1-a","label":"A","sub":"c6·6","w":6,"cls":"data"},{"id":"s1-b","label":"B","sub":"c12·6","w":6,"cls":"data"},{"id":"s1-c","label":"C","sub":"c18·6","w":6,"cls":"data"},{"id":"s1-d","label":"D","sub":"c24·6","w":6,"cls":"data"},{"id":"s1-t","label":"空","sub":"c30·1","w":3,"cls":"free"}]},{"name":"還掉AC","note":"還掉 A 和 C。空的有三段：44 B、44 B、4 B。","regions":[{"id":"s2-h","label":"管理資料","sub":"c0·6","w":6,"cls":"info"},{"id":"s2-a","label":"空","sub":"c6·6","w":6,"cls":"free"},{"id":"s2-b","label":"B","sub":"c12·6","w":6,"cls":"data"},{"id":"s2-c","label":"空","sub":"c18·6","w":6,"cls":"free"},{"id":"s2-d","label":"D","sub":"c24·6","w":6,"cls":"data"},{"id":"s2-t","label":"空","sub":"c30·1","w":3,"cls":"free"}]}],"caption":"寬度是示意。最左邊 48 B 是 sys_heap 自己的管理資料，第 3 回打開它。"}},{"type":"conclude","html":"heap 讓程式在執行中借還記憶體；256 B 的陣列扣掉管理資料後，可以借出 196 B。","proof":"GDB：\u003ccode>sys_heap_init\u003c/code> 之後 \u003ccode>free_bytes=196\u003c/code>（\u003ccode>verify/ch09-frag.gdb\u003c/code>，step 0）"}]},{"title":"看到空間夠，卻借不到","goal":"親眼看到一次「總量夠、但要不到」。","problem":"現在 A 和 C 已經還回去。heap 裡空著的可用空間是 44 + 44 + 4 = 92 B。接著要借 60 B，92 比 60 大，應該沒問題吧？","lead":null,"blocks":[{"type":"p","html":"範例印出的結果是："},{"type":"fig","fig":{"type":"table","id":"out","title":"apps/heap 的序列埠輸出（fragment: 那一行）","cols":["名稱","位址","相對 heap_mem 開頭"],"rows":[{"id":"o-a","cells":["\u003ccode>a\u003c/code>","\u003ccode>0x20000284\u003c/code>","52"]},{"id":"o-b","cells":["\u003ccode>b\u003c/code>","\u003ccode>0x200002b4\u003c/code>","100"]},{"id":"o-c","cells":["\u003ccode>c\u003c/code>","\u003ccode>0x200002e4\u003c/code>","148"]},{"id":"o-d","cells":["\u003ccode>d\u003c/code>","\u003ccode>0x20000314\u003c/code>","196"]},{"id":"o-e","cells":["\u003ccode>alloc60\u003c/code>","\u003ccode>0\u003c/code>（NULL）","借不到"],"cls":"bad"}],"caption":"相鄰兩塊相差 48 B：40 B 加上 sys_heap 記帳用的位元組，再湊成 8 的倍數。"}},{"type":"p","html":"借出的記憶體必須是\u003cb>一段連續的位址\u003c/b>。程式拿到指標 \u003ccode>p\u003c/code> 之後，會直接用 \u003ccode>p[0]\u003c/code> 到 \u003ccode>p[59]\u003c/code>，配置器沒有機會把它拆成兩段。三個空洞最大的只有 44 B，放不下 60 B。"},{"type":"p","html":"這個現象叫做\u003cb>記憶體碎片\u003c/b>（fragmentation）：空間沒有少，只是被切成一小段一小段，夾在使用中的區塊之間。"},{"type":"conclude","html":"借出的記憶體必須連續；空著的 92 B 分成 44、44、4 三段，所以借 60 B 失敗。","proof":"序列埠 \u003ccode>alloc60=0\u003c/code>；GDB 在失敗前 \u003ccode>free_bytes=92\u003c/code>（step 4）"}]},{"title":"確認不能靠搬動資料解決","goal":"知道為什麼配置器不能把使用中的區塊往前擠。","problem":"最直覺的解法是把 B 和 D 往左搬，讓空間集中在右邊，就像整理書架。配置器為什麼不這樣做？","lead":null,"blocks":[{"type":"p","html":"因為借出去的是\u003cb>位址\u003c/b>。\u003ccode>pb\u003c/code> 這個變數裡存的是 \u003ccode>0x200002b4\u003c/code>；程式可能把它抄到別的變數、結構欄位，或交給硬體。配置器不知道這些副本在哪裡，資料一搬，舊指標全部指向錯的地方。"},{"type":"fig","fig":{"type":"flow","id":"move","title":"如果把 B 往左搬","nodes":[{"id":"n-pb","label":"程式手上的 pb","sub":"0x200002b4","kind":"code","col":0,"row":0},{"id":"n-old","label":"原本的位置","sub":"資料已經搬走","kind":"bad","col":1,"row":0},{"id":"n-new","label":"新的位置","sub":"資料在這裡","kind":"mem","col":1,"row":1}],"edges":[{"from":"n-pb","to":"n-old","kind":"data","label":"還指著舊位址"},{"from":"n-old","to":"n-new","kind":"redirect","label":"搬走"}],"caption":"沒有人會去改 pb。下一次透過 pb 讀寫，碰到的是別的東西。"}},{"type":"p","html":"有些系統靠一個叫 \u003cb>MMU\u003c/b>（記憶體管理單元）的硬體，讓程式看到的位址和實體位址分開，可以換背後的位置。本章用的 Cortex-M3 沒有 MMU，程式看到的就是實體位址。所以我們只能從兩個方向下手："},{"type":"fig","fig":{"type":"table","id":"plan","title":"對付碎片的兩條路","cols":["做法","代價","哪一回"],"rows":[{"id":"p-slab","cells":["只借固定大小的區塊，任何一個洞都剛好放得下下一個要求","大小不能選，小資料會浪費","第 2 回（\u003ccode>k_mem_slab\u003c/code>）"]},{"id":"p-heap","cells":["大小自由，但歸還時立刻和相鄰的空區塊合併","要記帳，仍然可能有碎片","第 3～6 回（\u003ccode>sys_heap\u003c/code>、\u003ccode>k_heap\u003c/code>）"]}]}},{"type":"aside","kind":"deep","html":"Zephyr 的舊版本有一種叫 \u003ccode>k_mem_pool\u003c/code> 的夥伴系統（buddy system），現在的 \u003ccode>k_heap\u003c/code> 不是它：本章第 4、5 回會看到，\u003ccode>sys_heap\u003c/code> 用的是依大小分組的串列，區塊可以切成任意個 8 B。","limit":null,"title":"進階（可跳過）：和「夥伴系統」的關係"},{"type":"conclude","html":"配置器不能搬動已借出的區塊，因為它改不到程式手上的指標；只能限制大小，或在歸還時合併。","proof":"GDB：歸還中間的 B 之後，三塊相鄰空間併成一塊（\u003ccode>free_bytes=144\u003c/code>），同樣借 60 B 回傳 \u003ccode>a\u003c/code> 原本的位址（step 6、7）"}]}],"minutes":5,"prev":null,"nextCh":{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html","ready":true},"toc":[{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html"},{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html"},{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html"},{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html"},{"n":5,"title":"要的時候切開，還的時候合併","href":"05-split-merge.html"},{"n":6,"title":"要不到就睡覺（大完結）","href":"06-k-heap.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-heap-app/zephyr/.config","hash":"f28eba6876bc6b95"},"files":["apps/heap/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B13 (qemu_cortex_m3 / apps/heap)、B2 (samples/basic/sys_heap)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"next":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"viz":[{"title":"Ch9 記憶體配置入門：切蛋糕、記帳、合併","href":"../../codeviz/09-heap/intro.html"},{"title":"Ch9 總覽：借一段、切開、歸還、合併","href":"../../codeviz/09-heap/overview.html"},{"title":"Ch9 細看：chunk 怎麼切開、怎麼合併","href":"../../codeviz/09-heap/split-merge.html"}]},"lab":null,"series":{"title":"Ch9：記憶體配置器與物件池","subtitle":"沒有 MMU 時，核心怎麼在有限的步數內找到可用的空間？","count":6},"n":1,"title":"空間夠，卻要不到","predict":{"q":"空著的位元組加起來有 92，要 60 個位元組，一定成功嗎？","a":"不一定。配置器要給的是一段連續的空間，92 B 分散在幾個小洞裡，最大的洞不到 60 B 就會失敗。"},"goal":"看懂什麼是記憶體碎片，以及核心為什麼不能靠搬動資料解決。","done":"256 B 的 heap 裡空著 92 B，要 60 B 卻回傳 NULL；把中間那塊也歸還後，三塊相鄰的空間併成一塊，同一個要求成功。","question":null,"recall":null,"next":"先看第一條路：如果每一塊都一樣大，借和還可以簡單到什麼程度？下一回看 \u003ccode>k_mem_slab\u003c/code>。","verify":"\u003cp>跑一次 \u003ccode>apps/heap\u003c/code>，\u003ccode>fragment:\u003c/code> 和 \u003ccode>merge:\u003c/code> 兩行就是本回的完成狀態：\u003c/p>\u003col>\u003cli>\u003ccode>alloc60=0\u003c/code>：空著 92 B，借 60 B 失敗。\u003c/li>\u003cli>\u003ccode>merge: alloc60=0x20000284\u003c/code>：再還掉中間的 B，同一個要求成功，而且拿到 A 原本的位置。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"借一塊記憶體，用完還回去","goal":"知道「動態配置」在做什麼，以及一個 heap 能借出多少。","problem":"寫程式時不一定知道需要多少記憶體，例如收到的封包有長有短。如果每種情況都先宣告一個最大的陣列，RAM 很快就不夠。我們希望有一塊公用的記憶體，誰需要就借，用完就還。","lead":null,"blocks":[{"type":"p","html":"這種「公用的一塊記憶體，加上借和還的規則」叫做 \u003cb>heap\u003c/b>（堆積）。借叫做 allocate（配置），還叫做 free（釋放）。本回的範例把一個 256 B 的陣列 \u003ccode>heap_mem\u003c/code> 交給 Zephyr 的 \u003ccode>sys_heap\u003c/code> 管理，先借四塊 40 B，再還掉其中兩塊："},{"type":"code","file":"apps/heap/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/heap/src/main.c","title":"void lab_fragment(void)","start":19,"end":46,"lines":[{"n":21,"t":"    sys_heap_init(&lab_sys_heap, heap_mem, sizeof(heap_mem));","off":false,"k":"i","refs":[],"state":"m:剛初始化"},{"gap":1},{"n":23,"t":"","off":false},{"n":24,"t":"    pa = sys_heap_alloc(&lab_sys_heap, 40);","off":false},{"gap":1},{"n":26,"t":"    pb = sys_heap_alloc(&lab_sys_heap, 40);","off":false},{"n":27,"t":"    pc = sys_heap_alloc(&lab_sys_heap, 40);","off":false},{"n":28,"t":"    pd = sys_heap_alloc(&lab_sys_heap, 40);","off":false,"k":"a","refs":[],"state":"m:借了四塊"},{"gap":1},{"n":30,"t":"","off":false},{"n":31,"t":"    sys_heap_free(&lab_sys_heap, pa);","off":false},{"gap":1},{"n":33,"t":"    sys_heap_free(&lab_sys_heap, pc);","off":false,"k":"f","refs":[],"state":"m:還掉AC"},{"gap":1},{"n":35,"t":"","off":false},{"n":36,"t":"    /* 空的總量夠，但沒有一段連續的夠大 */","off":false},{"n":37,"t":"    pe = sys_heap_alloc(&lab_sys_heap, 60);","off":false,"k":"e","refs":[],"state":"m:還掉AC"},{"n":38,"t":"    printk(\"fragment: a=%p b=%p c=%p d=%p alloc60=%p\\n\", pa, pb, pc, pd, pe);","off":false}],"focus":{"i":21,"a":28,"f":33,"e":37},"note":null},{"type":"p","html":"\u003ccode>sys_heap_alloc\u003c/code> 回傳一個指標，指向借給你的那段位元組；借不到就回傳 \u003ccode>NULL\u003c/code>（值是 0）。\u003ccode>sys_heap_free\u003c/code> 只收這個指標，不必告訴它大小。"},{"type":"fig","fig":{"type":"memory","id":"m","title":"heap_mem 的 256 B（單位：8 B；c 後面是起點編號）","states":[{"name":"剛初始化","note":"還沒借出任何東西。空的 25 單位中，使用者最多拿到 196 B。","regions":[{"id":"s0-h","label":"管理資料","sub":"c0·6","w":6,"cls":"info"},{"id":"s0-big","label":"空","sub":"c6·25","w":25,"cls":"free"}]},{"name":"借了四塊","note":"借出四塊。每塊佔 6 單位（48 B），其中 44 B 可以用。","regions":[{"id":"s1-h","label":"管理資料","sub":"c0·6","w":6,"cls":"info"},{"id":"s1-a","label":"A","sub":"c6·6","w":6,"cls":"data"},{"id":"s1-b","label":"B","sub":"c12·6","w":6,"cls":"data"},{"id":"s1-c","label":"C","sub":"c18·6","w":6,"cls":"data"},{"id":"s1-d","label":"D","sub":"c24·6","w":6,"cls":"data"},{"id":"s1-t","label":"空","sub":"c30·1","w":3,"cls":"free"}]},{"name":"還掉AC","note":"還掉 A 和 C。空的有三段：44 B、44 B、4 B。","regions":[{"id":"s2-h","label":"管理資料","sub":"c0·6","w":6,"cls":"info"},{"id":"s2-a","label":"空","sub":"c6·6","w":6,"cls":"free"},{"id":"s2-b","label":"B","sub":"c12·6","w":6,"cls":"data"},{"id":"s2-c","label":"空","sub":"c18·6","w":6,"cls":"free"},{"id":"s2-d","label":"D","sub":"c24·6","w":6,"cls":"data"},{"id":"s2-t","label":"空","sub":"c30·1","w":3,"cls":"free"}]}],"caption":"寬度是示意。最左邊 48 B 是 sys_heap 自己的管理資料，第 3 回打開它。"}},{"type":"conclude","html":"heap 讓程式在執行中借還記憶體；256 B 的陣列扣掉管理資料後，可以借出 196 B。","proof":"GDB：\u003ccode>sys_heap_init\u003c/code> 之後 \u003ccode>free_bytes=196\u003c/code>（\u003ccode>verify/ch09-frag.gdb\u003c/code>，step 0）"}]},{"title":"看到空間夠，卻借不到","goal":"親眼看到一次「總量夠、但要不到」。","problem":"現在 A 和 C 已經還回去。heap 裡空著的可用空間是 44 + 44 + 4 = 92 B。接著要借 60 B，92 比 60 大，應該沒問題吧？","lead":null,"blocks":[{"type":"p","html":"範例印出的結果是："},{"type":"fig","fig":{"type":"table","id":"out","title":"apps/heap 的序列埠輸出（fragment: 那一行）","cols":["名稱","位址","相對 heap_mem 開頭"],"rows":[{"id":"o-a","cells":["\u003ccode>a\u003c/code>","\u003ccode>0x20000284\u003c/code>","52"]},{"id":"o-b","cells":["\u003ccode>b\u003c/code>","\u003ccode>0x200002b4\u003c/code>","100"]},{"id":"o-c","cells":["\u003ccode>c\u003c/code>","\u003ccode>0x200002e4\u003c/code>","148"]},{"id":"o-d","cells":["\u003ccode>d\u003c/code>","\u003ccode>0x20000314\u003c/code>","196"]},{"id":"o-e","cells":["\u003ccode>alloc60\u003c/code>","\u003ccode>0\u003c/code>（NULL）","借不到"],"cls":"bad"}],"caption":"相鄰兩塊相差 48 B：40 B 加上 sys_heap 記帳用的位元組，再湊成 8 的倍數。"}},{"type":"p","html":"借出的記憶體必須是\u003cb>一段連續的位址\u003c/b>。程式拿到指標 \u003ccode>p\u003c/code> 之後，會直接用 \u003ccode>p[0]\u003c/code> 到 \u003ccode>p[59]\u003c/code>，配置器沒有機會把它拆成兩段。三個空洞最大的只有 44 B，放不下 60 B。"},{"type":"p","html":"下圖把要借的 60 B 拿去和每一段空位比長短。注意左下的合計和右下的最長一段，哪一個決定結果："},{"type":"fig","fig":{"type":"anim","id":"fit","title":"借不借得到，看最長的一段空位，不看合計","alt":"空位有 44、44、4 B 三段，60 B 的要求逐一比對都放不下；B 歸還後三段相連，60 B 就放得下","width":390,"height":216,"legend":"寬度按比例，包含每塊 4 B 的記帳。最左邊的管理資料省略。逐洞比對是示意，程式實際怎麼找在第 4 回。","items":{"a":{"shape":"box","x":62,"y":126,"w":84,"h":44,"label":"空","sub":"44 B","tone":"ok"},"b":{"shape":"box","x":146,"y":126,"w":84,"h":44,"label":"B"},"c":{"shape":"box","x":230,"y":126,"w":84,"h":44,"label":"空","sub":"44 B","tone":"ok"},"d":{"shape":"box","x":314,"y":126,"w":84,"h":44,"label":"D"},"t":{"shape":"box","x":363,"y":126,"w":14,"h":44,"tone":"ok"},"tl":{"shape":"text","x":363,"y":160,"label":"4 B","size":13},"q":{"shape":"box","x":76,"y":40,"w":112,"h":40,"label":"要 60 B","tone":"accent"},"ex":{"shape":"bar","x":104,"y":78,"w":28,"h":14,"tone":"red"},"no":{"shape":"text","x":140,"y":78,"label":"超出來，放不下","size":14,"anchor":"start","tone":"red"},"sum":{"shape":"text","x":20,"y":194,"label":"空著合計 92 B","size":14,"anchor":"start"},"max":{"shape":"text","x":210,"y":194,"label":"最長一段 44 B","size":14,"anchor":"start","tone":"accent"}},"edges":{},"hidden":["q","ex","no"],"steps":[{"say":"A 和 C 已經還回去，B 和 D 還在用。三段空位可以用的大小是 44、44、4 B，合計 92 B。","hot":["sum"]},{"say":"現在要借 60 B。92 比 60 大，但這 60 B 必須整條放進同一段空位。","show":["q"],"hot":["q"]},{"say":"對準第一段。它只有 44 B，右邊緊接著使用中的 B，放不下。","show":["ex","no"],"hot":["a"]},{"say":"對準第二段。它也只有 44 B，右邊是使用中的 D，一樣放不下。","set":{"q":{"x":244},"ex":{"x":272},"no":{"x":306,"label":"放不下"}},"hot":["c"]},{"say":"最後一段只有 4 B。最長的一段不到 60 B，所以回傳 NULL。","hide":["ex","no"],"set":{"q":{"label":"NULL","tone":"red"}},"hot":["max"]},{"say":"B 也還回去。中間沒有東西隔開了，三塊連成一段，最長變成 140 B。","hide":["q","b","c"],"hot":["a","max"],"set":{"a":{"x":146,"w":252,"sub":"140 B"},"sum":{"label":"空著合計 144 B"},"max":{"label":"最長一段 140 B"},"q":{"x":76,"y":40,"label":"要 60 B","tone":"accent"}}},{"say":"再借一次 60 B，這次放得下。用不到的部分仍然是空的。","show":["q"],"hot":["q"],"set":{"q":{"y":126,"label":"60 B"},"a":{"x":202,"w":140,"sub":"76 B"},"sum":{"label":"空著合計 80 B"},"max":{"label":"最長一段 76 B"}}}]}},{"type":"p","html":"合計 92 B 沒有用，要看最長的一段。B 還回去之後，三塊為什麼會自動連成一段，第 5 回再看。"},{"type":"p","html":"這個現象叫做\u003cb>記憶體碎片\u003c/b>（fragmentation）：空間沒有少，只是被切成一小段一小段，夾在使用中的區塊之間。"},{"type":"conclude","html":"借出的記憶體必須連續；空著的 92 B 分成 44、44、4 三段，所以借 60 B 失敗。","proof":"序列埠 \u003ccode>alloc60=0\u003c/code>；GDB 在失敗前 \u003ccode>free_bytes=92\u003c/code>（step 4）"}]},{"title":"確認不能靠搬動資料解決","goal":"知道為什麼配置器不能把使用中的區塊往前擠。","problem":"最直覺的解法是把 B 和 D 往左搬，讓空間集中在右邊，就像整理書架。配置器為什麼不這樣做？","lead":null,"blocks":[{"type":"p","html":"因為借出去的是\u003cb>位址\u003c/b>。\u003ccode>pb\u003c/code> 這個變數裡存的是 \u003ccode>0x200002b4\u003c/code>；程式可能把它抄到別的變數、結構欄位，或交給硬體。配置器不知道這些副本在哪裡，資料一搬，舊指標全部指向錯的地方。"},{"type":"fig","fig":{"type":"flow","id":"move","title":"如果把 B 往左搬","nodes":[{"id":"n-pb","label":"程式手上的 pb","sub":"0x200002b4","kind":"code","col":0,"row":0},{"id":"n-old","label":"原本的位置","sub":"資料已經搬走","kind":"bad","col":1,"row":0},{"id":"n-new","label":"新的位置","sub":"資料在這裡","kind":"mem","col":1,"row":1}],"edges":[{"from":"n-pb","to":"n-old","kind":"data","label":"還指著舊位址"},{"from":"n-old","to":"n-new","kind":"redirect","label":"搬走"}],"caption":"沒有人會去改 pb。下一次透過 pb 讀寫，碰到的是別的東西。"}},{"type":"p","html":"有些系統靠一個叫 \u003cb>MMU\u003c/b>（記憶體管理單元）的硬體，讓程式看到的位址和實體位址分開，可以換背後的位置。本章用的 Cortex-M3 沒有 MMU，程式看到的就是實體位址。所以我們只能從兩個方向下手："},{"type":"fig","fig":{"type":"table","id":"plan","title":"對付碎片的兩條路","cols":["做法","代價","哪一回"],"rows":[{"id":"p-slab","cells":["只借固定大小的區塊，任何一個洞都剛好放得下下一個要求","大小不能選，小資料會浪費","第 2 回（\u003ccode>k_mem_slab\u003c/code>）"]},{"id":"p-heap","cells":["大小自由，但歸還時立刻和相鄰的空區塊合併","要記帳，仍然可能有碎片","第 3～6 回（\u003ccode>sys_heap\u003c/code>、\u003ccode>k_heap\u003c/code>）"]}]}},{"type":"aside","kind":"deep","html":"Zephyr 的舊版本有一種叫 \u003ccode>k_mem_pool\u003c/code> 的夥伴系統（buddy system），現在的 \u003ccode>k_heap\u003c/code> 不是它：本章第 4、5 回會看到，\u003ccode>sys_heap\u003c/code> 用的是依大小分組的串列，區塊可以切成任意個 8 B。","limit":null,"title":"進階（可跳過）：和「夥伴系統」的關係"},{"type":"conclude","html":"配置器不能搬動已借出的區塊，因為它改不到程式手上的指標；只能限制大小，或在歸還時合併。","proof":"GDB：歸還中間的 B 之後，三塊相鄰空間併成一塊（\u003ccode>free_bytes=144\u003c/code>），同樣借 60 B 回傳 \u003ccode>a\u003c/code> 原本的位址（step 6、7）"}]}],"minutes":6,"prev":null,"nextCh":{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html","ready":true},"toc":[{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html"},{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html"},{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html"},{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html"},{"n":5,"title":"要的時候切開，還的時候合併","href":"05-split-merge.html"},{"n":6,"title":"要不到就睡覺（大完結）","href":"06-k-heap.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-heap-app/zephyr/.config","hash":"f28eba6876bc6b95"},"files":["apps/heap/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B13 (qemu_cortex_m3 / apps/heap)、B2 (samples/basic/sys_heap)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

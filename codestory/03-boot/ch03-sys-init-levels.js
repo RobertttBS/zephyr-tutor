@@ -30,6 +30,63 @@ const levelPtrs = [
   { id: 'l-app', label: 'APPLICATION', at: 7 },
 ];
 
+// 座標圖共用：文字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+
+// 第 4 節：for 迴圈走過三個等級
+const WALK = (() => {
+  const S = (y, label, tone = 'plain') => ({ shape: 'box', x: 194, y, w: 116, h: 28, label, tone });
+  const L = (y, label) => T(136, y, label, { anchor: 'start', size: 13 });
+  return { type: 'anim', id: 'walk', title: '一次呼叫，只走一個等級的格子',
+    alt: 'entry 從這一級的起點往下走，碰到下一級的起點就停；每一格依 dev 是不是 NULL 決定呼叫哪個函式',
+    width: 390, height: 388,
+    legend: '藍色是正在執行的格子，綠色是做完的，虛線是這一回不會執行的。順序依原始碼；for 那一行拆成兩行，延後初始化的判斷和 tracing 省略。',
+    code: { cite: 'zephyr/kernel/init.c', lines: ['for (entry = levels[level];', '     entry < levels[level+1]; entry++) {', 'if (dev != NULL) {', '    result = do_device_init(dev);', '} else {', '    result = entry->init_fn();'],
+      src: ['for (entry = levels[level]; entry < levels[level+1]; entry++) {', 'for (entry = levels[level]; entry < levels[level+1]; entry++) {', null, null, null, null] },
+    items: {
+      call: T(195, 18, 'z_sys_init_run_level(EARLY)', { size: 16 }),
+      l0: L(50, 'EARLY（空的）'), l1: L(74, 'PRE_KERNEL_1'),
+      q0: S(102, 'UART0'), q1: S(134, 'UART1'), q2: S(166, 'UART2'), q3: S(198, 'UART 時脈'), q4: S(230, 'console'),
+      l2: L(264, 'PRE_KERNEL_2'), q5: S(292, 'SysTick'),
+      l3: L(326, 'POST_KERNEL'), q6: S(354, 'malloc', 'mute'),
+      entry: { shape: 'box', x: 50, y: 102, w: 84, h: 42, label: 'entry', sub: 'levels[0]', tone: 'black' },
+      stop: { shape: 'box', x: 336, y: 102, w: 88, h: 42, label: '終點', sub: 'levels[1]', tone: 'warn' },
+    },
+    edges: Object.fromEntries(['q0', 'q2', 'q3', 'q5', 'q6'].map(q => ['e-' + q, { from: 'entry', to: q }]).concat(['q0', 'q5', 'q6'].map(q => ['s-' + q, { from: 'stop', to: q }]))),
+    hidden: ['e-q2', 'e-q3', 'e-q5', 'e-q6', 's-q5', 's-q6'],
+    steps: [
+      { say: '先呼叫 EARLY。這一級是空的，起點和終點是同一格，條件一開始就不成立，一圈都不跑。', line: 1, hot: ['entry', 'stop'] },
+      { say: '再呼叫 PRE_KERNEL_1。entry 從 levels[1] 開始；終點換成 levels[2]，也就是下一級的第一格。', line: 1, hide: ['s-q0'], show: ['s-q5'], hot: ['stop', 's-q5'],
+        set: { call: { label: 'z_sys_init_run_level(PRE_KERNEL_1)' }, entry: { sub: 'levels[1]' }, stop: { y: 292, sub: 'levels[2]' } } },
+      { say: 'UART0 這格的 dev 不是 NULL，它是裝置，所以呼叫 do_device_init。', line: 3, set: { q0: { tone: 'accent' } }, hot: ['q0'] },
+      { say: 'entry 一次往下一格。UART1、UART2 也是裝置，做法一樣。', line: 3, hide: ['e-q0'], show: ['e-q2'], hot: ['q1', 'q2'],
+        set: { entry: { y: 166, sub: '第 3 格' }, q0: { tone: 'ok' }, q1: { tone: 'ok' }, q2: { tone: 'accent' } } },
+      { say: 'UART 時脈這格的 dev 是 NULL，它是 SYS_INIT 寫的，所以直接呼叫 init_fn。', line: 5, hide: ['e-q2'], show: ['e-q3'], hot: ['q3'],
+        set: { entry: { y: 198, sub: '第 4 格' }, q2: { tone: 'ok' }, q3: { tone: 'accent' } } },
+      { say: 'console 也做完，entry 碰到終點，迴圈結束。這一次一共做了 5 項。', line: 1, hide: ['e-q3'], show: ['e-q5'], hot: ['entry', 'stop'],
+        set: { entry: { y: 292, sub: '第 6 格' }, q3: { tone: 'ok' }, q4: { tone: 'ok' } } },
+      { say: '最後呼叫 PRE_KERNEL_2，只有 SysTick 一項。', line: 5, hide: ['s-q5'], show: ['s-q6'], hot: ['q5'],
+        set: { call: { label: 'z_sys_init_run_level(PRE_KERNEL_2)' }, entry: { sub: 'levels[2]' }, stop: { y: 354, sub: 'levels[3]' }, q5: { tone: 'accent' } } },
+      { say: 'entry 又碰到終點。z_cstart 不再呼叫下一級，後面的 malloc 和 banner 等第 5 回。', line: 1, hide: ['e-q5'], show: ['e-q6'], hot: ['q6'],
+        set: { entry: { y: 354, sub: '第 7 格' }, q5: { tone: 'ok' } } },
+    ] };
+})();
+
+// 第 5 節：同優先級比名字
+const TIE = (() => {
+  const items = { h0: T(82, 18, '前面都一樣'), h1: T(174, 18, '比這一格', { tone: 'accent' }) };
+  [['1', '0018_', 'UART0', '裝置'], ['2', '0019_', 'UART1', '裝置'], ['3', '0022_', 'UART2', '裝置'], ['4', '_', 'UART 時脈', 'SYS_INIT']].forEach(([n, s, who, kind], r) => {
+    const y = 54 + r * 46;
+    items['t' + n] = T(12, y, n, { size: 16 });
+    items['p' + n] = { shape: 'box', x: 82, y, w: 110, h: 34, label: 'P_50_SUB_0', tone: 'mute' };
+    [...s].forEach((c, i) => { items['c' + n + i] = { shape: 'box', x: i ? 178 + i * 29 : 174, y, w: i ? 26 : 34, h: 34, label: c, tone: i ? 'plain' : c === '_' ? 'warn' : 'ok' }; });
+    items['w' + n] = T(318, y - 9, who, { anchor: 'start', size: 13 }); items['k' + n] = T(318, y + 10, kind, { anchor: 'start', size: 13 });
+  });
+  return { type: 'tree', id: 'tie', title: '優先級都是 50 時，第一個不同的字元決定先後',
+    alt: '四個 section 名字的前段都是 P_50_SUB_0；接下來三個裝置是 0，SYS_INIT 是底線，所以裝置排前面',
+    width: 390, height: 216, legend: '由上往下就是連結後的順序。字元用編碼比大小：0 是 0x30，_ 是 0x5F，小的排前面。名字更前面的 .z_init_PRE_KERNEL_1_ 四個都一樣，省略。', items, edges: {}, hot: ['c40'] };
+})();
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，<code>z_prep_c</code> 準備好 VTOR、<code>.bss</code>、<code>.data</code> 和 NVIC 優先級，' +
           '進入 <code>z_cstart</code> 後先跑了空的 EARLY 等級，再由 <code>arch_kernel_init</code> 把 MSP 交給 <code>z_interrupt_stacks</code>。' +
@@ -180,25 +237,22 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     file: INIT, fn: 'static void z_sys_init_run_level(enum init_level level)',
     skip: [['#ifdef CONFIG_SMP', '#endif /* CONFIG_SMP */']],
     focus: {
-      tbl:  { has: 'static const struct init_entry *levels[] = {', refs: ['w-from', 'w-to'] },
-      loop: { has: 'for (entry = levels[level]; entry < levels[level+1]; entry++) {' },
-      dev:  { has: 'result = do_device_init(dev);', refs: ['q0', 'q1', 'q2'] },
-      fn:   { has: 'result = entry->init_fn();', refs: ['q3', 'q4'] },
+      tbl:  { has: 'static const struct init_entry *levels[] = {', refs: ['walk-entry', 'walk-stop'] },
+      loop: { has: 'for (entry = levels[level]; entry < levels[level+1]; entry++) {', refs: ['walk-entry', 'walk-stop'] },
+      dev:  { has: 'result = do_device_init(dev);', refs: ['walk-q0', 'walk-q1', 'walk-q2'] },
+      fn:   { has: 'result = entry->init_fn();', refs: ['walk-q3', 'walk-q4', 'walk-q5'] },
     },
   })
   .p('一行一行看：')
-  .p(`第一，${r('w-from', '<code>levels[]</code>')} 是一個靜態陣列，存的是 linker 放的那些 <code>__init_*_start</code> 符號，最後一格是 <code>__init_end</code>。`)
+  .p(`第一，<code>levels[]</code> 是一個靜態陣列，存的是 linker 放的那些 <code>__init_*_start</code> 符號，最後一格是 <code>__init_end</code>。`)
   .p('第二，<code>for</code> 迴圈從 <code>levels[level]</code> 走到 <code>levels[level+1]</code>。下一個等級的起點，就是這一個等級的終點。' +
      'EARLY 的起點等於 PRE_KERNEL_1 的起點，所以迴圈一次都不跑。')
-  .p(`第三，每個項目先看 <code>dev</code>：${r('q0', '不是 NULL')} 就呼叫 <code>do_device_init(dev)</code>，它再去呼叫裝置自己的 init 函式，並把結果記在裝置狀態裡；` +
-     `${r('q3', '是 NULL')} 就直接呼叫 <code>init_fn()</code>。<code>DEVICE_FLAG_INIT_DEFERRED</code> 是延後初始化的裝置，這裡跳過。`,
+  .p(`第三，每個項目先看 <code>dev</code>：${r('walk-q0', '不是 NULL')} 就呼叫 <code>do_device_init(dev)</code>，它再去呼叫裝置自己的 init 函式，並把結果記在裝置狀態裡；` +
+     `${r('walk-q3', '是 NULL')} 就直接呼叫 <code>init_fn()</code>。<code>DEVICE_FLAG_INIT_DEFERRED</code> 是延後初始化的裝置，這裡跳過。`,
      { cite: ['zephyr/kernel/device.c', 'rc = dev->ops.init(dev);'] })
-  .fig({
-    type: 'queue', id: 'walk', title: 'z_sys_init_run_level(PRE_KERNEL_1) 走訪的範圍',
-    slots: slots('dev'),
-    ptrs: [ { id: 'w-from', label: 'levels[1]', at: 0 }, { id: 'w-to', label: 'levels[2]（不含）', at: 5 } ],
-    caption: '前三格 dev 不是 NULL，走 do_device_init；第 4、5 格是 SYS_INIT，走 init_fn。第 6 格以後是 PRE_KERNEL_2，不在這一次的範圍。',
-  })
+  .p(`下圖是 <code>z_cstart</code> 依序呼叫的三個等級。看 ${r('walk-entry', 'entry')} 從哪裡開始，又碰到哪個 ${r('walk-stop', '終點')} 就停：`)
+  .fig(WALK)
+  .p('同一個函式、同一個陣列，換一個 <code>level</code> 就換一段範圍。前三格 <code>dev</code> 不是 NULL，走 <code>do_device_init</code>；後三格是 <code>SYS_INIT</code>，走 <code>init_fn</code>。')
   .p('注意 <code>result</code> 只傳給了 tracing 巨集 <code>sys_trace_sys_init_exit</code>，迴圈本身不看它。init.h 也說明：初始化函式的回傳值會被忽略。' +
      '<b>一個 init 失敗，開機不會停下來。</b>',
      { cite: [IH, '* @note The return value of the initialization function is ignored.', 148] })
@@ -215,24 +269,14 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     goal: '同一等級、同一優先級時，知道裝置和 <code>SYS_INIT</code> 誰先跑。',
     problem: '第 3 節的 <code>SORT</code> 讓優先級小的排前面。但 <code>B1</code> 的 PRE_KERNEL_1 有 4 個項目優先級都是 50：' +
       '3 個 UART 裝置和 1 個 SYS_INIT。它們的名字只差在 <code>SUB_</code> 後面，誰先跑？' })
-  .p('這 4 個項目的 section 名字，照 linker 排好的順序列出來：')
-  .fig({
-    type: 'table', id: 'tie', title: 'PRE_KERNEL_1、優先級 50 的 4 個項目',
-    cols: ['#', 'section 名字', '呼叫'],
-    rows: [
-      { id: 't1', cells: ['1', '<code>P_50_SUB_00018_</code>', 'UART0 裝置 init'], cls: 'meta' },
-      { id: 't2', cells: ['2', '<code>P_50_SUB_00019_</code>', 'UART1 裝置 init'], cls: 'meta' },
-      { id: 't3', cells: ['3', '<code>P_50_SUB_00022_</code>', 'UART2 裝置 init'], cls: 'meta' },
-      { id: 't4', cells: ['4', '<code>P_50_SUB_0_</code>', '<code>uart_stellaris_init</code>（soc_config.c：打開 UART 時脈）'], cls: 'hot' },
-    ],
-    caption: '前三列是裝置，<code>SUB_</code> 後面是 devicetree 相依序號（第 2 節）；第 4 列是 SYS_INIT，<code>SUB_</code> 後面固定是 <code>0</code>。',
-  })
-  .p(`看第 ${r('t4', '4 列')}。它和前三列優先級都是 50，但排在後面。原因是名字比較：前三個是 <code>SUB_00018_</code>，它是 <code>SUB_0_</code>。` +
+  .p('這 4 個項目的 section 名字，照 linker 排好的順序由上往下列出來。從左往右比，看第一個不一樣的字元：')
+  .fig(TIE)
+  .p(`看第 ${r('tie-p4 tie-c40', '4 列')}。它和前三列優先級都是 50，但排在後面。前三列是裝置，<code>SUB_</code> 後面是 5 位數的 devicetree 相依序號（第 2 節），例如 <code>SUB_00018_</code>；第 4 列是 <code>SYS_INIT</code>，<code>SUB_</code> 後面固定是 <code>0</code>，所以是 <code>SUB_0_</code>。` +
      '前 5 個字元 <code>SUB_0</code> 都一樣，第 6 個字元一邊是 <code>0</code>（0x30），一邊是 <code>_</code>（0x5F），<code>0</code> 比較小，所以<b>同優先級時，devicetree 裝置都排在 SYS_INIT 項目前面</b>。' +
      '沒有 devicetree 節點的裝置是例外：它的 sub_prio 也是 0，和 SYS_INIT 只看名字分不出先後。',
      { cite: [DH, '(DT_DEP_ORD_STR_SORTABLE(node_id)), (0))'] })
-  .p(`有趣的是，第 ${r('t4', '4 列')}的 <code>uart_stellaris_init</code>（SoC 版本）做的事是在 <code>RCGC1</code> 暫存器打開三個 UART 的時脈；` +
-     `而${r('t1 t2 t3', '前三列')}的驅動 init 已經在設定 UART 的鮑率和控制暫存器了。`,
+  .p(`有趣的是，第 ${r('tie-w4', '4 列')}的 <code>uart_stellaris_init</code>（SoC 版本）做的事是在 <code>RCGC1</code> 暫存器打開三個 UART 的時脈；` +
+     `而${r('tie-w1 tie-w2 tie-w3', '前三列')}的驅動 init 已經在設定 UART 的鮑率和控制暫存器了。`,
      { cite: [[SOC, 'RCGC1 |= RCGC1_UART0_EN;'], [UART, 'baudrate_set(dev, data->baud_rate,']] })
   .aside('在 QEMU 上，這個順序不影響輸出，開機 banner 照常印出。在實體 lm3s6965 上，時脈沒開時存取 UART 暫存器會不會出錯：<b>未確認</b>。' +
      '確認方法：查 LM3S6965 資料手冊對 RCGC1 的說明，或在實體板上設斷點讀 UART 暫存器。', { kind: 'think', title: '想一想' })

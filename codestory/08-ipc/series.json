@@ -199,7 +199,7 @@
         "q": "high 在等 low 放鎖，跟鎖完全無關的 mid 也想執行。mid 比 low 重要、比 high 不重要。用 semaphore 當鎖時，誰先完成？",
         "a": "mid 先完成。low 比 mid 不重要，拿不到 CPU，也就放不了鎖，high 只好跟著等。這叫優先級反轉。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "用 semaphore 當鎖時，跟鎖無關的 mid 能插在 low 前面，讓 high 一起被拖住。",
         "等鎖前先記下 mutex_pended_on，再算出主人應該升到的優先級。",
@@ -236,7 +236,7 @@
         "q": "先呼叫 k_condvar_signal（當時沒有人在等），之後另一段程式才 k_condvar_wait。這次 wait 會立刻回來嗎？",
         "a": "不會。condvar 沒有計數，沒有人在等時的 signal 直接消失。所以要搭配一個自己的旗標變數。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "等條件的寫法是：上鎖、while 檢查、wait、解鎖。",
         "spinlock 蓋住「解 mutex」到「排進隊伍」，通知不會落在兩者之間。",
@@ -312,7 +312,7 @@
         "q": "pipe 的緩衝區是 8 B，一次寫 12 B、沒有人讀、願意一直等。k_pipe_write 會立刻回傳 8 嗎？",
         "a": "不會。它先放進 8 B，然後睡著，等剩下的 4 B 也放進去才回傳 12。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "write 放得下多少放多少，剩下的睡在 space 隊伍，全部寫完才返回。",
         "read 在緩衝區滿時先叫醒寫方，再搬資料。",

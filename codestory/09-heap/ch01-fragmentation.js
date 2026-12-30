@@ -1,8 +1,35 @@
 // 第 1 回：空間夠，卻要不到
-const { P, F, r, strip } = require('./common.js');
+const { P, F, r, strip, T, TL, B } = require('./common.js');
 
 const H = ['h', 6, 1, '管理資料'];
 const g = (id, label, chunks, note) => ({ name: label, note, regions: strip(id, chunks) });
+
+const FIT = {
+  type: 'anim', id: 'fit', title: '借不借得到，看最長的一段空位，不看合計',
+  alt: '空位有 44、44、4 B 三段，60 B 的要求逐一比對都放不下；B 歸還後三段相連，60 B 就放得下',
+  width: 390, height: 216,
+  legend: '寬度按比例，包含每塊 4 B 的記帳。最左邊的管理資料省略。逐洞比對是示意，程式實際怎麼找在第 4 回。',
+  items: {
+    a: B(62, 126, 84, 44, '空', { sub: '44 B', tone: 'ok' }), b: B(146, 126, 84, 44, 'B'),
+    c: B(230, 126, 84, 44, '空', { sub: '44 B', tone: 'ok' }), d: B(314, 126, 84, 44, 'D'), t: B(363, 126, 14, 44, '', { tone: 'ok' }),
+    tl: T(363, 160, '4 B', { size: 13 }),
+    q: B(76, 40, 112, 40, '要 60 B', { tone: 'accent' }),
+    ex: { shape: 'bar', x: 104, y: 78, w: 28, h: 14, tone: 'red' }, no: TL(140, 78, '超出來，放不下', { tone: 'red' }),
+    sum: TL(20, 194, '空著合計 92 B'), max: TL(210, 194, '最長一段 44 B', { tone: 'accent' }),
+  },
+  edges: {}, hidden: ['q', 'ex', 'no'],
+  steps: [
+    { say: 'A 和 C 已經還回去，B 和 D 還在用。三段空位可以用的大小是 44、44、4 B，合計 92 B。', hot: ['sum'] },
+    { say: '現在要借 60 B。92 比 60 大，但這 60 B 必須整條放進同一段空位。', show: ['q'], hot: ['q'] },
+    { say: '對準第一段。它只有 44 B，右邊緊接著使用中的 B，放不下。', show: ['ex', 'no'], hot: ['a'] },
+    { say: '對準第二段。它也只有 44 B，右邊是使用中的 D，一樣放不下。', set: { q: { x: 244 }, ex: { x: 272 }, no: { x: 306, label: '放不下' } }, hot: ['c'] },
+    { say: '最後一段只有 4 B。最長的一段不到 60 B，所以回傳 NULL。', hide: ['ex', 'no'], set: { q: { label: 'NULL', tone: 'red' } }, hot: ['max'] },
+    { say: 'B 也還回去。中間沒有東西隔開了，三塊連成一段，最長變成 140 B。', hide: ['q', 'b', 'c'], hot: ['a', 'max'],
+      set: { a: { x: 146, w: 252, sub: '140 B' }, sum: { label: '空著合計 144 B' }, max: { label: '最長一段 140 B' }, q: { x: 76, y: 40, label: '要 60 B', tone: 'accent' } } },
+    { say: '再借一次 60 B，這次放得下。用不到的部分仍然是空的。', show: ['q'], hot: ['q'],
+      set: { q: { y: 126, label: '60 B' }, a: { x: 202, w: 140, sub: '76 B' }, sum: { label: '空著合計 80 B' }, max: { label: '最長一段 76 B' } } },
+  ],
+};
 
 P.chapter({ series: __dirname + '/series.json', n: 1 })
   // ── 1 ────────────────────────────────────────────────
@@ -51,6 +78,9 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     caption: '相鄰兩塊相差 48 B：40 B 加上 sys_heap 記帳用的位元組，再湊成 8 的倍數。',
   })
   .p('借出的記憶體必須是<b>一段連續的位址</b>。程式拿到指標 <code>p</code> 之後，會直接用 <code>p[0]</code> 到 <code>p[59]</code>，配置器沒有機會把它拆成兩段。三個空洞最大的只有 44 B，放不下 60 B。')
+  .p('下圖把要借的 60 B 拿去和每一段空位比長短。注意左下的合計和右下的最長一段，哪一個決定結果：')
+  .fig(FIT)
+  .p('合計 92 B 沒有用，要看最長的一段。B 還回去之後，三塊為什麼會自動連成一段，第 5 回再看。')
   .p('這個現象叫做<b>記憶體碎片</b>（fragmentation）：空間沒有少，只是被切成一小段一小段，夾在使用中的區塊之間。')
   .conclude('借出的記憶體必須連續；空著的 92 B 分成 44、44、4 三段，所以借 60 B 失敗。',
     { proof: '序列埠 <code>alloc60=0</code>；GDB 在失敗前 <code>free_bytes=92</code>（step 4）' })

@@ -9,6 +9,48 @@ const SCHR = 'zephyr/kernel/scheduler.c';
 const K = 'zephyr/include/zephyr/kernel.h';
 const TO = 'zephyr/kernel/timeout.c';
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
+// x = 70 + ms * 7
+const RES = { type: 'timeline', id: 'res', title: '同一個計時器，一種鎖準時進來，一種鎖要等到解鎖',
+  alt: '兩段實驗都空轉 40 毫秒。k_sched_lock 期間計時器到期，ISR 馬上打斷 main 執行一次。irq_lock 期間到期只能掛號，解鎖後 ISR 才執行',
+  width: 390, height: 330,
+  legend: 'main 的長度按比例。到期畫在 15 ms，實際落在 10～20 ms 之間，沒有量。ISR 很短，圖中放寬了。',
+  items: {
+    v: { shape: 'vline', x: 175, y: 176, h: 252, tone: 'accent' }, vt: T(175, 34, '計時器到期', { ...SM, tone: 'accent' }),
+    v2: { shape: 'vline', x: 350, y: 176, h: 252, tone: 'mute' }, v2t: T(350, 34, '解鎖', SM),
+    h1: T(8, 12, 'k_sched_lock：中斷開著', LS),
+    m1: T(8, 72, 'main', LS), a1: { shape: 'bar', x: 70, y: 72, w: 105, h: 28, label: '空轉' }, a2: { shape: 'bar', x: 187, y: 72, w: 163, h: 28, label: '空轉，讀到 1 次' },
+    i1: T(8, 116, 'ISR', LS), s: { shape: 'bar', x: 175, y: 116, w: 12, h: 28, tone: 'ok' }, s1: T(197, 116, '準時執行', LS),
+    h2: T(8, 166, 'irq_lock：中斷關著', LS),
+    m2: T(8, 206, 'main', LS), b1: { shape: 'bar', x: 70, y: 206, w: 280, h: 28, label: '空轉，讀到 0 次' },
+    i2: T(8, 250, 'ISR', LS), p: { shape: 'bar', x: 175, y: 250, w: 175, h: 28, tone: 'warn', label: '掛號，進不來' }, i: { shape: 'bar', x: 350, y: 250, w: 12, h: 28, tone: 'ok' },
+    x0: T(70, 316, '0', SM), x1: T(175, 316, '10～20', SM), x2: T(350, 316, '40 ms', SM),
+  }, edges: {}, hot: ['s', 'i'] };
+const UN = { type: 'anim', id: 'un', title: '被擋下的換人，在解鎖的那一刻補上',
+  alt: 'main 上鎖後啟動更重要的 coop。coop 進了 ready queue 但沒有被選上。main 解鎖，重新選人，CPU 換給 coop。coop 跑完，才回到 main，k_sched_unlock 這時才返回',
+  width: 390, height: 246,
+  legend: '箭頭是「CPU 現在跑誰」。程式碼節錄自 2 個函式：第 1 行是 k_sched_lock，後 2 行是 k_sched_unlock。第 4、5 步的順序依原始碼，沒有另外停下來量。',
+  code: { cite: 'zephyr/kernel/scheduler.c', lines: ['--_current->base.sched_locked;', '++_current->base.sched_locked;', 'z_sched_lock_reschedule(key);'] },
+  items: {
+    rq: { shape: 'box', x: 195, y: 166, w: 374, h: 104 }, rqt: T(18, 130, 'ready queue', LS),
+    cpu: { shape: 'box', x: 195, y: 34, w: 120, h: 44, label: 'CPU', tone: 'accent' },
+    main: { shape: 'box', x: 100, y: 178, w: 156, h: 56, label: 'main（0）', sub: 'sched_locked = 0' },
+    coop: { shape: 'box', x: 290, y: 178, w: 156, h: 56, label: 'coop（-14）', sub: '更重要', tone: 'warn' },
+    out: T(195, 234, 'coop_ran = 0'),
+  },
+  edges: { m: { from: 'cpu', to: 'main' }, c: { from: 'cpu', to: 'coop' } },
+  hidden: ['coop', 'c'],
+  steps: [
+    { say: 'main 正在跑，優先級是 0。sched_locked 是 0，更重要的人來了就能換掉它。', hot: ['main'] },
+    { say: 'main 呼叫 k_sched_lock，sched_locked 減 1，變成 0xff。從現在起不能換掉它。', line: 0, set: { main: { sub: 'sched_locked = 0xff' } }, hot: ['main'] },
+    { say: 'main 啟動 coop。coop 更重要，也進了 ready queue，但 CPU 還是 main 的。', show: ['coop'], hot: ['coop'] },
+    { say: 'main 呼叫 k_sched_unlock，先把 sched_locked 加回 0。這一行還沒有換人。', line: 1, set: { main: { sub: 'sched_locked = 0' } }, hot: ['main'] },
+    { say: '接著重新選人。coop 一直在隊伍裡，這次選到它，CPU 換過去。', line: 2, hide: ['m'], show: ['c'], set: { coop: { tone: 'ok', sub: '正在跑' }, out: { label: 'coop_ran = 1' } }, hot: ['coop'] },
+    { say: 'coop 跑完離開，CPU 回到 main。k_sched_unlock 到這時才返回，所以 main 讀到 1。', hide: ['c', 'coop'], show: ['m'], hot: ['out'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，核心用 <code>k_spin_lock</code> 上鎖；單核時它只剩下關中斷，<code>struct k_spinlock</code> 的大小是 0。關中斷很有效，但它一次擋住所有人：不相干的中斷也得等。')
 
@@ -52,24 +94,16 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: APP, fn: 'void lab_irq_lock(void)',
     focus: {
-      sl: { has: 'k_sched_lock();', refs: ['r-s'] },
-      s1: { has: 'uint32_t in_sched_lock = lock_isr_ran;', refs: ['r-s'] },
-      il: { has: 'unsigned int key = irq_lock();', refs: ['r-i'] },
-      i1: { has: 'uint32_t in_irq_lock = lock_isr_ran;', refs: ['r-i'] },
-      af: { has: 'irq_unlock(key);', refs: ['r-a'] },
+      sl: { has: 'k_sched_lock();', refs: ['res-h1'] },
+      s1: { has: 'uint32_t in_sched_lock = lock_isr_ran;', refs: ['res-a2'] },
+      il: { has: 'unsigned int key = irq_lock();', refs: ['res-h2'] },
+      i1: { has: 'uint32_t in_irq_lock = lock_isr_ran;', refs: ['res-b1'] },
+      af: { has: 'irq_unlock(key);', refs: ['res-i'] },
     },
   })
-  .p('兩段的結構一樣：啟動計時器、上鎖、空轉 40 ms、讀 ISR 的次數、解鎖。下半段就是第 1 回看過的。輸出是 <code>irq_lock: in_sched_lock=1 in_irq_lock=0 after=1</code>：')
-  .fig({
-    type: 'table', id: 'res', title: '10 ms 計時器的 ISR 執行次數（B10）',
-    cols: ['量的時間點', 'ISR 次數', '意思'],
-    rows: [
-      { id: 'r-s', cells: ['<code>k_sched_lock</code> 期間，空轉 40 ms 後', '<b>1</b>', '準時執行，打斷了上鎖的 main'], cls: 'ok' },
-      { id: 'r-i', cells: ['<code>irq_lock</code> 期間，空轉 40 ms 後', '<b>0</b>', '被 BASEPRI 擋住'], cls: 'bad' },
-      { id: 'r-a', cells: ['<code>irq_unlock</code> 之後', '1', '晚了大約 20～30 ms 才執行'] },
-    ],
-    caption: '從啟動計時器算起，它在 10～20 ms 之間到期，而 main 到第 40 ms 才解鎖，所以第三列晚了大約 20～30 ms。',
-  })
+  .p('兩段的結構一樣：啟動計時器、上鎖、空轉 40 ms、讀 ISR 的次數、解鎖。下半段就是第 1 回看過的。輸出是 <code>irq_lock: in_sched_lock=1 in_irq_lock=0 after=1</code>。下圖把兩段上下對齊，看計時器到期之後，ISR 各在什麼時候執行：')
+  .fig(RES)
+  .p(`上半的 ISR ${r('res-s', '準時執行')}，直接打斷上鎖的 main。下半的 ISR 被 BASEPRI 擋住，只能${r('res-p', '掛號')}，解鎖後才執行，次數從 0 變成 1。從啟動計時器算起，它在 10～20 ms 之間到期，而 main 到第 40 ms 才解鎖，所以晚了大約 20～30 ms。`)
   .p('設定 10 ms，為什麼到期時間是一個範圍？核心在這裡以 10 ms 為一格計時（<code>CONFIG_SYS_CLOCK_TICKS_PER_SEC=100</code>）。計時器可能在一格的中間才啟動，所以核心會多算一格，保證至少等滿 10 ms。',
      { cite: ['zephyr/kernel/timeout.c', 'the current tick. Rounding up by one tick guarantees'] })
   .p('ISR 打斷上鎖的 main，跑完之後回到哪裡？還是 main。中斷返回時會檢查要不要換人（Ch6 第 4 回），但 <code>sched_locked</code> 不是 0，<code>ready_q.cache</code> 仍然是 main。')
@@ -83,23 +117,15 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: SCHR, fn: 'void k_sched_unlock(void)',
     focus: {
-      inc: { has: '++_current->base.sched_locked;', refs: ['u-2'] },
-      re:  { has: 'z_sched_lock_reschedule(key);', refs: ['u-3'] },
+      inc: { has: '++_current->base.sched_locked;', refs: ['un-main'] },
+      re:  { has: 'z_sched_lock_reschedule(key);', refs: ['un-c'] },
     },
   })
-  .p(`不需要特別記。更重要的執行緒早就${r('u-1', '排在 ready queue 裡')}，只是沒被選上。${r('u-2', '加回 1')} 之後，${r('u-3', '<code>z_sched_lock_reschedule</code>')} 重新挑一次人（Ch5 第 2 回的 <code>update_cache(0)</code>），這次就會選到它。`,
+  .p(`不需要特別記。更重要的執行緒早就${r('un-coop', '排在 ready queue 裡')}，只是沒被選上。${r('un-main', '加回 1')} 之後，${r('un-c', '<code>z_sched_lock_reschedule</code>')} 重新挑一次人（Ch5 第 2 回的 <code>update_cache(0)</code>），這次就會選到它。`,
      { cite: ['zephyr/kernel/sched.c', 'update_cache(0);', 249] })
-  .p('範例的 <code>lab_sched_lock</code> 在上鎖期間啟動一個更重要的執行緒 <code>coop</code>（優先級 -14），比較解鎖前後它跑了沒有：')
-  .fig({
-    type: 'table', id: 'un', title: '上鎖期間啟動 coop（B10 的輸出）',
-    cols: ['時間點', 'main 的 sched_locked', 'coop 在哪裡', '<code>coop_ran</code>'],
-    rows: [
-      { id: 'u-1', cells: ['上鎖、啟動 coop 之後', '<code>0xff</code>', '在 ready queue，沒有被選上', '0'] },
-      { id: 'u-2', cells: ['<code>k_sched_unlock</code> 加 1', '<code>0</code>', '還在 ready queue', '0'] },
-      { id: 'u-3', cells: ['<code>k_sched_unlock</code> 返回時', '<code>0</code>', '已經跑完', '1'], cls: 'ok' },
-    ],
-    caption: 'main 呼叫 k_sched_unlock，等到它返回時，coop 已經跑完了。中間的列依原始碼順序寫出，沒有另外停下來量。',
-  })
+  .p('範例的 <code>lab_sched_lock</code> 在上鎖期間啟動一個更重要的執行緒 <code>coop</code>（優先級 -14），比較解鎖前後它跑了沒有。看箭頭什麼時候離開 main：')
+  .fig(UN)
+  .p('coop 在第 3 步就能跑了，CPU 卻到第 5 步才換過去。main 只呼叫一次 <code>k_sched_unlock</code>，等到它返回時，coop 已經跑完了。')
   .conclude('k_sched_unlock 把 sched_locked 加回 0 之後立刻重新選人，上鎖期間變成能跑的重要執行緒在函式返回之前就先執行。',
     { proof: '<code>verify/serial.sh</code>：<code>sched_lock: locked=0 unlocked=1</code>' })
 

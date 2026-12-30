@@ -11,6 +11,43 @@ const KSH = 'zephyr/kernel/include/ksched.h';
 const TQ = 'zephyr/kernel/include/timeout_q.h';
 const TO = 'zephyr/kernel/timeout.c';
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
+const RUN = { type: 'timeline', id: 'run', title: '被叫醒只是「能跑了」，還要等 main 讓出 CPU',
+  alt: 'main 連續 give 兩次，high 和 low 先後變成能跑，但 CPU 還是 main 的。main 呼叫 k_msleep 之後，high 先跑，再來是 low',
+  width: 390, height: 222,
+  legend: '橫軸是時間，不按比例。「等待」是排在 lab_sem 的 wait queue 裡。跑的順序來自輸出 order=HL，沒有量時間。',
+  items: {
+    v1: { shape: 'vline', x: 104, y: 122, h: 176, tone: 'mute' }, v2: { shape: 'vline', x: 190, y: 122, h: 176, tone: 'mute' }, v3: { shape: 'vline', x: 276, y: 122, h: 176, tone: 'mute' },
+    t1: T(96, 18, '第 1 次 give', SM), t2: T(194, 18, '第 2 次 give', SM), t3: T(284, 18, 'k_msleep', SM),
+    m: T(8, 62, 'main', LS), m1: { shape: 'bar', x: 52, y: 62, w: 224, h: 30, tone: 'accent', label: '跑：給完 high，再給 low' },
+    h: T(8, 122, 'high', LS), h0: { shape: 'bar', x: 52, y: 122, w: 52, h: 30, label: '等待' }, h1: { shape: 'bar', x: 104, y: 122, w: 172, h: 30, tone: 'warn', label: '能跑，但沒輪到' }, h2: { shape: 'bar', x: 276, y: 122, w: 50, h: 30, tone: 'accent', label: '跑' },
+    l: T(8, 182, 'low', LS), l0: { shape: 'bar', x: 52, y: 182, w: 138, h: 30, label: '等待' }, l1: { shape: 'bar', x: 190, y: 182, w: 136, h: 30, tone: 'warn', label: '能跑，但沒輪到' }, l2: { shape: 'bar', x: 326, y: 182, w: 50, h: 30, tone: 'accent', label: '跑' },
+  }, edges: {}, hot: ['h1'] };
+const TO_FIG = { type: 'anim', id: 'to', title: '兩條路都回到 ready queue，只有 give 會改回傳值',
+  alt: 'high 和 main 睡著前回傳值都先寫成 -11。give 取出 high，把值改成 0，再放回 ready queue。main 等到逾時，計時器中斷把它放回 ready queue，但沒有人改值，所以還是 -11',
+  width: 390, height: 354,
+  legend: '兩次等待是先後發生的，為了比較才畫在一起。圖中省略 low 和當時正在跑的執行緒。離開隊伍和放回 ready queue 的先後依原始碼。',
+  items: {
+    wq: { shape: 'box', x: 195, y: 62, w: 374, h: 108 }, wqt: T(18, 24, 'lab_sem.wait_q', LS),
+    rq: { shape: 'box', x: 195, y: 268, w: 374, h: 100 }, rqt: T(18, 234, 'ready queue', LS),
+    high: { shape: 'box', x: 100, y: 74, w: 130, h: 50, label: 'high', sub: '回傳值 -11' },
+    main: { shape: 'box', x: 290, y: 74, w: 130, h: 50, label: 'main', sub: '回傳值 -11' },
+    by1: T(100, 200, 'main 的 give', SM), by2: T(290, 200, 'SysTick：時間到了', SM),
+    r1: T(100, 338, 'high 拿到 0', { tone: 'ok' }), r2: T(290, 338, 'main 拿到 -11', { tone: 'warn' }),
+  },
+  edges: {},
+  hidden: ['main', 'by1', 'by2', 'r1', 'r2'],
+  steps: [
+    { say: 'high 正在等。睡著之前，回傳值已經先寫成 -11，意思是「失敗」。', hot: ['high'] },
+    { say: 'main 呼叫 give：取出排頭 high，把 -11 改成 0。', set: { high: { y: 154, sub: '回傳值 0', tone: 'ok' } }, show: ['by1'], hot: ['high'] },
+    { say: '再把 high 放回 ready queue。輪到它跑時，k_sem_take 就回傳 0。', set: { high: { y: 278 } }, hide: ['by1'], show: ['r1'], hot: ['r1'] },
+    { say: '之後換 main 自己等，逾時設 20 ms。它一樣先寫好 -11，另外登記一個逾時。', show: ['main'], hide: ['high'], hot: ['main'] },
+    { say: '時間到了，還是沒有人 give。計時器中斷把 main 移出隊伍，沒有碰回傳值。', set: { main: { y: 154, tone: 'warn' } }, show: ['by2'], hot: ['main'] },
+    { say: 'main 也回到 ready queue。沒有人改過 -11，所以 k_sem_take 回傳 -11。', set: { main: { y: 278 } }, hide: ['by2'], show: ['r2'], hot: ['r2'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 6 })
   .recall('上回說到，執行緒帶著鎖排進 wait queue，換人的那一刻才打開中斷，所以叫醒不會落空。睡著之前，<code>arch_swap</code> 已經把回傳值寫成 <code>-EAGAIN</code>。現在輪到叫醒的一方。')
 
@@ -101,6 +138,8 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     ],
     caption: '第一列是 GDB 實測；第二、三列依原始碼的條件推得。',
   })
+  .p('第一列就是範例的情況。把它依時間排開，看 high 從「能跑」到「在跑」中間隔了多久：')
+  .fig(RUN)
   .p('所以範例裡 main 連續做完兩次 give，把 high 和 low 都叫醒，直到自己 <code>k_msleep</code>，才輪到 high，再輪到 low。')
   .conclude('叫醒只是放回 ready queue；z_reschedule 發現最該跑的仍是 main（優先級 0），就只解鎖、不換人。',
     { proof: 'GDB 停在第一次 give 的 <code>z_reschedule</code>：<code>cache is main=1 high state=0x80</code>（<code>verify/ch07-wait.gdb</code>）' })
@@ -111,34 +150,26 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     problem: '現在兩個等待者都走了，<code>count</code> 是 0。main 改用 <code>K_MSEC(20)</code> 等同一個 semaphore，但再也沒有人會 give。誰來叫醒它？' })
   .code({
     file: APP, fn: 'void lab_wait_timeout(void)',
-    focus: { t: { has: 'timeout_ret = k_sem_take(&lab_sem, K_MSEC(20));', refs: ['o-1'] } },
+    focus: { t: { has: 'timeout_ret = k_sem_take(&lab_sem, K_MSEC(20));', refs: ['to-main'] } },
   })
   .p('答案在上一回的 <code>pend_locked</code>：排進 wait queue 之後，它還呼叫了 <code>z_add_thread_timeout</code>，把執行緒也登記到計時器的清單，並附上時間到時要呼叫的函式 <code>z_thread_timeout</code>。用 <code>K_FOREVER</code> 等待時不會登記。',
      { cite: [[SCH, 'z_add_thread_timeout(thread, timeout);'], [TQ, 'return z_add_timeout(&thread->base.timeout, z_thread_timeout, ticks);'], [TO, 'if (K_TIMEOUT_EQ(timeout, K_FOREVER)) {', 180]] })
   .code({
     file: SCH, fn: 'void z_thread_timeout(struct _timeout *timeout)',
     skip: [['/* A concurrent waker', '*/']],
-    focus: { w: { has: 'z_sched_wake_thread_locked(thread);', refs: ['o-3'] } },
+    focus: { w: { has: 'z_sched_wake_thread_locked(thread);', refs: ['to-by2'] } },
   })
   .p('真正叫醒的是它呼叫的 <code>z_sched_wake_thread_locked</code>：')
   .code({
     file: SCH, fn: 'void z_sched_wake_thread_locked(struct k_thread *thread)',
     focus: {
-      u: { has: 'unpend_thread_no_timeout(thread);', refs: ['o-3'] },
-      r: { has: 'ready_thread(thread);', refs: ['o-3'] },
+      u: { has: 'unpend_thread_no_timeout(thread);', refs: ['to-main'] },
+      r: { has: 'ready_thread(thread);', refs: ['to-rq'] },
     },
   })
-  .p('做的事和第 2 節幾乎一樣：離開 wait queue、放回 ready queue。但從頭到尾<b>少了一件</b>：沒有任何一行寫回傳值。')
-  .fig({
-    type: 'table', id: 'to', title: 'main 等 20 ms 直到逾時（GDB，B10）',
-    cols: ['時間點', 'main 的狀態', '在 lab_sem 的隊伍裡', 'swap_return_value'],
-    rows: [
-      { id: 'o-1', cells: ['睡著時', '<code>0x02</code> PENDING', '是，同時掛著 timeout', '-11（預先寫好）'] },
-      { id: 'o-2', cells: ['SysTick 裡，進入 <code>z_thread_timeout</code>', '<code>0x02</code> PENDING', '是', '-11'] },
-      { id: 'o-3', cells: ['<code>z_thread_timeout</code> 做完', '<code>0x80</code> QUEUED', '否，隊伍空了', '-11（沒有人改過）'], cls: 'hot' },
-    ],
-    caption: '輸出 wait_timeout: ret=-11。睡著時的 -11 是依 arch_swap 的程式碼寫出，第二列是 GDB 讀到的值。',
-  })
+  .p('做的事和第 2 節幾乎一樣：離開 wait queue、放回 ready queue。但從頭到尾<b>少了一件</b>：沒有任何一行寫回傳值。下圖把兩種醒法放在一起，盯著方塊裡的回傳值看：')
+  .fig(TO_FIG)
+  .p('GDB 停在 <code>z_thread_timeout</code> 時，main 的狀態是 <code>0x02</code>（PENDING），回傳值是 -11；做完後狀態變成 <code>0x80</code>（QUEUED），<code>lab_sem</code> 的隊伍空了。輸出是 <code>wait_timeout: ret=-11</code>。')
   .p('所以 Ch4 第 6 回的規則在這裡用上了：「失敗」是預設答案，只有真的被叫醒，才會有人把它改成 0。這樣逾時的路徑不必多寫一行程式，也不可能忘記寫。')
   .conclude('逾時由計時器中斷呼叫 z_thread_timeout：把執行緒移回 ready queue，但不改回傳值，所以 k_sem_take 回傳預先寫好的 -11（-EAGAIN）。',
     { proof: 'GDB 停在 <code>z_thread_timeout</code>：<code>ipsr=15 main state=0x2 on lab_sem=1 swap_ret=-11</code>；完成後 <code>state=0x80 on lab_sem=0</code>；序列埠 <code>wait_timeout: ret=-11</code>' })

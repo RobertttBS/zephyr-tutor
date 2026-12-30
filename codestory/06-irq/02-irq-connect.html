@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch5：確定性排程器","href":"../05-sched/index.html"},"next":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"viz":[{"title":"Ch6 k_work 入門：一件工作、一條清單、一個專門做事的執行緒","href":"../../codeviz/06-irq/intro.html"},{"title":"Ch6 k_work 總覽：送出一件工作，到 handler 被執行","href":"../../codeviz/06-irq/overview.html"}]},"lab":null,"series":{"title":"Ch6：中斷處理與延遲執行","subtitle":"IRQ_CONNECT 寫下的 ISR，最後怎麼變成向量表裡的一格？ISR 做不完的事又交給誰？","count":6},"n":2,"title":"把 IRQ_CONNECT 的參數留在 ELF 裡","predict":{"q":"\u003ccode>IRQ_CONNECT\u003c/code> 留下的登記紀錄，會跟著程式一起燒進晶片嗎？","a":"不會。它只存在第一次連結的 ELF，給建置腳本讀。最後的映像裡只有排好的表格。"},"goal":"讓編譯器在編譯時就記下「哪一號中斷、哪個 ISR、什麼參數」，不在執行期填表。","done":"IRQ_CONNECT 展開成 Z_ISR_DECLARE，在 .intList 放一筆 16 B 的 {irq, flags, func, param}；優先級和開關在執行期才寫進 NVIC；B8 的 zephyr_pre0.elf 的 .intList 有 8 B 表頭加 4 筆紀錄。","question":null,"recall":"上回說到，Cortex-M 收到例外 n 時跳到向量表第 n 格；外部中斷 IRQ n 在第 16 + n 格。\u003ccode>B8\u003c/code> 的 43 格外部中斷大多指向共用入口 \u003ccode>_isr_wrapper\u003c/code>，它再查 \u003ccode>_sw_isr_table[n]\u003c/code> 的 {arg, isr}。兩張表都是 build 時產生的 C 檔。這回追問：產生表格的工具，怎麼知道測試程式要把 \u003ccode>isr4\u003c/code> 和 \u003ccode>0xca55e77e\u003c/code> 放在第 39 格？","next":"紀錄有了，但它們只存在第一次連結的產物 \u003ccode>zephyr_pre0.elf\u003c/code> 裡，而且裡面的 \u003ccode>isr4\u003c/code> 已經是一個位址。下一回看 \u003ccode>gen_isr_tables.py\u003c/code> 怎麼讀這些紀錄、寫出上回看到的 \u003ccode>isr_tables.c\u003c/code>，以及第二次連結怎麼保證位址不會因此改變。","verify":"兩種證據對照本回的完成狀態：\u003col>\u003cli>編譯時的紀錄：\u003ccode>zephyr_pre0.elf\u003c/code> 的 \u003ccode>.intList\u003c/code> 有 8 B 表頭 {43, 0} 和 4 筆 16 B 紀錄，最終 \u003ccode>zephyr.elf\u003c/code> 沒有這個 section。\u003c/li>\u003cli>執行時的設定：\u003ccode>main\u003c/code> 時 NVIC 還沒設；\u003ccode>isr4\u003c/code> 執行時，IRQ 39 的優先級是 \u003ccode>0x40\u003c/code>、\u003ccode>ISER1\u003c/code> 是 \u003ccode>0x780\u003c/code>。\u003c/li>\u003c/ol>","verifyFig":{"type":"table","id":"vfy","title":"objdump -s -j .intList build-isr/zephyr/zephyr_pre0.elf","cols":["位址","內容（小端序）","解讀"],"rows":[{"cells":["\u003ccode>ffff8000\u003c/code>","\u003ccode>2b000000 00000000\u003c/code>","表頭：43 格、起始 0"]},{"cells":["\u003ccode>ffff8008\u003c/code>","\u003ccode>27000000 00000000 25010000 7ee755ca\u003c/code>","IRQ 39、一般、\u003ccode>isr4\u003c/code>、\u003ccode>0xca55e77e\u003c/code>"]},{"cells":["\u003ccode>ffff8018\u003c/code>","\u003ccode>28000000 00000000 01010000 cefa1db0\u003c/code>","IRQ 40、一般、\u003ccode>isr3\u003c/code>、\u003ccode>0xb01dface\u003c/code>"]},{"cells":["\u003ccode>ffff8028\u003c/code>","\u003ccode>29000000 01000000 ed010000 00000000\u003c/code>","IRQ 41、direct、\u003ccode>isr2\u003c/code>"]},{"cells":["\u003ccode>ffff8038\u003c/code>","\u003ccode>2a000000 01000000 19020000 00000000\u003c/code>","IRQ 42、direct、\u003ccode>isr1\u003c/code>"]}]},"sections":[{"title":"分清楚哪些事在編譯時做、哪些在執行時做","goal":"知道 IRQ_CONNECT 展開後分成兩半：一半在編譯時留下紀錄，一半在執行時設定硬體。","problem":"測試程式在一個函式中間寫 \u003ccode>IRQ_CONNECT(39, 1, isr4, 0xca55e77e, 0)\u003c/code>，看起來像執行時才跑的一行程式。可是上回的表格在 \u003ccode>main\u003c/code> 之前就已經填好了。所以 \u003ccode>IRQ_CONNECT\u003c/code> 不可能只是一個普通的函式呼叫：它必須有一部分在編譯時就把「39 號 → isr4、參數 0xca55e77e」記下來。","lead":null,"blocks":[{"type":"code","file":"zephyr/tests/arch/common/gen_isr_table/src/main.c","abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c","title":"ZTEST(gen_isr_table, test_build_time_interrupt)","start":376,"end":403,"lines":[{"n":394,"t":"    IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);","off":false,"k":"conn","refs":["h-decl","h-prio"],"state":null},{"n":395,"t":"    irq_enable(IRQ_LINE(ISR4_OFFSET));","off":false,"k":"en","refs":["h-en"],"state":null}],"focus":{"conn":394,"en":395},"note":null},{"type":"p","html":"這段程式在 \u003ccode>ZTEST\u003c/code> 裡；\u003ccode>ZTEST\u003c/code> 是 ztest 測試框架用來定義一個測試案例的巨集。\u003ccode>IRQ_LINE(ISR4_OFFSET)\u003c/code> 在 Cortex-M 是 \u003ccode>43 - (3 + 1)\u003c/code> = 39，\u003ccode>ISR4_ARG\u003c/code> 是 \u003ccode>0xca55e77e\u003c/code>，\u003ccode>IRQ_FLAGS\u003c/code> 是 0。\u003ccode>IRQ_CONNECT\u003c/code> 直接換成架構自己的 \u003ccode>ARCH_IRQ_CONNECT\u003c/code>：","cite":[{"file":"zephyr/tests/arch/common/gen_isr_table/src/main.c","abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c","has":"(TEST_NUM_IRQS - ((offset) + 1))","line":151,"approx":null},{"file":"zephyr/tests/arch/common/gen_isr_table/src/main.c","abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c","has":"0xca55e77e","line":157,"approx":null},{"file":"zephyr/include/zephyr/irq.h","abs":"~/zephyrproject/zephyr/include/zephyr/irq.h","has":"ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p)","line":51,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/arch/arm/irq.h","abs":"~/zephyrproject/zephyr/include/zephyr/arch/arm/irq.h","title":"#define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p)","start":180,"end":187,"lines":[{"n":180,"t":"#define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p) \\","off":false},{"n":181,"t":"{ \\","off":false},{"n":182,"t":"    BUILD_ASSERT(!(flags_p & IRQ_ZERO_LATENCY), \\","off":false},{"n":183,"t":"            \"ZLI interrupts must be registered using IRQ_DIRECT_CONNECT()\"); \\","off":false},{"n":184,"t":"    _CHECK_PRIO(priority_p, flags_p) \\","off":false,"k":"chk","refs":["h-chk"],"state":null},{"n":185,"t":"    Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p); \\","off":false,"k":"decl","refs":["h-decl"],"state":null},{"n":186,"t":"    z_arm_irq_priority_set(irq_p, priority_p, flags_p); \\","off":false,"k":"prio","refs":["h-prio"],"state":null},{"n":187,"t":"}","off":false}],"focus":{"chk":184,"decl":185,"prio":186},"note":null},{"type":"fig","fig":{"type":"table","id":"halves","title":"IRQ_CONNECT(39, 1, isr4, 0xca55e77e, 0) 加上 irq_enable(39) 做的事","cols":["那一行","什麼時候生效","做什麼"],"rows":[{"id":"h-chk","cells":["\u003ccode>BUILD_ASSERT\u003c/code>、\u003ccode>_CHECK_PRIO\u003c/code>","編譯時","參數不合法（例如優先級太大）就讓編譯失敗"]},{"id":"h-decl","cells":["\u003ccode>Z_ISR_DECLARE\u003c/code>","編譯時","在 ELF 裡留下一筆 {39, 0, isr4, 0xca55e77e} 的紀錄（本回 §2、§3）"],"cls":"hot"},{"id":"h-prio","cells":["\u003ccode>z_arm_irq_priority_set\u003c/code>","執行時","把優先級寫進 NVIC（本回 §4）"]},{"id":"h-en","cells":["\u003ccode>irq_enable\u003c/code>","執行時","在 NVIC 打開 39 號中斷（本回 §4）"]}],"caption":"同一個巨集把「填哪張表、帶什麼參數」留在編譯期的 ELF 紀錄裡，只把「寫硬體 NVIC 暫存器」留到執行期。"}},{"type":"p","html":"\u003cspan data-ref=\"h-chk\">前兩行\u003c/span>是編譯時的檢查，不產生任何指令。\u003cspan data-ref=\"h-decl\">\u003ccode>Z_ISR_DECLARE\u003c/code>\u003c/span> 是這一回的主角，它也不產生指令，只產生資料。\u003cspan data-ref=\"h-prio\">設定優先級\u003c/span>才是真的會在執行時跑的程式。"},{"type":"conclude","html":"IRQ_CONNECT 展開後，Z_ISR_DECLARE 在編譯時留下紀錄、z_arm_irq_priority_set 在執行時設定 NVIC 優先級；開關中斷另由 irq_enable 負責。","proof":"GDB 停在 \u003ccode>main\u003c/code>（測試還沒跑）：\u003ccode>_sw_isr_table[39]\u003c/code> 已經是 \u003ccode>{0xca55e77e, 0x125}\u003c/code>，但 NVIC \u003ccode>ISER1\u003c/code>（\u003ccode>0xE000E104\u003c/code>）= 0、第 39 號的優先級位元組（\u003ccode>0xE000E427\u003c/code>）= \u003ccode>0x20\u003c/code>，還是開機的預設值"}]},{"title":"讓每次登記在 ELF 裡留下一筆紀錄","goal":"原始碼裡每寫一行 IRQ_CONNECT，編譯器就在一個特殊的 section 裡放一筆 16 B 的 {irq, flags, func, param}。","problem":"我們要的是資料，不是程式：一筆「39 號 → isr4、參數 0xca55e77e」的紀錄，存在編譯出來的檔案裡，讓之後的工具讀。它還必須滿足兩個條件：每寫一行登記就有一筆、沒有程式用到它也不能被編譯器丟掉。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","title":"#define Z_ISR_DECLARE(irq, flags, func, param) \\","start":286,"end":289,"lines":[{"n":286,"t":"#define Z_ISR_DECLARE(irq, flags, func, param) \\","off":false},{"n":287,"t":"    static Z_DECL_ALIGN(struct _isr_list) Z_GENERIC_SECTION(.intList) \\","off":false,"k":"st","refs":["l-sec"],"state":null},{"n":288,"t":"        __used _MK_ISR_NAME(func, __COUNTER__) = \\","off":false,"k":"nm","refs":["l-name"],"state":null},{"n":289,"t":"            {irq, flags, (void *)&func, (const void *)param}","off":false,"k":"val","refs":["l-irq","l-flags","l-func","l-param"],"state":null}],"focus":{"st":287,"nm":288,"val":289},"note":null},{"type":"p","html":"這一行宣告了一個 \u003ccode>static\u003c/code> 的 \u003ccode>struct _isr_list\u003c/code> 變數，並用初始值\u003cspan data-ref=\"l-irq\">把四個參數填進去\u003c/span>。幾個關鍵字各有用處："},{"type":"p","html":"\u003ccode>static\u003c/code> 變數就算寫在函式裡，也不是執行時才建立：它和全域變數一樣，在編譯時就有固定的存放位置和初始值，所以「記下來」這件事不需要跑任何程式。\u003cspan data-ref=\"l-sec\">\u003ccode>Z_GENERIC_SECTION(.intList)\u003c/code>\u003c/span> 把它放進名為 \u003ccode>.intList\u003c/code> 的 section，所有登記集中在一起。\u003cspan data-ref=\"l-name\">\u003ccode>__COUNTER__\u003c/code>\u003c/span> 是編譯器內建的計數器，每用一次加 1，所以每筆紀錄的變數名稱都不同，例如 \u003ccode>__isr_isr4_irq_3\u003c/code>。\u003ccode>__used\u003c/code> 告訴編譯器「就算沒人讀它，也要保留」。","cite":[{"file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","has":"#define __MK_ISR_NAME(x, y) __isr_ ## x ## _irq_ ## y","line":195,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","title":"struct _isr_list","start":147,"end":156,"lines":[{"n":147,"t":"struct _isr_list {","off":false},{"n":148,"t":"    /** IRQ line number */","off":false},{"n":149,"t":"    int32_t irq;","off":false,"k":"irq","refs":["l-irq"],"state":null},{"n":150,"t":"    /** Flags for this IRQ, see ISR_FLAG_* definitions */","off":false},{"n":151,"t":"    int32_t flags;","off":false,"k":"fl","refs":["l-flags"],"state":null},{"n":152,"t":"    /** ISR to call */","off":false},{"n":153,"t":"    void *func;","off":false,"k":"fn","refs":["l-func"],"state":null},{"n":154,"t":"    /** Parameter for non-direct IRQs */","off":false},{"n":155,"t":"    const void *param;","off":false,"k":"pa","refs":["l-param"],"state":null},{"n":156,"t":"};","off":false}],"focus":{"irq":149,"fl":151,"fn":153,"pa":155},"note":null},{"type":"fig","fig":{"type":"struct","id":"rec","name":"struct _isr_list（isr4 那一筆，16 B）","fields":[{"id":"l-irq","name":"irq","type":"int32_t","val":"39 (0x27)"},{"id":"l-flags","name":"flags","type":"int32_t","val":"0","note":"一般 ISR；direct 是 1（第 5 回）"},{"id":"l-func","name":"func","type":"void *","val":"0x125","note":"isr4 的位址 0x124 + 1","cls":"hot"},{"id":"l-param","name":"param","type":"const void *","val":"0xca55e77e","cls":"hot"},{"id":"l-sec","name":"所在 section","val":".intList","cls":"info"},{"id":"l-name","name":"變數名稱","val":"__isr_isr4_irq_3","note":"3 是 __COUNTER__ 當下的值；nm 印出 __isr_isr4_irq_3.7，尾巴是 GCC 加的","cls":"info"}],"caption":"最後兩列是編譯器給這個靜態變數的存放區段與唯一名稱，實際占用的 16 B 只有前四個欄位。"}},{"type":"aside","kind":"deep","html":"\u003ccode>sw_isr_table.h\u003c/code> 裡有兩個版本的 \u003ccode>Z_ISR_DECLARE\u003c/code>。另一個版本給 \u003ccode>CONFIG_ISR_TABLES_LOCAL_DECLARATION=y\u003c/code> 用：紀錄裡改存「表格那一格要放進哪個 section 的名字」，由 linker 直接把 {arg, isr} 放到位。\u003ccode>B8\u003c/code> 沒開這個選項，所以用上面這個 4 欄的版本，\u003ccode>.config\u003c/code> 裡是 \u003ccode># CONFIG_ISR_TABLES_LOCAL_DECLARATION is not set\u003c/code>。","limit":null,"title":"進階（可跳過）：另一種登記方式"},{"type":"conclude","html":"Z_ISR_DECLARE 在 .intList section 放一個 static 的 struct _isr_list，存 {irq, flags, func, param}；isr4 那一筆是 {39, 0, 0x125, 0xca55e77e}。","proof":"\u003ccode>objdump -s -j .intList zephyr_pre0.elf\u003c/code> 的第二筆：\u003ccode>27000000 00000000 25010000 7ee755ca\u003c/code>（小端序，也就是低位元組在前：39、0、\u003ccode>0x125\u003c/code>、\u003ccode>0xca55e77e\u003c/code>）"}]},{"title":"讓所有紀錄集中成一塊，前面加上表頭","goal":"連結後，所有 .o 的紀錄排在一起，最前面有一個表頭寫著表格有幾格。","problem":"每個 \u003ccode>.c\u003c/code> 編譯成自己的 \u003ccode>.o\u003c/code>，每個 \u003ccode>.o\u003c/code> 裡都可能有幾筆 \u003ccode>.intList\u003c/code>。讀紀錄的工具需要一塊連續的資料，並且要知道表格總共幾格（\u003ccode>CONFIG_NUM_IRQS\u003c/code>）、IRQ 號碼從幾開始。","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/common/isr_tables.c","abs":"~/zephyrproject/zephyr/arch/common/isr_tables.c","title":"Z_GENERIC_SECTION(.irq_info) __used struct int_list_header _iheader =","start":29,"end":39,"lines":[{"n":29,"t":"Z_GENERIC_SECTION(.irq_info) __used struct int_list_header _iheader = {","off":false},{"n":30,"t":"    .table_size = IRQ_TABLE_SIZE,","off":false,"k":"ts","refs":["m-hdr"],"state":null},{"n":31,"t":"    .offset = CONFIG_GEN_IRQ_START_VECTOR,","off":false,"k":"of","refs":["m-hdr"],"state":null},{"n":32,"t":"#if defined(CONFIG_ISR_TABLES_LOCAL_DECLARATION)","off":false},{"n":33,"t":"    .swi_table_entry_size = sizeof(struct _isr_table_entry),","off":true},{"n":34,"t":"#if defined(CONFIG_SHARED_INTERRUPTS)","off":true},{"n":35,"t":"    .shared_isr_table_entry_size = sizeof(struct z_shared_isr_table_entry),","off":true},{"n":36,"t":"    .shared_isr_client_num_offset = offsetof(struct z_shared_isr_table_entry, client_num),","off":true},{"n":37,"t":"#endif /* defined(CONFIG_SHARED_INTERRUPTS) */","off":true},{"n":38,"t":"#endif /* defined(CONFIG_ISR_TABLES_LOCAL_DECLARATION) */","off":false},{"n":39,"t":"};","off":false}],"focus":{"ts":30,"of":31},"note":null},{"type":"p","html":"表頭 \u003ccode>_iheader\u003c/code> 放在另一個 section \u003ccode>.irq_info\u003c/code>，內容是\u003cspan data-ref=\"m-hdr\">表格大小 43 和起始號碼 0\u003c/span>（\u003ccode>IRQ_TABLE_SIZE\u003c/code> = \u003ccode>CONFIG_NUM_IRQS - CONFIG_GEN_IRQ_START_VECTOR\u003c/code>）。接著 linker script 把兩個 section 依序收在一起：","cite":[{"file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","has":"#define IRQ_TABLE_SIZE (CONFIG_NUM_IRQS - CONFIG_GEN_IRQ_START_VECTOR)","line":299,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/linker/intlist.ld","abs":"~/zephyrproject/zephyr/include/zephyr/linker/intlist.ld","title":"#ifndef LINKER_ZEPHYR_FINAL","start":34,"end":46,"lines":[{"n":34,"t":"#ifndef LINKER_ZEPHYR_FINAL","off":false},{"n":35,"t":"SECTION_PROLOGUE(.intList,,)","off":false},{"n":36,"t":"{","off":false},{"n":37,"t":"    KEEP(*(.irq_info*))","off":false,"k":"hd","refs":["m-hdr"],"state":null},{"n":38,"t":"    KEEP(*(.intList*))","off":false,"k":"li","refs":["m-r39","m-r40","m-r41","m-r42"],"state":null},{"n":39,"t":"} GROUP_ROM_LINK_IN(IDT_LIST, IDT_LIST)","off":false},{"n":40,"t":"#else","off":false},{"n":41,"t":"/DISCARD/ :","off":false,"k":"dis","refs":["m-sec"],"state":null},{"n":42,"t":"{","off":false},{"n":43,"t":"    KEEP(*(.irq_info*))","off":false},{"n":44,"t":"    KEEP(*(.intList*))","off":false},{"n":45,"t":"}","off":false},{"n":46,"t":"#endif","off":false}],"focus":{"hd":37,"li":38,"dis":41},"note":null},{"type":"p","html":"先放 \u003cspan data-ref=\"m-hdr\">\u003ccode>.irq_info\u003c/code>\u003c/span>，再放所有 \u003cspan data-ref=\"m-r39\">\u003ccode>.intList\u003c/code>\u003c/span>，合成輸出的 \u003ccode>.intList\u003c/code> section。它被放進一塊叫 \u003ccode>IDT_LIST\u003c/code> 的記憶體區，section 的起點是 \u003ccode>0xffff8000\u003c/code>。這個位址不在 lm3s6965 的 flash 或 RAM 範圍內，只是讓資料以固定位置留在 \u003ccode>zephyr_pre0.elf\u003c/code> 裡給工具讀；燒錄用的是最後一次連結的產物。注意 \u003cspan data-ref=\"m-sec\">\u003ccode>#else\u003c/code> 那一半\u003c/span>：最後一次連結（\u003ccode>LINKER_ZEPHYR_FINAL\u003c/code>）時，這兩個 section 被丟掉，最終的 \u003ccode>zephyr.elf\u003c/code> 沒有這些紀錄。為什麼要分兩次連結，是下一回的主題。"},{"type":"fig","fig":{"type":"memory","id":"il","title":"B8 的 zephyr_pre0.elf 的 .intList（72 B，objdump 實測）","regions":[{"id":"m-hdr","label":"表頭","sub":"43, 0","w":4,"cls":"info"},{"id":"m-r39","label":"39 · 0","sub":"isr4 · 0xca55e77e","w":7,"cls":"data"},{"id":"m-r40","label":"40 · 0","sub":"isr3 · 0xb01dface","w":7,"cls":"data"},{"id":"m-r41","label":"41 · 1","sub":"isr2 · 0","w":7,"cls":"meta"},{"id":"m-r42","label":"42 · 1","sub":"isr1 · 0","w":7,"cls":"meta"}],"ptrs":[{"id":"m-sec","label":"0xffff8000","at":"m-hdr"}],"spans":[{"id":"m-recs","label":"4 筆 × 16 B","from":"m-r39","to":"m-r42","side":"bottom"}],"caption":"每筆標示 irq · flags，下方是 func · param。flags 為 1 的兩筆是 IRQ_DIRECT_CONNECT 登記的（第 5 回）。"}},{"type":"conclude","html":"linker 把表頭 .irq_info 和所有 .intList 紀錄收成一個 .intList section；B8 是 8 B 表頭 {43, 0} 加 4 筆紀錄，只存在 zephyr_pre0.elf。","proof":"\u003ccode>objdump -h zephyr_pre0.elf\u003c/code>：\u003ccode>.intList\u003c/code> 大小 \u003ccode>0x48\u003c/code>、VMA（linker 給這個 section 排的位址）\u003ccode>0xffff8000\u003c/code>；內容 \u003ccode>2b000000 00000000\u003c/code>（43、0）後接 4 筆；\u003ccode>objdump -h zephyr.elf\u003c/code> 沒有 \u003ccode>.intList\u003c/code>"}]},{"title":"在執行時把優先級和開關寫進 NVIC","goal":"測試程式跑到 IRQ_CONNECT 和 irq_enable 時，NVIC 裡 39 號中斷的優先級位元組寫成 IRQ_CONNECT 給的 1 級對應的值，並且這一號被打開。","problem":"表格只告訴 CPU「中斷來了跳去哪」。中斷能不能進來、和其他中斷誰先，是 NVIC 的設定，存在 NVIC 的暫存器裡。NVIC 暫存器是 CPU 內的硬體暫存器，不是 flash 裡的資料：復位時回到預設值，只能由 CPU 執行指令寫入。所以這一半只能在執行時做。","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/arm/core/cortex_m/irq_manage.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/irq_manage.c","title":"void arm_irq_priority_set(unsigned int irq, unsigned int prio, uint32_t flags)","start":103,"end":134,"lines":[{"n":103,"t":"void arm_irq_priority_set(unsigned int irq, unsigned int prio, uint32_t flags)","off":false},{"n":104,"t":"{","off":false},{"gap":4},{"n":109,"t":"","off":false},{"gap":5},{"n":115,"t":"    if (IS_ENABLED(CONFIG_ZERO_LATENCY_IRQS) && (flags & IRQ_ZERO_LATENCY)) {","off":false},{"n":116,"t":"        if (ZERO_LATENCY_LEVELS == 1) {","off":false},{"n":117,"t":"            prio = _EXC_ZERO_LATENCY_IRQS_PRIO;","off":false},{"n":118,"t":"        } else {","off":false},{"n":119,"t":"            /* Use caller supplied prio level as-is */","off":false},{"n":120,"t":"        }","off":false},{"n":121,"t":"    } else {","off":false},{"n":122,"t":"        prio += _IRQ_PRIO_OFFSET;","off":false,"k":"off","refs":["n-ipr39"],"state":null},{"n":123,"t":"    }","off":false},{"n":124,"t":"","off":false},{"gap":5},{"n":130,"t":"    __ASSERT(prio \u003c= (BIT(NUM_IRQ_PRIO_BITS) - 1),","off":false},{"n":131,"t":"         \"invalid priority %d for %d irq! values must be less than %lu\\n\",","off":false},{"n":132,"t":"         prio - _IRQ_PRIO_OFFSET, irq, BIT(NUM_IRQ_PRIO_BITS) - (_IRQ_PRIO_OFFSET));","off":false},{"n":133,"t":"    NVIC_SetPriority((IRQn_Type)irq, prio);","off":false,"k":"set","refs":["n-ipr39"],"state":null},{"n":134,"t":"}","off":false}],"focus":{"off":122,"set":133},"note":null},{"type":"p","html":"\u003ccode>z_arm_irq_priority_set\u003c/code> 在沒有多層中斷控制器時就是 \u003ccode>arm_irq_priority_set\u003c/code>。它先把使用者給的優先級\u003cspan data-ref=\"n-ipr39\">加上 \u003ccode>_IRQ_PRIO_OFFSET\u003c/code>\u003c/span>，再交給 CMSIS（ARM 給所有 Cortex-M 晶片的標準標頭檔與函式）的 \u003ccode>NVIC_SetPriority\u003c/code> 寫進那一號中斷的優先級位元組。加這個位移，是因為最重要的優先級 0 保留給 fault 和 SVC（註解說明），一般中斷最重要也只能是 1。\u003ccode>irq_enable\u003c/code> 則是 \u003ccode>NVIC_EnableIRQ\u003c/code>，把 \u003ccode>ISER\u003c/code>（Interrupt Set-Enable Register，每一位元代表一號中斷是否打開）裡那一號的位元設 1。","cite":[{"file":"zephyr/include/zephyr/arch/arm/irq.h","abs":"~/zephyrproject/zephyr/include/zephyr/arch/arm/irq.h","has":"#define z_arm_irq_priority_set(irq, prio, flags) arm_irq_priority_set(irq, prio, flags)","line":74,"approx":null},{"file":"zephyr/include/zephyr/arch/arm/cortex_m/exception.h","abs":"~/zephyrproject/zephyr/include/zephyr/arch/arm/cortex_m/exception.h","has":"#define _IRQ_PRIO_OFFSET            (_EXCEPTION_RESERVED_PRIO + _EXC_SVC_PRIO)","line":50,"approx":null},{"file":"zephyr/arch/arm/core/cortex_m/irq_manage.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/irq_manage.c","has":"NVIC_EnableIRQ((IRQn_Type)irq);","line":58,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"nvic","title":"NVIC 的變化（B8，GDB）","cols":["暫存器","main（測試前）","isr1 執行時（direct 測試）","isr4 執行時（IRQ_CONNECT 測試）"],"rows":[{"id":"n-ser","cells":["\u003ccode>ISER1\u003c/code>（IRQ 32–63 的開關）","\u003ccode>0x0\u003c/code>","\u003ccode>0x400\u003c/code>（第 42 號）","\u003ccode>0x780\u003c/code>（第 39–42 號）"],"cls":"hot"},{"id":"n-ipr39","cells":["IRQ 39、40 的優先級位元組","\u003ccode>0x20\u003c/code>","\u003ccode>0x20\u003c/code>","\u003ccode>0x40\u003c/code>"],"cls":"hot"},{"id":"n-ipr41","cells":["IRQ 41、42 的優先級位元組","\u003ccode>0x20\u003c/code>","\u003ccode>0x20\u003c/code>","\u003ccode>0x20\u003c/code>"]}],"caption":"優先級位元組的值是「優先級 × 0x20」：lm3s6965 的 NVIC 只用每個位元組的高 3 位。IRQ_CONNECT 給 1，加位移 1 變 2，寫成 0x40；IRQ_DIRECT_CONNECT 給 0，加 1 變 1，寫成 0x20。"}},{"type":"p","html":"\u003cspan data-ref=\"n-ser\">\u003ccode>ISER1\u003c/code>\u003c/span> 的第 n − 32 位對應 IRQ n，\u003ccode>0x780\u003c/code> 是第 7–10 位，也就是 IRQ 39–42。開機時所有中斷的優先級位元組已經是 \u003ccode>0x20\u003c/code>（\u003ca href=\"../03-boot/02-prep-c-and-arch-init.html\">Ch3 第 2 回\u003c/a>看過 \u003ccode>z_arm_interrupt_init\u003c/code> 把它們都設成預設值）。"},{"type":"aside","kind":"deep","html":"\u003ccode>_EXCEPTION_RESERVED_PRIO\u003c/code> 在 \u003ccode>CONFIG_CPU_CORTEX_M_HAS_PROGRAMMABLE_FAULT_PRIOS=y\u003c/code> 時是 1；\u003ccode>_EXC_SVC_PRIO\u003c/code> 在沒開 zero-latency IRQ（零延遲中斷：優先級高過一般 \u003ccode>irq_lock\u003c/code> 遮罩、連臨界區都不會擋住它的緊急中斷）時是 0。所以 \u003ccode>B8\u003c/code> 的 \u003ccode>_IRQ_PRIO_OFFSET\u003c/code> = 1。lm3s6965 的 devicetree 寫 \u003ccode>arm,num-irq-priority-bits = &lt;3&gt;\u003c/code>，CMSIS 的 \u003ccode>NVIC_SetPriority\u003c/code> 把值左移 8 − 3 = 5 位再寫進位元組，所以 2 寫成 \u003ccode>0x40\u003c/code>。","limit":null,"title":"進階（可跳過）：位移 1 和 0x40 怎麼算"},{"type":"conclude","html":"IRQ_CONNECT 的優先級和 irq_enable 的開關都在執行時寫進 NVIC：IRQ 39 的優先級位元組從 0x20 變 0x40，ISER1 的第 7 位變 1。","proof":"\u003ccode>isr4\u003c/code> 斷點：\u003ccode>x/4bx 0xE000E427\u003c/code> → \u003ccode>0x40 0x40 0x20 0x20\u003c/code>（IRQ 39–42）；\u003ccode>x/wx 0xE000E104\u003c/code> → \u003ccode>0x00000780\u003c/code>"}]}],"minutes":13,"prev":{"n":1,"title":"讓 CPU 知道中斷來了要跳去哪","href":"01-two-tables.html","ready":true},"nextCh":{"n":3,"title":"在 build 時把紀錄排成兩張表","href":"03-gen-isr-tables.html","ready":true},"toc":[{"n":1,"title":"讓 CPU 知道中斷來了要跳去哪","href":"01-two-tables.html"},{"n":2,"title":"把 IRQ_CONNECT 的參數留在 ELF 裡","href":"02-irq-connect.html"},{"n":3,"title":"在 build 時把紀錄排成兩張表","href":"03-gen-isr-tables.html"},{"n":4,"title":"中斷發生時找到 ISR 和它的參數","href":"04-isr-wrapper.html"},{"n":5,"title":"跳過查表：direct ISR 與 ISR 的限制","href":"05-direct-isr.html"},{"n":6,"title":"把做不完的事交給執行緒（大完結）","href":"06-k-work.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-isr/zephyr/.config","hash":"b4371633216ca242"},"files":["zephyr/tests/arch/common/gen_isr_table/src/main.c","zephyr/include/zephyr/arch/arm/irq.h","zephyr/include/zephyr/sw_isr_table.h","zephyr/arch/common/isr_tables.c","zephyr/include/zephyr/linker/intlist.ld","zephyr/arch/arm/core/cortex_m/irq_manage.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B8 (qemu_cortex_m3 / tests/arch/common/gen_isr_table)：第 1–5 回 · B9 (qemu_cortex_m3 / samples/subsys/tracing/basic, TRACING=n)：第 6 回 · 第 6 回最後一節（從 ISR 送出工作）用 B10 (apps/lab)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch5：確定性排程器","href":"../05-sched/index.html"},"next":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"viz":[{"title":"Ch6 k_work 入門：一件工作、一條清單、一個專門做事的執行緒","href":"../../codeviz/06-irq/intro.html"},{"title":"Ch6 k_work 總覽：送出一件工作，到 handler 被執行","href":"../../codeviz/06-irq/overview.html"}]},"lab":null,"series":{"title":"Ch6：中斷處理與延遲執行","subtitle":"IRQ_CONNECT 寫下的 ISR，最後怎麼變成向量表裡的一格？ISR 做不完的事又交給誰？","count":6},"n":2,"title":"把 IRQ_CONNECT 的參數留在 ELF 裡","predict":{"q":"\u003ccode>IRQ_CONNECT\u003c/code> 留下的登記紀錄，會跟著程式一起燒進晶片嗎？","a":"不會。它只存在第一次連結的 ELF，給建置腳本讀。最後的映像裡只有排好的表格。"},"goal":"讓編譯器在編譯時就記下「哪一號中斷、哪個 ISR、什麼參數」，不在執行期填表。","done":"IRQ_CONNECT 展開成 Z_ISR_DECLARE，在 .intList 放一筆 16 B 的 {irq, flags, func, param}；優先級和開關在執行期才寫進 NVIC；B8 的 zephyr_pre0.elf 的 .intList 有 8 B 表頭加 4 筆紀錄。","question":null,"recall":"上回說到，Cortex-M 收到例外 n 時跳到向量表第 n 格；外部中斷 IRQ n 在第 16 + n 格。\u003ccode>B8\u003c/code> 的 43 格外部中斷大多指向共用入口 \u003ccode>_isr_wrapper\u003c/code>，它再查 \u003ccode>_sw_isr_table[n]\u003c/code> 的 {arg, isr}。兩張表都是 build 時產生的 C 檔。這回追問：產生表格的工具，怎麼知道測試程式要把 \u003ccode>isr4\u003c/code> 和 \u003ccode>0xca55e77e\u003c/code> 放在第 39 格？","next":"紀錄有了，但它們只存在第一次連結的產物 \u003ccode>zephyr_pre0.elf\u003c/code> 裡，而且裡面的 \u003ccode>isr4\u003c/code> 已經是一個位址。下一回看 \u003ccode>gen_isr_tables.py\u003c/code> 怎麼讀這些紀錄、寫出上回看到的 \u003ccode>isr_tables.c\u003c/code>，以及第二次連結怎麼保證位址不會因此改變。","verify":"兩種證據對照本回的完成狀態：\u003col>\u003cli>編譯時的紀錄：\u003ccode>zephyr_pre0.elf\u003c/code> 的 \u003ccode>.intList\u003c/code> 有 8 B 表頭 {43, 0} 和 4 筆 16 B 紀錄，最終 \u003ccode>zephyr.elf\u003c/code> 沒有這個 section。\u003c/li>\u003cli>執行時的設定：\u003ccode>main\u003c/code> 時 NVIC 還沒設；\u003ccode>isr4\u003c/code> 執行時，IRQ 39 的優先級是 \u003ccode>0x40\u003c/code>、\u003ccode>ISER1\u003c/code> 是 \u003ccode>0x780\u003c/code>。\u003c/li>\u003c/ol>","verifyFig":{"type":"table","id":"vfy","title":"objdump -s -j .intList build-isr/zephyr/zephyr_pre0.elf","cols":["位址","內容（小端序）","解讀"],"rows":[{"cells":["\u003ccode>ffff8000\u003c/code>","\u003ccode>2b000000 00000000\u003c/code>","表頭：43 格、起始 0"]},{"cells":["\u003ccode>ffff8008\u003c/code>","\u003ccode>27000000 00000000 25010000 7ee755ca\u003c/code>","IRQ 39、一般、\u003ccode>isr4\u003c/code>、\u003ccode>0xca55e77e\u003c/code>"]},{"cells":["\u003ccode>ffff8018\u003c/code>","\u003ccode>28000000 00000000 01010000 cefa1db0\u003c/code>","IRQ 40、一般、\u003ccode>isr3\u003c/code>、\u003ccode>0xb01dface\u003c/code>"]},{"cells":["\u003ccode>ffff8028\u003c/code>","\u003ccode>29000000 01000000 ed010000 00000000\u003c/code>","IRQ 41、direct、\u003ccode>isr2\u003c/code>"]},{"cells":["\u003ccode>ffff8038\u003c/code>","\u003ccode>2a000000 01000000 19020000 00000000\u003c/code>","IRQ 42、direct、\u003ccode>isr1\u003c/code>"]}]},"sections":[{"title":"分清楚哪些事在編譯時做、哪些在執行時做","goal":"知道 IRQ_CONNECT 展開後分成兩半：一半在編譯時留下紀錄，一半在執行時設定硬體。","problem":"測試程式在一個函式中間寫 \u003ccode>IRQ_CONNECT(39, 1, isr4, 0xca55e77e, 0)\u003c/code>，看起來像執行時才跑的一行程式。可是上回的表格在 \u003ccode>main\u003c/code> 之前就已經填好了。所以 \u003ccode>IRQ_CONNECT\u003c/code> 不可能只是一個普通的函式呼叫：它必須有一部分在編譯時就把「39 號 → isr4、參數 0xca55e77e」記下來。","lead":null,"blocks":[{"type":"code","file":"zephyr/tests/arch/common/gen_isr_table/src/main.c","abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c","title":"ZTEST(gen_isr_table, test_build_time_interrupt)","start":376,"end":403,"lines":[{"n":394,"t":"    IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);","off":false,"k":"conn","refs":["halves-rec","halves-prio"],"state":null},{"n":395,"t":"    irq_enable(IRQ_LINE(ISR4_OFFSET));","off":false,"k":"en","refs":["halves-en"],"state":null}],"focus":{"conn":394,"en":395},"note":null},{"type":"p","html":"這段程式在 \u003ccode>ZTEST\u003c/code> 裡；\u003ccode>ZTEST\u003c/code> 是 ztest 測試框架用來定義一個測試案例的巨集。\u003ccode>IRQ_LINE(ISR4_OFFSET)\u003c/code> 在 Cortex-M 是 \u003ccode>43 - (3 + 1)\u003c/code> = 39，\u003ccode>ISR4_ARG\u003c/code> 是 \u003ccode>0xca55e77e\u003c/code>，\u003ccode>IRQ_FLAGS\u003c/code> 是 0。\u003ccode>IRQ_CONNECT\u003c/code> 直接換成架構自己的 \u003ccode>ARCH_IRQ_CONNECT\u003c/code>：","cite":[{"file":"zephyr/tests/arch/common/gen_isr_table/src/main.c","abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c","has":"(TEST_NUM_IRQS - ((offset) + 1))","line":151,"approx":null},{"file":"zephyr/tests/arch/common/gen_isr_table/src/main.c","abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c","has":"0xca55e77e","line":157,"approx":null},{"file":"zephyr/include/zephyr/irq.h","abs":"~/zephyrproject/zephyr/include/zephyr/irq.h","has":"ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p)","line":51,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/arch/arm/irq.h","abs":"~/zephyrproject/zephyr/include/zephyr/arch/arm/irq.h","title":"#define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p)","start":180,"end":187,"lines":[{"n":180,"t":"#define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p) \\","off":false},{"n":181,"t":"{ \\","off":false},{"n":182,"t":"    BUILD_ASSERT(!(flags_p & IRQ_ZERO_LATENCY), \\","off":false},{"n":183,"t":"            \"ZLI interrupts must be registered using IRQ_DIRECT_CONNECT()\"); \\","off":false},{"n":184,"t":"    _CHECK_PRIO(priority_p, flags_p) \\","off":false,"k":"chk","refs":[],"state":null},{"n":185,"t":"    Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p); \\","off":false,"k":"decl","refs":["halves-rec"],"state":null},{"n":186,"t":"    z_arm_irq_priority_set(irq_p, priority_p, flags_p); \\","off":false,"k":"prio","refs":["halves-prio"],"state":null},{"n":187,"t":"}","off":false}],"focus":{"chk":184,"decl":185,"prio":186},"note":null},{"type":"p","html":"下圖跟著這一行走過四個時間點：編譯、連結、開機到 \u003ccode>main\u003c/code>、測試跑到這一行。看左右兩邊各在什麼時候改變："},{"type":"fig","fig":{"type":"anim","id":"halves","title":"同一行 IRQ_CONNECT，一半在編譯時生效，一半等執行到才生效","alt":"編譯時留下 39 號對應 isr4 的紀錄，連結後表格填好，紀錄丟掉。開機到 main 時 NVIC 還是預設值。測試執行到 IRQ_CONNECT 才寫優先級，下一行 irq_enable 才打開中斷","width":390,"height":250,"legend":"數值是 B8 用 objdump 和 GDB 讀到的；第 5 步那一刻沒有停下來量，先後依原始碼。0x40 怎麼算在本回最後一節。程式碼裡的 IRQ_LINE(…) 和 IRQ_FLAGS 直接寫成算好的 39 和 0。「連結」內部怎麼填表，是下一回的主題。","code":{"cite":"zephyr/tests/arch/common/gen_isr_table/src/main.c","lines":["IRQ_CONNECT(39, 1, isr4, ISR4_ARG, 0);","irq_enable(39);"],"src":["IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);","irq_enable(IRQ_LINE(ISR4_OFFSET));"],"abs":"~/zephyrproject/zephyr/tests/arch/common/gen_isr_table/src/main.c"},"items":{"p1":{"shape":"box","x":51,"y":28,"w":88,"h":36,"label":"編譯","tone":"mute"},"p2":{"shape":"box","x":147,"y":28,"w":88,"h":36,"label":"連結","tone":"mute"},"p3":{"shape":"box","x":243,"y":28,"w":88,"h":36,"label":"main","tone":"mute"},"p4":{"shape":"box","x":339,"y":28,"w":88,"h":36,"label":"跑測試","tone":"mute"},"fT":{"shape":"text","x":98,"y":74,"label":"檔案裡的資料"},"nT":{"shape":"text","x":292,"y":74,"label":"晶片裡的 NVIC"},"rec":{"shape":"box","x":98,"y":124,"w":180,"h":60,"label":"還沒有紀錄","tone":"mute"},"tab":{"shape":"box","x":98,"y":208,"w":180,"h":60,"label":"第 39 格是空的","tone":"mute"},"prio":{"shape":"box","x":292,"y":124,"w":180,"h":60,"label":"優先級","sub":"程式還沒開始跑","tone":"mute"},"en":{"shape":"box","x":292,"y":208,"w":180,"h":60,"label":"開關","sub":"程式還沒開始跑","tone":"mute"}},"edges":{"fill":{"from":"rec","to":"tab"}},"hidden":["fill"],"steps":[{"say":"你在測試函式中間寫了這兩行。現在還沒編譯，左右兩邊都還沒有東西。","hot":["rec","prio"]},{"say":"編譯：不用執行，編譯器就留下一筆紀錄，寫著 39 號、isr4 和它的參數。","line":0,"set":{"p1":{"tone":"accent"},"rec":{"label":"39 → isr4","sub":"參數 0xca55e77e","tone":"ok"}},"hot":["rec"]},{"say":"連結：工具照紀錄把表的第 39 格填好。到這裡，程式一次都沒跑過。","show":["fill"],"set":{"p1":{"tone":"mute"},"p2":{"tone":"accent"},"tab":{"label":"第 39 格填好","sub":"_sw_isr_table[39]","tone":"ok"}},"hot":["tab"]},{"say":"開機跑到 main：表早就填好，紀錄用完也丟了。但 NVIC 還是開機時設的預設值，39 號是關的。","hide":["fill"],"set":{"p2":{"tone":"mute"},"p3":{"tone":"accent"},"rec":{"label":"紀錄丟掉了","sub":"最後的檔案裡沒有","tone":"mute"},"prio":{"sub":"0x20（預設值）","tone":"warn"},"en":{"label":"39 號關著","sub":"ISER1 第 7 位 = 0","tone":"warn"}},"hot":["prio","en"]},{"say":"測試真的跑到這一行，剩下的一半才生效：把優先級寫進 NVIC。","line":0,"set":{"p3":{"tone":"mute"},"p4":{"tone":"accent"},"prio":{"sub":"0x40","tone":"ok"}},"hot":["prio"]},{"say":"下一行打開 39 號。現在中斷進得來，表裡也找得到 isr4。","line":1,"set":{"en":{"label":"39 號開著","sub":"ISER1 第 7 位 = 1","tone":"ok"}},"hot":["en"]}]}},{"type":"p","html":"巨集的前兩行是編譯時的檢查，參數不合法（例如優先級太大）就讓編譯失敗，不產生任何指令。\u003cspan data-ref=\"halves-rec\">\u003ccode>Z_ISR_DECLARE\u003c/code>\u003c/span> 是這一回的主角，它也不產生指令，只產生資料。\u003cspan data-ref=\"halves-prio\">設定優先級\u003c/span>才是真的會在執行時跑的程式，它把優先級寫進 NVIC；\u003cspan data-ref=\"halves-en\">\u003ccode>irq_enable\u003c/code>\u003c/span> 也是執行時才在 NVIC 打開 39 號中斷。所以同一行字分成兩半：「填哪張表、帶什麼參數」留在編譯期的紀錄裡（本回 §2、§3），「寫硬體暫存器」留到執行期（本回 §4）。"},{"type":"conclude","html":"IRQ_CONNECT 展開後，Z_ISR_DECLARE 在編譯時留下紀錄、z_arm_irq_priority_set 在執行時設定 NVIC 優先級；開關中斷另由 irq_enable 負責。","proof":"GDB 停在 \u003ccode>main\u003c/code>（測試還沒跑）：\u003ccode>_sw_isr_table[39]\u003c/code> 已經是 \u003ccode>{0xca55e77e, 0x125}\u003c/code>，但 NVIC \u003ccode>ISER1\u003c/code>（\u003ccode>0xE000E104\u003c/code>）= 0、第 39 號的優先級位元組（\u003ccode>0xE000E427\u003c/code>）= \u003ccode>0x20\u003c/code>，還是開機的預設值"}]},{"title":"讓每次登記在 ELF 裡留下一筆紀錄","goal":"原始碼裡每寫一行 IRQ_CONNECT，編譯器就在一個特殊的 section 裡放一筆 16 B 的 {irq, flags, func, param}。","problem":"我們要的是資料，不是程式：一筆「39 號 → isr4、參數 0xca55e77e」的紀錄，存在編譯出來的檔案裡，讓之後的工具讀。它還必須滿足兩個條件：每寫一行登記就有一筆、沒有程式用到它也不能被編譯器丟掉。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","title":"#define Z_ISR_DECLARE(irq, flags, func, param) \\","start":286,"end":289,"lines":[{"n":286,"t":"#define Z_ISR_DECLARE(irq, flags, func, param) \\","off":false},{"n":287,"t":"    static Z_DECL_ALIGN(struct _isr_list) Z_GENERIC_SECTION(.intList) \\","off":false,"k":"st","refs":["l-sec"],"state":null},{"n":288,"t":"        __used _MK_ISR_NAME(func, __COUNTER__) = \\","off":false,"k":"nm","refs":["l-name"],"state":null},{"n":289,"t":"            {irq, flags, (void *)&func, (const void *)param}","off":false,"k":"val","refs":["l-irq","l-flags","l-func","l-param"],"state":null}],"focus":{"st":287,"nm":288,"val":289},"note":null},{"type":"p","html":"這一行宣告了一個 \u003ccode>static\u003c/code> 的 \u003ccode>struct _isr_list\u003c/code> 變數，並用初始值\u003cspan data-ref=\"l-irq\">把四個參數填進去\u003c/span>。幾個關鍵字各有用處："},{"type":"p","html":"\u003ccode>static\u003c/code> 變數就算寫在函式裡，也不是執行時才建立：它和全域變數一樣，在編譯時就有固定的存放位置和初始值，所以「記下來」這件事不需要跑任何程式。\u003cspan data-ref=\"l-sec\">\u003ccode>Z_GENERIC_SECTION(.intList)\u003c/code>\u003c/span> 把它放進名為 \u003ccode>.intList\u003c/code> 的 section，所有登記集中在一起。\u003cspan data-ref=\"l-name\">\u003ccode>__COUNTER__\u003c/code>\u003c/span> 是編譯器內建的計數器，每用一次加 1，所以每筆紀錄的變數名稱都不同，例如 \u003ccode>__isr_isr4_irq_3\u003c/code>。\u003ccode>__used\u003c/code> 告訴編譯器「就算沒人讀它，也要保留」。","cite":[{"file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","has":"#define __MK_ISR_NAME(x, y) __isr_ ## x ## _irq_ ## y","line":195,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","title":"struct _isr_list","start":147,"end":156,"lines":[{"n":147,"t":"struct _isr_list {","off":false},{"n":148,"t":"    /** IRQ line number */","off":false},{"n":149,"t":"    int32_t irq;","off":false,"k":"irq","refs":["l-irq"],"state":null},{"n":150,"t":"    /** Flags for this IRQ, see ISR_FLAG_* definitions */","off":false},{"n":151,"t":"    int32_t flags;","off":false,"k":"fl","refs":["l-flags"],"state":null},{"n":152,"t":"    /** ISR to call */","off":false},{"n":153,"t":"    void *func;","off":false,"k":"fn","refs":["l-func"],"state":null},{"n":154,"t":"    /** Parameter for non-direct IRQs */","off":false},{"n":155,"t":"    const void *param;","off":false,"k":"pa","refs":["l-param"],"state":null},{"n":156,"t":"};","off":false}],"focus":{"irq":149,"fl":151,"fn":153,"pa":155},"note":null},{"type":"fig","fig":{"type":"struct","id":"rec","name":"struct _isr_list（isr4 那一筆，16 B）","fields":[{"id":"l-irq","name":"irq","type":"int32_t","val":"39 (0x27)"},{"id":"l-flags","name":"flags","type":"int32_t","val":"0","note":"一般 ISR；direct 是 1（第 5 回）"},{"id":"l-func","name":"func","type":"void *","val":"0x125","note":"isr4 的位址 0x124 + 1","cls":"hot"},{"id":"l-param","name":"param","type":"const void *","val":"0xca55e77e","cls":"hot"},{"id":"l-sec","name":"所在 section","val":".intList","cls":"info"},{"id":"l-name","name":"變數名稱","val":"__isr_isr4_irq_3","note":"3 是 __COUNTER__ 當下的值；nm 印出 __isr_isr4_irq_3.7，尾巴是 GCC 加的","cls":"info"}],"caption":"最後兩列是編譯器給這個靜態變數的存放區段與唯一名稱，實際占用的 16 B 只有前四個欄位。"}},{"type":"aside","kind":"deep","html":"\u003ccode>sw_isr_table.h\u003c/code> 裡有兩個版本的 \u003ccode>Z_ISR_DECLARE\u003c/code>。另一個版本給 \u003ccode>CONFIG_ISR_TABLES_LOCAL_DECLARATION=y\u003c/code> 用：紀錄裡改存「表格那一格要放進哪個 section 的名字」，由 linker 直接把 {arg, isr} 放到位。\u003ccode>B8\u003c/code> 沒開這個選項，所以用上面這個 4 欄的版本，\u003ccode>.config\u003c/code> 裡是 \u003ccode># CONFIG_ISR_TABLES_LOCAL_DECLARATION is not set\u003c/code>。","limit":null,"title":"進階（可跳過）：另一種登記方式"},{"type":"conclude","html":"Z_ISR_DECLARE 在 .intList section 放一個 static 的 struct _isr_list，存 {irq, flags, func, param}；isr4 那一筆是 {39, 0, 0x125, 0xca55e77e}。","proof":"\u003ccode>objdump -s -j .intList zephyr_pre0.elf\u003c/code> 的第二筆：\u003ccode>27000000 00000000 25010000 7ee755ca\u003c/code>（小端序，也就是低位元組在前：39、0、\u003ccode>0x125\u003c/code>、\u003ccode>0xca55e77e\u003c/code>）"}]},{"title":"讓所有紀錄集中成一塊，前面加上表頭","goal":"連結後，所有 .o 的紀錄排在一起，最前面有一個表頭寫著表格有幾格。","problem":"每個 \u003ccode>.c\u003c/code> 編譯成自己的 \u003ccode>.o\u003c/code>，每個 \u003ccode>.o\u003c/code> 裡都可能有幾筆 \u003ccode>.intList\u003c/code>。讀紀錄的工具需要一塊連續的資料，並且要知道表格總共幾格（\u003ccode>CONFIG_NUM_IRQS\u003c/code>）、IRQ 號碼從幾開始。","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/common/isr_tables.c","abs":"~/zephyrproject/zephyr/arch/common/isr_tables.c","title":"Z_GENERIC_SECTION(.irq_info) __used struct int_list_header _iheader =","start":29,"end":39,"lines":[{"n":29,"t":"Z_GENERIC_SECTION(.irq_info) __used struct int_list_header _iheader = {","off":false},{"n":30,"t":"    .table_size = IRQ_TABLE_SIZE,","off":false,"k":"ts","refs":["m-hdr"],"state":null},{"n":31,"t":"    .offset = CONFIG_GEN_IRQ_START_VECTOR,","off":false,"k":"of","refs":["m-hdr"],"state":null},{"n":32,"t":"#if defined(CONFIG_ISR_TABLES_LOCAL_DECLARATION)","off":false},{"n":33,"t":"    .swi_table_entry_size = sizeof(struct _isr_table_entry),","off":true},{"n":34,"t":"#if defined(CONFIG_SHARED_INTERRUPTS)","off":true},{"n":35,"t":"    .shared_isr_table_entry_size = sizeof(struct z_shared_isr_table_entry),","off":true},{"n":36,"t":"    .shared_isr_client_num_offset = offsetof(struct z_shared_isr_table_entry, client_num),","off":true},{"n":37,"t":"#endif /* defined(CONFIG_SHARED_INTERRUPTS) */","off":true},{"n":38,"t":"#endif /* defined(CONFIG_ISR_TABLES_LOCAL_DECLARATION) */","off":false},{"n":39,"t":"};","off":false}],"focus":{"ts":30,"of":31},"note":null},{"type":"p","html":"表頭 \u003ccode>_iheader\u003c/code> 放在另一個 section \u003ccode>.irq_info\u003c/code>，內容是\u003cspan data-ref=\"m-hdr\">表格大小 43 和起始號碼 0\u003c/span>（\u003ccode>IRQ_TABLE_SIZE\u003c/code> = \u003ccode>CONFIG_NUM_IRQS - CONFIG_GEN_IRQ_START_VECTOR\u003c/code>）。接著 linker script 把兩個 section 依序收在一起：","cite":[{"file":"zephyr/include/zephyr/sw_isr_table.h","abs":"~/zephyrproject/zephyr/include/zephyr/sw_isr_table.h","has":"#define IRQ_TABLE_SIZE (CONFIG_NUM_IRQS - CONFIG_GEN_IRQ_START_VECTOR)","line":299,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/linker/intlist.ld","abs":"~/zephyrproject/zephyr/include/zephyr/linker/intlist.ld","title":"#ifndef LINKER_ZEPHYR_FINAL","start":34,"end":46,"lines":[{"n":34,"t":"#ifndef LINKER_ZEPHYR_FINAL","off":false},{"n":35,"t":"SECTION_PROLOGUE(.intList,,)","off":false},{"n":36,"t":"{","off":false},{"n":37,"t":"    KEEP(*(.irq_info*))","off":false,"k":"hd","refs":["m-hdr"],"state":null},{"n":38,"t":"    KEEP(*(.intList*))","off":false,"k":"li","refs":["m-r39","m-r40","m-r41","m-r42"],"state":null},{"n":39,"t":"} GROUP_ROM_LINK_IN(IDT_LIST, IDT_LIST)","off":false},{"n":40,"t":"#else","off":false},{"n":41,"t":"/DISCARD/ :","off":false,"k":"dis","refs":["m-sec"],"state":null},{"n":42,"t":"{","off":false},{"n":43,"t":"    KEEP(*(.irq_info*))","off":false},{"n":44,"t":"    KEEP(*(.intList*))","off":false},{"n":45,"t":"}","off":false},{"n":46,"t":"#endif","off":false}],"focus":{"hd":37,"li":38,"dis":41},"note":null},{"type":"p","html":"先放 \u003cspan data-ref=\"m-hdr\">\u003ccode>.irq_info\u003c/code>\u003c/span>，再放所有 \u003cspan data-ref=\"m-r39\">\u003ccode>.intList\u003c/code>\u003c/span>，合成輸出的 \u003ccode>.intList\u003c/code> section。它被放進一塊叫 \u003ccode>IDT_LIST\u003c/code> 的記憶體區，section 的起點是 \u003ccode>0xffff8000\u003c/code>。這個位址不在 lm3s6965 的 flash 或 RAM 範圍內，只是讓資料以固定位置留在 \u003ccode>zephyr_pre0.elf\u003c/code> 裡給工具讀；燒錄用的是最後一次連結的產物。注意 \u003cspan data-ref=\"m-sec\">\u003ccode>#else\u003c/code> 那一半\u003c/span>：最後一次連結（\u003ccode>LINKER_ZEPHYR_FINAL\u003c/code>）時，這兩個 section 被丟掉，最終的 \u003ccode>zephyr.elf\u003c/code> 沒有這些紀錄。為什麼要分兩次連結，是下一回的主題。"},{"type":"fig","fig":{"type":"memory","id":"il","title":"B8 的 zephyr_pre0.elf 的 .intList（72 B，objdump 實測）","regions":[{"id":"m-hdr","label":"表頭","sub":"43, 0","w":4,"cls":"info"},{"id":"m-r39","label":"39 · 0","sub":"isr4 · 0xca55e77e","w":7,"cls":"data"},{"id":"m-r40","label":"40 · 0","sub":"isr3 · 0xb01dface","w":7,"cls":"data"},{"id":"m-r41","label":"41 · 1","sub":"isr2 · 0","w":7,"cls":"meta"},{"id":"m-r42","label":"42 · 1","sub":"isr1 · 0","w":7,"cls":"meta"}],"ptrs":[{"id":"m-sec","label":"0xffff8000","at":"m-hdr"}],"spans":[{"id":"m-recs","label":"4 筆 × 16 B","from":"m-r39","to":"m-r42","side":"bottom"}],"caption":"每筆標示 irq · flags，下方是 func · param。flags 為 1 的兩筆是 IRQ_DIRECT_CONNECT 登記的（第 5 回）。"}},{"type":"conclude","html":"linker 把表頭 .irq_info 和所有 .intList 紀錄收成一個 .intList section；B8 是 8 B 表頭 {43, 0} 加 4 筆紀錄，只存在 zephyr_pre0.elf。","proof":"\u003ccode>objdump -h zephyr_pre0.elf\u003c/code>：\u003ccode>.intList\u003c/code> 大小 \u003ccode>0x48\u003c/code>、VMA（linker 給這個 section 排的位址）\u003ccode>0xffff8000\u003c/code>；內容 \u003ccode>2b000000 00000000\u003c/code>（43、0）後接 4 筆；\u003ccode>objdump -h zephyr.elf\u003c/code> 沒有 \u003ccode>.intList\u003c/code>"}]},{"title":"在執行時把優先級和開關寫進 NVIC","goal":"測試程式跑到 IRQ_CONNECT 和 irq_enable 時，NVIC 裡 39 號中斷的優先級位元組寫成 IRQ_CONNECT 給的 1 級對應的值，並且這一號被打開。","problem":"表格只告訴 CPU「中斷來了跳去哪」。中斷能不能進來、和其他中斷誰先，是 NVIC 的設定，存在 NVIC 的暫存器裡。NVIC 暫存器是 CPU 內的硬體暫存器，不是 flash 裡的資料：復位時回到預設值，只能由 CPU 執行指令寫入。所以這一半只能在執行時做。","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/arm/core/cortex_m/irq_manage.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/irq_manage.c","title":"void arm_irq_priority_set(unsigned int irq, unsigned int prio, uint32_t flags)","start":103,"end":134,"lines":[{"n":103,"t":"void arm_irq_priority_set(unsigned int irq, unsigned int prio, uint32_t flags)","off":false},{"n":104,"t":"{","off":false},{"gap":4},{"n":109,"t":"","off":false},{"gap":5},{"n":115,"t":"    if (IS_ENABLED(CONFIG_ZERO_LATENCY_IRQS) && (flags & IRQ_ZERO_LATENCY)) {","off":false},{"n":116,"t":"        if (ZERO_LATENCY_LEVELS == 1) {","off":false},{"n":117,"t":"            prio = _EXC_ZERO_LATENCY_IRQS_PRIO;","off":false},{"n":118,"t":"        } else {","off":false},{"n":119,"t":"            /* Use caller supplied prio level as-is */","off":false},{"n":120,"t":"        }","off":false},{"n":121,"t":"    } else {","off":false},{"n":122,"t":"        prio += _IRQ_PRIO_OFFSET;","off":false,"k":"off","refs":["n-ipr39"],"state":null},{"n":123,"t":"    }","off":false},{"n":124,"t":"","off":false},{"gap":5},{"n":130,"t":"    __ASSERT(prio \u003c= (BIT(NUM_IRQ_PRIO_BITS) - 1),","off":false},{"n":131,"t":"         \"invalid priority %d for %d irq! values must be less than %lu\\n\",","off":false},{"n":132,"t":"         prio - _IRQ_PRIO_OFFSET, irq, BIT(NUM_IRQ_PRIO_BITS) - (_IRQ_PRIO_OFFSET));","off":false},{"n":133,"t":"    NVIC_SetPriority((IRQn_Type)irq, prio);","off":false,"k":"set","refs":["n-ipr39"],"state":null},{"n":134,"t":"}","off":false}],"focus":{"off":122,"set":133},"note":null},{"type":"p","html":"\u003ccode>z_arm_irq_priority_set\u003c/code> 在沒有多層中斷控制器時就是 \u003ccode>arm_irq_priority_set\u003c/code>。它先把使用者給的優先級\u003cspan data-ref=\"n-ipr39\">加上 \u003ccode>_IRQ_PRIO_OFFSET\u003c/code>\u003c/span>，再交給 CMSIS（ARM 給所有 Cortex-M 晶片的標準標頭檔與函式）的 \u003ccode>NVIC_SetPriority\u003c/code> 寫進那一號中斷的優先級位元組。加這個位移，是因為最重要的優先級 0 保留給 fault 和 SVC（註解說明），一般中斷最重要也只能是 1。\u003ccode>irq_enable\u003c/code> 則是 \u003ccode>NVIC_EnableIRQ\u003c/code>，把 \u003ccode>ISER\u003c/code>（Interrupt Set-Enable Register，每一位元代表一號中斷是否打開）裡那一號的位元設 1。","cite":[{"file":"zephyr/include/zephyr/arch/arm/irq.h","abs":"~/zephyrproject/zephyr/include/zephyr/arch/arm/irq.h","has":"#define z_arm_irq_priority_set(irq, prio, flags) arm_irq_priority_set(irq, prio, flags)","line":74,"approx":null},{"file":"zephyr/include/zephyr/arch/arm/cortex_m/exception.h","abs":"~/zephyrproject/zephyr/include/zephyr/arch/arm/cortex_m/exception.h","has":"#define _IRQ_PRIO_OFFSET            (_EXCEPTION_RESERVED_PRIO + _EXC_SVC_PRIO)","line":50,"approx":null},{"file":"zephyr/arch/arm/core/cortex_m/irq_manage.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/irq_manage.c","has":"NVIC_EnableIRQ((IRQn_Type)irq);","line":58,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"nvic","title":"NVIC 的變化（B8，GDB）","cols":["暫存器","main（測試前）","isr1 執行時（direct 測試）","isr4 執行時（IRQ_CONNECT 測試）"],"rows":[{"id":"n-ser","cells":["\u003ccode>ISER1\u003c/code>（IRQ 32–63 的開關）","\u003ccode>0x0\u003c/code>","\u003ccode>0x400\u003c/code>（第 42 號）","\u003ccode>0x780\u003c/code>（第 39–42 號）"],"cls":"hot"},{"id":"n-ipr39","cells":["IRQ 39、40 的優先級位元組","\u003ccode>0x20\u003c/code>","\u003ccode>0x20\u003c/code>","\u003ccode>0x40\u003c/code>"],"cls":"hot"},{"id":"n-ipr41","cells":["IRQ 41、42 的優先級位元組","\u003ccode>0x20\u003c/code>","\u003ccode>0x20\u003c/code>","\u003ccode>0x20\u003c/code>"]}],"caption":"優先級位元組的值是「優先級 × 0x20」：lm3s6965 的 NVIC 只用每個位元組的高 3 位。IRQ_CONNECT 給 1，加位移 1 變 2，寫成 0x40；IRQ_DIRECT_CONNECT 給 0，加 1 變 1，寫成 0x20。"}},{"type":"p","html":"\u003cspan data-ref=\"n-ser\">\u003ccode>ISER1\u003c/code>\u003c/span> 的第 n − 32 位對應 IRQ n，\u003ccode>0x780\u003c/code> 是第 7–10 位，也就是 IRQ 39–42。開機時所有中斷的優先級位元組已經是 \u003ccode>0x20\u003c/code>（\u003ca href=\"../03-boot/02-prep-c-and-arch-init.html\">Ch3 第 2 回\u003c/a>看過 \u003ccode>z_arm_interrupt_init\u003c/code> 把它們都設成預設值）。"},{"type":"aside","kind":"deep","html":"\u003ccode>_EXCEPTION_RESERVED_PRIO\u003c/code> 在 \u003ccode>CONFIG_CPU_CORTEX_M_HAS_PROGRAMMABLE_FAULT_PRIOS=y\u003c/code> 時是 1；\u003ccode>_EXC_SVC_PRIO\u003c/code> 在沒開 zero-latency IRQ（零延遲中斷：優先級高過一般 \u003ccode>irq_lock\u003c/code> 遮罩、連臨界區都不會擋住它的緊急中斷）時是 0。所以 \u003ccode>B8\u003c/code> 的 \u003ccode>_IRQ_PRIO_OFFSET\u003c/code> = 1。lm3s6965 的 devicetree 寫 \u003ccode>arm,num-irq-priority-bits = &lt;3&gt;\u003c/code>，CMSIS 的 \u003ccode>NVIC_SetPriority\u003c/code> 把值左移 8 − 3 = 5 位再寫進位元組，所以 2 寫成 \u003ccode>0x40\u003c/code>。","limit":null,"title":"進階（可跳過）：位移 1 和 0x40 怎麼算"},{"type":"conclude","html":"IRQ_CONNECT 的優先級和 irq_enable 的開關都在執行時寫進 NVIC：IRQ 39 的優先級位元組從 0x20 變 0x40，ISER1 的第 7 位變 1。","proof":"\u003ccode>isr4\u003c/code> 斷點：\u003ccode>x/4bx 0xE000E427\u003c/code> → \u003ccode>0x40 0x40 0x20 0x20\u003c/code>（IRQ 39–42）；\u003ccode>x/wx 0xE000E104\u003c/code> → \u003ccode>0x00000780\u003c/code>"}]}],"minutes":13,"prev":{"n":1,"title":"讓 CPU 知道中斷來了要跳去哪","href":"01-two-tables.html","ready":true},"nextCh":{"n":3,"title":"在 build 時把紀錄排成兩張表","href":"03-gen-isr-tables.html","ready":true},"toc":[{"n":1,"title":"讓 CPU 知道中斷來了要跳去哪","href":"01-two-tables.html"},{"n":2,"title":"把 IRQ_CONNECT 的參數留在 ELF 裡","href":"02-irq-connect.html"},{"n":3,"title":"在 build 時把紀錄排成兩張表","href":"03-gen-isr-tables.html"},{"n":4,"title":"中斷發生時找到 ISR 和它的參數","href":"04-isr-wrapper.html"},{"n":5,"title":"跳過查表：direct ISR 與 ISR 的限制","href":"05-direct-isr.html"},{"n":6,"title":"把做不完的事交給執行緒（大完結）","href":"06-k-work.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-isr/zephyr/.config","hash":"b4371633216ca242"},"files":["zephyr/tests/arch/common/gen_isr_table/src/main.c","zephyr/include/zephyr/arch/arm/irq.h","zephyr/include/zephyr/sw_isr_table.h","zephyr/arch/common/isr_tables.c","zephyr/include/zephyr/linker/intlist.ld","zephyr/arch/arm/core/cortex_m/irq_manage.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B8 (qemu_cortex_m3 / tests/arch/common/gen_isr_table)：第 1–5 回 · B9 (qemu_cortex_m3 / samples/subsys/tracing/basic, TRACING=n)：第 6 回 · 第 6 回最後一節（從 ISR 送出工作）用 B10 (apps/lab)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch11：時間管理與計時器子系統","href":"../11-timer/index.html"},"next":{"title":"Ch13：統一裝置驅動模型","href":"../13-device/index.html"},"viz":[{"title":"Ch12 電源狀態入門：睡前先看鬧鐘","href":"../../codeviz/12-pm/intro.html"},{"title":"Ch12 電源狀態總覽：睡 300 ms 時 idle 怎麼決定","href":"../../codeviz/12-pm/overview.html"}]},"lab":null,"series":{"title":"Ch12：電源管理","subtitle":"沒有執行緒要跑的時候，idle thread 怎麼決定要睡多深？","count":6},"n":4,"title":"睡下去，再照順序醒來","predict":{"q":"把 CPU 叫醒的計時器中斷，是在醒來的瞬間就執行，還是等收尾做完？","a":"等收尾做完。CPU 醒了，但中斷還被擋著；idle 打開中斷後 ISR 才執行。"},"goal":"看懂從選好狀態到中斷服務程式執行之間的每一步。","done":"WFI 被 SysTick 叫醒時 ISR 還沒跑；PM 先做完收尾（post ops、通知、還原時鐘），idle 最後打開中斷，sys_clock_isr 才執行，這時電源狀態已經清掉。","question":null,"recall":"上回說到，PM 排除被禁止的狀態，policy 挑出最深的合格者，記在 \u003ccode>z_cpus_pm_state\u003c/code>。以下用 B 行（睡 50 ms，選到 runtime-idle）走完剩下的路。","next":"整個系統睡覺的部分走完了。可是系統醒著的時候，沒在用的裝置也在耗電。下一回看單一裝置怎麼自己開關。","verify":"\u003cp>把 B 行的一次睡眠從頭停到尾：\u003c/p>\u003cpre style=\"white-space:pre-wrap;overflow-wrap:anywhere\">ch12 idle_enter: ticks=6 state_ptr_set=1\nch12 pm_state_set: state=1 basepri=0x20 primask=0 idle=0 sched_locked=0xff post_ops=1\nch12 woke: primask=1 basepri=0x0 systick_pending=1 key=0x20\nch12 pm_system_resume: primask=0 basepri=0x20 post_ops=1\nch12 step: pm_state_exit_post_ops basepri=0x20\nch12 step: sys_clock_idle_exit basepri=0x20\nch12 step: sys_clock_isr basepri=0x0 state_ptr=0 idle=0\u003c/pre>\u003cp>QEMU 只能證明順序和暫存器的值。真實晶片的省電量和醒來時間未確認；確認方法：在實體板子上用電流表量各狀態，用邏輯分析儀量喚醒到 ISR 的時間。\u003c/p>","verifyFig":null,"sections":[{"title":"睡前告訴計時器，並鎖住排程器","goal":"在停住 CPU 之前，讓時鐘知道要睡多久，並確保醒來時不會突然換人。","problem":"深的狀態需要時間才能醒來，最好提早叫醒。另外，醒來後 PM 還有收尾工作，做完之前不能切換到別的執行緒。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"bool pm_system_suspend(int32_t kernel_ticks)","start":190,"end":305,"lines":[{"n":250,"t":"    exit_latency_ticks = EXIT_LATENCY_US_TO_TICKS(z_cpus_pm_state[id]->exit_latency_us);","off":false},{"n":251,"t":"","off":false},{"n":252,"t":"    /*","off":false},{"gap":5},{"n":258,"t":"    uint32_t idle_ticks = (ticks == K_TICKS_FOREVER)","off":false},{"n":259,"t":"        ? SYS_CLOCK_IDLE_FOREVER","off":false},{"n":260,"t":"        : (uint32_t)MAX(0, (int64_t)ticks - (int64_t)exit_latency_ticks);","off":false,"k":"s","refs":["e-sub"],"state":null},{"n":261,"t":"","off":false},{"n":262,"t":"    key = sys_clock_lock();","off":false},{"n":263,"t":"    sys_clock_idle_enter(idle_ticks);","off":false,"k":"e","refs":["e-drv"],"state":null},{"n":264,"t":"    sys_clock_unlock(key);","off":false},{"n":265,"t":"","off":false},{"n":266,"t":"    /*","off":false},{"gap":8},{"n":275,"t":"    k_sched_lock();","off":false,"k":"l","refs":[],"state":null}],"focus":{"s":260,"e":263,"l":275},"note":null},{"type":"p","html":"先\u003cspan data-ref=\"e-sub\">把醒來延遲從 tick 數扣掉\u003c/span>，再\u003cspan data-ref=\"e-drv\">交給計時器驅動\u003c/span>。\u003ccode>k_sched_lock\u003c/code> 讓排程器暫時不換人（\u003ca href=\"../07-sync/index.html\">Ch7\u003c/a>）。交出去之後，驅動做什麼由驅動決定。這個 build 用 SysTick（Cortex-M 內建的倒數計時器），它的版本很短："},{"type":"code","file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","title":"sys_clock_idle_enter（節錄）","start":418,"end":478,"lines":[{"n":422,"t":"#if defined(CONFIG_SYSTEM_TIMER_LPM_COMPANION_NONE)","off":false},{"n":423,"t":"    if (ticks != SYS_CLOCK_IDLE_FOREVER) {","off":false,"k":"r","refs":["e-drv"],"state":null},{"n":424,"t":"        return;","off":false},{"n":425,"t":"    }","off":false},{"n":426,"t":"","off":false},{"gap":5},{"n":432,"t":"    SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;","off":false},{"n":433,"t":"    last_load = TIMER_STOPPED;","off":false}],"focus":{"r":423},"note":null},{"type":"p","html":"\u003ccode>LPM companion\u003c/code> 是睡眠時接手計時的另一顆計時器，這個 build 沒有。只要傳進來的不是「永遠不用醒」，驅動\u003cb>什麼都不改\u003c/b>：原本排好的到期時間照舊。所以在這個 build，扣掉的醒來延遲沒有讓鬧鐘提早響。","cite":[{"file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","has":"#if defined(CONFIG_SYSTEM_TIMER_LPM_COMPANION_NONE)","line":422,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"enter","title":"交給驅動的 tick 數（GDB，B15）","cols":["項目","B 行（runtime-idle）","C 行（suspend-to-idle）"],"rows":[{"id":"e-sub","cells":["idle 給的 tick → 扣延遲後","6 → 6（延遲 0）","31 → 30（延遲 1 tick）"]},{"id":"e-drv","cells":["SysTick 的 \u003ccode>LOAD\u003c/code> 暫存器","沒有改","沒有改"],"cls":"hot"}]}},{"type":"conclude","html":"PM 把扣掉醒來延遲的 tick 交給計時器驅動，再鎖排程器；這個 build 的 SysTick 驅動不會因此改鬧鐘。","proof":"GDB：\u003ccode>idle_enter: ticks=6\u003c/code>、\u003ccode>LOAD unchanged since idle_enter=1\u003c/code>、\u003ccode>C: idle_enter ticks=30 … LOAD unchanged=1\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）。其他計時器驅動的行為未確認；確認方法：讀該驅動的 \u003ccode>sys_clock_idle_enter\u003c/code>"}]},{"title":"睡下去，但不讓中斷服務程式先跑","goal":"CPU 能被中斷叫醒，但 ISR 要等 PM 收尾完才執行。","problem":"\u003ccode>WFI\u003c/code> 需要中斷能叫醒它。但 idle 是用 \u003ccode>BASEPRI\u003c/code> 擋中斷的（\u003ca href=\"../07-sync/index.html\">Ch7\u003c/a>），擋住的中斷叫不醒 CPU。直接打開又會讓 ISR 在系統還沒醒完時執行。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"通知、立旗標、交給 SoC","start":190,"end":305,"lines":[{"n":281,"t":"    pm_state_notify(true);","off":false,"k":"n","refs":[],"state":null},{"n":282,"t":"    atomic_set_bit(z_post_ops_required, id);","off":false,"k":"f","refs":["b-flag"],"state":null},{"gap":1},{"n":284,"t":"    if (!IS_ENABLED(CONFIG_PM_STATE_SET_IRQ_UNLOCKED)) {","off":false},{"n":285,"t":"        _kernel.idle = 0;","off":false,"k":"z","refs":[],"state":null},{"n":286,"t":"    }","off":false},{"gap":1},{"n":288,"t":"    enum pm_state state = z_cpus_pm_state[id]->state;","off":false},{"n":289,"t":"","off":false},{"n":290,"t":"    pm_state_set(state, z_cpus_pm_state[id]->substate_id);","off":false,"k":"s","refs":[],"state":null}],"focus":{"n":281,"f":282,"z":285,"s":290},"note":null},{"type":"p","html":"PM 先通知訂閱者「要睡了」，\u003cspan data-ref=\"b-flag\">立一個「醒來要收尾」的旗標\u003c/span>，把 \u003ccode>_kernel.idle\u003c/code> 清 0（這樣 ISR 不會再呼叫一次收尾），然後呼叫 \u003ccode>pm_state_set\u003c/code>。這個函式由 SoC 提供，\u003cb>這裡是教材自製的版本\u003c/b>："},{"type":"code","file":"apps/pm/src/soc_pm.c","abs":"~/orca/projects/zephyr_tutor/apps/pm/src/soc_pm.c","title":"教材自製的 pm_state_set（不代表真實晶片）","start":13,"end":24,"lines":[{"n":13,"t":"void pm_state_set(enum pm_state state, uint8_t substate_id)","off":false},{"n":14,"t":"{","off":false},{"n":15,"t":"    ARG_UNUSED(substate_id);","off":false},{"n":16,"t":"","off":false},{"n":17,"t":"    unsigned int key = arch_pm_state_set_prepare();","off":false,"k":"p","refs":["b-mask"],"state":null},{"n":18,"t":"","off":false},{"n":19,"t":"    pm_last_state = state;","off":false},{"n":20,"t":"    pm_entries++;","off":false},{"n":21,"t":"    __WFI();","off":false,"k":"w","refs":["b-wake"],"state":null},{"n":22,"t":"","off":false},{"n":23,"t":"    arch_pm_state_set_finish(key);","off":false,"k":"f","refs":[],"state":null},{"n":24,"t":"}","off":false}],"focus":{"p":17,"w":21,"f":23},"note":null},{"type":"p","html":"真實晶片會在 \u003ccode>WFI\u003c/code> 前設定時脈、穩壓器和睡眠模式，那些暫存器隨晶片而不同。前後兩個 \u003ccode>arch_pm_state_set_*\u003c/code> 是 Zephyr 原本的函式，解決上面的兩難："},{"type":"code","file":"zephyr/arch/arm/core/cortex_m/cpu_idle.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/cpu_idle.c","title":"arch_pm_state_set_prepare（節錄）","start":156,"end":177,"lines":[{"n":156,"t":"unsigned int arch_pm_state_set_prepare(void)","off":false},{"n":157,"t":"{","off":false},{"n":158,"t":"    unsigned int key;","off":false},{"n":159,"t":"","off":false},{"n":160,"t":"    /*","off":false},{"gap":7},{"n":168,"t":"    key = __get_BASEPRI();","off":false},{"n":169,"t":"    __ASSERT(key != 0U, \"PM state entry requires IRQs locked\");","off":false},{"n":170,"t":"","off":false},{"n":171,"t":"    __disable_irq();","off":false,"k":"d","refs":["b-mask"],"state":null},{"n":172,"t":"    __set_BASEPRI(0);","off":false,"k":"b","refs":["b-mask"],"state":null},{"n":173,"t":"    __DSB();","off":false},{"n":174,"t":"    __ISB();","off":false},{"n":175,"t":"","off":false},{"n":176,"t":"    return key;","off":false},{"n":177,"t":"}","off":false}],"focus":{"d":171,"b":172},"note":null},{"type":"p","html":"Cortex-M3 有兩個擋中斷的開關。\u003ccode>PRIMASK\u003c/code> 擋住 ISR 執行，但\u003cb>不妨礙 \u003ccode>WFI\u003c/code> 被叫醒\u003c/b>；\u003ccode>BASEPRI\u003c/code> 擋住的中斷則叫不醒。所以先開 \u003ccode>PRIMASK\u003c/code>，再把 \u003ccode>BASEPRI\u003c/code> 放到 0。QEMU 沒有模擬「叫不醒」這一點：實測把 \u003ccode>BASEPRI\u003c/code> 留在 \u003ccode>0x20\u003c/code>，SysTick 在 QEMU 上照樣叫醒 CPU（重跑：\u003ccode>verify/run.sh ch12-basepri\u003c/code>，\u003ccode>WFI\u003c/code> 之後 \u003ccode>basepri=0x20 systick_pending=1\u003c/code>）。","cite":[{"file":"zephyr/arch/arm/core/cortex_m/cpu_idle.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/cpu_idle.c","has":"* current BASEPRI value before clearing it. BASEPRI inhibits WFI from","line":162,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"mask","title":"中斷開關的變化（GDB，B15）","cols":["時間點","BASEPRI","PRIMASK","ISR 能執行嗎"],"rows":[{"id":"b-flag","cells":["進入 \u003ccode>pm_state_set\u003c/code>","\u003ccode>0x20\u003c/code>","0","不能"]},{"id":"b-mask","cells":["\u003ccode>WFI\u003c/code> 前","\u003ccode>0\u003c/code>","1","不能"],"cls":"hot"},{"id":"b-wake","cells":["被 SysTick 叫醒","\u003ccode>0\u003c/code>","1","不能，SysTick 掛號中"],"cls":"ok"}]}},{"type":"p","html":"這裡叫得醒 CPU，前提是 SysTick 在睡眠中還在計時。\u003ccode>B15\u003c/code> 的三個狀態在 QEMU 上都只是 \u003ccode>WFI\u003c/code>，所以連 standby 也成立。\u003cb>不要套用到真實晶片\u003c/b>：有些晶片在低功耗狀態下，系統計時器無法繼續計時，Zephyr 要改用另一顆低功耗計時器（\u003ccode>LPM companion\u003c/code>）接手。哪個狀態會停掉哪顆計時器，要查該晶片的手冊和它的 \u003ccode>pm_state_set\u003c/code>。","cite":[{"file":"zephyr/drivers/timer/Kconfig.system_timer_lpm","abs":"~/zephyrproject/zephyr/drivers/timer/Kconfig.system_timer_lpm","has":"system timer cannot keep time while the system is in a low-power state.","line":34,"approx":null}]},{"type":"conclude","html":"pm_state_set 用 PRIMASK 取代 BASEPRI 擋中斷，所以 SysTick 叫得醒 CPU，ISR 卻還沒執行。","proof":"GDB 停在 \u003ccode>arch_pm_state_set_finish\u003c/code> 入口：\u003ccode>primask=1 basepri=0x0 systick_pending=1\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）"}]},{"title":"照固定順序收尾","goal":"在任何 ISR 執行之前，把系統狀態還原成醒著。","problem":"醒來後有幾件事要做：SoC 還原硬體、通知訂閱者、時鐘補時間、把目前狀態清掉。ISR 如果夾在中間，可能看到「系統還在睡」。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"pm_system_resume（略過兩個沒打開的選項）（節錄）","start":130,"end":168,"lines":[{"n":130,"t":"void pm_system_resume(void)","off":false},{"n":131,"t":"{","off":false},{"n":132,"t":"    uint8_t id = CPU_ID;","off":false},{"n":133,"t":"","off":false},{"n":134,"t":"    /*","off":false},{"gap":4},{"n":139,"t":"    if (atomic_test_and_clear_bit(z_post_ops_required, id)) {","off":false,"k":"f","refs":["o-1"],"state":null},{"gap":15},{"n":155,"t":"        if (!IS_ENABLED(CONFIG_PM_EARLY_SYSTEM_TIMER_RESUME)) {","off":false},{"n":156,"t":"            pm_state_exit_post_ops(z_cpus_pm_state[id]->state,","off":false,"k":"p","refs":["o-2"],"state":null},{"n":157,"t":"                           z_cpus_pm_state[id]->substate_id);","off":false},{"n":158,"t":"        }","off":false},{"n":159,"t":"        pm_state_notify(false);","off":false,"k":"n","refs":["o-3"],"state":null},{"n":160,"t":"#ifdef CONFIG_SYS_CLOCK_EXISTS","off":false},{"n":161,"t":"        if (!IS_ENABLED(CONFIG_PM_EARLY_SYSTEM_TIMER_RESUME)) {","off":false},{"n":162,"t":"            sys_clock_idle_exit();","off":false,"k":"c","refs":["o-4"],"state":null},{"n":163,"t":"        }","off":false},{"n":164,"t":"#endif /* CONFIG_SYS_CLOCK_EXISTS */","off":false},{"n":165,"t":"        z_cpus_pm_state[id] = NULL;","off":false,"k":"z","refs":["o-5"],"state":null},{"n":166,"t":"        _kernel.idle = 0;","off":false},{"n":167,"t":"    }","off":false},{"n":168,"t":"}","off":false}],"focus":{"f":139,"p":156,"n":159,"c":162,"z":165},"note":null},{"type":"p","html":"旗標用「測試並清除」取出，所以收尾只做一次。略過的兩段是沒打開的功能：提早恢復計時器，以及由系統代管裝置暫停（\u003ccode>CONFIG_PM_DEVICE_SYSTEM_MANAGED\u003c/code>；裝置改由第 5 回的方式管理）。"},{"type":"fig","fig":{"type":"chain","id":"order","items":[{"id":"o-1","fn":"清掉 z_post_ops_required","depth":0},{"id":"o-2","fn":"pm_state_exit_post_ops()","depth":0,"note":"SoC 還原硬體（範例是空函式）"},{"id":"o-3","fn":"pm_state_notify(false)","depth":0,"note":"通知：醒了"},{"id":"o-4","fn":"sys_clock_idle_exit()","depth":0,"note":"時鐘收尾"},{"id":"o-5","fn":"z_cpus_pm_state = NULL","depth":0,"note":"回到 active"}]}},{"type":"conclude","html":"pm_system_resume 依序做 post ops、通知、時鐘、清狀態；做完時中斷仍然被擋著。","proof":"GDB 依序停在 \u003ccode>pm_state_exit_post_ops\u003c/code>、\u003ccode>sys_clock_idle_exit\u003c/code>，兩處都是 \u003ccode>basepri=0x20\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）"}]},{"title":"最後才讓中斷進來","goal":"看到叫醒 CPU 的那個中斷，在系統完全醒來後才執行。","problem":"SysTick 從叫醒 CPU 那一刻就在掛號。現在收尾完了，誰負責放它進來？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/idle.c","abs":"~/zephyrproject/zephyr/kernel/idle.c","title":"idle（回到起點）（節錄）","start":22,"end":98,"lines":[{"n":71,"t":"        if (system_suspended) {","off":false},{"n":72,"t":"            arch_irq_unlock(key);","off":false,"k":"u","refs":["w-isr"],"state":null}],"focus":{"u":72},"note":null},{"type":"p","html":"\u003ccode>pm_system_suspend\u003c/code> 解開排程器鎖後回傳 \u003ccode>true\u003c/code>，idle 用第 1 回存下的 \u003ccode>key\u003c/code> 打開中斷。掛號中的 SysTick 立刻執行，處理到期的 timeout，喚醒 \u003ccode>main\u003c/code>。","cite":[{"file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","has":"k_sched_unlock();","line":301,"approx":300}]},{"type":"fig","fig":{"type":"table","id":"whole","title":"一次 runtime-idle 的完整順序（GDB，B15）","cols":["順序","誰","中斷","z_cpus_pm_state"],"rows":[{"cells":["1","idle 算出 6 個 tick","擋住","NULL"]},{"cells":["2","policy 選 runtime-idle","擋住","指向 nap"]},{"cells":["3","\u003ccode>WFI\u003c/code>，SysTick 叫醒","PRIMASK 擋住","指向 nap"]},{"cells":["4","\u003ccode>pm_system_resume\u003c/code>","擋住","清成 NULL"]},{"id":"w-isr","cells":["5","\u003ccode>sys_clock_isr\u003c/code>","\u003cb>打開\u003c/b>","NULL"],"cls":"ok"}]}},{"type":"aside","kind":"deep","html":"\u003cp>有些較舊的 SoC 實作在 \u003ccode>pm_state_set\u003c/code> 裡就打開中斷。它們要選 \u003ccode>CONFIG_PM_STATE_SET_IRQ_UNLOCKED\u003c/code>，這時 ISR 會走 \u003ccode>_arch_isr_direct_pm\u003c/code> 那類路徑呼叫 \u003ccode>pm_system_resume\u003c/code>。說明文字寫這是過渡用的選項。這個 build 沒有打開。\u003c/p>","limit":null,"title":"進階（可跳過）：舊式的 SoC 實作"},{"type":"conclude","html":"idle 打開中斷後 sys_clock_isr 才執行，這時電源狀態已經清成 NULL。","proof":"GDB：\u003ccode>sys_clock_isr basepri=0x0 state_ptr=0 idle=0\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）"}]}],"minutes":9,"prev":{"n":3,"title":"不准睡太深的兩種說法","href":"03-constraints.html","ready":true},"nextCh":{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html","ready":true},"toc":[{"n":1,"title":"沒事做的時候，先算能睡多久","href":"01-idle-ticks.html"},{"n":2,"title":"挑最深、又來得及回來的狀態","href":"02-pick-state.html"},{"n":3,"title":"不准睡太深的兩種說法","href":"03-constraints.html"},{"n":4,"title":"睡下去，再照順序醒來","href":"04-sleep-wake.html"},{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html"},{"n":6,"title":"晚一點再關，以及整章回顧（大完結）","href":"06-async.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-pm-app/zephyr/.config","hash":"8f0ee61dd7c65c89"},"files":["zephyr/subsys/pm/pm.c","zephyr/drivers/timer/cortex_m_systick.c","apps/pm/src/soc_pm.c","zephyr/arch/arm/core/cortex_m/cpu_idle.c","zephyr/kernel/idle.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B15 (qemu_cortex_m3 / apps/pm)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch11：時間管理與計時器子系統","href":"../11-timer/index.html"},"next":{"title":"Ch13：統一裝置驅動模型","href":"../13-device/index.html"},"viz":[{"title":"Ch12 電源狀態入門：睡前先看鬧鐘","href":"../../codeviz/12-pm/intro.html"},{"title":"Ch12 電源狀態總覽：睡 300 ms 時 idle 怎麼決定","href":"../../codeviz/12-pm/overview.html"}]},"lab":null,"series":{"title":"Ch12：電源管理","subtitle":"沒有執行緒要跑的時候，idle thread 怎麼決定要睡多深？","count":6},"n":4,"title":"睡下去，再照順序醒來","predict":{"q":"把 CPU 叫醒的計時器中斷，是在醒來的瞬間就執行，還是等收尾做完？","a":"等收尾做完。CPU 醒了，但中斷還被擋著；idle 打開中斷後 ISR 才執行。"},"goal":"看懂從選好狀態到中斷服務程式執行之間的每一步。","done":"WFI 被 SysTick 叫醒時 ISR 還沒跑；PM 先做完收尾（post ops、通知、還原時鐘），idle 最後打開中斷，sys_clock_isr 才執行，這時電源狀態已經清掉。","question":null,"recall":"上回說到，PM 排除被禁止的狀態，policy 挑出最深的合格者，記在 \u003ccode>z_cpus_pm_state\u003c/code>。以下用 B 行（睡 50 ms，選到 runtime-idle）走完剩下的路。","next":"整個系統睡覺的部分走完了。可是系統醒著的時候，沒在用的裝置也在耗電。下一回看單一裝置怎麼自己開關。","verify":"\u003cp>把 B 行的一次睡眠從頭停到尾：\u003c/p>\u003cpre style=\"white-space:pre-wrap;overflow-wrap:anywhere\">ch12 idle_enter: ticks=6 state_ptr_set=1\nch12 pm_state_set: state=1 basepri=0x20 primask=0 idle=0 sched_locked=0xff post_ops=1\nch12 woke: primask=1 basepri=0x0 systick_pending=1 key=0x20\nch12 pm_system_resume: primask=0 basepri=0x20 post_ops=1\nch12 step: pm_state_exit_post_ops basepri=0x20\nch12 step: sys_clock_idle_exit basepri=0x20\nch12 step: sys_clock_isr basepri=0x0 state_ptr=0 idle=0\u003c/pre>\u003cp>QEMU 只能證明順序和暫存器的值。真實晶片的省電量和醒來時間未確認；確認方法：在實體板子上用電流表量各狀態，用邏輯分析儀量喚醒到 ISR 的時間。\u003c/p>","verifyFig":null,"sections":[{"title":"睡前告訴計時器，並鎖住排程器","goal":"在停住 CPU 之前，讓時鐘知道要睡多久，並確保醒來時不會突然換人。","problem":"深的狀態需要時間才能醒來，最好提早叫醒。另外，醒來後 PM 還有收尾工作，做完之前不能切換到別的執行緒。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"bool pm_system_suspend(int32_t kernel_ticks)","start":190,"end":305,"lines":[{"n":250,"t":"    exit_latency_ticks = EXIT_LATENCY_US_TO_TICKS(z_cpus_pm_state[id]->exit_latency_us);","off":false},{"n":251,"t":"","off":false},{"n":252,"t":"    /*","off":false},{"gap":5},{"n":258,"t":"    uint32_t idle_ticks = (ticks == K_TICKS_FOREVER)","off":false},{"n":259,"t":"        ? SYS_CLOCK_IDLE_FOREVER","off":false},{"n":260,"t":"        : (uint32_t)MAX(0, (int64_t)ticks - (int64_t)exit_latency_ticks);","off":false,"k":"s","refs":["e-sub"],"state":null},{"n":261,"t":"","off":false},{"n":262,"t":"    key = sys_clock_lock();","off":false},{"n":263,"t":"    sys_clock_idle_enter(idle_ticks);","off":false,"k":"e","refs":["e-drv"],"state":null},{"n":264,"t":"    sys_clock_unlock(key);","off":false},{"n":265,"t":"","off":false},{"n":266,"t":"    /*","off":false},{"gap":8},{"n":275,"t":"    k_sched_lock();","off":false,"k":"l","refs":[],"state":null}],"focus":{"s":260,"e":263,"l":275},"note":null},{"type":"p","html":"先\u003cspan data-ref=\"e-sub\">把醒來延遲從 tick 數扣掉\u003c/span>，再\u003cspan data-ref=\"e-drv\">交給計時器驅動\u003c/span>。\u003ccode>k_sched_lock\u003c/code> 讓排程器暫時不換人（\u003ca href=\"../07-sync/index.html\">Ch7\u003c/a>）。交出去之後，驅動做什麼由驅動決定。這個 build 用 SysTick（Cortex-M 內建的倒數計時器），它的版本很短："},{"type":"code","file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","title":"sys_clock_idle_enter（節錄）","start":418,"end":478,"lines":[{"n":422,"t":"#if defined(CONFIG_SYSTEM_TIMER_LPM_COMPANION_NONE)","off":false},{"n":423,"t":"    if (ticks != SYS_CLOCK_IDLE_FOREVER) {","off":false,"k":"r","refs":["e-drv"],"state":null},{"n":424,"t":"        return;","off":false},{"n":425,"t":"    }","off":false},{"n":426,"t":"","off":false},{"gap":5},{"n":432,"t":"    SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;","off":false},{"n":433,"t":"    last_load = TIMER_STOPPED;","off":false}],"focus":{"r":423},"note":null},{"type":"p","html":"\u003ccode>LPM companion\u003c/code> 是睡眠時接手計時的另一顆計時器，這個 build 沒有。只要傳進來的不是「永遠不用醒」，驅動\u003cb>什麼都不改\u003c/b>：原本排好的到期時間照舊。所以在這個 build，扣掉的醒來延遲沒有讓鬧鐘提早響。","cite":[{"file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","has":"#if defined(CONFIG_SYSTEM_TIMER_LPM_COMPANION_NONE)","line":422,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"enter","title":"交給驅動的 tick 數（GDB，B15）","cols":["項目","B 行（runtime-idle）","C 行（suspend-to-idle）"],"rows":[{"id":"e-sub","cells":["idle 給的 tick → 扣延遲後","6 → 6（延遲 0）","31 → 30（延遲 1 tick）"]},{"id":"e-drv","cells":["SysTick 的 \u003ccode>LOAD\u003c/code> 暫存器","沒有改","沒有改"],"cls":"hot"}]}},{"type":"conclude","html":"PM 把扣掉醒來延遲的 tick 交給計時器驅動，再鎖排程器；這個 build 的 SysTick 驅動不會因此改鬧鐘。","proof":"GDB：\u003ccode>idle_enter: ticks=6\u003c/code>、\u003ccode>LOAD unchanged since idle_enter=1\u003c/code>、\u003ccode>C: idle_enter ticks=30 … LOAD unchanged=1\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）。其他計時器驅動的行為未確認；確認方法：讀該驅動的 \u003ccode>sys_clock_idle_enter\u003c/code>"}]},{"title":"睡下去，但不讓中斷服務程式先跑","goal":"CPU 能被中斷叫醒，但 ISR 要等 PM 收尾完才執行。","problem":"\u003ccode>WFI\u003c/code> 需要中斷能叫醒它。但 idle 是用 \u003ccode>BASEPRI\u003c/code> 擋中斷的（\u003ca href=\"../07-sync/index.html\">Ch7\u003c/a>），擋住的中斷叫不醒 CPU。直接打開又會讓 ISR 在系統還沒醒完時執行。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"通知、立旗標、交給 SoC","start":190,"end":305,"lines":[{"n":281,"t":"    pm_state_notify(true);","off":false,"k":"n","refs":[],"state":null},{"n":282,"t":"    atomic_set_bit(z_post_ops_required, id);","off":false,"k":"f","refs":[],"state":null},{"gap":1},{"n":284,"t":"    if (!IS_ENABLED(CONFIG_PM_STATE_SET_IRQ_UNLOCKED)) {","off":false},{"n":285,"t":"        _kernel.idle = 0;","off":false,"k":"z","refs":[],"state":null},{"n":286,"t":"    }","off":false},{"gap":1},{"n":288,"t":"    enum pm_state state = z_cpus_pm_state[id]->state;","off":false},{"n":289,"t":"","off":false},{"n":290,"t":"    pm_state_set(state, z_cpus_pm_state[id]->substate_id);","off":false,"k":"s","refs":[],"state":null}],"focus":{"n":281,"f":282,"z":285,"s":290},"note":null},{"type":"p","html":"PM 先通知訂閱者「要睡了」，立一個「醒來要收尾」的旗標，把 \u003ccode>_kernel.idle\u003c/code> 清 0（這樣 ISR 不會再呼叫一次收尾），然後呼叫 \u003ccode>pm_state_set\u003c/code>。這個函式由 SoC 提供，\u003cb>這裡是教材自製的版本\u003c/b>："},{"type":"code","file":"apps/pm/src/soc_pm.c","abs":"~/orca/projects/zephyr_tutor/apps/pm/src/soc_pm.c","title":"教材自製的 pm_state_set（不代表真實晶片）","start":13,"end":24,"lines":[{"n":13,"t":"void pm_state_set(enum pm_state state, uint8_t substate_id)","off":false},{"n":14,"t":"{","off":false},{"n":15,"t":"    ARG_UNUSED(substate_id);","off":false},{"n":16,"t":"","off":false},{"n":17,"t":"    unsigned int key = arch_pm_state_set_prepare();","off":false,"k":"p","refs":["gate-pm","gate-bp"],"state":null},{"n":18,"t":"","off":false},{"n":19,"t":"    pm_last_state = state;","off":false},{"n":20,"t":"    pm_entries++;","off":false},{"n":21,"t":"    __WFI();","off":false,"k":"w","refs":["gate-cpu"],"state":null},{"n":22,"t":"","off":false},{"n":23,"t":"    arch_pm_state_set_finish(key);","off":false,"k":"f","refs":[],"state":null},{"n":24,"t":"}","off":false}],"focus":{"p":17,"w":21,"f":23},"note":null},{"type":"p","html":"真實晶片會在 \u003ccode>WFI\u003c/code> 前設定時脈、穩壓器和睡眠模式，那些暫存器隨晶片而不同。前後兩個 \u003ccode>arch_pm_state_set_*\u003c/code> 是 Zephyr 原本的函式，解決上面的兩難："},{"type":"code","file":"zephyr/arch/arm/core/cortex_m/cpu_idle.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/cpu_idle.c","title":"arch_pm_state_set_prepare（節錄）","start":156,"end":177,"lines":[{"n":156,"t":"unsigned int arch_pm_state_set_prepare(void)","off":false},{"n":157,"t":"{","off":false},{"n":158,"t":"    unsigned int key;","off":false},{"n":159,"t":"","off":false},{"n":160,"t":"    /*","off":false},{"gap":7},{"n":168,"t":"    key = __get_BASEPRI();","off":false},{"n":169,"t":"    __ASSERT(key != 0U, \"PM state entry requires IRQs locked\");","off":false},{"n":170,"t":"","off":false},{"n":171,"t":"    __disable_irq();","off":false,"k":"d","refs":["gate-pm"],"state":null},{"n":172,"t":"    __set_BASEPRI(0);","off":false,"k":"b","refs":["gate-bp"],"state":null},{"n":173,"t":"    __DSB();","off":false},{"n":174,"t":"    __ISB();","off":false},{"n":175,"t":"","off":false},{"n":176,"t":"    return key;","off":false},{"n":177,"t":"}","off":false}],"focus":{"d":171,"b":172},"note":null},{"type":"p","html":"Cortex-M3 有兩個擋中斷的開關。\u003ccode>PRIMASK\u003c/code> 擋住 ISR 執行，但\u003cb>不妨礙 \u003ccode>WFI\u003c/code> 被叫醒\u003c/b>；\u003ccode>BASEPRI\u003c/code> 擋住的中斷則叫不醒。所以先把 \u003ccode>PRIMASK\u003c/code> 設成 1（擋住），再把 \u003ccode>BASEPRI\u003c/code> 放到 0（不擋）。QEMU 沒有模擬「叫不醒」這一點：實測把 \u003ccode>BASEPRI\u003c/code> 留在 \u003ccode>0x20\u003c/code>，SysTick 在 QEMU 上照樣叫醒 CPU（重跑：\u003ccode>verify/run.sh ch12-basepri\u003c/code>，\u003ccode>WFI\u003c/code> 之後 \u003ccode>basepri=0x20 systick_pending=1\u003c/code>）。","cite":[{"file":"zephyr/arch/arm/core/cortex_m/cpu_idle.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/cpu_idle.c","has":"* current BASEPRI value before clearing it. BASEPRI inhibits WFI from","line":162,"approx":null}]},{"type":"p","html":"把兩個開關想成兩道門。逐步看哪一道開、哪一道關，以及 SysTick 的中斷停在哪裡："},{"type":"fig","fig":{"type":"anim","id":"gate","title":"叫得醒 CPU，ISR 卻還進不來","alt":"兩道門。PRIMASK 只擋 ISR 那條路，BASEPRI 兩條路都擋。先關 PRIMASK、再開 BASEPRI，CPU 睡著後叫得醒，ISR 要等 idle 最後打開 BASEPRI 才執行","width":390,"height":316,"legend":"橘色的門關著，綠色的門開著。進入前、醒來時、收尾時的暫存器值是 GDB 實測；步驟先後和「叫不醒」依原始碼。程式碼節錄自 2 個函式。","code":{"cite":"zephyr/arch/arm/core/cortex_m/cpu_idle.c","lines":["__disable_irq();","__set_BASEPRI(0);","arch_irq_unlock(key);","__enable_irq();"],"abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/cpu_idle.c"},"items":{"st":{"shape":"box","x":195,"y":32,"w":240,"h":44,"label":"SysTick","sub":"倒數中"},"lw":{"shape":"text","x":100,"y":76,"label":"叫醒 CPU ↓","size":14},"rw":{"shape":"text","x":262,"y":76,"label":"執行 ISR ↓","size":14},"pm":{"shape":"bar","x":205,"y":110,"w":170,"label":"PRIMASK = 0，開","tone":"ok","h":28},"bp":{"shape":"bar","x":15,"y":188,"w":360,"label":"BASEPRI = 0x20，關","tone":"warn","h":28},"cpu":{"shape":"box","x":100,"y":280,"w":170,"h":48,"label":"CPU 醒著","sub":"PM 準備睡"},"isr":{"shape":"box","x":290,"y":280,"w":170,"h":48,"label":"sys_clock_isr","sub":"還沒執行","tone":"mute"},"w":{"shape":"circle","x":100,"y":230,"r":14,"label":"!","tone":"accent"},"i":{"shape":"circle","x":350,"y":76,"r":14,"label":"!","tone":"accent"}},"edges":{},"hidden":["w","i"],"steps":[{"say":"起點：idle 用 BASEPRI 擋中斷。這道門橫跨兩條路，ISR 進不來，CPU 也叫不醒。","hot":["bp"]},{"say":"先關 PRIMASK。它只擋右邊的 ISR，不擋左邊叫醒 CPU 的路。","line":0,"hot":["pm"],"set":{"pm":{"label":"PRIMASK = 1，關","tone":"warn"}}},{"say":"再打開 BASEPRI。左邊通了；右邊還有 PRIMASK 擋著，中間沒有空檔。","line":1,"hot":["bp"],"set":{"bp":{"label":"BASEPRI = 0，開","tone":"ok"}}},{"say":"執行 WFI，CPU 停住，等中斷來叫。","hot":["cpu"],"set":{"cpu":{"label":"CPU 停住","sub":"WFI","tone":"mute"}}},{"say":"SysTick 到期。左邊的路叫醒 CPU；右邊的 ISR 停在 PRIMASK 前面，掛著等。","show":["w","i"],"hot":["w","i"],"set":{"st":{"sub":"到期，中斷掛著"},"cpu":{"label":"CPU 醒了","sub":"還在 pm_state_set","tone":"plain"}}},{"say":"離開前先把 BASEPRI 關回去。key 記的是 0x20，所以這行 unlock 是寫回 0x20，不是打開。","line":2,"hide":["w"],"hot":["bp"],"set":{"bp":{"label":"BASEPRI = 0x20，關","tone":"warn"}}},{"say":"再打開 PRIMASK。中斷往前一格，又被 BASEPRI 擋住，所以 PM 可以安心收尾。","line":3,"hot":["pm","i"],"set":{"pm":{"label":"PRIMASK = 0，開","tone":"ok"},"i":{"y":156},"cpu":{"sub":"PM 收尾"}}},{"say":"收尾做完，idle 才打開 BASEPRI。中斷進來，sys_clock_isr 執行。","hot":["bp","isr"],"set":{"st":{"sub":"到期，中斷處理中"},"bp":{"label":"BASEPRI = 0，開","tone":"ok"},"i":{"y":230},"isr":{"sub":"執行中","tone":"accent"},"cpu":{"sub":"跳去執行 ISR"}}}]}},{"type":"p","html":"離開 \u003ccode>pm_state_set\u003c/code> 之前，\u003ccode>arch_pm_state_set_finish\u003c/code> 用相反的順序換回來：先把 \u003ccode>BASEPRI\u003c/code> 設回 \u003ccode>0x20\u003c/code>，再打開 \u003ccode>PRIMASK\u003c/code>。所以從頭到尾，ISR 前面至少有一道門關著。","cite":[{"file":"zephyr/arch/arm/core/cortex_m/cpu_idle.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/cpu_idle.c","has":"void arch_pm_state_set_finish(unsigned int key)","line":179,"approx":null}]},{"type":"p","html":"這裡叫得醒 CPU，前提是 SysTick 在睡眠中還在計時。\u003ccode>B15\u003c/code> 的三個狀態在 QEMU 上都只是 \u003ccode>WFI\u003c/code>，所以連 standby 也成立。\u003cb>不要套用到真實晶片\u003c/b>：有些晶片在低功耗狀態下，系統計時器無法繼續計時，Zephyr 要改用另一顆低功耗計時器（\u003ccode>LPM companion\u003c/code>）接手。哪個狀態會停掉哪顆計時器，要查該晶片的手冊和它的 \u003ccode>pm_state_set\u003c/code>。","cite":[{"file":"zephyr/drivers/timer/Kconfig.system_timer_lpm","abs":"~/zephyrproject/zephyr/drivers/timer/Kconfig.system_timer_lpm","has":"system timer cannot keep time while the system is in a low-power state.","line":34,"approx":null}]},{"type":"conclude","html":"pm_state_set 用 PRIMASK 取代 BASEPRI 擋中斷，所以 SysTick 叫得醒 CPU，ISR 卻還沒執行。","proof":"GDB 停在 \u003ccode>arch_pm_state_set_finish\u003c/code> 入口：\u003ccode>primask=1 basepri=0x0 systick_pending=1\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）"}]},{"title":"照固定順序收尾","goal":"在任何 ISR 執行之前，把系統狀態還原成醒著。","problem":"醒來後有幾件事要做：SoC 還原硬體、通知訂閱者、時鐘補時間、把目前狀態清掉。ISR 如果夾在中間，可能看到「系統還在睡」。","lead":null,"blocks":[{"type":"code","file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","title":"pm_system_resume（略過兩個沒打開的選項）（節錄）","start":130,"end":168,"lines":[{"n":130,"t":"void pm_system_resume(void)","off":false},{"n":131,"t":"{","off":false},{"n":132,"t":"    uint8_t id = CPU_ID;","off":false},{"n":133,"t":"","off":false},{"n":134,"t":"    /*","off":false},{"gap":4},{"n":139,"t":"    if (atomic_test_and_clear_bit(z_post_ops_required, id)) {","off":false,"k":"f","refs":["o-1"],"state":null},{"gap":15},{"n":155,"t":"        if (!IS_ENABLED(CONFIG_PM_EARLY_SYSTEM_TIMER_RESUME)) {","off":false},{"n":156,"t":"            pm_state_exit_post_ops(z_cpus_pm_state[id]->state,","off":false,"k":"p","refs":["o-2"],"state":null},{"n":157,"t":"                           z_cpus_pm_state[id]->substate_id);","off":false},{"n":158,"t":"        }","off":false},{"n":159,"t":"        pm_state_notify(false);","off":false,"k":"n","refs":["o-3"],"state":null},{"n":160,"t":"#ifdef CONFIG_SYS_CLOCK_EXISTS","off":false},{"n":161,"t":"        if (!IS_ENABLED(CONFIG_PM_EARLY_SYSTEM_TIMER_RESUME)) {","off":false},{"n":162,"t":"            sys_clock_idle_exit();","off":false,"k":"c","refs":["o-4"],"state":null},{"n":163,"t":"        }","off":false},{"n":164,"t":"#endif /* CONFIG_SYS_CLOCK_EXISTS */","off":false},{"n":165,"t":"        z_cpus_pm_state[id] = NULL;","off":false,"k":"z","refs":["o-5"],"state":null},{"n":166,"t":"        _kernel.idle = 0;","off":false},{"n":167,"t":"    }","off":false},{"n":168,"t":"}","off":false}],"focus":{"f":139,"p":156,"n":159,"c":162,"z":165},"note":null},{"type":"p","html":"旗標用「測試並清除」取出，所以收尾只做一次。略過的兩段是沒打開的功能：提早恢復計時器，以及由系統代管裝置暫停（\u003ccode>CONFIG_PM_DEVICE_SYSTEM_MANAGED\u003c/code>；裝置改由第 5 回的方式管理）。"},{"type":"fig","fig":{"type":"chain","id":"order","items":[{"id":"o-1","fn":"清掉 z_post_ops_required","depth":0},{"id":"o-2","fn":"pm_state_exit_post_ops()","depth":0,"note":"SoC 還原硬體（範例是空函式）"},{"id":"o-3","fn":"pm_state_notify(false)","depth":0,"note":"通知：醒了"},{"id":"o-4","fn":"sys_clock_idle_exit()","depth":0,"note":"時鐘收尾"},{"id":"o-5","fn":"z_cpus_pm_state = NULL","depth":0,"note":"回到 active"}]}},{"type":"conclude","html":"pm_system_resume 依序做 post ops、通知、時鐘、清狀態；做完時中斷仍然被擋著。","proof":"GDB 依序停在 \u003ccode>pm_state_exit_post_ops\u003c/code>、\u003ccode>sys_clock_idle_exit\u003c/code>，兩處都是 \u003ccode>basepri=0x20\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）"}]},{"title":"最後才讓中斷進來","goal":"看到叫醒 CPU 的那個中斷，在系統完全醒來後才執行。","problem":"SysTick 從叫醒 CPU 那一刻就在掛號。現在收尾完了，誰負責放它進來？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/idle.c","abs":"~/zephyrproject/zephyr/kernel/idle.c","title":"idle（回到起點）（節錄）","start":22,"end":98,"lines":[{"n":71,"t":"        if (system_suspended) {","off":false},{"n":72,"t":"            arch_irq_unlock(key);","off":false,"k":"u","refs":["whole-w-isr"],"state":null}],"focus":{"u":72},"note":null},{"type":"p","html":"\u003ccode>pm_system_suspend\u003c/code> 解開排程器鎖後回傳 \u003ccode>true\u003c/code>，idle 用第 1 回存下的 \u003ccode>key\u003c/code> 打開中斷。掛號中的 SysTick 立刻執行，處理到期的 timeout，喚醒 \u003ccode>main\u003c/code>。最後把四節合起來，由左往右看「誰在擋」那一列，中間沒有空檔：","cite":[{"file":"zephyr/subsys/pm/pm.c","abs":"~/zephyrproject/zephyr/subsys/pm/pm.c","has":"k_sched_unlock();","line":301,"approx":300}]},{"type":"fig","fig":{"type":"timeline","id":"whole","title":"從睡下去到 ISR 執行，中斷一直有人擋著","alt":"CPU 依序執行 idle 挑狀態、停在 WFI、PM 收尾、sys_clock_isr。中斷先由 BASEPRI 擋，睡覺時換 PRIMASK，醒來再換回 BASEPRI，收尾做完才打開。電源狀態在收尾的最後清成 NULL","width":390,"height":250,"legend":"睡 50 ms 的那一次（B 行，6 個 tick）。GDB 停下的先後和暫存器的值是實測，其他依原始碼；長度不按比例。","items":{"v1":{"shape":"vline","x":232,"y":142,"h":200,"tone":"accent"},"h1":{"shape":"text","x":226,"y":20,"label":"SysTick 叫醒","anchor":"end","size":14,"tone":"accent"},"v2":{"shape":"vline","x":316,"y":142,"h":200,"tone":"ok"},"h2":{"shape":"text","x":384,"y":20,"label":"idle 打開中斷","anchor":"end","size":14,"tone":"ok"},"a0":{"shape":"text","x":6,"y":64,"label":"CPU","anchor":"start","size":14},"a1":{"shape":"bar","x":66,"y":64,"w":90,"label":"idle、PM","tone":"plain"},"a2":{"shape":"bar","x":158,"y":64,"w":74,"label":"WFI","tone":"mute"},"a3":{"shape":"bar","x":234,"y":64,"w":80,"label":"PM 收尾","tone":"accent"},"w-isr":{"shape":"bar","x":318,"y":64,"w":66,"label":"ISR","tone":"ok"},"b0":{"shape":"text","x":6,"y":112,"label":"SysTick","anchor":"start","size":14},"b1":{"shape":"bar","x":66,"y":112,"w":166,"label":"倒數","tone":"plain"},"b2":{"shape":"bar","x":234,"y":112,"w":80,"label":"掛著等","tone":"warn"},"b3":{"shape":"bar","x":318,"y":112,"w":66,"label":"處理","tone":"ok"},"c0":{"shape":"text","x":6,"y":160,"label":"誰在擋","anchor":"start","size":14},"c1":{"shape":"bar","x":66,"y":160,"w":82,"label":"BASEPRI","tone":"warn"},"c2":{"shape":"bar","x":150,"y":160,"w":92,"label":"PRIMASK","tone":"warn"},"c3":{"shape":"bar","x":244,"y":160,"w":70,"label":"BASEPRI","tone":"warn"},"c4":{"shape":"bar","x":318,"y":160,"w":66,"label":"沒有","tone":"ok"},"d0":{"shape":"text","x":6,"y":208,"label":"電源狀態","anchor":"start","size":14},"d1":{"shape":"bar","x":66,"y":208,"w":44,"label":"NULL","tone":"plain"},"d2":{"shape":"bar","x":112,"y":208,"w":186,"label":"runtime-idle","tone":"mute"},"d3":{"shape":"bar","x":300,"y":208,"w":84,"label":"NULL","tone":"plain"}},"edges":{}}},{"type":"p","html":"電源狀態在 PM 收尾的最後一步清成 \u003ccode>NULL\u003c/code>，比 ISR 早。所以 ISR 看到的系統已經是醒著的。"},{"type":"aside","kind":"deep","html":"\u003cp>有些較舊的 SoC 實作在 \u003ccode>pm_state_set\u003c/code> 裡就打開中斷。它們要選 \u003ccode>CONFIG_PM_STATE_SET_IRQ_UNLOCKED\u003c/code>，這時 ISR 會走 \u003ccode>_arch_isr_direct_pm\u003c/code> 那類路徑呼叫 \u003ccode>pm_system_resume\u003c/code>。說明文字寫這是過渡用的選項。這個 build 沒有打開。\u003c/p>","limit":null,"title":"進階（可跳過）：舊式的 SoC 實作"},{"type":"conclude","html":"idle 打開中斷後 sys_clock_isr 才執行，這時電源狀態已經清成 NULL。","proof":"GDB：\u003ccode>sys_clock_isr basepri=0x0 state_ptr=0 idle=0\u003c/code>（\u003ccode>verify/ch12-sleep.gdb\u003c/code>）"}]}],"minutes":10,"prev":{"n":3,"title":"不准睡太深的兩種說法","href":"03-constraints.html","ready":true},"nextCh":{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html","ready":true},"toc":[{"n":1,"title":"沒事做的時候，先算能睡多久","href":"01-idle-ticks.html"},{"n":2,"title":"挑最深、又來得及回來的狀態","href":"02-pick-state.html"},{"n":3,"title":"不准睡太深的兩種說法","href":"03-constraints.html"},{"n":4,"title":"睡下去，再照順序醒來","href":"04-sleep-wake.html"},{"n":5,"title":"第一個人用才開，最後一個放手才關","href":"05-usage-count.html"},{"n":6,"title":"晚一點再關，以及整章回顧（大完結）","href":"06-async.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-pm-app/zephyr/.config","hash":"8f0ee61dd7c65c89"},"files":["zephyr/subsys/pm/pm.c","zephyr/drivers/timer/cortex_m_systick.c","apps/pm/src/soc_pm.c","zephyr/arch/arm/core/cortex_m/cpu_idle.c","zephyr/kernel/idle.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B15 (qemu_cortex_m3 / apps/pm)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }
@@ -597,7 +1813,7 @@ else if (location.hash) { const t = document.getElementById(decodeURIComponent(l
 </script>
 <!-- tutor:begin（由 tutor/inject.js 產生，不要手改） -->
 <link rel="stylesheet" href="../../tutor/web/quiz.css">
-<script>window.TUTOR_BANK = {"id":"12-pm/04-sleep-wake","sections":[{"n":1,"title":"睡前告訴計時器，並鎖住排程器","probe":{"id":"s1-probe","q":"系統在某個時刻有事要做，而 CPU 從深睡醒來要花一點時間。如果你能決定叫醒 CPU 的時刻，你會怎麼選？","options":[{"text":"提早一點，剛好留出醒來要花的時間","level":"solid","reply":"想法對了。往下看這段時間在哪一步扣掉，再看計時器驅動收到數字之後做了什麼。"},{"text":"就在那個時刻叫，醒來是一瞬間的事","level":"misconception","reply":"淺的狀態很接近這樣。但深的狀態醒來要花時間，這時會晚多少？往下看程式碼拿哪個數字來處理。"},{"text":"提早很多，這樣才確定來得及","level":"partial","reply":"來得及，但少睡的時間就省不到電。想一下：提早多少才剛好？這個數字可以從哪裡查到？"},{"text":"不確定","level":"unsure","reply":"先想像你九點要到公司，路上要花一小時。你會把起床的時間往哪個方向調？"}]},"confirm":[{"id":"s1-c1","q":"1 個 tick 是 10 ms。idle 算出還剩 81 個 tick，沒有登記其他事件。policy 選了醒來延遲 20000 µs 的狀態。PM 交給計時器驅動的數字是多少？","options":[{"text":"81","misconception":"以為 PM 把 idle 給的數字原封不動交出去","why":"PM 會先扣掉醒來延遲，再交給計時器驅動。延遲是 0 的狀態才會剛好不變。"},{"text":"83","misconception":"把醒來延遲往後加，而不是往前扣","why":"加上去等於晚 2 個 tick 才叫醒。要留時間給醒來的過程，數字應該變小。"},{"text":"61","misconception":"把 20000 µs 當成 20 個 tick","why":"20000 µs 是 20 ms。1 個 tick 是 10 ms，所以是 2 個 tick，不是 20 個。"},{"text":"79","correct":true,"why":"20000 µs 是 20 ms，等於 2 個 tick。81 減 2 是 79。"}]},{"id":"s1-c2","q":"用這一節的 build：計時器是 SysTick，沒有 LPM companion。還剩 40 個 tick，選到的狀態醒來延遲是 1 個 tick。中間沒有別的中斷，SysTick 會在第幾個 tick 叫醒 CPU？","options":[{"text":"第 40 個，原本的到期時間沒有改","correct":true,"why":"PM 交出 39，但這個驅動看到不是「永遠不用醒」就直接返回，沒有重設計時器。所以照原本的時間到期。"},{"text":"第 39 個，驅動照收到的數字重設","misconception":"以為驅動收到數字就會重設計時器","why":"PM 交出的確實是 39。但這個 SysTick 驅動收到之後直接返回，沒有動 LOAD 暫存器。"},{"text":"第 41 個，要多等 1 個 tick 醒來","misconception":"把醒來延遲加在到期時間後面","why":"沒有任何一步把延遲加到計時器上。PM 做的是減法，而且驅動也沒有採用那個數字。"},{"text":"不會叫醒，睡眠前它已經被停掉","misconception":"以為 PM 每次睡眠都會關掉 SysTick","why":"關掉 SysTick 的程式碼，只有收到「永遠不用醒」時才會走到。這裡收到的是 39。"}]}],"reteach":"想像你住飯店，隔天九點要開會，準備要花一小時。你先自己算好九點減一小時，再把「八點」告訴櫃檯。減法是你做的，鬧鐘是櫃檯在管，櫃檯收到之後怎麼做由櫃檯決定。你還在門上掛了牌子：我準備好之前，先別讓別人用這個房間。比喻到這裡為止：你是 PM，櫃檯是計時器驅動，準備時間是醒來延遲，門上的牌子是 `k_sched_lock`。","deeper":{"q":"`idle_ticks` 的算式為什麼要用 `MAX(0, …)` 包起來？","a":"結果是 `uint32_t`，不能表示負數。如果扣掉醒來延遲後小於 0，直接轉型會變成很大的數字，看起來像還能睡很久。用 `MAX` 擋在 0，意思就是「沒有時間可以睡了」。"}},{"n":2,"title":"睡下去，但不讓中斷服務程式先跑","probe":{"id":"s2-probe","q":"CPU 要靠中斷叫醒。但 idle 在睡之前，已經先把中斷擋住了。你覺得被擋住的中斷，還叫得醒 CPU 嗎？","options":[{"text":"叫得醒，擋住只是讓 ISR 晚點執行","level":"misconception","reply":"有的擋法確實是這樣。往下讀時留意：idle 用的是哪一種擋法？它也是這樣嗎？"},{"text":"叫不醒，所以睡前要把中斷全部打開","level":"partial","reply":"你看到問題了。但中斷全部打開之後，醒來時誰會先執行？那時系統準備好了嗎？"},{"text":"不一定，要看是用哪一種方式擋的","level":"solid","reply":"這是關鍵。Cortex-M3 有兩個開關可以擋中斷。往下比較它們對 WFI 的影響有什麼不同。"},{"text":"不確定","level":"unsure","reply":"先把一個中斷拆成兩件事：把 CPU 叫醒，還有執行 ISR。這兩件事一定要一起擋住嗎？"}]},"confirm":[{"id":"s2-c1","q":"看這一節的第三段程式碼。在真實的 Cortex-M3 上拿掉 `__set_BASEPRI(0)`，`BASEPRI` 留在 0x20，其他不變。WFI 之後只有 SysTick 會到期，它睡眠中照常計時。會發生什麼事？","options":[{"text":"CPU 醒來，SysTick 的 ISR 立刻執行","misconception":"以為中斷一到期，ISR 就會執行","why":"兩個開關這時都擋著 SysTick，ISR 不可能執行。而且 `BASEPRI` 擋住的中斷也叫不醒 CPU。"},{"text":"CPU 醒來，SysTick 的 ISR 還在等","misconception":"以為有 PRIMASK 就叫得醒，忽略了 BASEPRI","why":"這是原本程式碼的結果。`BASEPRI` 沒有放到 0，它擋住的 SysTick 就叫不醒 CPU。"},{"text":"CPU 繼續停著，SysTick 叫不醒它","correct":true,"why":"SysTick 被 `BASEPRI` 擋住，而 `BASEPRI` 擋住的中斷叫不醒 WFI。所以睡前要把它放到 0。QEMU 沒有模擬這一點，在 QEMU 上照做，CPU 還是會醒。"},{"text":"CPU 不會停下來，WFI 沒有作用","misconception":"以為擋住中斷時，WFI 會被略過","why":"擋住中斷不會取消 WFI。CPU 還是停下來等，問題是 SysTick 叫不醒它。"}]},{"id":"s2-c2","q":"這次換成拿掉 `__disable_irq()`，`PRIMASK` 是 0，而 `__set_BASEPRI(0)` 還在。CPU 執行 WFI 之後，SysTick 到期，會發生什麼事？","options":[{"text":"CPU 醒來，ISR 在 PM 收尾之前就執行","correct":true,"why":"兩個開關都沒有擋，SysTick 叫醒 CPU 之後 ISR 就直接執行。這時 PM 還沒收尾，正是要避免的情況。"},{"text":"CPU 醒來，ISR 等 PM 收尾之後才執行","misconception":"以為 ISR 本來就會等收尾，不需要有人擋","why":"讓 ISR 等待的是 `PRIMASK`。它現在是 0，`BASEPRI` 也是 0，沒有東西擋住 ISR。"},{"text":"CPU 繼續停著，因為 SysTick 被擋住了","misconception":"以為 idle 先前擋中斷的效果還在，忘了 `BASEPRI` 已經放到 0","why":"兩個開關都是 0，SysTick 沒有被擋住，所以叫得醒 CPU。"},{"text":"CPU 醒來，但 SysTick 的 ISR 不會執行","misconception":"以為叫醒 CPU 之後，這次中斷就用掉了","why":"叫醒 CPU 不會消耗這次中斷。SysTick 仍然在掛號，沒有人擋，ISR 就會執行。"}]}],"reteach":"想像你在家睡覺，等一位訪客。`BASEPRI` 像社區門口的警衛：訪客到不了你家，按不到門鈴，你不會醒。`PRIMASK` 像你家的大門鎖：訪客按得到門鈴，你會醒來，但他還進不了門。睡前先鎖家門，再請警衛放行，就能醒來又不讓人先闖進來。比喻到這裡為止：訪客是中斷，進門是執行 ISR。`BASEPRI` 影響的，只有被它擋住的那些中斷。","deeper":{"q":"`arch_pm_state_set_prepare` 先執行 `__disable_irq()`，再把 `BASEPRI` 放到 0。順序反過來會有什麼問題？","a":"反過來的話，中間會有一小段時間兩個開關都沒有擋。如果這時剛好有中斷在等，它的 ISR 就會在 CPU 睡下去之前執行。先開 `PRIMASK`，就不會有這個空檔。"}},{"n":3,"title":"照固定順序收尾","probe":{"id":"s3-probe","q":"CPU 剛醒來，還有幾件還原工作沒做完。如果這時有一個 ISR 插進來執行，你覺得可能有什麼問題？","options":[{"text":"沒有問題，CPU 醒了就能正常工作","level":"misconception","reply":"CPU 能執行指令了。但硬體和核心的紀錄也都還原了嗎？往下看醒來之後還有哪些事要做。"},{"text":"它可能看到還沒還原好的系統","level":"solid","reply":"對，這就是要避免的事。往下看收尾有哪幾步，並留意每一步的先後。"},{"text":"只會讓收尾變慢，不影響結果","level":"partial","reply":"變慢是真的。再想一步：這個 ISR 自己也會用到硬體和核心的資料，那時它會讀到什麼？"},{"text":"不確定","level":"unsure","reply":"先想像店員還在開燈、擺桌子，客人就走進來了。客人會看到什麼樣子的店？"}]},"confirm":[{"id":"s3-c1","q":"看這一節的程式碼，沿用這個 build 的設定。你訂閱了電源狀態的通知，系統醒來時，你的函式被 `pm_state_notify(false)` 呼叫。這一刻，SoC 還原硬體和時鐘收尾各做到哪裡？","options":[{"text":"兩件都做完了","misconception":"以為通知是收尾的最後一步","why":"硬體的部分對了。但 `sys_clock_idle_exit` 排在通知後面，這一刻還沒執行。"},{"text":"硬體做完了，時鐘還沒","correct":true,"why":"`pm_state_exit_post_ops` 排在通知前面，`sys_clock_idle_exit` 排在通知後面。"},{"text":"時鐘做完了，硬體還沒","misconception":"把兩件事的先後記反了","why":"順序相反。SoC 的還原在通知前面，時鐘的收尾在通知後面。"},{"text":"兩件都還沒做","misconception":"以為醒來後第一件事就是通知","why":"時鐘的部分對了。但通知之前，已經先呼叫 `pm_state_exit_post_ops` 還原硬體。"}]},{"id":"s3-c2","q":"看這一節的程式碼，沿用同一個 build。用 GDB 停在 `sys_clock_idle_exit` 的入口。這時收尾旗標 `z_post_ops_required` 和 `z_cpus_pm_state` 各是什麼樣子？","options":[{"text":"旗標還立著，狀態已經是 NULL","misconception":"以為先清狀態，全部做完才放下旗標","why":"兩個都反了。旗標在開頭的 if 就清掉了，清狀態的那一行則在時鐘收尾後面。"},{"text":"旗標還立著，狀態還指向睡眠狀態","misconception":"以為收尾全部做完，才會放下旗標","why":"狀態的部分對了。但旗標是用「測試並清除」取出的，進入 if 的那一刻就清掉了。"},{"text":"旗標已清掉，狀態已經是 NULL","misconception":"以為醒來時就先把狀態清掉","why":"旗標的部分對了。但 `z_cpus_pm_state[id] = NULL` 在時鐘收尾後面，這時還沒執行。"},{"text":"旗標已清掉，狀態還指向睡眠狀態","correct":true,"why":"旗標在開頭的 if 就清掉了。清狀態那一行排在時鐘收尾後面，所以狀態還沒變。"}]}],"reteach":"想像店員照著一張清單做開店準備，客人先在門外等。清單的順序是固定的。想知道某一刻店裡是什麼樣子，就看店員做到哪一項：上面的都做完了，下面的都還沒動。讀 `pm_system_resume` 也用這個方法，在程式停住的那一行畫一條線，再分別看線的上面和下面。比喻到這裡為止：客人是 ISR，讓客人等在門外的是還被擋著的中斷。","deeper":{"q":"如果 `pm_system_resume` 做完之後，又被呼叫了一次，會重做一遍收尾嗎？","a":"不會。`atomic_test_and_clear_bit` 第一次看到旗標是 1，順手把它清成 0。第二次看到的是 0，就不會進入 if，裡面的收尾都不會執行。"}},{"n":4,"title":"最後才讓中斷進來","probe":{"id":"s4-probe","q":"回想第 1 回：idle 一開始就關中斷，並把原本的狀態存在 key。現在 PM 收尾完了，你覺得由誰打開中斷最合理？","options":[{"text":"當初關中斷的 idle","level":"solid","reply":"想法對了。往下看打開的時間點，並想一想：在那之前，掛號中的中斷做了什麼、沒做什麼？"},{"text":"收尾函式做完後順手打開","level":"partial","reply":"時間點很接近。但要還原成原本的狀態，需要那個 key。想一下它存在誰手上？"},{"text":"掛號中的中斷會自己打開","level":"misconception","reply":"中斷還被擋著，它的程式還不能執行。還不能執行的程式，有辦法幫自己打開嗎？"},{"text":"不確定","level":"unsure","reply":"先想一個問題：鎖門的人手上有鑰匙。別人進去做完事之後，找誰開門最自然？"}]},"confirm":[{"id":"s4-c1","q":"main 在 `k_msleep` 中，系統進了 runtime-idle，到期時 SysTick 叫醒 CPU。PM 已經收尾完，idle 正要執行 `arch_irq_unlock(key)`，但還沒執行。這一刻是什麼情況？","options":[{"text":"SysTick 的 ISR 執行過了，main 已經被喚醒","misconception":"以為 CPU 醒來時，ISR 就跟著執行了","why":"CPU 醒來和 ISR 執行是兩件事。中斷這時還被擋著，ISR 沒有機會執行。"},{"text":"SysTick 還在掛號，main 還在等","correct":true,"why":"中斷還被擋著，SysTick 的 ISR 還沒執行。到期的 timeout 沒有人處理，main 就還在等。"},{"text":"SysTick 還在掛號，main 已經被喚醒","misconception":"把 CPU 醒來當成 main 醒來","why":"SysTick 的部分對了。但 main 要等 ISR 處理到期的 timeout 才會被喚醒，現在醒著的是 idle。"},{"text":"SysTick 的 ISR 執行過了，main 還在等","misconception":"以為 ISR 在收尾時已經執行，只差切換到 main","why":"main 的部分對了。但原因是 ISR 還沒執行，因為中斷從睡前到現在都還沒打開。"}]},{"id":"s4-c2","q":"用這一節的 build。`pm_system_resume` 正在通知訂閱者時，另一個同樣被擋住的周邊中斷來了。它的 ISR 什麼時候執行？那時 `z_cpus_pm_state` 是什麼？","options":[{"text":"馬上執行，狀態還指向睡眠狀態","misconception":"以為 CPU 醒著時，新的中斷會馬上執行","why":"CPU 醒著，但中斷還被擋著。這個中斷只能先掛號，等到中斷打開。"},{"text":"收尾函式一返回就執行，狀態是 NULL","misconception":"以為收尾函式返回時，中斷就打開了","why":"狀態的部分對了。但收尾做完時中斷仍然被擋著，要回到 idle 才會打開。"},{"text":"idle 打開中斷後執行，狀態是 NULL","correct":true,"why":"收尾期間中斷都被擋著，它只能掛號。等 idle 打開中斷時，收尾早已把狀態清成 NULL。"},{"text":"idle 打開中斷後執行，狀態還指向睡眠狀態","misconception":"以為要等 ISR 執行過，狀態才會清掉","why":"時間點對了。但清狀態是收尾的一步，在 idle 打開中斷之前就做完了。"}]}],"reteach":"想像訪客按了門鈴，把你叫醒。你沒有馬上開門，而是先穿衣服、收拾客廳。這段時間訪客一直站在門外，他帶來的包裹也還沒送到家人手上。門打開之後，訪客才進來，家人才拿得到包裹。比喻到這裡為止：訪客是 SysTick 的 ISR，包裹是「時間到了」這件事，等包裹的家人是 main。真正的程式裡，還要想一想開門的鑰匙在誰手上。","deeper":{"q":"SysTick 早就叫醒了 CPU。從那一刻到 main 能再執行，中間要經過哪幾步？","a":"先是 `pm_system_resume` 收尾，接著 `pm_system_suspend` 解開排程器鎖並回傳 true。idle 用 key 打開中斷，SysTick 的 ISR 才執行，處理到期的 timeout 並喚醒 main。這時排程器才選得到 main。"}}]};</script>
+<script>window.TUTOR_BANK = {"id":"12-pm/04-sleep-wake","sections":[{"n":1,"title":"睡前告訴計時器，並鎖住排程器","probe":{"id":"s1-probe","q":"系統在某個時刻有事要做，而 CPU 從深睡醒來要花一點時間。如果你能決定叫醒 CPU 的時刻，你會怎麼選？","options":[{"text":"提早一點，剛好留出醒來要花的時間","level":"solid","reply":"想法對了。往下看這段時間在哪一步扣掉，再看計時器驅動收到數字之後做了什麼。"},{"text":"就在那個時刻叫，醒來是一瞬間的事","level":"misconception","reply":"淺的狀態很接近這樣。但深的狀態醒來要花時間，這時會晚多少？往下看程式碼拿哪個數字來處理。"},{"text":"提早很多，這樣才確定來得及","level":"partial","reply":"來得及，但少睡的時間就省不到電。想一下：提早多少才剛好？這個數字可以從哪裡查到？"},{"text":"不確定","level":"unsure","reply":"先想像你九點要到公司，路上要花一小時。你會把起床的時間往哪個方向調？"}]},"confirm":[{"id":"s1-c1","q":"1 個 tick 是 10 ms。idle 算出還剩 81 個 tick，沒有登記其他事件。policy 選了醒來延遲 20000 µs 的狀態。PM 交給計時器驅動的數字是多少？","options":[{"text":"81","misconception":"以為 PM 把 idle 給的數字原封不動交出去","why":"PM 會先扣掉醒來延遲，再交給計時器驅動。延遲是 0 的狀態才會剛好不變。"},{"text":"83","misconception":"把醒來延遲往後加，而不是往前扣","why":"加上去等於晚 2 個 tick 才叫醒。要留時間給醒來的過程，數字應該變小。"},{"text":"61","misconception":"把 20000 µs 當成 20 個 tick","why":"20000 µs 是 20 ms。1 個 tick 是 10 ms，所以是 2 個 tick，不是 20 個。"},{"text":"79","correct":true,"why":"20000 µs 是 20 ms，等於 2 個 tick。81 減 2 是 79。"}]},{"id":"s1-c2","q":"用這一節的 build：計時器是 SysTick，沒有 LPM companion。還剩 40 個 tick，選到的狀態醒來延遲是 1 個 tick。中間沒有別的中斷，SysTick 會在第幾個 tick 叫醒 CPU？","options":[{"text":"第 40 個，原本的到期時間沒有改","correct":true,"why":"PM 交出 39，但這個驅動看到不是「永遠不用醒」就直接返回，沒有重設計時器。所以照原本的時間到期。"},{"text":"第 39 個，驅動照收到的數字重設","misconception":"以為驅動收到數字就會重設計時器","why":"PM 交出的確實是 39。但這個 SysTick 驅動收到之後直接返回，沒有動 LOAD 暫存器。"},{"text":"第 41 個，要多等 1 個 tick 醒來","misconception":"把醒來延遲加在到期時間後面","why":"沒有任何一步把延遲加到計時器上。PM 做的是減法，而且驅動也沒有採用那個數字。"},{"text":"不會叫醒，睡眠前它已經被停掉","misconception":"以為 PM 每次睡眠都會關掉 SysTick","why":"關掉 SysTick 的程式碼，只有收到「永遠不用醒」時才會走到。這裡收到的是 39。"}]}],"reteach":"想像你住飯店，隔天九點要開會，準備要花一小時。你先自己算好九點減一小時，再把「八點」告訴櫃檯。減法是你做的，鬧鐘是櫃檯在管，櫃檯收到之後怎麼做由櫃檯決定。你還在門上掛了牌子：我準備好之前，先別讓別人用這個房間。比喻到這裡為止：你是 PM，櫃檯是計時器驅動，準備時間是醒來延遲，門上的牌子是 `k_sched_lock`。","deeper":{"q":"`idle_ticks` 的算式為什麼要用 `MAX(0, …)` 包起來？","a":"結果是 `uint32_t`，不能表示負數。如果扣掉醒來延遲後小於 0，直接轉型會變成很大的數字，看起來像還能睡很久。用 `MAX` 擋在 0，意思就是「沒有時間可以睡了」。"}},{"n":2,"title":"睡下去，但不讓中斷服務程式先跑","probe":{"id":"s2-probe","q":"CPU 要靠中斷叫醒。但 idle 在睡之前，已經先把中斷擋住了。你覺得被擋住的中斷，還叫得醒 CPU 嗎？","options":[{"text":"叫得醒，擋住只是讓 ISR 晚點執行","level":"misconception","reply":"有的擋法確實是這樣。往下讀時留意：idle 用的是哪一種擋法？它也是這樣嗎？"},{"text":"叫不醒，所以睡前要把中斷全部打開","level":"partial","reply":"你看到問題了。但中斷全部打開之後，醒來時誰會先執行？那時系統準備好了嗎？"},{"text":"不一定，要看是用哪一種方式擋的","level":"solid","reply":"這是關鍵。Cortex-M3 有兩個開關可以擋中斷。往下比較它們對 WFI 的影響有什麼不同。"},{"text":"不確定","level":"unsure","reply":"先把一個中斷拆成兩件事：把 CPU 叫醒，還有執行 ISR。這兩件事一定要一起擋住嗎？"}]},"confirm":[{"id":"s2-c1","q":"看這一節的第三段程式碼。在真實的 Cortex-M3 上拿掉 `__set_BASEPRI(0)`，`BASEPRI` 留在 0x20，其他不變。WFI 之後只有 SysTick 會到期，它睡眠中照常計時。會發生什麼事？","options":[{"text":"CPU 醒來，SysTick 的 ISR 立刻執行","misconception":"以為中斷一到期，ISR 就會執行","why":"兩個開關這時都擋著 SysTick，ISR 不可能執行。而且 `BASEPRI` 擋住的中斷也叫不醒 CPU。"},{"text":"CPU 醒來，SysTick 的 ISR 還在等","misconception":"以為有 PRIMASK 就叫得醒，忽略了 BASEPRI","why":"這是原本程式碼的結果。`BASEPRI` 沒有放到 0，它擋住的 SysTick 就叫不醒 CPU。"},{"text":"CPU 繼續停著，SysTick 叫不醒它","correct":true,"why":"SysTick 被 `BASEPRI` 擋住，而 `BASEPRI` 擋住的中斷叫不醒 WFI。所以睡前要把它放到 0。QEMU 沒有模擬這一點，在 QEMU 上照做，CPU 還是會醒。"},{"text":"CPU 不會停下來，WFI 沒有作用","misconception":"以為擋住中斷時，WFI 會被略過","why":"擋住中斷不會取消 WFI。CPU 還是停下來等，問題是 SysTick 叫不醒它。"}]},{"id":"s2-c2","q":"這次換成拿掉 `__disable_irq()`，`PRIMASK` 是 0，而 `__set_BASEPRI(0)` 還在。CPU 執行 WFI 之後，SysTick 到期，會發生什麼事？","options":[{"text":"CPU 醒來，ISR 在 PM 收尾之前就執行","correct":true,"why":"兩個開關都沒有擋，SysTick 叫醒 CPU 之後 ISR 就直接執行。這時 PM 還沒收尾，正是要避免的情況。"},{"text":"CPU 醒來，ISR 等 PM 收尾之後才執行","misconception":"以為 ISR 本來就會等收尾，不需要有人擋","why":"讓 ISR 等待的是 `PRIMASK`。它現在是 0，`BASEPRI` 也是 0，沒有東西擋住 ISR。"},{"text":"CPU 繼續停著，因為 SysTick 被擋住了","misconception":"以為 idle 先前擋中斷的效果還在，忘了 `BASEPRI` 已經放到 0","why":"兩個開關都是 0，SysTick 沒有被擋住，所以叫得醒 CPU。"},{"text":"CPU 醒來，但 SysTick 的 ISR 不會執行","misconception":"以為叫醒 CPU 之後，這次中斷就用掉了","why":"叫醒 CPU 不會消耗這次中斷。SysTick 仍然在掛號，沒有人擋，ISR 就會執行。"}]}],"reteach":"想像你在家睡覺，等一位訪客。`BASEPRI` 像社區門口的警衛：訪客到不了你家，按不到門鈴，你不會醒。`PRIMASK` 像你家的大門鎖：訪客按得到門鈴，你會醒來，但他還進不了門。睡前先鎖家門，再請警衛放行，就能醒來又不讓人先闖進來。比喻到這裡為止：訪客是中斷，進門是執行 ISR。`BASEPRI` 影響的，只有被它擋住的那些中斷。","deeper":{"q":"`arch_pm_state_set_prepare` 先執行 `__disable_irq()`，再把 `BASEPRI` 放到 0。順序反過來會有什麼問題？","a":"反過來的話，中間會有一小段時間兩個開關都沒有擋。如果這時剛好有中斷在等，它的 ISR 就會在 CPU 睡下去之前執行。先用 `PRIMASK` 擋住，就不會有這個空檔。"}},{"n":3,"title":"照固定順序收尾","probe":{"id":"s3-probe","q":"CPU 剛醒來，還有幾件還原工作沒做完。如果這時有一個 ISR 插進來執行，你覺得可能有什麼問題？","options":[{"text":"沒有問題，CPU 醒了就能正常工作","level":"misconception","reply":"CPU 能執行指令了。但硬體和核心的紀錄也都還原了嗎？往下看醒來之後還有哪些事要做。"},{"text":"它可能看到還沒還原好的系統","level":"solid","reply":"對，這就是要避免的事。往下看收尾有哪幾步，並留意每一步的先後。"},{"text":"只會讓收尾變慢，不影響結果","level":"partial","reply":"變慢是真的。再想一步：這個 ISR 自己也會用到硬體和核心的資料，那時它會讀到什麼？"},{"text":"不確定","level":"unsure","reply":"先想像店員還在開燈、擺桌子，客人就走進來了。客人會看到什麼樣子的店？"}]},"confirm":[{"id":"s3-c1","q":"看這一節的程式碼，沿用這個 build 的設定。你訂閱了電源狀態的通知，系統醒來時，你的函式被 `pm_state_notify(false)` 呼叫。這一刻，SoC 還原硬體和時鐘收尾各做到哪裡？","options":[{"text":"兩件都做完了","misconception":"以為通知是收尾的最後一步","why":"硬體的部分對了。但 `sys_clock_idle_exit` 排在通知後面，這一刻還沒執行。"},{"text":"硬體做完了，時鐘還沒","correct":true,"why":"`pm_state_exit_post_ops` 排在通知前面，`sys_clock_idle_exit` 排在通知後面。"},{"text":"時鐘做完了，硬體還沒","misconception":"把兩件事的先後記反了","why":"順序相反。SoC 的還原在通知前面，時鐘的收尾在通知後面。"},{"text":"兩件都還沒做","misconception":"以為醒來後第一件事就是通知","why":"時鐘的部分對了。但通知之前，已經先呼叫 `pm_state_exit_post_ops` 還原硬體。"}]},{"id":"s3-c2","q":"看這一節的程式碼，沿用同一個 build。用 GDB 停在 `sys_clock_idle_exit` 的入口。這時收尾旗標 `z_post_ops_required` 和 `z_cpus_pm_state` 各是什麼樣子？","options":[{"text":"旗標還立著，狀態已經是 NULL","misconception":"以為先清狀態，全部做完才放下旗標","why":"兩個都反了。旗標在開頭的 if 就清掉了，清狀態的那一行則在時鐘收尾後面。"},{"text":"旗標還立著，狀態還指向睡眠狀態","misconception":"以為收尾全部做完，才會放下旗標","why":"狀態的部分對了。但旗標是用「測試並清除」取出的，進入 if 的那一刻就清掉了。"},{"text":"旗標已清掉，狀態已經是 NULL","misconception":"以為醒來時就先把狀態清掉","why":"旗標的部分對了。但 `z_cpus_pm_state[id] = NULL` 在時鐘收尾後面，這時還沒執行。"},{"text":"旗標已清掉，狀態還指向睡眠狀態","correct":true,"why":"旗標在開頭的 if 就清掉了。清狀態那一行排在時鐘收尾後面，所以狀態還沒變。"}]}],"reteach":"想像店員照著一張清單做開店準備，客人先在門外等。清單的順序是固定的。想知道某一刻店裡是什麼樣子，就看店員做到哪一項：上面的都做完了，下面的都還沒動。讀 `pm_system_resume` 也用這個方法，在程式停住的那一行畫一條線，再分別看線的上面和下面。比喻到這裡為止：客人是 ISR，讓客人等在門外的是還被擋著的中斷。","deeper":{"q":"如果 `pm_system_resume` 做完之後，又被呼叫了一次，會重做一遍收尾嗎？","a":"不會。`atomic_test_and_clear_bit` 第一次看到旗標是 1，順手把它清成 0。第二次看到的是 0，就不會進入 if，裡面的收尾都不會執行。"}},{"n":4,"title":"最後才讓中斷進來","probe":{"id":"s4-probe","q":"回想第 1 回：idle 一開始就關中斷，並把原本的狀態存在 key。現在 PM 收尾完了，你覺得由誰打開中斷最合理？","options":[{"text":"當初關中斷的 idle","level":"solid","reply":"想法對了。往下看打開的時間點，並想一想：在那之前，掛號中的中斷做了什麼、沒做什麼？"},{"text":"收尾函式做完後順手打開","level":"partial","reply":"時間點很接近。但要還原成原本的狀態，需要那個 key。想一下它存在誰手上？"},{"text":"掛號中的中斷會自己打開","level":"misconception","reply":"中斷還被擋著，它的程式還不能執行。還不能執行的程式，有辦法幫自己打開嗎？"},{"text":"不確定","level":"unsure","reply":"先想一個問題：鎖門的人手上有鑰匙。別人進去做完事之後，找誰開門最自然？"}]},"confirm":[{"id":"s4-c1","q":"main 在 `k_msleep` 中，系統進了 runtime-idle，到期時 SysTick 叫醒 CPU。PM 已經收尾完，idle 正要執行 `arch_irq_unlock(key)`，但還沒執行。這一刻是什麼情況？","options":[{"text":"SysTick 的 ISR 執行過了，main 已經被喚醒","misconception":"以為 CPU 醒來時，ISR 就跟著執行了","why":"CPU 醒來和 ISR 執行是兩件事。中斷這時還被擋著，ISR 沒有機會執行。"},{"text":"SysTick 還在掛號，main 還在等","correct":true,"why":"中斷還被擋著，SysTick 的 ISR 還沒執行。到期的 timeout 沒有人處理，main 就還在等。"},{"text":"SysTick 還在掛號，main 已經被喚醒","misconception":"把 CPU 醒來當成 main 醒來","why":"SysTick 的部分對了。但 main 要等 ISR 處理到期的 timeout 才會被喚醒，現在醒著的是 idle。"},{"text":"SysTick 的 ISR 執行過了，main 還在等","misconception":"以為 ISR 在收尾時已經執行，只差切換到 main","why":"main 的部分對了。但原因是 ISR 還沒執行，因為中斷從睡前到現在都還沒打開。"}]},{"id":"s4-c2","q":"用這一節的 build。`pm_system_resume` 正在通知訂閱者時，另一個同樣被擋住的周邊中斷來了。它的 ISR 什麼時候執行？那時 `z_cpus_pm_state` 是什麼？","options":[{"text":"馬上執行，狀態還指向睡眠狀態","misconception":"以為 CPU 醒著時，新的中斷會馬上執行","why":"CPU 醒著，但中斷還被擋著。這個中斷只能先掛號，等到中斷打開。"},{"text":"收尾函式一返回就執行，狀態是 NULL","misconception":"以為收尾函式返回時，中斷就打開了","why":"狀態的部分對了。但收尾做完時中斷仍然被擋著，要回到 idle 才會打開。"},{"text":"idle 打開中斷後執行，狀態是 NULL","correct":true,"why":"收尾期間中斷都被擋著，它只能掛號。等 idle 打開中斷時，收尾早已把狀態清成 NULL。"},{"text":"idle 打開中斷後執行，狀態還指向睡眠狀態","misconception":"以為要等 ISR 執行過，狀態才會清掉","why":"時間點對了。但清狀態是收尾的一步，在 idle 打開中斷之前就做完了。"}]}],"reteach":"想像訪客按了門鈴，把你叫醒。你沒有馬上開門，而是先穿衣服、收拾客廳。這段時間訪客一直站在門外，他帶來的包裹也還沒送到家人手上。門打開之後，訪客才進來，家人才拿得到包裹。比喻到這裡為止：訪客是 SysTick 的 ISR，包裹是「時間到了」這件事，等包裹的家人是 main。真正的程式裡，還要想一想開門的鑰匙在誰手上。","deeper":{"q":"SysTick 早就叫醒了 CPU。從那一刻到 main 能再執行，中間要經過哪幾步？","a":"先是 `pm_system_resume` 收尾，接著 `pm_system_suspend` 解開排程器鎖並回傳 true。idle 用 key 打開中斷，SysTick 的 ISR 才執行，處理到期的 timeout 並喚醒 main。這時排程器才選得到 main。"}}]};</script>
 <script src="../../tutor/web/quiz.js" data-root="../../"></script>
 <!-- tutor:end -->
 </body>

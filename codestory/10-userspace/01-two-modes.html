@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"next":{"title":"Ch11：時間管理與計時器子系統","href":"../11-timer/index.html"},"viz":[{"title":"Ch10 系統呼叫入門：敲門、查證、代做","href":"../../codeviz/10-userspace/intro.html"},{"title":"Ch10 一次系統呼叫的完整來回","href":"../../codeviz/10-userspace/overview.html"},{"title":"Ch10 細看：系統呼叫時兩塊堆疊和兩個暫存器","href":"../../codeviz/10-userspace/stack.html"}]},"lab":null,"series":{"title":"Ch10：使用者模式與硬體記憶體保護","subtitle":"user thread 呼叫 k_sem_give 時，核心怎麼檢查它有沒有權限？","count":5},"n":1,"title":"同一顆 CPU，兩種身分","predict":{"q":"user thread 直接寫一個普通的全域變數，寫得進去嗎？","a":"寫不進去。它只能碰分給它的記憶體；寫別處會觸發硬體例外，寫入不會發生。"},"goal":"知道 user thread 和核心執行緒差在哪裡，違規時會發生什麼。","done":"alice 執行時 CONTROL 是 0x3（非特權、用 PSP）；bob 寫核心變數觸發 MPU fault，核心只中止 bob，變數仍是 42。","question":null,"recall":null,"next":"bob 寫不進 kernel_secret，alice 卻寫得進 shared_count。兩個變數都是全域變數，差在哪裡？下一回看硬體的通行清單。","verify":"\u003cp>兩個身分的差別，一次看完（B14，QEMU）：\u003c/p>","verifyFig":{"type":"table","id":"vt","title":"同一行寫入，誰做結果不同","cols":["執行者","CONTROL bit 0","寫 kernel_secret"],"rows":[{"id":"v-m","cells":["main（一般執行緒）","0：特權","可以寫"]},{"id":"v-b","cells":["bob（user thread）","1：非特權","MPU fault，bob 被中止"],"cls":"bad"}],"caption":"實測的是兩件事：bob 的寫入被擋下，main 之後讀到 42。main 只讀過這個變數；「可以寫」是依特權模式的權限推得，沒有實測。"},"sections":[{"title":"看見一次寫入被擋下","goal":"執行範例，看到哪個執行緒做了什麼事之後被中止。","problem":"到目前為止，每個執行緒都能讀寫任何位址：一個指標寫錯，就可能改掉排程器的資料，整個系統一起壞。Zephyr 可以把一部分執行緒降級成 \u003cb>user thread\u003c/b>（用 \u003ccode>K_USER\u003c/code> 建立），只准它碰分給它的東西。擋住它的硬體叫 \u003cb>MPU\u003c/b>（記憶體保護單元，第 2 回細看）。降級之後，原本合法的一行 C 會變成什麼樣子？","lead":null,"blocks":[{"type":"code","file":"apps/userspace/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/userspace/src/main.c","title":"bob：直接寫核心的變數","start":43,"end":48,"lines":[{"n":43,"t":"static void bob_entry(void *p1, void *p2, void *p3)","off":false},{"n":44,"t":"{","off":false},{"n":45,"t":"    printk(\"bob: writing kernel_secret\\n\");","off":false},{"n":46,"t":"    kernel_secret = 0;","off":false,"k":"w","refs":["o-bob"],"state":null},{"n":47,"t":"    printk(\"bob: still alive\\n\");","off":false},{"n":48,"t":"}","off":false}],"focus":{"w":46},"note":null},{"type":"p","html":"\u003ccode>bob_entry\u003c/code> 就是普通的 C 函式，\u003ccode>kernel_secret\u003c/code> 是一個普通的全域變數，原本的值是 42。差別只在建立 bob 的時候，多給了一個選項："},{"type":"code","file":"apps/userspace/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/userspace/src/main.c","title":"main 建立兩個 user thread（節錄）","start":62,"end":84,"lines":[{"n":74,"t":"    k_thread_create(&bob_thread, bob_stack, K_THREAD_STACK_SIZEOF(bob_stack),","off":false},{"n":75,"t":"            bob_entry, NULL, NULL, NULL, -1, K_USER, K_FOREVER);","off":false,"k":"u","refs":[],"state":null}],"focus":{"u":75},"note":"優先級 -1、\u003ccode>K_FOREVER\u003c/code>：先建立、不啟動，之後由 \u003ccode>k_thread_start\u003c/code> 啟動。"},{"type":"p","html":"執行結果（節錄）。\u003ccode>fatal:\u003c/code> 那幾行是範例自己的處理函式印的，第 3 節會看它。"},{"type":"fig","fig":{"type":"table","id":"out","title":"B14 在 QEMU 上的輸出（節錄）","cols":["輸出","意思"],"rows":[{"id":"o-al","cells":["\u003ccode>alice: user=1 shared_count=1\u003c/code>","alice 在 user mode，寫分享變數成功"],"cls":"ok"},{"id":"o-bob0","cells":["\u003ccode>bob: writing kernel_secret\u003c/code>","bob 要寫核心的變數"]},{"id":"o-bob","cells":["\u003ccode>***** MPU FAULT *****  Data Access Violation\u003c/code>\u003cbr>\u003ccode>MMFAR Address: 0x20000868\u003c/code>","硬體擋下這次寫入"],"cls":"bad"},{"id":"o-fat","cells":["\u003ccode>fatal: thread=bob reason=19\u003c/code>","核心中止 bob"],"cls":"bad"},{"id":"o-sec","cells":["\u003ccode>main: kernel_secret=42\u003c/code>","值沒有被改"],"cls":"ok"}],"caption":"0x20000868 正是 kernel_secret 的位址。alice 還做了別的事，第 5 回再看。"}},{"type":"conclude","html":"bob 寫核心變數時，硬體在寫入發生之前就擋下它：kernel_secret 仍是 42，只有 bob 被中止。","proof":"序列埠輸出 \u003ccode>MMFAR Address: 0x20000868\u003c/code>、\u003ccode>main: kernel_secret=42\u003c/code>；GDB：\u003ccode>CFSR=0x82 MMFAR=0x20000868 kernel_secret=42 current_is_bob=1\u003c/code>（\u003ccode>verify/ch10-deny.gdb\u003c/code>）"}]},{"title":"讓執行緒交出特權","goal":"看懂 user thread 從出生到執行自己的函式之間，多做了哪一步。","problem":"硬體要能分辨「現在是誰在執行」。Cortex-M 用一個特殊暫存器 \u003ccode>CONTROL\u003c/code> 記這件事：\u003cb>bit 0（nPRIV）\u003c/b>是 1 代表非特權（user mode），bit 1（SPSEL）是 1 代表用 PSP 這一條堆疊指標（CPU 有兩個堆疊指標：執行緒用 PSP，例外處理用 MSP）。非特權程式不能自己把 bit 0 改回 0。所以核心只需要在執行 bob 的函式之前，把這個位元設成 1。誰來做、什麼時候做？","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/arm/core/cortex_m/thread.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/thread.c","title":"建立執行緒時，決定第一個要執行的函式","start":90,"end":177,"lines":[{"n":140,"t":"    void *entry_wrapper = z_thread_entry;","off":false,"k":"k","refs":[],"state":null},{"n":141,"t":"","off":false},{"n":142,"t":"#if defined(CONFIG_USERSPACE)","off":false},{"n":143,"t":"    thread->arch.priv_stack_start = 0;","off":false},{"n":144,"t":"    if (k_thread_is_user_thread(thread)) {","off":false},{"n":145,"t":"        entry_wrapper = (void *)arch_user_mode_enter;","off":false,"k":"u","refs":[],"state":null},{"n":146,"t":"    }","off":false},{"n":147,"t":"#endif","off":false}],"focus":{"k":140,"u":145},"note":null},{"type":"p","html":"一般執行緒第一次上場，直接進 \u003ccode>z_thread_entry\u003c/code>（它再呼叫你給的函式）。user thread 則先進 \u003ccode>arch_user_mode_enter\u003c/code>。這時還是特權模式。它呼叫組語函式 \u003ccode>z_arm_userspace_enter\u003c/code> 完成降級。第 3 回要用的特權堆疊，在建立執行緒時就已經準備好了：","cite":[{"file":"zephyr/arch/arm/core/cortex_m/thread.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/thread.c","has":"setup_priv_stack(thread);","line":158,"approx":null}]},{"type":"code","file":"zephyr/arch/arm/core/userspace.S","abs":"~/zephyrproject/zephyr/arch/arm/core/userspace.S","title":"z_arm_userspace_enter：放下特權（節錄）","start":63,"end":309,"lines":[{"n":263,"t":"    ldr r1, [r0, #_thread_offset_to_mode]","off":false},{"n":264,"t":"    orrs r1, r1, #1","off":false},{"n":265,"t":"    mrs ip, CONTROL","off":false},{"n":266,"t":"    orrs ip, ip, #1","off":false,"k":"or","refs":["r-n"],"state":null},{"n":267,"t":"    /* Store (unprivileged) mode in thread's mode state variable */","off":false},{"n":268,"t":"    str r1, [r0, #_thread_offset_to_mode]","off":false,"k":"sv","refs":["r-mode"],"state":null},{"n":269,"t":"","off":false},{"gap":12},{"n":282,"t":"#endif","off":false},{"n":283,"t":"#endif","off":false},{"n":284,"t":"    dsb","off":false},{"n":285,"t":"    msr CONTROL, ip","off":false,"k":"wr","refs":["r-n"],"state":null}],"focus":{"or":266,"wr":285,"sv":268},"note":null},{"type":"p","html":"\u003ccode>mrs\u003c/code> 把特殊暫存器讀到一般暫存器，\u003ccode>msr\u003c/code> 寫回去。這裡做的事就是 \u003ccode>CONTROL |= 1\u003c/code>。同時把這個狀態記在執行緒自己的 \u003ccode>arch.mode\u003c/code>，換人再換回來時，核心才知道要不要再降級。在這之前，同一個函式已經做好兩件事：依 alice／bob 的設定寫好 MPU（下一回），並把堆疊指標換到執行緒自己的堆疊。"},{"type":"fig","fig":{"type":"struct","id":"reg","name":"alice 執行自己的函式時（GDB，B14）","fields":[{"id":"r-n","name":"CONTROL bit 0 (nPRIV)","val":"1","note":"非特權：改不回去","cls":"hot"},{"id":"r-s","name":"CONTROL bit 1 (SPSEL)","val":"1","note":"用 PSP"},{"id":"r-mode","name":"alice_thread.arch.mode","val":"0x1","note":"換人時用它還原 bit 0"},{"id":"r-psp","name":"PSP","val":"0x20002fe8","note":"在 alice_stack（0x20002c00 起的 1024 B）裡"}]}},{"type":"aside","kind":"deep","html":"換到別的執行緒時，PendSV（換人的例外，\u003ca href=\"../04-thread/index.html\">Ch4\u003c/a>）會讀新執行緒的 \u003ccode>arch.mode\u003c/code>，改寫 \u003ccode>CONTROL\u003c/code> 的 bit 0。所以一個 CPU 上可以輪流跑特權和非特權的執行緒。","limit":null,"title":"進階（可跳過）：換人時怎麼還原"},{"type":"conclude","html":"user thread 在呼叫你的函式之前，先把 CONTROL 的 bit 0 設成 1；之後硬體就用非特權的規則看待它的每一次存取。","proof":"GDB 停在 \u003ccode>alice_entry\u003c/code>：\u003ccode>control=0x3 mode=0x1\u003c/code>（\u003ccode>verify/ch10-kobj.gdb\u003c/code>）；B3 的 \u003ccode>user_function\u003c/code> 也是 \u003ccode>control=0x3\u003c/code>（\u003ccode>verify/ch10-b3.gdb\u003c/code>）","cite":[{"file":"zephyr/arch/arm/core/cortex_m/swap_helper.S","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/swap_helper.S","has":"ldr r0, [r2, #_thread_offset_to_mode]","line":311,"approx":null}]}]},{"title":"只中止出錯的那一個","goal":"看懂為什麼 bob 被中止之後，main 還能繼續跑。","problem":"硬體擋下寫入後會發出例外。核心接手後要決定：停掉整個系統，還是只丟掉 bob？Zephyr 把這個決定交給一個可以換掉的函式。","lead":null,"blocks":[{"type":"code","file":"apps/userspace/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/userspace/src/main.c","title":"範例換掉的處理函式","start":51,"end":54,"lines":[{"n":51,"t":"void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)","off":false},{"n":52,"t":"{","off":false},{"n":53,"t":"    printk(\"fatal: thread=%s reason=%u\\n\", k_thread_name_get(k_current_get()), reason);","off":false,"k":"p","refs":["c-h"],"state":null},{"n":54,"t":"}","off":false}],"focus":{"p":53},"note":null},{"type":"code","file":"zephyr/kernel/fatal.c","abs":"~/zephyrproject/zephyr/kernel/fatal.c","title":"z_fatal_error（節錄）","start":103,"end":217,"lines":[{"n":157,"t":"    k_sys_fatal_error_handler(reason, esf);","off":false,"k":"h","refs":["c-h"],"state":null},{"n":158,"t":"","off":false},{"gap":51},{"n":210,"t":"    }","off":false},{"n":211,"t":"","off":false},{"n":212,"t":"    arch_irq_unlock(key);","off":false},{"n":213,"t":"","off":false},{"n":214,"t":"    if (IS_ENABLED(CONFIG_MULTITHREADING)) {","off":false},{"n":215,"t":"        k_thread_abort(thread);","off":false,"k":"a","refs":["c-a"],"state":null}],"focus":{"h":157,"a":215},"note":null},{"type":"p","html":"\u003ccode>z_fatal_error\u003c/code> 先呼叫處理函式。\u003cb>函式一返回\u003c/b>，核心就中止目前的執行緒。預設的處理函式不返回，而是停住系統；範例改成只印一行就返回。"},{"type":"fig","fig":{"type":"chain","id":"chain","items":[{"id":"c-hw","fn":"MPU fault（硬體例外）","depth":0,"cls":"bad"},{"id":"c-f","fn":"z_fatal_error(19, …)","depth":1,"note":"19 = 資料存取違規"},{"id":"c-h","fn":"k_sys_fatal_error_handler()","depth":2,"note":"印一行，返回"},{"id":"c-a","fn":"k_thread_abort(bob)","depth":2,"cls":"hot","note":"只丟掉 bob"}]}},{"type":"aside","kind":"deep","html":"預設版本在 \u003ccode>zephyr/kernel/fatal.c\u003c/code> 裡標成 \u003ccode>__weak\u003c/code>：程式裡另外定義同名函式時，連結器用你的版本。它的最後一步是停住系統。實際產品要停機、重開或只中止執行緒，是系統設計的選擇。","limit":null,"title":"進階（可跳過）：__weak 預設值"},{"type":"conclude","html":"處理函式返回後，核心只中止出錯的執行緒；main 接著印出 kernel_secret 仍是 42。","proof":"GDB：\u003ccode>fault handler: reason=19 kernel_secret=42\u003c/code>（\u003ccode>verify/ch10-deny.gdb\u003c/code>）","cite":[{"file":"zephyr/kernel/fatal.c","abs":"~/zephyrproject/zephyr/kernel/fatal.c","has":"__weak void k_sys_fatal_error_handler","line":39,"approx":null}]}]}],"minutes":6,"prev":null,"nextCh":{"n":2,"title":"劃出它能碰的記憶體","href":"02-mpu-domain.html","ready":true},"toc":[{"n":1,"title":"同一顆 CPU，兩種身分","href":"01-two-modes.html"},{"n":2,"title":"劃出它能碰的記憶體","href":"02-mpu-domain.html"},{"n":3,"title":"用一個指令敲核心的門","href":"03-svc-path.html"},{"n":4,"title":"核心怎麼認得這個指標","href":"04-kobject.html"},{"n":5,"title":"查權限，然後放行或中止（大完結）","href":"05-permission.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-user-app/zephyr/.config","hash":"91de02e04b9530be"},"files":["apps/userspace/src/main.c","zephyr/arch/arm/core/cortex_m/thread.c","zephyr/arch/arm/core/userspace.S","zephyr/kernel/fatal.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B14 (mps2/an385 / apps/userspace)；CONFIG_USERSPACE=y、ARM_MPU=y、DYNAMIC_OBJECTS 未開、MPU_STACK_GUARD 未開、LOG 未開","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"next":{"title":"Ch11：時間管理與計時器子系統","href":"../11-timer/index.html"},"viz":[{"title":"Ch10 系統呼叫入門：敲門、查證、代做","href":"../../codeviz/10-userspace/intro.html"},{"title":"Ch10 一次系統呼叫的完整來回","href":"../../codeviz/10-userspace/overview.html"},{"title":"Ch10 細看：系統呼叫時兩塊堆疊和兩個暫存器","href":"../../codeviz/10-userspace/stack.html"}]},"lab":null,"series":{"title":"Ch10：使用者模式與硬體記憶體保護","subtitle":"user thread 呼叫 k_sem_give 時，核心怎麼檢查它有沒有權限？","count":5},"n":1,"title":"同一顆 CPU，兩種身分","predict":{"q":"user thread 直接寫一個普通的全域變數，寫得進去嗎？","a":"寫不進去。它只能碰分給它的記憶體；寫別處會觸發硬體例外，寫入不會發生。"},"goal":"知道 user thread 和核心執行緒差在哪裡，違規時會發生什麼。","done":"alice 執行時 CONTROL 是 0x3（非特權、用 PSP）；bob 寫核心變數觸發 MPU fault，核心只中止 bob，變數仍是 42。","question":null,"recall":null,"next":"bob 寫不進 kernel_secret，alice 卻寫得進 shared_count。兩個變數都是全域變數，差在哪裡？下一回看硬體的通行清單。","verify":"\u003cp>兩個身分的差別，一次看完（B14，QEMU）：\u003c/p>","verifyFig":{"type":"table","id":"vt","title":"同一行寫入，誰做結果不同","cols":["執行者","CONTROL bit 0","寫 kernel_secret"],"rows":[{"id":"v-m","cells":["main（一般執行緒）","0：特權","可以寫"]},{"id":"v-b","cells":["bob（user thread）","1：非特權","MPU fault，bob 被中止"],"cls":"bad"}],"caption":"實測的是兩件事：bob 的寫入被擋下，main 之後讀到 42。main 只讀過這個變數；「可以寫」是依特權模式的權限推得，沒有實測。"},"sections":[{"title":"看見一次寫入被擋下","goal":"執行範例，看到哪個執行緒做了什麼事之後被中止。","problem":"到目前為止，每個執行緒都能讀寫任何位址：一個指標寫錯，就可能改掉排程器的資料，整個系統一起壞。Zephyr 可以把一部分執行緒降級成 \u003cb>user thread\u003c/b>（用 \u003ccode>K_USER\u003c/code> 建立），只准它碰分給它的東西。擋住它的硬體叫 \u003cb>MPU\u003c/b>（記憶體保護單元，第 2 回細看）。降級之後，原本合法的一行 C 會變成什麼樣子？","lead":null,"blocks":[{"type":"code","file":"apps/userspace/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/userspace/src/main.c","title":"bob：直接寫核心的變數","start":43,"end":48,"lines":[{"n":43,"t":"static void bob_entry(void *p1, void *p2, void *p3)","off":false},{"n":44,"t":"{","off":false},{"n":45,"t":"    printk(\"bob: writing kernel_secret\\n\");","off":false},{"n":46,"t":"    kernel_secret = 0;","off":false,"k":"w","refs":["o-bob"],"state":null},{"n":47,"t":"    printk(\"bob: still alive\\n\");","off":false},{"n":48,"t":"}","off":false}],"focus":{"w":46},"note":null},{"type":"p","html":"\u003ccode>bob_entry\u003c/code> 就是普通的 C 函式，\u003ccode>kernel_secret\u003c/code> 是一個普通的全域變數，原本的值是 42。差別只在建立 bob 的時候，多給了一個選項："},{"type":"code","file":"apps/userspace/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/userspace/src/main.c","title":"main 建立兩個 user thread（節錄）","start":62,"end":84,"lines":[{"n":74,"t":"    k_thread_create(&bob_thread, bob_stack, K_THREAD_STACK_SIZEOF(bob_stack),","off":false},{"n":75,"t":"            bob_entry, NULL, NULL, NULL, -1, K_USER, K_FOREVER);","off":false,"k":"u","refs":[],"state":null}],"focus":{"u":75},"note":"優先級 -1、\u003ccode>K_FOREVER\u003c/code>：先建立、不啟動，之後由 \u003ccode>k_thread_start\u003c/code> 啟動。"},{"type":"p","html":"執行結果（節錄）。\u003ccode>fatal:\u003c/code> 那幾行是範例自己的處理函式印的，第 3 節會看它。"},{"type":"fig","fig":{"type":"table","id":"out","title":"B14 在 QEMU 上的輸出（節錄）","cols":["輸出","意思"],"rows":[{"id":"o-al","cells":["\u003ccode>alice: user=1 shared_count=1\u003c/code>","alice 在 user mode，寫分享變數成功"],"cls":"ok"},{"id":"o-bob0","cells":["\u003ccode>bob: writing kernel_secret\u003c/code>","bob 要寫核心的變數"]},{"id":"o-bob","cells":["\u003ccode>***** MPU FAULT *****  Data Access Violation\u003c/code>\u003cbr>\u003ccode>MMFAR Address: 0x20000868\u003c/code>","硬體擋下這次寫入"],"cls":"bad"},{"id":"o-fat","cells":["\u003ccode>fatal: thread=bob reason=19\u003c/code>","核心中止 bob"],"cls":"bad"},{"id":"o-sec","cells":["\u003ccode>main: kernel_secret=42\u003c/code>","值沒有被改"],"cls":"ok"}],"caption":"0x20000868 正是 kernel_secret 的位址。alice 還做了別的事，第 5 回再看。"}},{"type":"conclude","html":"bob 寫核心變數時，硬體在寫入發生之前就擋下它：kernel_secret 仍是 42，只有 bob 被中止。","proof":"序列埠輸出 \u003ccode>MMFAR Address: 0x20000868\u003c/code>、\u003ccode>main: kernel_secret=42\u003c/code>；GDB：\u003ccode>CFSR=0x82 MMFAR=0x20000868 kernel_secret=42 current_is_bob=1\u003c/code>（\u003ccode>verify/ch10-deny.gdb\u003c/code>）"}]},{"title":"讓執行緒交出特權","goal":"看懂 user thread 從出生到執行自己的函式之間，多做了哪一步。","problem":"硬體要能分辨「現在是誰在執行」。Cortex-M 用一個特殊暫存器 \u003ccode>CONTROL\u003c/code> 記這件事：\u003cb>bit 0（nPRIV）\u003c/b>是 1 代表非特權（user mode），bit 1（SPSEL）是 1 代表用 PSP 這一條堆疊指標（CPU 有兩個堆疊指標：執行緒用 PSP，例外處理用 MSP）。非特權程式不能自己把 bit 0 改回 0。所以核心只需要在執行 bob 的函式之前，把這個位元設成 1。誰來做、什麼時候做？","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/arm/core/cortex_m/thread.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/thread.c","title":"建立執行緒時，決定第一個要執行的函式","start":90,"end":177,"lines":[{"n":140,"t":"    void *entry_wrapper = z_thread_entry;","off":false,"k":"k","refs":[],"state":null},{"n":141,"t":"","off":false},{"n":142,"t":"#if defined(CONFIG_USERSPACE)","off":false},{"n":143,"t":"    thread->arch.priv_stack_start = 0;","off":false},{"n":144,"t":"    if (k_thread_is_user_thread(thread)) {","off":false},{"n":145,"t":"        entry_wrapper = (void *)arch_user_mode_enter;","off":false,"k":"u","refs":[],"state":null},{"n":146,"t":"    }","off":false},{"n":147,"t":"#endif","off":false}],"focus":{"k":140,"u":145},"note":null},{"type":"p","html":"一般執行緒第一次上場，直接進 \u003ccode>z_thread_entry\u003c/code>（它再呼叫你給的函式）。user thread 則先進 \u003ccode>arch_user_mode_enter\u003c/code>。這時還是特權模式。它呼叫組語函式 \u003ccode>z_arm_userspace_enter\u003c/code> 完成降級。第 3 回要用的特權堆疊，在建立執行緒時就已經準備好了：","cite":[{"file":"zephyr/arch/arm/core/cortex_m/thread.c","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/thread.c","has":"setup_priv_stack(thread);","line":158,"approx":null}]},{"type":"code","file":"zephyr/arch/arm/core/userspace.S","abs":"~/zephyrproject/zephyr/arch/arm/core/userspace.S","title":"z_arm_userspace_enter：放下特權（節錄）","start":63,"end":309,"lines":[{"n":263,"t":"    ldr r1, [r0, #_thread_offset_to_mode]","off":false},{"n":264,"t":"    orrs r1, r1, #1","off":false},{"n":265,"t":"    mrs ip, CONTROL","off":false},{"n":266,"t":"    orrs ip, ip, #1","off":false,"k":"or","refs":["r-n"],"state":null},{"n":267,"t":"    /* Store (unprivileged) mode in thread's mode state variable */","off":false},{"n":268,"t":"    str r1, [r0, #_thread_offset_to_mode]","off":false,"k":"sv","refs":["r-mode"],"state":null},{"n":269,"t":"","off":false},{"gap":12},{"n":282,"t":"#endif","off":false},{"n":283,"t":"#endif","off":false},{"n":284,"t":"    dsb","off":false},{"n":285,"t":"    msr CONTROL, ip","off":false,"k":"wr","refs":["r-n"],"state":null}],"focus":{"or":266,"wr":285,"sv":268},"note":null},{"type":"p","html":"\u003ccode>mrs\u003c/code> 把特殊暫存器讀到一般暫存器，\u003ccode>msr\u003c/code> 寫回去。這裡做的事就是 \u003ccode>CONTROL |= 1\u003c/code>。同時把這個狀態記在執行緒自己的 \u003ccode>arch.mode\u003c/code>，換人再換回來時，核心才知道要不要再降級。在這之前，同一個函式已經做好兩件事：依 alice／bob 的設定寫好 MPU（下一回），並把堆疊指標換到執行緒自己的堆疊。"},{"type":"p","html":"下圖比較兩種執行緒第一次上場的路。看 bob 在哪一步離開特權框："},{"type":"fig","fig":{"type":"tree","id":"birth","title":"user thread 多一步：先放下特權，才進你的函式","alt":"左邊是一般執行緒，從 z_thread_entry 到你的函式，全程在特權框裡。右邊是 bob，先在特權框裡執行 arch_user_mode_enter，把 CONTROL bit 0 設成 1，之後的 z_thread_entry 和 bob_entry 都在非特權框裡","width":390,"height":372,"legend":"只畫第一次上場時的順序，依原始碼，沒有量時間。","items":{"p1":{"shape":"box","x":97,"y":208,"w":178,"h":316,"tone":"warn"},"p2":{"shape":"box","x":293,"y":132,"w":178,"h":164,"tone":"warn"},"n2":{"shape":"box","x":293,"y":296,"w":178,"h":140,"tone":"ok"},"h1":{"shape":"text","x":97,"y":18,"label":"一般執行緒"},"h2":{"shape":"text","x":293,"y":18,"label":"bob（K_USER）"},"z1":{"shape":"text","x":18,"y":68,"label":"特權","anchor":"start","size":14,"tone":"warn"},"z2":{"shape":"text","x":214,"y":68,"label":"特權","anchor":"start","size":14,"tone":"warn"},"z3":{"shape":"text","x":214,"y":242,"label":"非特權","anchor":"start","size":14,"tone":"ok"},"a1":{"shape":"box","x":97,"y":120,"w":150,"h":44,"label":"z_thread_entry"},"f1":{"shape":"box","x":97,"y":324,"w":150,"h":44,"label":"你的函式"},"a2":{"shape":"box","x":293,"y":108,"w":164,"h":48,"label":"準備降級","sub":"arch_user_mode_enter"},"d2":{"shape":"box","x":293,"y":182,"w":150,"h":48,"label":"放下特權","sub":"CONTROL bit 0 = 1","tone":"accent"},"a3":{"shape":"box","x":293,"y":272,"w":150,"h":36,"label":"z_thread_entry"},"f2":{"shape":"box","x":293,"y":336,"w":150,"h":40,"label":"bob_entry"}},"edges":{"a1-f1":{"from":"a1","to":"f1"},"a2-d2":{"from":"a2","to":"d2"},"d2-a3":{"from":"d2","to":"a3"},"a3-f2":{"from":"a3","to":"f2"}},"hot":["d2"]}},{"type":"p","html":"bob 自己的程式從第一行起就在非特權框裡。用 GDB 停在 alice 的函式，看到的狀態也一樣："},{"type":"fig","fig":{"type":"struct","id":"reg","name":"alice 執行自己的函式時（GDB，B14）","fields":[{"id":"r-n","name":"CONTROL bit 0 (nPRIV)","val":"1","note":"非特權：改不回去","cls":"hot"},{"id":"r-s","name":"CONTROL bit 1 (SPSEL)","val":"1","note":"用 PSP"},{"id":"r-mode","name":"alice_thread.arch.mode","val":"0x1","note":"換人時用它還原 bit 0"},{"id":"r-psp","name":"PSP","val":"0x20002fe8","note":"在 alice_stack（0x20002c00 起的 1024 B）裡"}]}},{"type":"aside","kind":"deep","html":"換到別的執行緒時，PendSV（換人的例外，\u003ca href=\"../04-thread/index.html\">Ch4\u003c/a>）會讀新執行緒的 \u003ccode>arch.mode\u003c/code>，改寫 \u003ccode>CONTROL\u003c/code> 的 bit 0。所以一個 CPU 上可以輪流跑特權和非特權的執行緒。","limit":null,"title":"進階（可跳過）：換人時怎麼還原"},{"type":"conclude","html":"user thread 在呼叫你的函式之前，先把 CONTROL 的 bit 0 設成 1；之後硬體就用非特權的規則看待它的每一次存取。","proof":"GDB 停在 \u003ccode>alice_entry\u003c/code>：\u003ccode>control=0x3 mode=0x1\u003c/code>（\u003ccode>verify/ch10-kobj.gdb\u003c/code>）；B3 的 \u003ccode>user_function\u003c/code> 也是 \u003ccode>control=0x3\u003c/code>（\u003ccode>verify/ch10-b3.gdb\u003c/code>）","cite":[{"file":"zephyr/arch/arm/core/cortex_m/swap_helper.S","abs":"~/zephyrproject/zephyr/arch/arm/core/cortex_m/swap_helper.S","has":"ldr r0, [r2, #_thread_offset_to_mode]","line":311,"approx":null}]}]},{"title":"只中止出錯的那一個","goal":"看懂為什麼 bob 被中止之後，main 還能繼續跑。","problem":"硬體擋下寫入後會發出例外。核心接手後要決定：停掉整個系統，還是只丟掉 bob？Zephyr 把這個決定交給一個可以換掉的函式。","lead":null,"blocks":[{"type":"code","file":"apps/userspace/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/userspace/src/main.c","title":"範例換掉的處理函式","start":51,"end":54,"lines":[{"n":51,"t":"void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)","off":false},{"n":52,"t":"{","off":false},{"n":53,"t":"    printk(\"fatal: thread=%s reason=%u\\n\", k_thread_name_get(k_current_get()), reason);","off":false,"k":"p","refs":["blk-h"],"state":null},{"n":54,"t":"}","off":false}],"focus":{"p":53},"note":null},{"type":"code","file":"zephyr/kernel/fatal.c","abs":"~/zephyrproject/zephyr/kernel/fatal.c","title":"z_fatal_error（節錄）","start":103,"end":217,"lines":[{"n":157,"t":"    k_sys_fatal_error_handler(reason, esf);","off":false,"k":"h","refs":["blk-h"],"state":null},{"n":158,"t":"","off":false},{"gap":51},{"n":210,"t":"    }","off":false},{"n":211,"t":"","off":false},{"n":212,"t":"    arch_irq_unlock(key);","off":false},{"n":213,"t":"","off":false},{"n":214,"t":"    if (IS_ENABLED(CONFIG_MULTITHREADING)) {","off":false},{"n":215,"t":"        k_thread_abort(thread);","off":false,"k":"a","refs":["blk-bob"],"state":null}],"focus":{"h":157,"a":215},"note":null},{"type":"p","html":"\u003ccode>z_fatal_error\u003c/code> 先呼叫處理函式。\u003cb>函式一返回\u003c/b>，核心就中止目前的執行緒。預設的處理函式不返回，而是停住系統；範例改成只印一行就返回。"},{"type":"p","html":"下圖從 bob 要寫的那一刻開始。看誰停下來，誰接著跑："},{"type":"fig","fig":{"type":"anim","id":"blk","title":"只丟掉出錯的 bob，main 接著跑","alt":"bob 寫 kernel_secret，被 MPU 擋下。核心接手，先呼叫處理函式，它返回後核心中止 bob。main 接著跑，讀到的值仍是 42","width":390,"height":262,"legend":"順序依原始碼和序列埠輸出，沒有量時間。中間的錯誤列印省略。","code":{"cite":"zephyr/kernel/fatal.c","lines":["k_sys_fatal_error_handler(reason, esf);","k_thread_abort(thread);"],"abs":"~/zephyrproject/zephyr/kernel/fatal.c"},"items":{"bob":{"shape":"box","x":56,"y":60,"w":96,"h":50,"label":"bob","sub":"執行中","tone":"accent"},"mpu":{"shape":"box","x":196,"y":60,"w":76,"h":50,"label":"MPU"},"ks":{"shape":"box","x":320,"y":60,"w":130,"h":50,"label":"kernel_secret","sub":"42"},"h":{"shape":"box","x":56,"y":150,"w":96,"h":50,"label":"處理函式","sub":"範例換掉的"},"fat":{"shape":"box","x":196,"y":150,"w":108,"h":50,"label":"核心","sub":"z_fatal_error"},"main":{"shape":"box","x":320,"y":150,"w":108,"h":50,"label":"main","sub":"等 CPU","tone":"warn"},"out":{"shape":"text","x":10,"y":212,"label":"序列埠：","anchor":"start","size":14},"o1":{"shape":"text","x":10,"y":236,"label":"bob: writing kernel_secret","anchor":"start","size":14}},"edges":{"w":{"from":"bob","to":"mpu","label":"寫"},"ex":{"from":"mpu","to":"fat","label":"例外"},"call":{"from":"fat","to":"h"},"ret":{"from":"h","to":"fat"},"kill":{"from":"fat","to":"bob"},"rd":{"from":"main","to":"ks","label":"讀"}},"hidden":["w","ex","call","ret","kill","rd"],"steps":[{"say":"bob 在跑，準備寫 kernel_secret。main 優先級較低，在等 CPU。","hot":["bob"]},{"say":"寫入先經過 MPU。這塊記憶體不准非特權寫，所以寫入沒有發生，值還是 42。","show":["w"],"set":{"mpu":{"tone":"red"}},"hot":["mpu"]},{"say":"MPU 讓 CPU 發出例外。CPU 停下 bob 的程式，改跑核心的 z_fatal_error。","hide":["w"],"show":["ex"],"set":{"bob":{"sub":"停住","tone":"plain"},"fat":{"tone":"accent"}},"hot":["fat"]},{"say":"核心先呼叫處理函式。範例的版本只印一行，說出是誰、什麼原因。","line":0,"hide":["ex"],"show":["call"],"set":{"o1":{"label":"fatal: thread=bob reason=19"}},"hot":["h","o1"]},{"say":"處理函式返回。返回的意思是：不必停住整個系統，丟掉這個執行緒就好。","line":0,"hide":["call"],"show":["ret"],"hot":["ret"]},{"say":"所以核心中止 bob。它不會回到寫入的下一行，still alive 永遠不會印。","line":1,"hide":["ret"],"show":["kill"],"set":{"bob":{"sub":"已中止","tone":"mute"}},"hot":["bob"]},{"say":"bob 沒了，輪到 main 跑。它有特權，讀 kernel_secret 不會被擋：仍然是 42。","hide":["kill"],"show":["rd"],"set":{"mpu":{"tone":"plain"},"fat":{"tone":"plain"},"main":{"sub":"執行中","tone":"accent"},"o1":{"label":"main: kernel_secret=42"}},"hot":["main","ks","o1"]}]}},{"type":"p","html":"19 是「資料存取違規」的代號。整個過程只有 bob 停下，核心和 main 都沒有受影響。"},{"type":"aside","kind":"deep","html":"預設版本在 \u003ccode>zephyr/kernel/fatal.c\u003c/code> 裡標成 \u003ccode>__weak\u003c/code>：程式裡另外定義同名函式時，連結器用你的版本。它的最後一步是停住系統。實際產品要停機、重開或只中止執行緒，是系統設計的選擇。","limit":null,"title":"進階（可跳過）：__weak 預設值"},{"type":"conclude","html":"處理函式返回後，核心只中止出錯的執行緒；main 接著印出 kernel_secret 仍是 42。","proof":"GDB：\u003ccode>fault handler: reason=19 kernel_secret=42\u003c/code>（\u003ccode>verify/ch10-deny.gdb\u003c/code>）","cite":[{"file":"zephyr/kernel/fatal.c","abs":"~/zephyrproject/zephyr/kernel/fatal.c","has":"__weak void k_sys_fatal_error_handler","line":39,"approx":null}]}]}],"minutes":7,"prev":null,"nextCh":{"n":2,"title":"劃出它能碰的記憶體","href":"02-mpu-domain.html","ready":true},"toc":[{"n":1,"title":"同一顆 CPU，兩種身分","href":"01-two-modes.html"},{"n":2,"title":"劃出它能碰的記憶體","href":"02-mpu-domain.html"},{"n":3,"title":"用一個指令敲核心的門","href":"03-svc-path.html"},{"n":4,"title":"核心怎麼認得這個指標","href":"04-kobject.html"},{"n":5,"title":"查權限，然後放行或中止（大完結）","href":"05-permission.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-user-app/zephyr/.config","hash":"91de02e04b9530be"},"files":["apps/userspace/src/main.c","zephyr/arch/arm/core/cortex_m/thread.c","zephyr/arch/arm/core/userspace.S","zephyr/kernel/fatal.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B14 (mps2/an385 / apps/userspace)；CONFIG_USERSPACE=y、ARM_MPU=y、DYNAMIC_OBJECTS 未開、MPU_STACK_GUARD 未開、LOG 未開","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

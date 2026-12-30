@@ -1,6 +1,42 @@
 // 第 1 回：同一顆 CPU，兩種身分
 const { P, r, F, SER } = require('./common');
 
+// 圖用的小工具：text 和 box
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, sub, tone) => ({ shape: 'box', x, y, w, h, ...(label && { label }), ...(sub && { sub }), ...(tone && { tone }) });
+const L = { anchor: 'start' }, s = { size: 14 };
+const BIRTH = {type:'tree',id:'birth',title:'user thread 多一步：先放下特權，才進你的函式',
+  alt:'左邊是一般執行緒，從 z_thread_entry 到你的函式，全程在特權框裡。右邊是 bob，先在特權框裡執行 arch_user_mode_enter，把 CONTROL bit 0 設成 1，之後的 z_thread_entry 和 bob_entry 都在非特權框裡',width:390,height:372,
+  legend:'只畫第一次上場時的順序，依原始碼，沒有量時間。',
+  items:{
+   p1:B(97,208,178,316,null,null,'warn'),p2:B(293,132,178,164,null,null,'warn'),n2:B(293,296,178,140,null,null,'ok'),
+   h1:T(97,18,'一般執行緒'),h2:T(293,18,'bob（K_USER）'),
+   z1:T(18,68,'特權',{...L,size:14,tone:'warn'}),z2:T(214,68,'特權',{...L,size:14,tone:'warn'}),z3:T(214,242,'非特權',{...L,size:14,tone:'ok'}),
+   a1:B(97,120,150,44,'z_thread_entry'),f1:B(97,324,150,44,'你的函式'),
+   a2:B(293,108,164,48,'準備降級','arch_user_mode_enter'),d2:B(293,182,150,48,'放下特權','CONTROL bit 0 = 1','accent'),
+   a3:B(293,272,150,36,'z_thread_entry'),f2:B(293,336,150,40,'bob_entry'),
+  },edges:{'a1-f1':{from:'a1',to:'f1'},'a2-d2':{from:'a2',to:'d2'},'d2-a3':{from:'d2',to:'a3'},'a3-f2':{from:'a3',to:'f2'}},hot:['d2']};
+const BLK = {type:'anim',id:'blk',title:'只丟掉出錯的 bob，main 接著跑',
+  alt:'bob 寫 kernel_secret，被 MPU 擋下。核心接手，先呼叫處理函式，它返回後核心中止 bob。main 接著跑，讀到的值仍是 42',width:390,height:262,
+  legend:'順序依原始碼和序列埠輸出，沒有量時間。中間的錯誤列印省略。',
+  code:{cite:'zephyr/kernel/fatal.c',lines:['k_sys_fatal_error_handler(reason, esf);','k_thread_abort(thread);']},
+  items:{
+   bob:B(56,60,96,50,'bob','執行中','accent'),mpu:B(196,60,76,50,'MPU'),ks:B(320,60,130,50,'kernel_secret','42'),
+   h:B(56,150,96,50,'處理函式','範例換掉的'),fat:B(196,150,108,50,'核心','z_fatal_error'),main:B(320,150,108,50,'main','等 CPU','warn'),
+   out:T(10,212,'序列埠：',{...L,size:14}),o1:T(10,236,'bob: writing kernel_secret',{...L,size:14}),
+  },
+  edges:{w:{from:'bob',to:'mpu',label:'寫'},ex:{from:'mpu',to:'fat',label:'例外'},call:{from:'fat',to:'h'},ret:{from:'h',to:'fat'},kill:{from:'fat',to:'bob'},rd:{from:'main',to:'ks',label:'讀'}},
+  hidden:['w','ex','call','ret','kill','rd'],
+  steps:[
+   {say:'bob 在跑，準備寫 kernel_secret。main 優先級較低，在等 CPU。',hot:['bob']},
+   {say:'寫入先經過 MPU。這塊記憶體不准非特權寫，所以寫入沒有發生，值還是 42。',show:['w'],set:{mpu:{tone:'red'}},hot:['mpu']},
+   {say:'MPU 讓 CPU 發出例外。CPU 停下 bob 的程式，改跑核心的 z_fatal_error。',hide:['w'],show:['ex'],set:{bob:{sub:'停住',tone:'plain'},fat:{tone:'accent'}},hot:['fat']},
+   {say:'核心先呼叫處理函式。範例的版本只印一行，說出是誰、什麼原因。',line:0,hide:['ex'],show:['call'],set:{o1:{label:'fatal: thread=bob reason=19'}},hot:['h','o1']},
+   {say:'處理函式返回。返回的意思是：不必停住整個系統，丟掉這個執行緒就好。',line:0,hide:['call'],show:['ret'],hot:['ret']},
+   {say:'所以核心中止 bob。它不會回到寫入的下一行，still alive 永遠不會印。',line:1,hide:['ret'],show:['kill'],set:{bob:{sub:'已中止',tone:'mute'}},hot:['bob']},
+   {say:'bob 沒了，輪到 main 跑。它有特權，讀 kernel_secret 不會被擋：仍然是 42。',hide:['kill'],show:['rd'],set:{mpu:{tone:'plain'},fat:{tone:'plain'},main:{sub:'執行中',tone:'accent'},o1:{label:'main: kernel_secret=42'}},hot:['main','ks','o1']},
+  ]};
+
 P.chapter({ series: SER, n: 1 })
   // ── 1 ────────────────────────────────────────────────
   .section('看見一次寫入被擋下', {
@@ -62,6 +98,9 @@ P.chapter({ series: SER, n: 1 })
     },
   })
   .p('<code>mrs</code> 把特殊暫存器讀到一般暫存器，<code>msr</code> 寫回去。這裡做的事就是 <code>CONTROL |= 1</code>。同時把這個狀態記在執行緒自己的 <code>arch.mode</code>，換人再換回來時，核心才知道要不要再降級。在這之前，同一個函式已經做好兩件事：依 alice／bob 的設定寫好 MPU（下一回），並把堆疊指標換到執行緒自己的堆疊。')
+  .p('下圖比較兩種執行緒第一次上場的路。看 bob 在哪一步離開特權框：')
+  .fig(BIRTH)
+  .p('bob 自己的程式從第一行起就在非特權框裡。用 GDB 停在 alice 的函式，看到的狀態也一樣：')
   .fig({
     type: 'struct', id: 'reg', name: 'alice 執行自己的函式時（GDB，B14）',
     fields: [
@@ -81,26 +120,21 @@ P.chapter({ series: SER, n: 1 })
     problem: '硬體擋下寫入後會發出例外。核心接手後要決定：停掉整個系統，還是只丟掉 bob？Zephyr 把這個決定交給一個可以換掉的函式。' })
   .code({
     file: F.APP, fn: 'void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)', title: '範例換掉的處理函式',
-    focus: { p: { has: 'printk("fatal: thread=%s reason=%u\\n"', refs: ['c-h'] } },
+    focus: { p: { has: 'printk("fatal: thread=%s reason=%u\\n"', refs: ['blk-h'] } },
   })
   .code({
     file: F.FAT, fn: 'void z_fatal_error(unsigned int reason, const struct arch_esf *esf)', title: 'z_fatal_error（節錄）',
     from: 'k_sys_fatal_error_handler(reason, esf);', to: 'k_thread_abort(thread);',
     skip: [['/* If the system fatal error handler returns', '#endif /*CONFIG_ARCH_HAS_NESTED_EXCEPTION_DETECTION */']],
     focus: {
-      h: { has: 'k_sys_fatal_error_handler(reason, esf);', refs: ['c-h'] },
-      a: { has: 'k_thread_abort(thread);', refs: ['c-a'] },
+      h: { has: 'k_sys_fatal_error_handler(reason, esf);', refs: ['blk-h'] },
+      a: { has: 'k_thread_abort(thread);', refs: ['blk-bob'] },
     },
   })
   .p('<code>z_fatal_error</code> 先呼叫處理函式。<b>函式一返回</b>，核心就中止目前的執行緒。預設的處理函式不返回，而是停住系統；範例改成只印一行就返回。')
-  .fig({
-    type: 'chain', id: 'chain', items: [
-      { id: 'c-hw', fn: 'MPU fault（硬體例外）', depth: 0, cls: 'bad' },
-      { id: 'c-f', fn: 'z_fatal_error(19, …)', depth: 1, note: '19 = 資料存取違規' },
-      { id: 'c-h', fn: 'k_sys_fatal_error_handler()', depth: 2, note: '印一行，返回' },
-      { id: 'c-a', fn: 'k_thread_abort(bob)', depth: 2, cls: 'hot', note: '只丟掉 bob' },
-    ],
-  })
+  .p('下圖從 bob 要寫的那一刻開始。看誰停下來，誰接著跑：')
+  .fig(BLK)
+  .p('19 是「資料存取違規」的代號。整個過程只有 bob 停下，核心和 main 都沒有受影響。')
   .aside('預設版本在 <code>zephyr/kernel/fatal.c</code> 裡標成 <code>__weak</code>：程式裡另外定義同名函式時，連結器用你的版本。它的最後一步是停住系統。實際產品要停機、重開或只中止執行緒，是系統設計的選擇。', { title: '進階（可跳過）：__weak 預設值', kind: 'deep' })
   .conclude('處理函式返回後，核心只中止出錯的執行緒；main 接著印出 kernel_secret 仍是 42。',
     { proof: 'GDB：<code>fault handler: reason=19 kernel_secret=42</code>（<code>verify/ch10-deny.gdb</code>）', cite: [F.FAT, '__weak void k_sys_fatal_error_handler'] })

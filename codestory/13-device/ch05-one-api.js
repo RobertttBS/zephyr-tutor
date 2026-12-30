@@ -10,6 +10,43 @@ const D = 'zephyr/drivers/serial/uart_stellaris.c';
 const DC = 'zephyr/kernel/device.c';
 const APP = 'apps/device/src/main.c';
 
+// 補圖：座標圖的資料（poly、gate）
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 15, label, ...o });
+const B = (x, y, w, h, label, sub, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...(sub ? { sub } : {}), ...o });
+const FR = (x1, y1, x2, y2) => ({ shape: 'box', x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: x2 - x1, h: y2 - y1 });   // 外框
+const L = { anchor: 'start' }, SM = { size: 14 };
+const POLY = { type: 'anim', id: 'poly', title: '同一行呼叫，查到哪張表就走到哪裡',
+  alt: '傳 con 時，say() 查到 Stellaris 的函式表，走到 uart_stellaris_poll_out，字元到 UART0。傳 ram 時查到另一張表，走到 ram_uart_poll_out，字元存進 ram_buf', width: 390, height: 372,
+  legend: '輸出和兩張表的 poll_out 都在 B16 實測。結尾的 \\r\\n 省略沒畫。',
+  code: { cite: 'apps/device/src/main.c', lines: ['say(con, "say: hello\\r\\n");', 'say(ram, "hello");', 'uart_poll_out(dev, *s++);'] },
+  items: {
+    say: B(195, 30, 200, 46, 'say()', '還沒被呼叫'),
+    d0: B(99, 116, 182, 46, 'con', 'UART0 的 struct device'), d1: B(291, 116, 182, 46, 'ram', '自製的 struct device'),
+    t0: B(99, 200, 182, 46, 'Stellaris 的表', 'poll_out 這一格'), t1: B(291, 200, 182, 46, 'ram_uart 的表', 'poll_out 這一格'),
+    f0: B(99, 282, 182, 40, 'driver 的函式', 'uart_stellaris_poll_out'), f1: B(291, 282, 182, 40, 'driver 的函式', 'ram_uart_poll_out'),
+    r0: B(99, 346, 182, 40, 'UART0', '還沒收到字'), r1: B(291, 346, 182, 40, 'ram_buf', '空的，len = 0'),
+  },
+  edges: { c0: { from: 'say', to: 'd0' }, c1: { from: 'say', to: 'd1' }, a0: { from: 'd0', to: 't0', label: 'dev->api' }, a1: { from: 'd1', to: 't1', label: 'dev->api' }, p0: { from: 't0', to: 'f0', label: '跳過去' }, p1: { from: 't1', to: 'f1', label: '跳過去' }, w0: { from: 'f0', to: 'r0' }, w1: { from: 'f1', to: 'r1' } },
+  hidden: ['c0', 'c1', 'a0', 'a1', 'p0', 'p1', 'w0', 'w1'],
+  steps: [
+    { say: 'say() 只會做一件事：把字元一個一個交給 uart_poll_out。它不認得任何 driver。', line: 2, hot: ['say'] },
+    { say: '第一次傳入 con。', line: 0, set: { say: { sub: 'dev = con', tone: 'accent' } }, show: ['c0'], hot: ['c0'] },
+    { say: 'uart_poll_out 看 con 的 api，找到 Stellaris 的函式表。', line: 2, show: ['a0'], hot: ['a0'] },
+    { say: '表裡的 poll_out 是 uart_stellaris_poll_out。跳過去，字元寫進 UART0。後面的字元都走同一條路。', line: 2, set: { r0: { sub: '收到 say: hello', tone: 'ok' } }, show: ['p0', 'w0'], hot: ['p0', 'r0'] },
+    { say: '第二次只換傳入的東西：ram。say() 一個字都沒改。', line: 1, set: { say: { sub: 'dev = ram' } }, hide: ['c0', 'a0', 'p0', 'w0'], show: ['c1'], hot: ['c1'] },
+    { say: '同一行 uart_poll_out，這次看 ram 的 api，找到另一張表。', line: 2, show: ['a1'], hot: ['a1'] },
+    { say: '這張表的 poll_out 是 ram_uart_poll_out。五個字元存進 ram_buf，沒有碰到硬體。', line: 2, set: { r1: { sub: 'hello，len = 5', tone: 'ok' } }, show: ['p1', 'w1'], hot: ['p1', 'r1'] },
+  ] };
+const GATE = { type: 'tree', id: 'gate', title: '失敗記在 state，但送字的那條路不經過 state',
+  alt: 'broken_uart 的 state 記著初始化失敗。device_is_ready 和 device_get_binding 看 state，所以擋下。uart_poll_out 看 api，直接跳到 ram_uart_poll_out，照樣寫入', width: 390, height: 316,
+  legend: '結果都在 B16 實測。橘色這條路知道裝置壞了，紅色這條路不知道。',
+  items: {
+    card: FR(4, 102, 386, 196), h: T(195, 182, 'broken_uart', SM),
+    q1: B(98, 34, 180, 48, 'device_is_ready', 'device_get_binding 也是'), q2: B(292, 34, 180, 48, 'uart_poll_out', '送一個字元'),
+    st: B(98, 138, 176, 48, 'state', 'initialized = false', { tone: 'warn' }), api: B(292, 138, 176, 48, 'api', '函式表，填好了'),
+    r1: B(98, 276, 180, 50, '擋下', '回傳 0，另一個回傳 NULL', { tone: 'warn' }), r2: B(292, 276, 180, 50, 'ram_uart_poll_out', '照樣寫入，len = 1', { tone: 'red' }),
+  }, edges: { 'q1-st': { from: 'q1', to: 'st' }, 'q2-api': { from: 'q2', to: 'api' }, 'st-r1': { from: 'st', to: 'r1' }, 'api-r2': { from: 'api', to: 'r2' } }, hot: [] };
+
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回看到，三個 UART 在開機時初始化好，console 掛到 UART0。應用程式呼叫的是 <code>uart_poll_out(dev, c)</code>，它不知道 <code>dev</code> 是哪一家的硬體。')
   .section('用函式表描述一類硬體', {
@@ -105,26 +142,18 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     problem: '<code>say()</code> 只認得 <code>struct device</code> 和 UART API。要確認它傳 UART0 時真的上硬體，傳 ram_uart 時真的寫陣列。' })
   .code({
     file: APP, fn: 'static void say(const struct device *dev, const char *s)',
-    focus: { o: { has: 'uart_poll_out(dev, *s++);', refs: ['y-a', 'y-b'] } },
+    focus: { o: { has: 'uart_poll_out(dev, *s++);', refs: ['poly-say', 'poly-t0', 'poly-t1'] } },
   })
   .code({
     file: APP, fn: 'int main(void)', from: 'const struct device *con = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));', to: 'printk("ram: buf=%s len=%u\\n", ram_buf, (unsigned int)ram_data.len);', title: 'main（前半）',
     focus: {
-      c: { has: 'say(con, "say: hello\\r\\n");', refs: ['y-a'] },
-      m: { has: 'say(ram, "hello");', refs: ['y-b'] },
+      c: { has: 'say(con, "say: hello\\r\\n");', refs: ['poly-d0', 'poly-r0'] },
+      m: { has: 'say(ram, "hello");', refs: ['poly-d1', 'poly-r1'] },
     },
   })
-  .p(`<code>DEVICE_GET(ram_uart)</code> 和 <code>DEVICE_DT_GET</code> 一樣，都是取變數位址。同一個 <code>say()</code>，第一次走到 ${r('y-a', '硬體')}，第二次走到 ${r('y-b', '陣列')}。`)
-  .fig({
-    type: 'table', id: 'y', title: '同一個 say()，兩個終點',
-    cols: ['傳入的 dev', '實際執行', '寫到哪裡'],
-    rows: [
-      { id: 'y-a', cells: ['con', 'uart_stellaris_poll_out', 'UART0'] },
-      { id: 'y-b', cells: ['ram', 'ram_uart_poll_out', 'ram_buf'], cls: 'hot' },
-    ],
-    caption: 'say() 裡只有一行 uart_poll_out。',
-  })
-  .p('在 QEMU 上執行，序列埠看到：<code>say: hello</code> 和 <code>ram: buf=hello len=5</code>。第二行證明字元真的進了陣列。')
+  .p(`<code>DEVICE_GET(ram_uart)</code> 和 <code>DEVICE_DT_GET</code> 一樣，都是取變數位址。同一個 <code>say()</code>，第一次走到 ${r('poly-r0', '硬體')}，第二次走到 ${r('poly-r1', '陣列')}。看兩次在哪一步開始分開：`)
+  .fig(POLY)
+  .p('兩次在查 <code>dev->api</code> 那一步才分開，<code>say()</code> 沒有參與選擇。在 QEMU 上執行，序列埠看到：<code>say: hello</code> 和 <code>ram: buf=hello len=5</code>。第二行證明字元真的進了陣列。')
   .conclude('say() 不判斷是哪一種 driver，換一個 dev 就換一個實作。',
     { proof: 'GDB：<code>con poll_out is stellaris=1 ram poll_out is ram=1</code>；序列埠 <code>ram: buf=hello len=5</code>' })
 
@@ -147,6 +176,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     file: U, fn: 'static inline int z_impl_uart_err_check(const struct device *dev)',
     focus: { n: { has: 'if (api->err_check == NULL) {', refs: ['z-e'] } },
   })
+  .p('把這幾個動作放在一起。下圖左右兩條路用的是同一個壞掉的裝置，看哪一條經過 state：')
+  .fig(GATE)
+  .p('左邊會讀到失敗的紀錄，右邊從頭到尾沒有讀。實測的四個結果：')
   .fig({
     type: 'table', id: 'z', title: 'B16 的實測結果',
     cols: ['動作', '結果'],
@@ -162,7 +194,7 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
   .conclude('init 失敗只記在 state，device_is_ready 和 device_get_binding 會看它；uart_poll_out 不看，使用前要自己檢查。',
     { proof: '序列埠：<code>ready: con=1 ram=1 broken=0</code>、<code>broken: init_res=5 binding=0</code>、<code>broken: len=1</code>、<code>err_check: ram=-88</code>' })
 
-  .verify('<p>在 <code>~/zephyrproject</code> 建置並執行（<code>&lt;repo&gt;</code> 換成本教材 repo 的路徑）：</p><pre>west build -b qemu_cortex_m3 \\\n  &lt;repo&gt;/apps/device \\\n  -d build-device-app\nwest build -d build-device-app -t run</pre><p>開機橫幅 <code>*** Booting Zephyr OS …</code> 之後的輸出：</p><pre>say: hello\nram: buf=hello len=5\nready: con=1 ram=1 broken=0\nbroken: init_res=5 binding=0\nbroken: len=1\nerr_check: ram=-88</pre>',
+  .verify('<p>在 <code>~/zephyrproject</code> 建置並執行（<code>&lt;repo&gt;</code> 換成本教材 repo 的路徑）：</p><pre>west build -b qemu_cortex_m3 \\\n  &lt;repo&gt;/apps/device \\\n  -d build-device-app\nwest build -d build-device-app \\\n  -t run</pre><p>開機橫幅 <code>*** Booting Zephyr OS …</code> 之後的輸出：</p><pre>say: hello\nram: buf=hello len=5\nready: con=1 ram=1 broken=0\nbroken: init_res=5 binding=0\nbroken: len=1\nerr_check: ram=-88</pre>',
     { fig: {
       type: 'table', id: 'v', title: '全系列回顧：一次輸出經過的東西', cols: ['回', '內容'],
       rows: [

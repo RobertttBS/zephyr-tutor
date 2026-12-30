@@ -17,6 +17,51 @@ const SWH = 'zephyr/arch/arm/core/cortex_m/swap_helper.S';
 const MK = 'zephyr/arch/arm/core/cortex_m/Kconfig';
 const SWI = 'zephyr/include/zephyr/arch/arm/arm-m-switch.h';
 
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字和 BAR 的 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const BAR = (x, y, w, label, tone, h = 28) => ({ shape: 'bar', x, y, w, h, ...(label ? { label } : {}), ...(tone ? { tone } : {}) });
+const V = (x, y, h, tone) => ({ shape: 'vline', x, y, h, ...(tone ? { tone } : {}) });
+
+const PEND = {type:'timeline',id:'pend',title:'掛號之後，要等擋板拿掉才進得來',
+ alt:'寫 ICSR 時 PENDSVSET 變 1，但 BASEPRI 還是 0x20，main 繼續跑。寫 BASEPRI 變 0 後，PendSV 才進來，PENDSVSET 由硬體清回 0',
+ width:390,height:276,
+ legend:'長度不按比例。寫 BASEPRI 到進入 PendSV 這一小段沒有停下來量，由指令和前後的實測值推得。',
+ items:{
+  v1:V(150,144,200),v2:V(236,144,200),v3:V(296,144,200),
+  t1:T(150,14,'寫 ICSR'),u1:T(150,32,'0xfc6'),t2:T(236,14,'寫 BASEPRI'),u2:T(236,32,'0xfca'),t3:T(338,14,'PendSV 進來'),u3:T(338,32,'isb 0xfce'),
+  n1:T(8,68,'BASEPRI',L),b1:BAR(84,68,152,'0x20：擋住','warn'),b2:BAR(236,68,146,'0：不擋','ok'),
+  n2:T(8,116,'掛號位元',L),p0:BAR(84,116,66,'0'),p1:BAR(150,116,146,'1：已掛號，等著','warn'),p2:BAR(296,116,86,'0：硬體清掉'),
+  n3:T(8,164,'正在跑',L),r1:BAR(84,164,212,'main','accent'),r2:BAR(296,164,86,'PendSV','accent'),
+  n4:T(8,212,'PSP',L),s1:BAR(84,212,212,'0x20001018'),s2:BAR(296,212,86,'0x20000ff8'),
+  k:T(8,256,'掛號位元就是 ICSR 的 PENDSVSET（bit 28）。',L),
+ },edges:{},hot:['p1']};
+
+const ISR = {type:'anim',id:'isr',title:'PendSV 排在所有中斷後面，才不會存錯人',
+ alt:'執行緒 L 被中斷 A 打斷，A 借用 L 的 r4 到 r11，又被中斷 B 打斷。B 掛號 PendSV，但要等 B 和 A 都返回，r4 到 r11 還原後，PendSV 才進來存 L，換到 H',
+ width:390,height:322,
+ legend:'假想的例子，B1 沒有發生。順序依原始碼和 ARMv7-M 的例外規則，沒有量時間，長度不按比例。中斷 B 比 A 優先，PendSV 最不優先。',
+ items:{
+  nb:T(8,30,'中斷 B',L),na:T(8,72,'中斷 A',L),np:T(8,114,'PendSV',L),nt:T(8,156,'執行緒',L),
+  L1:BAR(72,156,46,'L','accent'),
+  A1:BAR(118,72,56,'A','accent'),B1:BAR(174,30,58,'B','accent'),A2:BAR(232,72,60,'A','accent'),
+  W:BAR(224,114,68,'掛號中','warn'),P:BAR(292,114,48,'換人','accent'),H:BAR(340,156,42,'H','accent'),
+  fr:B(195,246,374,124),h0:T(20,208,'L 的 r0–r3、pc 等 8 個',L),h1:T(20,250,'L 的 r4–r11',L),
+  w0:B(282,208,180,30,'CPU 裡',{tone:'accent'}),w1:B(282,250,180,30,'CPU 裡',{tone:'accent'}),
+  h2:T(20,288,'下一個該跑：',L),w2:T(114,288,'L',L),
+ },edges:{},hidden:['A1','B1','A2','W','P','H'],
+ steps:[
+  {say:'低優先級的執行緒 L 在跑。它的暫存器全部在 CPU 裡。',hot:['L1']},
+  {say:'中斷 A 進來。硬體把 L 的 8 個暫存器推到 L 的堆疊。',show:['A1'],set:{w0:{label:'L 的堆疊',tone:'ok'}},hot:['A1','w0']},
+  {say:'A 是 C 函式，要借用 r4–r11，所以先把 L 的值壓進中斷堆疊。CPU 裡現在是 A 的值。',set:{w1:{label:'中斷堆疊（A 壓的）',tone:'warn'}},hot:['w1']},
+  {say:'更急的中斷 B 打斷 A，叫醒高優先級的執行緒 H。下一個該跑的變成 H。',show:['B1'],set:{w2:{label:'H'}},hot:['B1','w2']},
+  {say:'B 結束前發現該換人，就掛號 PendSV。但 A 還沒做完，PendSV 比 A 不優先，只能等。',show:['W','A2'],hot:['W']},
+  {say:'A 返回前，把 r4–r11 還給 CPU。如果 PendSV 早一點進來，存到的就會是 A 的值。',set:{w1:{label:'CPU 裡',tone:'accent'}},hot:['w1','A2']},
+  {say:'沒有中斷了，PendSV 才進來。這時 r4–r11 是 L 的，存進 L 的 k_thread 才正確。',show:['P'],set:{w1:{label:'L 的 k_thread',tone:'ok'}},hot:['P','w1']},
+  {say:'PendSV 換上 H。L 的暫存器都存好了，之後輪到它就能接著跑。',show:['H'],hot:['H']},
+ ]};
+
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，main 和 idle 的堆疊在連結期就配好：main 1024 B、idle 256 B，頂端各放一塊 TLS，<code>B1</code> 沒有任何溢位保護。' +
           '到這裡，一個執行緒的身分（<code>struct k_thread</code>）、狀態（<code>thread_state</code>）、堆疊都齊了。現在讓它們動起來：看 <code>B1</code> 唯一的一次換人。')
@@ -164,17 +209,8 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     caption: 'ICSR 的低 9 位是 VECTACTIVE：目前正在處理的例外編號。14 就是 PendSV。',
   })
   .p('把這幾條指令排成時間軸，就看得出「掛號」和「進來」是兩件事。位址來自 objdump：')
-  .fig({
-    type: 'table', id: 'tl', title: '從掛號到進來：每條指令執行完之後的狀態（B1）',
-    cols: ['剛執行完', 'BASEPRI', 'PENDSVSET', '正在跑', 'PSP'],
-    rows: [
-      { cells: ['寫 ICSR 之前（停在 <code>0xfc6</code>）', '<code>0x20</code>', '0', 'main', '<code>0x20001018</code>'] },
-      { cells: ['<code>0xfc6</code> 寫 ICSR：掛號', '<code>0x20</code>', '1', 'main（PendSV 被擋著）', '<code>0x20001018</code>'] },
-      { cells: ['<code>0xfca</code> 寫 BASEPRI：拿掉擋板', '<code>0x0</code>', '1', 'main，下一條是 <code>0xfce</code> <code>isb</code>', '<code>0x20001018</code>'] },
-      { cells: ['硬體進入例外（停在 <code>0x808</code>）', '<code>0x0</code>', '0', 'PendSV', '<code>0x20000ff8</code>'], cls: 'hot' },
-    ],
-    caption: '掛號發生在第 2 列，進來發生在第 4 列。第 3 列沒有停下來量，是由指令和前後兩列推得的。',
-  })
+  .fig(PEND)
+  .p(`${r('pend-p1', '掛號位元變成 1')} 之後，main 還在跑，因為 BASEPRI 還擋著。<code>BASEPRI</code> 歸 0，PendSV 才進來，PSP 也才往下移。`)
   .p('接下來要用到一個名詞。Cortex-M 有兩種執行模式：跑一般程式時是<b>執行緒模式</b>（thread mode），處理例外和中斷時是 <b>handler 模式</b>。main 在執行緒模式，PendSV 在 handler 模式。',
      { cite: ['zephyr/arch/arm/include/cortex_m/exception.h', '#define EXC_RETURN_MODE_HANDLER'] })
   .p(`ICSR 的 3 個值可以一個欄位一個欄位拆開看。寫入前 <code>0x800</code> 只有 bit 11（RETTOBASE），它只在 handler 模式有意義，這裡可以忽略。` +
@@ -208,6 +244,9 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
      { cite: [SWH, 'The PendSV exception is the only execution context in the system that can'] })
   .p('「等中斷處理函式返回，r4–r11 才確定還原」這個限制，原始碼的註解也有寫。那段註解屬於另一套換人機制 <code>USE_SWITCH</code> 的函式，<code>B1</code> 不會呼叫它，但限制相同。',
      { cite: [SWI, 'arm_m_exc_exit().  By running after the ISR return, it'] })
+  .p(`下圖把這個限制演一次：兩個中斷疊在一起，其中一個發現該換人。注意 ${r('isr-w1', 'L 的 r4–r11 在哪裡')}，以及 PendSV 等到什麼時候才進來：`)
+  .fig(ISR)
+  .p('PendSV 最不優先，所以它進來時，所有中斷處理函式都已經返回，CPU 裡的 r4–r11 一定是被打斷的執行緒的。')
   .p('被中斷搶走時，暫存器分別在哪裡？和 main 這次比，只有開頭不同：')
   .fig({
     type: 'table', id: 'pre', title: '自己讓出 vs 被中斷搶走',

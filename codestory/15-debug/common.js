@@ -1,8 +1,12 @@
 const S = require('../../tools/code-story/scripts/story-lib.js');
 const project = build => S.project({ root: require('os').homedir() + '/zephyrproject',
   config: `${require('os').homedir()}/zephyrproject/${build}/zephyr/.config` });
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' }, R = { anchor: 'end' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
 module.exports = {
-  project,
+  project, T, L, R, B,
   r: (id, h) => `<span data-ref="${id}">${h}</span>`,
   APP: 'apps/debug/src/main.c',
   SEM: 'zephyr/kernel/sem.c',

@@ -26,6 +26,54 @@ const stackAfter = [
   { id: 'f-used', label: '用過的', sub: '更高位址', w: 3, cls: 'data' },
 ];
 
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字和 BAR 的 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+
+const SP = {type:'anim',id:'sp',title:'PendSV 站在 MSP 上，PSP 只是一個可以改的數字',
+ alt:'main 用 PSP。進入 PendSV 時硬體把 8 個暫存器推到 main 的堆疊，再改用 MSP。PendSV 存下舊 PSP，換成 idle 的 PSP，bx lr 從 idle 的堆疊彈出',
+ width:390,height:372,
+ legend:'藍框是 CPU 現在用的堆疊指標。越上面位址越高，堆疊往下長，大小不按比例。程式碼節錄自 PendSV，中間省略很多行；最後兩步的細節在第 6 回。',
+ code:{cite:'zephyr/arch/arm/core/cortex_m/swap_helper.S',lines:['mrs ip, PSP','stmia r0, {r4-r11, ip}','ldmia r0, {r4-r11, ip}','msr PSP, ip','bx lr']},
+ items:{
+  c1:B(66,116,120,168),c2:B(195,116,120,168),c3:B(324,116,120,168),
+  t1:T(66,18,'main 的堆疊'),t2:T(195,18,'中斷堆疊'),t3:T(324,18,'idle 的堆疊'),
+  m1:B(66,66,104,48,'先前用過的'),m2:B(66,124,104,48,'8 個暫存器',{sub:'硬體推的',tone:'ok'}),
+  i1:B(324,66,104,48,'TLS'),i2:B(324,124,104,48,'8 個暫存器',{sub:'建立時放的',tone:'ok'}),
+  e2:T(195,66,'空的'),
+  psp:B(66,254,120,48,'PSP',{sub:'0x20001018',tone:'accent'}),
+  msp:B(195,254,120,48,'MSP',{sub:'0x20000b58'}),
+  who:T(12,306,'CPU 現在用 PSP，在跑 main',{...L,size:16,tone:'accent'}),
+  sv:T(12,344,'main 的 k_thread：psp = 還沒存',{...L,size:16}),
+ },
+ edges:{'psp-m1':{from:'psp',to:'m1'},'psp-m2':{from:'psp',to:'m2'},'psp-i2':{from:'psp',to:'i2'},'psp-i1':{from:'psp',to:'i1'},'msp-e2':{from:'msp',to:'e2'}},
+ hidden:['m2','psp-m2','psp-i2','psp-i1'],
+ steps:[
+  {say:'main 在跑。執行緒用的堆疊指標是 PSP，它指著 main 的堆疊用到哪裡。',hot:['psp']},
+  {say:'PendSV 要進來了。硬體先把 main 的 8 個暫存器推到 main 的堆疊，PSP 往下移 32 B。',show:['m2','psp-m2'],hide:['psp-m1'],set:{psp:{sub:'0x20000ff8'}},hot:['m2','psp']},
+  {say:'接著硬體改用 MSP，開始跑 PendSV。之後要用堆疊，都用中斷堆疊；PSP 停在原地不動。',set:{psp:{tone:'plain'},msp:{tone:'accent'},who:{label:'CPU 現在用 MSP，在跑 PendSV'}},hot:['msp']},
+  {say:'PendSV 把 PSP 當成普通數字讀出來，和 r4–r11 一起存進 main 的 k_thread。',line:1,set:{sv:{label:'main 的 k_thread：psp = 0x20000ff8'}},hot:['sv']},
+  {say:'再把 PSP 改成 idle 存著的值。PendSV 自己站在 MSP 上，所以換掉 PSP 不會影響自己。',line:3,set:{psp:{x:324,sub:'0x20000c28'}},hide:['psp-m2'],show:['psp-i2'],hot:['psp']},
+  {say:'bx lr 之後，硬體從 PSP 彈出 idle 的 8 個暫存器，PSP 往上移 32 B。CPU 又改用 PSP。',line:4,set:{psp:{sub:'0x20000c48',tone:'accent'},msp:{tone:'plain'},who:{label:'CPU 現在用 PSP，在跑 idle'}},hide:['i2','psp-i2'],show:['psp-i1'],hot:['psp']},
+ ]};
+
+const WHOLE = {type:'tree',id:'whole',title:'main 被換下後，每一項狀態放在哪裡',
+ alt:'左邊是 z_main_thread，有 thread_state、callee_saved 的 r4 到 r11、callee_saved.psp 和 arch。psp 指向右邊 z_main_stack 上的硬體 frame，由下往上是 r0 到 r3、r12、lr、pc、xPSR',
+ width:390,height:352,
+ legend:'綠色是硬體推的，藍色是 PendSV 存的，沒有顏色的是 C 程式寫的。右邊越上面位址越高，大小不按比例。值都是實測。',
+ items:{
+  k:B(100,162,184,268),tk:T(100,314,'z_main_thread'),
+  st:B(100,60,164,48,'thread_state',{sub:'0x08（DEAD）'}),
+  ar:B(100,120,164,48,'arch',{sub:'basepri 0，回傳值 -11'}),
+  cs:B(100,196,164,48,'callee_saved',{sub:'r4–r11',tone:'accent'}),
+  ps:B(100,258,164,48,'callee_saved.psp',{sub:'0x20000ff8',tone:'accent'}),
+  s:B(302,162,160,268),ts:T(302,314,'z_main_stack'),
+  u:B(302,56,136,36,'先前用過的'),
+  f7:B(302,98,136,30,'xPSR',{tone:'ok'}),f6:B(302,132,136,30,'pc = 0xfce',{tone:'ok'}),f5:B(302,166,136,30,'lr = 0x12c9',{tone:'ok'}),f4:B(302,200,136,30,'r12',{tone:'ok'}),f0:B(302,248,136,46,'r0–r3',{sub:'最低位址是 r0',tone:'ok'}),
+  zz:T(195,340,'只要有 z_main_thread 的位址，就找得回全部。'),
+ },edges:{'ps-f0':{from:'ps',to:'f0'}},hot:['ps']};
+
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，main 結束時，<code>update_cache</code> 把 <code>_kernel.ready_q.cache</code> 改成 idle；<code>arch_swap</code> 在 main 的 <code>arch</code> 存下 BASEPRI key 0 和 <code>-EAGAIN</code>，寫 ICSR 掛號 PendSV，BASEPRI 一歸 0，PendSV 就進來了。' +
           '現在 CPU 停在 <code>z_arm_pendsv</code> 的第一條指令。')
@@ -59,19 +107,10 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     ],
     caption: 'pc 那一格是 0xfce：上一回看到的 isb 指令。lr 那一格是 0x12c9：arch_swap 返回後要回到 z_thread_halt 的位址。',
   })
-  .p('這裡要先看懂兩個堆疊指標在 PendSV 期間的分工，才會明白為什麼後面的組語怎麼跑都不會弄亂執行緒的堆疊：')
-  .fig({
-    type: 'table', id: 'spmap', title: 'PendSV 換人時的 MSP vs PSP 分工',
-    cols: ['時間點', '用哪支堆疊指標', '指在哪裡', '為什麼不會踩到對方'],
-    rows: [
-      { cells: ['① 被打斷前（執行緒模式）', '<b>PSP</b>', '舊執行緒（main）的堆疊', '一般執行緒固定用 PSP'] },
-      { cells: ['② 硬體進入 PendSV', '硬體推入 <b>PSP</b>，再切去 <b>MSP</b>', 'PSP 降低 32 B；MSP 在中斷堆疊頂端', '8 個暫存器留在舊執行緒自己的堆疊頂'], cls: 'hot' },
-      { cells: ['③ PendSV 執行期間（handler 模式）', '<b>MSP</b>（<code>z_interrupt_stacks</code>）', 'MSP 供例外或巢狀中斷使用', '<b>PSP 完全靜止不動</b>：第 3 節讀出的 PSP 必是 ② 剛推完的位置'] },
-      { cells: ['④ <code>msr PSP, ip</code> → <code>bx lr</code>', '硬體從新 <b>PSP</b> 彈出，切回執行緒模式', '新執行緒（idle）的堆疊，PSP 升高 32 B', '依 <code>EXC_RETURN</code> bit 2 = 1 選新 PSP 彈出 8 格'] },
-    ],
-    caption: '口訣：PendSV 自己站在 MSP 上工作，把 PSP 當成純粹的資料指標——先讀出舊執行緒的 PSP 存好，再換成新執行緒的 PSP。',
-  })
-  .p('硬體在 ② 切去 MSP 的同時，還把一個特殊值放進 lr，叫做 EXC_RETURN，記錄「返回時要回到哪一種模式、用哪一個堆疊」。進入 PendSV 時 lr 是 <code>0xfffffffd</code>。' +
+  .p('這裡要先看懂兩個堆疊指標在 PendSV 期間的分工，才會明白為什麼後面的組語怎麼跑都不會弄亂執行緒的堆疊。下圖是整次換人，看'+r('sp-psp', 'PSP')+'和'+r('sp-msp', 'MSP')+'誰是藍色：')
+  .fig(SP)
+  .p('PendSV 自己站在 MSP 上工作，把 PSP 當成純粹的資料：先讀出舊執行緒的存好，再換成新執行緒的。這段期間如果又有中斷插隊，它的 frame 也推在 MSP 上，PSP 一樣不動。所以第 3 節讀出的 PSP，一定是硬體剛推完 8 格的位置。')
+  .p('硬體切去 MSP（第 3 步）的同時，還把一個特殊值放進 lr，叫做 EXC_RETURN，記錄「返回時要回到哪一種模式、用哪一個堆疊」。進入 PendSV 時 lr 是 <code>0xfffffffd</code>。' +
      '把它想成一張「返回票」：它長得像位址，但不是程式位址。之後 <code>bx lr</code> 跳向它時，CPU 認出這張票，就做例外返回（彈出 8 個字），而不是跳到那個位址。',
      { cite: [['zephyr/arch/arm/include/cortex_m/exception.h', '* It is used to perform an exception return and to detect possible state'], ['zephyr/arch/arm/include/cortex_m/exception.h', '#define EXC_RETURN_INDICATOR_PREFIX            (0xFFU << 24)']] })
   .fig({
@@ -157,26 +196,10 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     goal: '能指出 main 被換下時，每一個暫存器和每一項狀態存在哪一個位址。',
     problem: '前三節的資料分散在三個地方：main 的堆疊、<code>callee_saved</code>、還有上一回 <code>arch_swap</code> 寫的 <code>arch</code>。' +
       '這一章開頭的問題是「一個執行緒被換下 CPU 時，它的狀態存在哪裡？」現在可以把它們拼起來，完整回答。' })
-  .p(`從 <code>struct k_thread</code> 出發，順著指標就能找回一切：${r('w-cs', '<code>callee_saved</code>')} 有 r4–r11，它的 ${r('w-psp', '<code>psp</code>')} 指向堆疊上的 ${r('w-frame', '硬體 frame')}，frame 裡有 r0–r3、r12、lr、pc、xPSR。` +
-     `${r('w-arch', '<code>arch</code>')} 記著換下前的中斷遮罩，${r('w-state', '<code>thread_state</code>')} 記著它還能不能跑。`)
-  .fig({
-    type: 'memory', id: 'whole', title: 'main 被換下時的完整狀態（B1，寬度是示意）',
-    regions: [
-      { id: 'w-state', label: 'thread_state', sub: '0x08', w: 4, cls: 'meta' },
-      { id: 'w-cs', label: 'callee_saved', sub: 'r4–r11', w: 4, cls: 'hot' },
-      { id: 'w-psp', label: 'psp', sub: '0x20000ff8', w: 3, cls: 'hot' },
-      { id: 'w-arch', label: 'arch', sub: 'basepri 0 · -11', w: 4, cls: 'info' },
-      { id: 'w-gap', label: '⋯', sub: 'RAM', w: 1, cls: 'dim' },
-      { id: 'w-frame', label: '硬體 frame', sub: '32 B', w: 5, cls: 'hot' },
-      { id: 'w-stk', label: '堆疊其餘', w: 4, cls: 'data' },
-    ],
-    ptrs: [ { id: 'w-ptr', label: 'psp 指到這裡', at: 'w-frame' } ],
-    spans: [
-      { id: 'w-kt', label: 'z_main_thread', from: 'w-state', to: 'w-arch', side: 'bottom' },
-      { id: 'w-ms', label: 'z_main_stack', from: 'w-frame', to: 'w-stk', side: 'bottom' },
-    ],
-    caption: '左半是 z_main_thread（.bss），右半是 z_main_stack（noinit）。硬體 frame 裡依序是 r0–r3、r12、lr、pc、xPSR。要從左半找到這塊 frame，靠的就是 callee_saved.psp 這一格。',
-  })
+  .p(`從 <code>struct k_thread</code> 出發，順著指標就能找回一切：${r('whole-cs', '<code>callee_saved</code>')} 有 r4–r11，它的 ${r('whole-ps', '<code>psp</code>')} 指向堆疊上的 ${r('whole-f0', '硬體 frame')}，frame 裡有 r0–r3、r12、lr、pc、xPSR。` +
+     `${r('whole-ar', '<code>arch</code>')} 記著換下前的中斷遮罩，${r('whole-st', '<code>thread_state</code>')} 記著它還能不能跑。`)
+  .fig(WHOLE)
+  .p('左邊的 <code>z_main_thread</code> 在 <code>.bss</code>，右邊的 <code>z_main_stack</code> 在 <code>noinit</code>。兩塊記憶體之間，只靠 <code>callee_saved.psp</code> 這一格連起來。')
   .p('換句話說，<b>一個被換下的執行緒，在 CPU 上沒有留下任何東西</b>。要讓它回來，只需要 <code>struct k_thread</code> 的位址。下一回 PendSV 對 idle 做的，就是反過來的動作。')
   .aside('main 這次是 abort，存下的狀態不會再被用到。換成一般情況，例如執行緒呼叫 <code>k_sleep</code> 被換下，這張圖完全一樣：PendSV 不知道、也不在乎它為什麼被換下。', { kind: 'note' })
   .conclude('main 的狀態分成三處：r4–r11 和 PSP 在 callee_saved，r0–r3、r12、lr、pc、xPSR 在 PSP 指向的堆疊 frame，中斷遮罩和回傳值在 arch。',

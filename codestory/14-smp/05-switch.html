@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch13：統一裝置驅動模型","href":"../13-device/index.html"},"next":{"title":"Ch15：核心追蹤與除錯基礎設施","href":"../15-debug/index.html"},"viz":[{"title":"Ch14 入門：兩個 CPU 怎麼互相叫人","href":"../../codeviz/14-smp/intro.html"},{"title":"Ch14 總覽：CPU1 叫醒 high，CPU0 換人","href":"../../codeviz/14-smp/overview.html"},{"title":"Ch14 細看：清單、位元圖與換人交接","href":"../../codeviz/14-smp/handoff.html"}]},"lab":{"title":"讓 low 不能被換下","html":"\u003cp>這個實驗改的是本教材的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/smp\">\u003ccode>apps/smp\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>在 \u003ccode>src/main.c\u003c/code> 把 \u003ccode>#define LOW_PRIO 10\u003c/code> 改成 \u003ccode>#define LOW_PRIO K_PRIO_COOP(3)\u003c/code>。\u003ccode>K_PRIO_COOP\u003c/code> 產生一個負的優先級，代表「合作式」：這種執行緒不會被別人搶走 CPU，要自己讓出。\u003ccode>low\u003c/code> 最多轉 200 ms。最後兩行 \u003ccode>wake:\u003c/code> 輸出會變成什麼？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_a53/qemu_cortex_a53/smp &lt;repo&gt;/apps/smp -d build-smp-app\nwest build -d build-smp-app -t run\u003c/pre>","answer":"\u003cp>變成 \u003ccode>wake: waker_cpu=1 high_cpu=0 low_finished_first=1\u003c/code> 和 \u003ccode>wake: latency_under_5ms=0\u003c/code>。IPI 一樣送到 CPU0，但 CPU0 挑人時發現目前的 \u003ccode>low\u003c/code> 是合作式，不能換下（\u003ccode>should_preempt\u003c/code> 回傳否），要等 \u003ccode>low\u003c/code> 轉完 200 ms 自己結束，\u003ccode>high\u003c/code> 才上場。IPI 只能請對方重新挑人，不能強迫它換。\u003c/p>"},"series":{"title":"Ch14：對稱多處理（SMP）","subtitle":"CPU1 叫醒了一個執行緒，CPU0 怎麼知道要換人？","count":5},"n":5,"title":"CPU0 自己換人（大完結）","predict":{"q":"處理 IPI 的函式會不會直接呼叫「換到 high」？","a":"不會。它幾乎什麼都不做；換人是每個中斷結束前都會做的檢查。"},"goal":"看懂 CPU0 收到中斷後在哪裡決定換人，把整條路接起來。","done":"CPU0 在中斷返回前呼叫 z_get_next_switch_handle，從共用 ready queue 挑到 high，low 放回隊伍，high 在 CPU0 上執行。","question":null,"recall":"上回說到，\u003ccode>waker\u003c/code> 在 CPU1 上把 \u003ccode>high\u003c/code> 放進共用的 ready queue，然後對 CPU0 送出 0 號 SGI。CPU0 此刻正在跑 \u003ccode>low\u003c/code> 的空迴圈。","next":null,"verify":"\u003cp>整條路跑完，停在 \u003ccode>high\u003c/code> 醒來後的第一個寫入（\u003ccode>verify/ch14-wake.gdb64\u003c/code>、\u003ccode>ch14-app\u003c/code>）：\u003c/p>\u003col>\u003cli>\u003ccode>high\u003c/code> 在 \u003ccode>cpu=0\u003c/code> 執行，寫下 \u003ccode>high_cpu=0\u003c/code>；此時 \u003ccode>low_finished=0\u003c/code>，\u003ccode>low\u003c/code> 是被中途換下的。\u003c/li>\u003cli>\u003ccode>cpus[0].current=high\u003c/code>、\u003ccode>cpus[1].current=waker\u003c/code>，\u003ccode>low\u003c/code> 在 ready queue（\u003ccode>QUEUED\u003c/code>）。\u003c/li>\u003cli>序列埠 \u003ccode>wake: waker_cpu=1 high_cpu=0 low_finished_first=0\u003c/code>、\u003ccode>latency_under_5ms=1\u003c/code>：遠早於 \u003ccode>low\u003c/code> 的 200 ms。\u003c/li>\u003c/ol>\u003cp>重跑方法：\u003ccode>west build -b qemu_cortex_a53/qemu_cortex_a53/smp &lt;repo&gt;/apps/smp -d build-smp-app\u003c/code>（在 \u003ccode>~/zephyrproject\u003c/code>），再於 repo 根目錄執行 \u003ccode>verify/ch14-run.sh ch14-wake ch14-app\u003c/code>。\u003c/p>\u003cp>\u003cb>回答本章的問題：\u003c/b>CPU1 把 \u003ccode>high\u003c/code> 放進共用清單、在 \u003ccode>pending_ipi\u003c/code> 記下要通知誰、寫 \u003ccode>ICC_SGI1R\u003c/code> 發中斷；CPU0 進中斷，在返回前自己挑到 \u003ccode>high\u003c/code> 並切換。\u003c/p>","verifyFig":null,"sections":[{"title":"讓 CPU0 停下手上的工作收中斷","goal":"CPU0 進入中斷處理，而且知道這是排程 IPI。","problem":"\u003ccode>low\u003c/code> 的迴圈裡沒有任何一行在問「有沒有人找我」。要讓它停下來，只能靠硬體強制跳到中斷入口，再查出是哪一號中斷。","lead":null,"blocks":[{"type":"p","html":"中斷進來後走共用入口 \u003ccode>_isr_wrapper\u003c/code>（組語）。它先把這個 CPU 的 \u003ccode>nested\u003c/code> 加 1，換到中斷堆疊，向 GIC 問中斷編號，再查表呼叫對應的函式。下面只看查表呼叫那段："},{"type":"code","file":"zephyr/arch/arm64/core/isr_wrapper.S","abs":"~/zephyrproject/zephyr/arch/arm64/core/isr_wrapper.S","title":"_isr_wrapper：查表呼叫（節錄）","start":33,"end":166,"lines":[{"n":93,"t":"    /* Retrieve the interrupt service routine */","off":false},{"n":94,"t":"    ldr    x1, =_sw_isr_table","off":false,"k":"tbl","refs":["i-tbl"],"state":null},{"n":95,"t":"    add    x1, x1, x0, lsl #4    /* table is 16-byte wide */","off":false},{"n":96,"t":"    ldp    x0, x3, [x1] /* arg in x0, ISR in x3 */","off":false},{"n":97,"t":"","off":false},{"n":98,"t":"    /*","off":false},{"n":99,"t":"     * Call the ISR. Unmask and mask again the IRQs to support nested","off":false},{"n":100,"t":"     * exception handlers","off":false},{"n":101,"t":"     */","off":false},{"n":102,"t":"    msr    daifclr, #(DAIFCLR_IRQ_BIT)","off":false},{"n":103,"t":"    blr    x3","off":false,"k":"call","refs":["i-h"],"state":null}],"focus":{"tbl":94,"call":103},"note":"\u003ccode>ldp\u003c/code> 一次讀兩個值：函式的參數和位址；\u003ccode>blr\u003c/code> 呼叫 x3 指到的函式。"},{"type":"p","html":"開機時 CPU0 已經把 0 號中斷接到排程 IPI 的處理函式："},{"type":"code","file":"zephyr/arch/arm64/core/smp.c","abs":"~/zephyrproject/zephyr/arch/arm64/core/smp.c","title":"arch_smp_init（節錄）","start":623,"end":659,"lines":[{"n":625,"t":"    cpu_map[0] = MPIDR_TO_CORE(GET_MPIDR());","off":false},{"n":626,"t":"","off":false},{"n":627,"t":"    /*","off":false},{"n":628,"t":"     * SGI0 is use for sched ipi, this might be changed to use Kconfig","off":false},{"n":629,"t":"     * option","off":false},{"n":630,"t":"     */","off":false},{"n":631,"t":"#if !defined(CONFIG_ARM_CUSTOM_INTERRUPT_CONTROLLER)","off":false},{"n":632,"t":"    IRQ_CONNECT(SGI_SCHED_IPI, IRQ_DEFAULT_PRIORITY, z_arm64_sched_ipi_handler, NULL, 0);","off":false,"k":"c","refs":["i-tbl"],"state":null},{"n":633,"t":"    irq_enable(SGI_SCHED_IPI);","off":false}],"focus":{"c":632},"note":null},{"type":"fig","fig":{"type":"chain","id":"isr","items":[{"id":"i-hw","fn":"GIC 通知 CPU0","depth":0,"note":"SGI 0"},{"id":"i-w","fn":"_isr_wrapper","depth":0,"note":"nested 0 → 1，換中斷堆疊"},{"id":"i-tbl","fn":"_sw_isr_table[0]","depth":1,"note":"查到處理函式"},{"id":"i-h","fn":"z_arm64_sched_ipi_handler()","depth":1,"note":"只呼叫 z_sched_ipi()","cls":"hot"}]}},{"type":"conclude","html":"IPI 就是一個普通中斷：查表後呼叫 z_arm64_sched_ipi_handler，它轉呼叫 z_sched_ipi。","proof":"GDB 停在 \u003ccode>z_sched_ipi\u003c/code>：\u003ccode>cpu=0 current=low nested=1 high_state=0x80\u003c/code>"}]},{"title":"看清處理函式其實沒有換人","goal":"知道 IPI 的處理函式做了什麼，沒做什麼。","problem":"直覺的設計是：IPI 帶著「請換到 high」的訊息，處理函式照做。但 IPI 只是一個編號，沒有附帶任何資料。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/smp/ipi.c","abs":"~/zephyrproject/zephyr/kernel/smp/ipi.c","title":"void z_sched_ipi(void)","start":342,"end":366,"lines":[{"n":342,"t":"void z_sched_ipi(void)","off":false},{"n":343,"t":"{","off":false},{"gap":3},{"n":347,"t":"    z_fatal_ipi();","off":false,"k":"f","refs":["h-1"],"state":null},{"n":348,"t":"","off":false},{"n":349,"t":"#ifdef CONFIG_TRACE_SCHED_IPI","off":false},{"n":350,"t":"    z_trace_sched_ipi();","off":true},{"n":351,"t":"#endif /* CONFIG_TRACE_SCHED_IPI */","off":false},{"n":352,"t":"","off":false},{"n":353,"t":"#ifdef CONFIG_TIMESLICING","off":false},{"n":354,"t":"    z_time_slice();","off":false,"k":"t","refs":["h-2"],"state":null},{"n":355,"t":"#endif /* CONFIG_TIMESLICING */","off":false},{"n":356,"t":"","off":false},{"gap":3},{"n":360,"t":"","off":false},{"n":361,"t":"#ifdef CONFIG_SCHED_IPI_SUPPORTED","off":false},{"n":362,"t":"    unsigned int cpu_id = _current_cpu->id;","off":false},{"n":363,"t":"","off":false},{"n":364,"t":"    ipi_work_process(&_kernel.cpus[cpu_id].ipi_workq, cpu_id);","off":false,"k":"w","refs":["h-3"],"state":null},{"n":365,"t":"#endif","off":false},{"n":366,"t":"}","off":false}],"focus":{"f":347,"t":354,"w":364},"note":null},{"type":"fig","fig":{"type":"table","id":"hd","title":"z_sched_ipi 做的三件事","cols":["呼叫","做什麼","和叫醒 high 有關嗎"],"rows":[{"id":"h-1","cells":["\u003ccode>z_fatal_ipi\u003c/code>","別的 CPU 正在處理致命錯誤時，停下自己","無"]},{"id":"h-2","cells":["\u003ccode>z_time_slice\u003c/code>","檢查目前執行緒的時間切片","無"]},{"id":"h-3","cells":["\u003ccode>ipi_work_process\u003c/code>","跑別人排給這個 CPU 的工作（\u003ccode>k_ipi_work_add\u003c/code>）","無（清單是空的）"]}]}},{"type":"p","html":"\u003cb>沒有一行在挑執行緒。\u003c/b> IPI 的作用只是「讓 CPU0 進一次中斷」，因為每個中斷結束前都會重新挑人。"},{"type":"conclude","html":"z_sched_ipi 不挑也不換執行緒；IPI 的價值在於它讓 CPU0 走一次中斷返回的流程。","proof":"原始碼：\u003ccode>z_sched_ipi\u003c/code> 裡沒有呼叫 \u003ccode>next_up\u003c/code> 或 \u003ccode>arch_switch\u003c/code>"}]},{"title":"在中斷結束前重新挑人","goal":"知道中斷返回前，是哪一個呼叫問出「要不要換人」。","problem":"處理函式返回了。如果直接回到被打斷的地方，\u003ccode>low\u003c/code> 會繼續轉。回去之前要有一個固定的檢查點。","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/arm64/core/isr_wrapper.S","abs":"~/zephyrproject/zephyr/arch/arm64/core/isr_wrapper.S","title":"_isr_wrapper 的結尾（節錄）","start":122,"end":166,"lines":[{"n":129,"t":"    bne    exit","off":false},{"n":130,"t":"","off":false},{"n":131,"t":"    /* No more nested: retrieve the task's stack. */","off":false},{"n":132,"t":"    ldr    x1, [sp]","off":false},{"n":133,"t":"    mov    sp, x1","off":false},{"n":134,"t":"","off":false},{"n":135,"t":"    /* retrieve pointer to the current thread */","off":false},{"n":136,"t":"    ldr    x1, [x0, #___cpu_t_current_OFFSET]","off":false,"k":"cur","refs":["d-old"],"state":null},{"n":137,"t":"","off":false},{"n":138,"t":"#if defined(CONFIG_ARM64_SAFE_EXCEPTION_STACK)","off":false},{"n":139,"t":"    /* arch_curr_cpu()->arch.current_stack_limit = thread->arch.stack_limit */","off":true},{"n":140,"t":"    ldr    x2, [x1, #_thread_offset_to_stack_limit]","off":true},{"n":141,"t":"    str    x2, [x0, #_cpu_offset_to_current_stack_limit]","off":true},{"n":142,"t":"#endif","off":false},{"n":143,"t":"","off":false},{"n":144,"t":"    /*","off":false},{"n":145,"t":"     * Get next thread to schedule with z_get_next_switch_handle().","off":false},{"n":146,"t":"     * We pass it a NULL as we didn't save the whole thread context yet.","off":false},{"n":147,"t":"     * If no scheduling is necessary then NULL will be returned.","off":false},{"n":148,"t":"     */","off":false},{"n":149,"t":"    str    x1, [sp, #-16]!","off":false},{"n":150,"t":"    mov    x0, xzr","off":false},{"n":151,"t":"    bl    z_get_next_switch_handle","off":false,"k":"get","refs":["d-get"],"state":null},{"n":152,"t":"    ldr    x1, [sp], #16","off":false},{"n":153,"t":"    cbz    x0, exit","off":false,"k":"cbz","refs":["d-no"],"state":null},{"n":154,"t":"","off":false},{"n":155,"t":"    /*","off":false},{"n":156,"t":"     * Switch thread","off":false},{"n":157,"t":"     * x0: new thread","off":false},{"n":158,"t":"     * x1: old thread","off":false},{"n":159,"t":"     */","off":false},{"n":160,"t":"    bl    z_arm64_context_switch","off":false,"k":"sw","refs":["d-sw"],"state":null}],"focus":{"cur":136,"get":151,"cbz":153,"sw":160},"note":null},{"type":"p","html":"先把 \u003ccode>nested\u003c/code> 減回 0（巢狀的中斷不挑人），取出目前執行緒 \u003ccode>low\u003c/code>，呼叫 \u003ccode>z_get_next_switch_handle\u003c/code>。回傳 0 就直接返回，不是 0 就呼叫組語做切換。"},{"type":"fig","fig":{"type":"flow","id":"dec","nodes":[{"id":"d-old","label":"x1 = current","sub":"low","kind":"mem","col":1,"row":0},{"id":"d-get","label":"z_get_next_switch_handle","kind":"code","col":1,"row":1},{"id":"d-no","label":"返回原本的執行緒","sub":"x0 = 0","kind":"note","col":0,"row":2},{"id":"d-sw","label":"z_arm64_context_switch","sub":"x0 = 新, x1 = 舊","kind":"code","col":2,"row":2}],"edges":[{"from":"d-old","to":"d-get","kind":"call"},{"from":"d-get","to":"d-no","kind":"pass","label":"不換"},{"from":"d-get","to":"d-sw","kind":"redirect","label":"換"}]}},{"type":"conclude","html":"不論是哪種中斷，最外層返回前都呼叫 z_get_next_switch_handle 決定要不要換人。","proof":"原始碼：\u003ccode>z_arm64_irq_done\u003c/code> 在 \u003ccode>nested\u003c/code> 回到 0 時 \u003ccode>bl z_get_next_switch_handle\u003c/code>"}]},{"title":"挑出 high，把 low 放回清單","goal":"CPU0 的 current 從 low 變成 high，low 回到 ready queue 等下一次機會。","problem":"挑人時要比較清單裡最好的那個和正在跑的 \u003ccode>low\u003c/code>。\u003ccode>high\u003c/code> 比較重要，但「能不能搶走 low」還要看 low 本身可不可以被搶占。換走之後，low 仍然想跑，不能弄丟。","lead":null,"blocks":[{"type":"p","html":"\u003ccode>next_up\u003c/code> 是兩個 CPU 共用的挑人函式，這裡看決定換不換的部分："},{"type":"code","file":"zephyr/kernel/smp/sched_smp.c","abs":"~/zephyrproject/zephyr/kernel/smp/sched_smp.c","title":"next_up（前半節錄）","start":39,"end":128,"lines":[{"n":54,"t":"    struct k_thread *thread = runq_best();","off":false,"k":"best","refs":["n-h"],"state":null},{"n":55,"t":"","off":false},{"gap":1},{"n":57,"t":"","off":false},{"gap":11},{"n":69,"t":"    bool queued = z_is_thread_queued(_current);","off":false},{"n":70,"t":"    bool active = z_is_thread_ready(_current);","off":false,"k":"act","refs":["n-l"],"state":null},{"n":71,"t":"","off":false},{"n":72,"t":"    if (thread == NULL) {","off":false},{"n":73,"t":"        thread = _current_cpu->idle_thread;","off":false},{"n":74,"t":"    }","off":false},{"n":75,"t":"","off":false},{"n":76,"t":"    if (active) {","off":false},{"n":77,"t":"        int32_t cmp = z_sched_prio_cmp(_current, thread);","off":false,"k":"cmp","refs":["n-h","n-l"],"state":null},{"n":78,"t":"","off":false},{"n":79,"t":"        /* Ties only switch if state says we yielded */","off":false},{"n":80,"t":"        if ((cmp > 0) || ((cmp == 0) && !_current_cpu->swap_ok)) {","off":false},{"n":81,"t":"            thread = _current;","off":false},{"n":82,"t":"        }","off":false},{"n":83,"t":"","off":false},{"n":84,"t":"        if (!should_preempt(thread, _current_cpu->swap_ok)) {","off":false,"k":"pre","refs":["n-p"],"state":null},{"n":85,"t":"            thread = _current;","off":false}],"focus":{"best":54,"act":70,"cmp":77,"pre":84},"note":null},{"type":"fig","fig":{"type":"table","id":"pick","title":"CPU0 上的判斷","cols":["條件","值","結果"],"rows":[{"id":"n-h","cells":["清單最好的","\u003ccode>high\u003c/code>（5）",""]},{"id":"n-l","cells":["目前的","\u003ccode>low\u003c/code>（10），還能跑","\u003ccode>cmp &lt; 0\u003c/code>：high 較重要"]},{"id":"n-p","cells":["\u003ccode>should_preempt\u003c/code>","\u003ccode>low\u003c/code> 是可搶占優先級（≥ 0）","可以換"],"cls":"ok"}]}},{"type":"p","html":"\u003ccode>z_get_next_switch_handle\u003c/code> 在排程器的鎖裡呼叫它，然後記帳："},{"type":"code","file":"zephyr/kernel/smp/sched_smp.c","abs":"~/zephyrproject/zephyr/kernel/smp/sched_smp.c","title":"z_get_next_switch_handle（節錄）","start":144,"end":209,"lines":[{"n":156,"t":"        new_thread = next_up();","off":false},{"n":157,"t":"","off":false},{"gap":1},{"n":159,"t":"","off":false},{"n":160,"t":"        if (old_thread != new_thread) {","off":false},{"n":161,"t":"            uint8_t  cpu_id;","off":false},{"n":162,"t":"","off":false},{"n":163,"t":"            z_sched_switch_spin(new_thread);","off":false,"k":"spin","refs":["g-spin"],"state":null},{"n":164,"t":"            arch_cohere_stacks(old_thread, interrupted, new_thread);","off":false},{"n":165,"t":"","off":false},{"n":166,"t":"            _current_cpu->swap_ok = 0;","off":false},{"n":167,"t":"            cpu_id = arch_curr_cpu()->id;","off":false},{"n":168,"t":"            new_thread->base.cpu = cpu_id;","off":false,"k":"cpu","refs":["g-cur"],"state":null},{"n":169,"t":"            z_sched_set_current(new_thread);","off":false,"k":"cur","refs":["g-cur"],"state":null},{"n":170,"t":"","off":false},{"gap":3},{"n":174,"t":"","off":false},{"gap":5},{"n":180,"t":"            z_sched_spinlock_transfer_owner(new_thread);","off":false},{"n":181,"t":"","off":false},{"gap":6},{"n":188,"t":"            if (z_is_thread_queued(old_thread)) {","off":false},{"gap":6},{"n":195,"t":"                runq_add(old_thread);","off":false,"k":"add","refs":["g-q"],"state":null},{"n":196,"t":"            }","off":false},{"n":197,"t":"        }","off":false},{"n":198,"t":"        old_thread->switch_handle = interrupted;","off":false},{"n":199,"t":"        ret = new_thread->switch_handle;","off":false},{"n":200,"t":"        /* Active threads MUST have a null here */","off":false},{"n":201,"t":"        new_thread->switch_handle = NULL;","off":false},{"n":202,"t":"","off":false},{"gap":3},{"n":206,"t":"        signal_pending_ipi();","off":false,"k":"sig","refs":["g-ipi"],"state":null}],"focus":{"spin":163,"cpu":168,"cur":169,"add":195,"sig":206},"note":null},{"type":"fig","fig":{"type":"struct","id":"after","structs":[{"name":"_kernel","fields":[{"id":"g-cur","name":"cpus[0].current","val":"low → high","cls":"hot"},{"id":"g-c1","name":"cpus[1].current","val":"waker"},{"id":"g-ipi","name":"pending_ipi","val":"2 → 0（回敲 CPU1）"}]},{"name":"ready_q.runq","fields":[{"id":"g-q","name":"排頭","val":"low","cls":"hot"}]},{"name":"low","fields":[{"id":"g-spin","name":"switch_handle","val":"NULL（暫存器還沒存完）"}]}]}},{"type":"p","html":"最後一行還有一個小插曲：\u003ccode>pending_ipi\u003c/code> 裡留著 CPU1 自己的位元（上一回）。CPU0 這次清掉它時，回頭送一個 IPI 給 CPU1。CPU1 進中斷、重新挑人，挑到的仍是 \u003ccode>waker\u003c/code>，沒有害處。這是沒開 \u003ccode>IPI_OPTIMIZE\u003c/code>、一律敲全部的代價。"},{"type":"conclude","html":"CPU0 的 current 變成 high，low 回到共用清單；清掉 CPU1 的位元時，順手回敲一次 IPI。","proof":"GDB：\u003ccode>cpus[0].current=high\u003c/code>、ready queue 排頭是 \u003ccode>low\u003c/code>；CPU0 上 \u003ccode>gic_raise_sgi target_list=0x2\u003c/code>、\u003ccode>pending_ipi=0\u003c/code>"}]},{"title":"不讓別的 CPU 拿到存到一半的執行緒","goal":"知道 switch_handle 這個欄位保護什麼。","problem":"上一節把 \u003ccode>low\u003c/code> 放回清單的時候，CPU0 還踩在 \u003ccode>low\u003c/code> 上面：它的暫存器只存了一部分。進中斷時存了 \u003ccode>x0\u003c/code>–\u003ccode>x18\u003c/code> 和返回位址，\u003ccode>x19\u003c/code>–\u003ccode>x29\u003c/code> 和堆疊指標還沒存。如果 CPU1 立刻從清單挑走 \u003ccode>low\u003c/code>，就會用舊的暫存器值開始跑。","lead":null,"blocks":[{"type":"p","html":"解法是一個「存好了」的旗標，就是 \u003ccode>switch_handle\u003c/code>：放回清單前它是 \u003ccode>NULL\u003c/code>，組語把暫存器存完，才把它寫成非零："},{"type":"code","file":"zephyr/arch/arm64/core/switch.S","abs":"~/zephyrproject/zephyr/arch/arm64/core/switch.S","title":"z_arm64_context_switch：存舊執行緒（節錄）","start":33,"end":112,"lines":[{"n":40,"t":"    stp    x19, x20, [x1, #_thread_offset_to_callee_saved_x19_x20]","off":false,"k":"save","refs":["s-1"],"state":null},{"n":41,"t":"    stp    x21, x22, [x1, #_thread_offset_to_callee_saved_x21_x22]","off":false},{"n":42,"t":"    stp    x23, x24, [x1, #_thread_offset_to_callee_saved_x23_x24]","off":false},{"n":43,"t":"    stp    x25, x26, [x1, #_thread_offset_to_callee_saved_x25_x26]","off":false},{"n":44,"t":"    stp    x27, x28, [x1, #_thread_offset_to_callee_saved_x27_x28]","off":false},{"n":45,"t":"#ifndef CONFIG_ARM64_SAFE_EXCEPTION_STACK","off":false},{"n":46,"t":"    stp    x29, x4,  [x1, #_thread_offset_to_callee_saved_x29_sp_el0]","off":false},{"n":47,"t":"#else","off":false},{"n":48,"t":"    str    x29,      [x1, #_thread_offset_to_callee_saved_x29_sp_el0]","off":true},{"n":49,"t":"#endif","off":false},{"n":50,"t":"","off":false},{"n":51,"t":"    /* Save the current SP_ELx and return address */","off":false},{"n":52,"t":"    mov    x4, sp","off":false},{"n":53,"t":"    stp    x4, lr, [x1, #_thread_offset_to_callee_saved_sp_elx_lr]","off":false},{"n":54,"t":"","off":false},{"gap":33},{"n":88,"t":"","off":false},{"n":89,"t":"#ifdef CONFIG_SMP","off":false},{"n":90,"t":"    /* Write barrier: ensure all preceding writes are executed","off":false},{"n":91,"t":"    * before writing the switch handle","off":false},{"n":92,"t":"    */","off":false},{"n":93,"t":"    dmb sy","off":false,"k":"dmb","refs":["s-2"],"state":null},{"n":94,"t":"#endif","off":false},{"n":95,"t":"","off":false},{"n":96,"t":"    /* save old thread into switch handle which is required by","off":false},{"n":97,"t":"     * z_sched_switch_spin()","off":false},{"n":98,"t":"     */","off":false},{"n":99,"t":"     str    x1, [x1, #___thread_t_switch_handle_OFFSET]","off":false,"k":"pub","refs":["s-3"],"state":null}],"focus":{"save":40,"dmb":93,"pub":99},"note":null},{"type":"p","html":"另一邊，要換上某個執行緒的 CPU 先在這裡等旗標："},{"type":"code","file":"zephyr/kernel/include/ksmp.h","abs":"~/zephyrproject/zephyr/kernel/include/ksmp.h","title":"static inline void z_sched_switch_spin(struct k_thread *thread)","start":157,"end":169,"lines":[{"n":157,"t":"static inline void z_sched_switch_spin(struct k_thread *thread)","off":false},{"n":158,"t":"{","off":false},{"n":159,"t":"    volatile void **shp = (void *)&thread->switch_handle;","off":false},{"n":160,"t":"","off":false},{"n":161,"t":"    while (*shp == NULL) {","off":false,"k":"loop","refs":["s-4"],"state":null},{"n":162,"t":"        arch_spin_relax();","off":false},{"n":163,"t":"    }","off":false},{"n":164,"t":"    /* Read barrier: don't allow any subsequent loads in the","off":false},{"n":165,"t":"     * calling code to reorder before we saw switch_handle go","off":false},{"n":166,"t":"     * non-null.","off":false},{"n":167,"t":"     */","off":false},{"n":168,"t":"    barrier_dmem_fence_full();","off":false},{"n":169,"t":"}","off":false}],"focus":{"loop":161},"note":null},{"type":"fig","fig":{"type":"chain","id":"sw","items":[{"id":"s-0","fn":"runq_add(low)","depth":0,"note":"CPU0：low 進清單，switch_handle = NULL"},{"id":"s-4","fn":"z_sched_switch_spin(low)","depth":1,"note":"若 CPU1 此時挑中 low：在這裡等","cls":"hot"},{"id":"s-1","fn":"stp x19…","depth":0,"note":"CPU0：存 low 的暫存器"},{"id":"s-2","fn":"dmb sy","depth":0,"note":"確保上面的寫入先被看到"},{"id":"s-3","fn":"switch_handle = low","depth":0,"note":"公開「存好了」"}],"caption":"等的時間很短：存幾個暫存器就結束。這次執行中 CPU1 沒有挑 low，所以迴圈沒有真的轉。"}},{"type":"aside","kind":"deep","html":"原始碼註解說明，\u003ccode>z_swap\u003c/code> 走的路會等到快要切換時才把舊執行緒放回清單（\u003ccode>z_smp_switch_requeue\u003c/code>），避免幾個 CPU 互相等對方的旗標而卡成一圈。","limit":null,"title":"進階（可跳過）：兩條換人路徑放回清單的時機"},{"type":"conclude","html":"放回清單的執行緒在 switch_handle 變成非零之前，任何 CPU 都不能開始跑它。","proof":"GDB 停在 \u003ccode>z_arm64_context_switch\u003c/code> 第一行：\u003ccode>low\u003c/code> 已在清單排頭，\u003ccode>low.switch_handle\u003c/code> 仍是 \u003ccode>0\u003c/code>","cite":[{"file":"zephyr/kernel/include/ksmp.h","abs":"~/zephyrproject/zephyr/kernel/include/ksmp.h","has":"* This exists to treat an unavoidable SMP race when threads swap --","line":143,"approx":null}]}]}],"minutes":10,"prev":{"n":4,"title":"CPU1 叫醒一個人","href":"04-send-ipi.html","ready":true},"nextCh":null,"toc":[{"n":1,"title":"兩個 CPU，各記各的帳","href":"01-two-cpus.html"},{"n":2,"title":"關中斷擋不住另一個 CPU","href":"02-spinlock.html"},{"n":3,"title":"舊的 irq_lock 變成全系統一把鎖","href":"03-global-lock.html"},{"n":4,"title":"CPU1 叫醒一個人","href":"04-send-ipi.html"},{"n":5,"title":"CPU0 自己換人（大完結）","href":"05-switch.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-smp-app/zephyr/.config","hash":"8f8beff833be881d"},"files":["zephyr/arch/arm64/core/isr_wrapper.S","zephyr/arch/arm64/core/smp.c","zephyr/kernel/smp/ipi.c","zephyr/kernel/smp/sched_smp.c","zephyr/arch/arm64/core/switch.S","zephyr/kernel/include/ksmp.h"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B17 (qemu_cortex_a53/qemu_cortex_a53/smp / apps/smp)，對照 B4 (samples/synchronization) · #if 依 build-smp-app/zephyr/.config","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch13：統一裝置驅動模型","href":"../13-device/index.html"},"next":{"title":"Ch15：核心追蹤與除錯基礎設施","href":"../15-debug/index.html"},"viz":[{"title":"Ch14 入門：兩個 CPU 怎麼互相叫人","href":"../../codeviz/14-smp/intro.html"},{"title":"Ch14 總覽：CPU1 叫醒 high，CPU0 換人","href":"../../codeviz/14-smp/overview.html"},{"title":"Ch14 細看：清單、位元圖與換人交接","href":"../../codeviz/14-smp/handoff.html"}]},"lab":{"title":"讓 low 不能被換下","html":"\u003cp>這個實驗改的是本教材的範例 app：\u003ca href=\"https://github.com/RobertttBS/zephyr-tutor/tree/main/apps/smp\">\u003ccode>apps/smp\u003c/code>\u003c/a>。先猜結果，再執行。QEMU 按 \u003ckbd>Ctrl\u003c/kbd>+\u003ckbd>A\u003c/kbd> 再按 \u003ckbd>X\u003c/kbd> 離開。\u003c/p>\u003cp>在 \u003ccode>src/main.c\u003c/code> 把 \u003ccode>#define LOW_PRIO 10\u003c/code> 改成 \u003ccode>#define LOW_PRIO K_PRIO_COOP(3)\u003c/code>。\u003ccode>K_PRIO_COOP\u003c/code> 產生一個負的優先級，代表「合作式」：這種執行緒不會被別人搶走 CPU，要自己讓出。\u003ccode>low\u003c/code> 最多轉 200 ms。最後兩行 \u003ccode>wake:\u003c/code> 輸出會變成什麼？\u003c/p>\u003cpre>cd ~/zephyrproject\nwest build -p always -b qemu_cortex_a53/qemu_cortex_a53/smp &lt;repo&gt;/apps/smp -d build-smp-app\nwest build -d build-smp-app -t run\u003c/pre>","answer":"\u003cp>變成 \u003ccode>wake: waker_cpu=1 high_cpu=0 low_finished_first=1\u003c/code> 和 \u003ccode>wake: latency_under_5ms=0\u003c/code>。IPI 一樣送到 CPU0，但 CPU0 挑人時發現目前的 \u003ccode>low\u003c/code> 是合作式，不能換下（\u003ccode>should_preempt\u003c/code> 回傳否），要等 \u003ccode>low\u003c/code> 轉完 200 ms 自己結束，\u003ccode>high\u003c/code> 才上場。IPI 只能請對方重新挑人，不能強迫它換。\u003c/p>"},"series":{"title":"Ch14：對稱多處理（SMP）","subtitle":"CPU1 叫醒了一個執行緒，CPU0 怎麼知道要換人？","count":5},"n":5,"title":"CPU0 自己換人（大完結）","predict":{"q":"處理 IPI 的函式會不會直接呼叫「換到 high」？","a":"不會。它幾乎什麼都不做；換人是每個中斷結束前都會做的檢查。"},"goal":"看懂 CPU0 收到中斷後在哪裡決定換人，把整條路接起來。","done":"CPU0 在中斷返回前呼叫 z_get_next_switch_handle，從共用 ready queue 挑到 high，low 放回隊伍，high 在 CPU0 上執行。","question":null,"recall":"上回說到，\u003ccode>waker\u003c/code> 在 CPU1 上把 \u003ccode>high\u003c/code> 放進共用的 ready queue，然後對 CPU0 送出 0 號 SGI。CPU0 此刻正在跑 \u003ccode>low\u003c/code> 的空迴圈。","next":null,"verify":"\u003cp>整條路跑完，停在 \u003ccode>high\u003c/code> 醒來後的第一個寫入（\u003ccode>verify/ch14-wake.gdb64\u003c/code>、\u003ccode>ch14-app\u003c/code>）：\u003c/p>\u003col>\u003cli>\u003ccode>high\u003c/code> 在 \u003ccode>cpu=0\u003c/code> 執行，寫下 \u003ccode>high_cpu=0\u003c/code>；此時 \u003ccode>low_finished=0\u003c/code>，\u003ccode>low\u003c/code> 是被中途換下的。\u003c/li>\u003cli>\u003ccode>cpus[0].current=high\u003c/code>、\u003ccode>cpus[1].current=waker\u003c/code>，\u003ccode>low\u003c/code> 在 ready queue（\u003ccode>QUEUED\u003c/code>）。\u003c/li>\u003cli>序列埠 \u003ccode>wake: waker_cpu=1 high_cpu=0 low_finished_first=0\u003c/code>、\u003ccode>latency_under_5ms=1\u003c/code>：遠早於 \u003ccode>low\u003c/code> 的 200 ms。\u003c/li>\u003c/ol>\u003cp>重跑方法：\u003ccode>west build -b qemu_cortex_a53/qemu_cortex_a53/smp &lt;repo&gt;/apps/smp -d build-smp-app\u003c/code>（在 \u003ccode>~/zephyrproject\u003c/code>），再於 repo 根目錄執行 \u003ccode>verify/ch14-run.sh ch14-wake ch14-app\u003c/code>。\u003c/p>\u003cp>\u003cb>回答本章的問題：\u003c/b>CPU1 把 \u003ccode>high\u003c/code> 放進共用清單、在 \u003ccode>pending_ipi\u003c/code> 記下要通知誰、寫 \u003ccode>ICC_SGI1R\u003c/code> 發中斷；CPU0 進中斷，在返回前自己挑到 \u003ccode>high\u003c/code> 並切換。\u003c/p>","verifyFig":null,"sections":[{"title":"讓 CPU0 停下手上的工作收中斷","goal":"CPU0 進入中斷處理，而且知道這是排程 IPI。","problem":"\u003ccode>low\u003c/code> 的迴圈裡沒有任何一行在問「有沒有人找我」。要讓它停下來，只能靠硬體強制跳到中斷入口，再查出是哪一號中斷。","lead":null,"blocks":[{"type":"p","html":"中斷進來後走共用入口 \u003ccode>_isr_wrapper\u003c/code>（組語）。它先把這個 CPU 的 \u003ccode>nested\u003c/code> 加 1，換到中斷堆疊，向 GIC 問中斷編號，再查表呼叫對應的函式。下面只看查表呼叫那段："},{"type":"code","file":"zephyr/arch/arm64/core/isr_wrapper.S","abs":"~/zephyrproject/zephyr/arch/arm64/core/isr_wrapper.S","title":"_isr_wrapper：查表呼叫（節錄）","start":33,"end":166,"lines":[{"n":93,"t":"    /* Retrieve the interrupt service routine */","off":false},{"n":94,"t":"    ldr    x1, =_sw_isr_table","off":false,"k":"tbl","refs":["i-tbl"],"state":null},{"n":95,"t":"    add    x1, x1, x0, lsl #4    /* table is 16-byte wide */","off":false},{"n":96,"t":"    ldp    x0, x3, [x1] /* arg in x0, ISR in x3 */","off":false},{"n":97,"t":"","off":false},{"n":98,"t":"    /*","off":false},{"n":99,"t":"     * Call the ISR. Unmask and mask again the IRQs to support nested","off":false},{"n":100,"t":"     * exception handlers","off":false},{"n":101,"t":"     */","off":false},{"n":102,"t":"    msr    daifclr, #(DAIFCLR_IRQ_BIT)","off":false},{"n":103,"t":"    blr    x3","off":false,"k":"call","refs":["i-h"],"state":null}],"focus":{"tbl":94,"call":103},"note":"\u003ccode>ldp\u003c/code> 一次讀兩個值：函式的參數和位址；\u003ccode>blr\u003c/code> 呼叫 x3 指到的函式。"},{"type":"p","html":"開機時 CPU0 已經把 0 號中斷接到排程 IPI 的處理函式："},{"type":"code","file":"zephyr/arch/arm64/core/smp.c","abs":"~/zephyrproject/zephyr/arch/arm64/core/smp.c","title":"arch_smp_init（節錄）","start":623,"end":659,"lines":[{"n":625,"t":"    cpu_map[0] = MPIDR_TO_CORE(GET_MPIDR());","off":false},{"n":626,"t":"","off":false},{"n":627,"t":"    /*","off":false},{"n":628,"t":"     * SGI0 is use for sched ipi, this might be changed to use Kconfig","off":false},{"n":629,"t":"     * option","off":false},{"n":630,"t":"     */","off":false},{"n":631,"t":"#if !defined(CONFIG_ARM_CUSTOM_INTERRUPT_CONTROLLER)","off":false},{"n":632,"t":"    IRQ_CONNECT(SGI_SCHED_IPI, IRQ_DEFAULT_PRIORITY, z_arm64_sched_ipi_handler, NULL, 0);","off":false,"k":"c","refs":["i-tbl"],"state":null},{"n":633,"t":"    irq_enable(SGI_SCHED_IPI);","off":false}],"focus":{"c":632},"note":null},{"type":"fig","fig":{"type":"chain","id":"isr","items":[{"id":"i-hw","fn":"GIC 通知 CPU0","depth":0,"note":"SGI 0"},{"id":"i-w","fn":"_isr_wrapper","depth":0,"note":"nested 0 → 1，換中斷堆疊"},{"id":"i-tbl","fn":"_sw_isr_table[0]","depth":1,"note":"查到處理函式"},{"id":"i-h","fn":"z_arm64_sched_ipi_handler()","depth":1,"note":"只呼叫 z_sched_ipi()","cls":"hot"}]}},{"type":"conclude","html":"IPI 就是一個普通中斷：查表後呼叫 z_arm64_sched_ipi_handler，它轉呼叫 z_sched_ipi。","proof":"GDB 停在 \u003ccode>z_sched_ipi\u003c/code>：\u003ccode>cpu=0 current=low nested=1 high_state=0x80\u003c/code>"}]},{"title":"看清處理函式其實沒有換人","goal":"知道 IPI 的處理函式做了什麼，沒做什麼。","problem":"直覺的設計是：IPI 帶著「請換到 high」的訊息，處理函式照做。但 IPI 只是一個編號，沒有附帶任何資料。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/smp/ipi.c","abs":"~/zephyrproject/zephyr/kernel/smp/ipi.c","title":"void z_sched_ipi(void)","start":342,"end":366,"lines":[{"n":342,"t":"void z_sched_ipi(void)","off":false},{"n":343,"t":"{","off":false},{"gap":3},{"n":347,"t":"    z_fatal_ipi();","off":false,"k":"f","refs":["h-1"],"state":null},{"n":348,"t":"","off":false},{"n":349,"t":"#ifdef CONFIG_TRACE_SCHED_IPI","off":false},{"n":350,"t":"    z_trace_sched_ipi();","off":true},{"n":351,"t":"#endif /* CONFIG_TRACE_SCHED_IPI */","off":false},{"n":352,"t":"","off":false},{"n":353,"t":"#ifdef CONFIG_TIMESLICING","off":false},{"n":354,"t":"    z_time_slice();","off":false,"k":"t","refs":["h-2"],"state":null},{"n":355,"t":"#endif /* CONFIG_TIMESLICING */","off":false},{"n":356,"t":"","off":false},{"gap":3},{"n":360,"t":"","off":false},{"n":361,"t":"#ifdef CONFIG_SCHED_IPI_SUPPORTED","off":false},{"n":362,"t":"    unsigned int cpu_id = _current_cpu->id;","off":false},{"n":363,"t":"","off":false},{"n":364,"t":"    ipi_work_process(&_kernel.cpus[cpu_id].ipi_workq, cpu_id);","off":false,"k":"w","refs":["h-3"],"state":null},{"n":365,"t":"#endif","off":false},{"n":366,"t":"}","off":false}],"focus":{"f":347,"t":354,"w":364},"note":null},{"type":"fig","fig":{"type":"table","id":"hd","title":"z_sched_ipi 做的三件事","cols":["呼叫","做什麼","和叫醒 high 有關嗎"],"rows":[{"id":"h-1","cells":["\u003ccode>z_fatal_ipi\u003c/code>","別的 CPU 正在處理致命錯誤時，停下自己","無"]},{"id":"h-2","cells":["\u003ccode>z_time_slice\u003c/code>","檢查目前執行緒的時間切片","無"]},{"id":"h-3","cells":["\u003ccode>ipi_work_process\u003c/code>","跑別人排給這個 CPU 的工作（\u003ccode>k_ipi_work_add\u003c/code>）","無（清單是空的）"]}]}},{"type":"p","html":"\u003cb>沒有一行在挑執行緒。\u003c/b> IPI 的作用只是「讓 CPU0 進一次中斷」，因為每個中斷結束前都會重新挑人。"},{"type":"conclude","html":"z_sched_ipi 不挑也不換執行緒；IPI 的價值在於它讓 CPU0 走一次中斷返回的流程。","proof":"原始碼：\u003ccode>z_sched_ipi\u003c/code> 裡沒有呼叫 \u003ccode>next_up\u003c/code> 或 \u003ccode>arch_switch\u003c/code>"}]},{"title":"在中斷結束前重新挑人","goal":"知道中斷返回前，是哪一個呼叫問出「要不要換人」。","problem":"處理函式返回了。如果直接回到被打斷的地方，\u003ccode>low\u003c/code> 會繼續轉。回去之前要有一個固定的檢查點。","lead":null,"blocks":[{"type":"code","file":"zephyr/arch/arm64/core/isr_wrapper.S","abs":"~/zephyrproject/zephyr/arch/arm64/core/isr_wrapper.S","title":"_isr_wrapper 的結尾（節錄）","start":122,"end":166,"lines":[{"n":129,"t":"    bne    exit","off":false},{"n":130,"t":"","off":false},{"n":131,"t":"    /* No more nested: retrieve the task's stack. */","off":false},{"n":132,"t":"    ldr    x1, [sp]","off":false},{"n":133,"t":"    mov    sp, x1","off":false},{"n":134,"t":"","off":false},{"n":135,"t":"    /* retrieve pointer to the current thread */","off":false},{"n":136,"t":"    ldr    x1, [x0, #___cpu_t_current_OFFSET]","off":false,"k":"cur","refs":["d-old"],"state":null},{"n":137,"t":"","off":false},{"n":138,"t":"#if defined(CONFIG_ARM64_SAFE_EXCEPTION_STACK)","off":false},{"n":139,"t":"    /* arch_curr_cpu()->arch.current_stack_limit = thread->arch.stack_limit */","off":true},{"n":140,"t":"    ldr    x2, [x1, #_thread_offset_to_stack_limit]","off":true},{"n":141,"t":"    str    x2, [x0, #_cpu_offset_to_current_stack_limit]","off":true},{"n":142,"t":"#endif","off":false},{"n":143,"t":"","off":false},{"n":144,"t":"    /*","off":false},{"n":145,"t":"     * Get next thread to schedule with z_get_next_switch_handle().","off":false},{"n":146,"t":"     * We pass it a NULL as we didn't save the whole thread context yet.","off":false},{"n":147,"t":"     * If no scheduling is necessary then NULL will be returned.","off":false},{"n":148,"t":"     */","off":false},{"n":149,"t":"    str    x1, [sp, #-16]!","off":false},{"n":150,"t":"    mov    x0, xzr","off":false},{"n":151,"t":"    bl    z_get_next_switch_handle","off":false,"k":"get","refs":["d-get"],"state":null},{"n":152,"t":"    ldr    x1, [sp], #16","off":false},{"n":153,"t":"    cbz    x0, exit","off":false,"k":"cbz","refs":["d-no"],"state":null},{"n":154,"t":"","off":false},{"n":155,"t":"    /*","off":false},{"n":156,"t":"     * Switch thread","off":false},{"n":157,"t":"     * x0: new thread","off":false},{"n":158,"t":"     * x1: old thread","off":false},{"n":159,"t":"     */","off":false},{"n":160,"t":"    bl    z_arm64_context_switch","off":false,"k":"sw","refs":["d-sw"],"state":null}],"focus":{"cur":136,"get":151,"cbz":153,"sw":160},"note":null},{"type":"p","html":"先把 \u003ccode>nested\u003c/code> 減回 0（巢狀的中斷不挑人），取出目前執行緒 \u003ccode>low\u003c/code>，呼叫 \u003ccode>z_get_next_switch_handle\u003c/code>。回傳 0 就直接返回，不是 0 就呼叫組語做切換。"},{"type":"fig","fig":{"type":"flow","id":"dec","nodes":[{"id":"d-old","label":"x1 = current","sub":"low","kind":"mem","col":1,"row":0},{"id":"d-get","label":"z_get_next_switch_handle","kind":"code","col":1,"row":1},{"id":"d-no","label":"返回原本的執行緒","sub":"x0 = 0","kind":"note","col":0,"row":2},{"id":"d-sw","label":"z_arm64_context_switch","sub":"x0 = 新, x1 = 舊","kind":"code","col":2,"row":2}],"edges":[{"from":"d-old","to":"d-get","kind":"call"},{"from":"d-get","to":"d-no","kind":"pass","label":"不換"},{"from":"d-get","to":"d-sw","kind":"redirect","label":"換"}]}},{"type":"p","html":"把前三節放到同一條時間軸上。看 CPU0 在哪一段決定換人："},{"type":"fig","fig":{"type":"timeline","id":"when","title":"換人發生在處理函式之後、回到 low 之前","alt":"CPU1 上的 waker 放 high 進清單並送出中斷。CPU0 停下 low，跑處理函式，之後在返回前挑人，挑到 high，換成 high 跑。low 沒有再跑","width":390,"height":226,"legend":"先後順序是 GDB 量到的（verify/ch14-wake.expected），長度不按比例。省略 CPU0 回敲 CPU1 的那次中斷。","items":{"ipi":{"shape":"vline","x":140,"y":112,"h":160,"tone":"accent"},"ipit":{"shape":"text","x":140,"y":18,"label":"SGI 0 送到 CPU0","size":14,"tone":"accent"},"l1":{"shape":"text","x":8,"y":62,"label":"CPU1","size":14,"anchor":"start"},"l0":{"shape":"text","x":8,"y":126,"label":"CPU0","size":14,"anchor":"start"},"g":{"shape":"bar","x":54,"y":62,"w":86,"h":32,"label":"叫醒 high"},"w":{"shape":"bar","x":140,"y":62,"w":244,"h":32,"label":"waker 繼續跑，不讓出 CPU1"},"low":{"shape":"bar","x":54,"y":126,"w":86,"h":32,"label":"low 空轉"},"isr":{"shape":"bar","x":140,"y":126,"w":76,"h":32,"label":"處理函式"},"pick":{"shape":"bar","x":216,"y":126,"w":82,"h":32,"label":"挑人、換人","tone":"accent"},"high":{"shape":"bar","x":298,"y":126,"w":86,"h":32,"label":"high","tone":"ok"},"n1":{"shape":"text","x":178,"y":162,"label":"不挑人","size":14},"n2":{"shape":"text","x":257,"y":162,"label":"返回前","size":14},"irq":{"shape":"bar","x":140,"y":194,"w":158,"h":26,"label":"CPU0 在中斷裡"}},"edges":{},"hot":["pick"]}},{"type":"p","html":"\u003cspan data-ref=\"when-isr\">處理函式\u003c/span>跑完時，還沒有人決定要換誰。\u003cspan data-ref=\"when-pick\">返回前的檢查\u003c/span>才挑到 \u003ccode>high\u003c/code>，所以 \u003ccode>low\u003c/code> 沒有再跑，中斷直接「回到」\u003ccode>high\u003c/code>。"},{"type":"conclude","html":"不論是哪種中斷，最外層返回前都呼叫 z_get_next_switch_handle 決定要不要換人。","proof":"原始碼：\u003ccode>z_arm64_irq_done\u003c/code> 在 \u003ccode>nested\u003c/code> 回到 0 時 \u003ccode>bl z_get_next_switch_handle\u003c/code>"}]},{"title":"挑出 high，把 low 放回清單","goal":"CPU0 的 current 從 low 變成 high，low 回到 ready queue 等下一次機會。","problem":"挑人時要比較清單裡最好的那個和正在跑的 \u003ccode>low\u003c/code>。\u003ccode>high\u003c/code> 比較重要，但「能不能搶走 low」還要看 low 本身可不可以被搶占。換走之後，low 仍然想跑，不能弄丟。","lead":null,"blocks":[{"type":"p","html":"\u003ccode>next_up\u003c/code> 是兩個 CPU 共用的挑人函式，這裡看決定換不換的部分："},{"type":"code","file":"zephyr/kernel/smp/sched_smp.c","abs":"~/zephyrproject/zephyr/kernel/smp/sched_smp.c","title":"next_up（前半節錄）","start":39,"end":128,"lines":[{"n":54,"t":"    struct k_thread *thread = runq_best();","off":false,"k":"best","refs":["n-h"],"state":null},{"n":55,"t":"","off":false},{"gap":1},{"n":57,"t":"","off":false},{"gap":11},{"n":69,"t":"    bool queued = z_is_thread_queued(_current);","off":false},{"n":70,"t":"    bool active = z_is_thread_ready(_current);","off":false,"k":"act","refs":["n-l"],"state":null},{"n":71,"t":"","off":false},{"n":72,"t":"    if (thread == NULL) {","off":false},{"n":73,"t":"        thread = _current_cpu->idle_thread;","off":false},{"n":74,"t":"    }","off":false},{"n":75,"t":"","off":false},{"n":76,"t":"    if (active) {","off":false},{"n":77,"t":"        int32_t cmp = z_sched_prio_cmp(_current, thread);","off":false,"k":"cmp","refs":["n-h","n-l"],"state":null},{"n":78,"t":"","off":false},{"n":79,"t":"        /* Ties only switch if state says we yielded */","off":false},{"n":80,"t":"        if ((cmp > 0) || ((cmp == 0) && !_current_cpu->swap_ok)) {","off":false},{"n":81,"t":"            thread = _current;","off":false},{"n":82,"t":"        }","off":false},{"n":83,"t":"","off":false},{"n":84,"t":"        if (!should_preempt(thread, _current_cpu->swap_ok)) {","off":false,"k":"pre","refs":["n-p"],"state":null},{"n":85,"t":"            thread = _current;","off":false}],"focus":{"best":54,"act":70,"cmp":77,"pre":84},"note":null},{"type":"fig","fig":{"type":"table","id":"pick","title":"CPU0 上的判斷","cols":["條件","值","結果"],"rows":[{"id":"n-h","cells":["清單最好的","\u003ccode>high\u003c/code>（5）",""]},{"id":"n-l","cells":["目前的","\u003ccode>low\u003c/code>（10），還能跑","\u003ccode>cmp &lt; 0\u003c/code>：high 較重要"]},{"id":"n-p","cells":["\u003ccode>should_preempt\u003c/code>","\u003ccode>low\u003c/code> 是可搶占優先級（≥ 0）","可以換"],"cls":"ok"}]}},{"type":"p","html":"\u003ccode>z_get_next_switch_handle\u003c/code> 在排程器的鎖裡呼叫它，然後記帳："},{"type":"code","file":"zephyr/kernel/smp/sched_smp.c","abs":"~/zephyrproject/zephyr/kernel/smp/sched_smp.c","title":"z_get_next_switch_handle（節錄）","start":144,"end":209,"lines":[{"n":156,"t":"        new_thread = next_up();","off":false},{"n":157,"t":"","off":false},{"gap":1},{"n":159,"t":"","off":false},{"n":160,"t":"        if (old_thread != new_thread) {","off":false},{"n":161,"t":"            uint8_t  cpu_id;","off":false},{"n":162,"t":"","off":false},{"n":163,"t":"            z_sched_switch_spin(new_thread);","off":false,"k":"spin","refs":["g-spin"],"state":null},{"n":164,"t":"            arch_cohere_stacks(old_thread, interrupted, new_thread);","off":false},{"n":165,"t":"","off":false},{"n":166,"t":"            _current_cpu->swap_ok = 0;","off":false},{"n":167,"t":"            cpu_id = arch_curr_cpu()->id;","off":false},{"n":168,"t":"            new_thread->base.cpu = cpu_id;","off":false,"k":"cpu","refs":["g-cur"],"state":null},{"n":169,"t":"            z_sched_set_current(new_thread);","off":false,"k":"cur","refs":["g-cur"],"state":null},{"n":170,"t":"","off":false},{"gap":3},{"n":174,"t":"","off":false},{"gap":5},{"n":180,"t":"            z_sched_spinlock_transfer_owner(new_thread);","off":false},{"n":181,"t":"","off":false},{"gap":6},{"n":188,"t":"            if (z_is_thread_queued(old_thread)) {","off":false},{"gap":6},{"n":195,"t":"                runq_add(old_thread);","off":false,"k":"add","refs":["g-q"],"state":null},{"n":196,"t":"            }","off":false},{"n":197,"t":"        }","off":false},{"n":198,"t":"        old_thread->switch_handle = interrupted;","off":false},{"n":199,"t":"        ret = new_thread->switch_handle;","off":false},{"n":200,"t":"        /* Active threads MUST have a null here */","off":false},{"n":201,"t":"        new_thread->switch_handle = NULL;","off":false},{"n":202,"t":"","off":false},{"gap":3},{"n":206,"t":"        signal_pending_ipi();","off":false,"k":"sig","refs":["g-ipi"],"state":null}],"focus":{"spin":163,"cpu":168,"cur":169,"add":195,"sig":206},"note":null},{"type":"fig","fig":{"type":"struct","id":"after","structs":[{"name":"_kernel","fields":[{"id":"g-cur","name":"cpus[0].current","val":"low → high","cls":"hot"},{"id":"g-c1","name":"cpus[1].current","val":"waker"},{"id":"g-ipi","name":"pending_ipi","val":"2 → 0（回敲 CPU1）"}]},{"name":"ready_q.runq","fields":[{"id":"g-q","name":"排頭","val":"low","cls":"hot"}]},{"name":"low","fields":[{"id":"g-spin","name":"switch_handle","val":"NULL（暫存器還沒存完）"}]}]}},{"type":"p","html":"最後一行還有一個小插曲：\u003ccode>pending_ipi\u003c/code> 裡留著 CPU1 自己的位元（上一回）。CPU0 這次清掉它時，回頭送一個 IPI 給 CPU1。CPU1 進中斷、重新挑人，挑到的仍是 \u003ccode>waker\u003c/code>，沒有害處。這是沒開 \u003ccode>IPI_OPTIMIZE\u003c/code>、一律敲全部的代價。"},{"type":"conclude","html":"CPU0 的 current 變成 high，low 回到共用清單；清掉 CPU1 的位元時，順手回敲一次 IPI。","proof":"GDB：\u003ccode>cpus[0].current=high\u003c/code>、ready queue 排頭是 \u003ccode>low\u003c/code>；CPU0 上 \u003ccode>gic_raise_sgi target_list=0x2\u003c/code>、\u003ccode>pending_ipi=0\u003c/code>"}]},{"title":"不讓別的 CPU 拿到存到一半的執行緒","goal":"知道 switch_handle 這個欄位保護什麼。","problem":"上一節把 \u003ccode>low\u003c/code> 放回清單的時候，CPU0 還踩在 \u003ccode>low\u003c/code> 上面：它的暫存器只存了一部分。進中斷時存了 \u003ccode>x0\u003c/code>–\u003ccode>x18\u003c/code> 和返回位址，\u003ccode>x19\u003c/code>–\u003ccode>x29\u003c/code> 和堆疊指標還沒存。如果 CPU1 立刻從清單挑走 \u003ccode>low\u003c/code>，就會用舊的暫存器值開始跑。","lead":null,"blocks":[{"type":"p","html":"解法是一個「存好了」的旗標，就是 \u003ccode>switch_handle\u003c/code>：放回清單前它是 \u003ccode>NULL\u003c/code>，組語把暫存器存完，才把它寫成非零。中間的 \u003ccode>dmb sy\u003c/code> 確保上面的寫入先被看到："},{"type":"code","file":"zephyr/arch/arm64/core/switch.S","abs":"~/zephyrproject/zephyr/arch/arm64/core/switch.S","title":"z_arm64_context_switch：存舊執行緒（節錄）","start":33,"end":112,"lines":[{"n":40,"t":"    stp    x19, x20, [x1, #_thread_offset_to_callee_saved_x19_x20]","off":false,"k":"save","refs":["sw-rg"],"state":null},{"n":41,"t":"    stp    x21, x22, [x1, #_thread_offset_to_callee_saved_x21_x22]","off":false},{"n":42,"t":"    stp    x23, x24, [x1, #_thread_offset_to_callee_saved_x23_x24]","off":false},{"n":43,"t":"    stp    x25, x26, [x1, #_thread_offset_to_callee_saved_x25_x26]","off":false},{"n":44,"t":"    stp    x27, x28, [x1, #_thread_offset_to_callee_saved_x27_x28]","off":false},{"n":45,"t":"#ifndef CONFIG_ARM64_SAFE_EXCEPTION_STACK","off":false},{"n":46,"t":"    stp    x29, x4,  [x1, #_thread_offset_to_callee_saved_x29_sp_el0]","off":false},{"n":47,"t":"#else","off":false},{"n":48,"t":"    str    x29,      [x1, #_thread_offset_to_callee_saved_x29_sp_el0]","off":true},{"n":49,"t":"#endif","off":false},{"n":50,"t":"","off":false},{"n":51,"t":"    /* Save the current SP_ELx and return address */","off":false},{"n":52,"t":"    mov    x4, sp","off":false},{"n":53,"t":"    stp    x4, lr, [x1, #_thread_offset_to_callee_saved_sp_elx_lr]","off":false},{"n":54,"t":"","off":false},{"gap":33},{"n":88,"t":"","off":false},{"n":89,"t":"#ifdef CONFIG_SMP","off":false},{"n":90,"t":"    /* Write barrier: ensure all preceding writes are executed","off":false},{"n":91,"t":"    * before writing the switch handle","off":false},{"n":92,"t":"    */","off":false},{"n":93,"t":"    dmb sy","off":false,"k":"dmb","refs":["sw-rg"],"state":null},{"n":94,"t":"#endif","off":false},{"n":95,"t":"","off":false},{"n":96,"t":"    /* save old thread into switch handle which is required by","off":false},{"n":97,"t":"     * z_sched_switch_spin()","off":false},{"n":98,"t":"     */","off":false},{"n":99,"t":"     str    x1, [x1, #___thread_t_switch_handle_OFFSET]","off":false,"k":"pub","refs":["sw-sh"],"state":null}],"focus":{"save":40,"dmb":93,"pub":99},"note":null},{"type":"p","html":"另一邊，要換上某個執行緒的 CPU 先在這裡等旗標："},{"type":"code","file":"zephyr/kernel/include/ksmp.h","abs":"~/zephyrproject/zephyr/kernel/include/ksmp.h","title":"static inline void z_sched_switch_spin(struct k_thread *thread)","start":157,"end":169,"lines":[{"n":157,"t":"static inline void z_sched_switch_spin(struct k_thread *thread)","off":false},{"n":158,"t":"{","off":false},{"n":159,"t":"    volatile void **shp = (void *)&thread->switch_handle;","off":false},{"n":160,"t":"","off":false},{"n":161,"t":"    while (*shp == NULL) {","off":false,"k":"loop","refs":["sw-c1","sw-sh"],"state":null},{"n":162,"t":"        arch_spin_relax();","off":false},{"n":163,"t":"    }","off":false},{"n":164,"t":"    /* Read barrier: don't allow any subsequent loads in the","off":false},{"n":165,"t":"     * calling code to reorder before we saw switch_handle go","off":false},{"n":166,"t":"     * non-null.","off":false},{"n":167,"t":"     */","off":false},{"n":168,"t":"    barrier_dmem_fence_full();","off":false},{"n":169,"t":"}","off":false}],"focus":{"loop":161},"note":null},{"type":"p","html":"下圖假設 CPU1 剛好在這時挑到 \u003ccode>low\u003c/code>。看它憑什麼知道可以開始跑："},{"type":"fig","fig":{"type":"anim","id":"sw","title":"low 進了清單，還要等「存好了」才能上場","alt":"low 已經在清單裡，但暫存器還在 CPU0 上沒存完，switch_handle 是 NULL。CPU1 挑到 low，看到 NULL 就原地等。CPU0 存完再寫 switch_handle，CPU1 看到後改回 NULL，才開始跑 low","width":390,"height":326,"legend":"這是假想情況：B17 的 low 固定在 CPU0，CPU1 不會挑到它。先存的暫存器在 low 的堆疊，剩下的存進 struct k_thread，圖中合成一格。順序依原始碼，沒有量時間。","items":{"m":{"shape":"box","x":195,"y":78,"w":330,"h":124},"mt":{"shape":"text","x":195,"y":34,"label":"low 的資料（共用記憶體）","size":14},"rg":{"shape":"box","x":113,"y":92,"w":148,"h":60,"label":"只有一部分","sub":"存起來的暫存器","tone":"warn"},"sh":{"shape":"box","x":277,"y":92,"w":148,"h":60,"label":"NULL","sub":"switch_handle","tone":"warn"},"c0":{"shape":"box","x":100,"y":262,"w":180,"h":72,"label":"CPU0","sub":"準備換下 low"},"c1":{"shape":"box","x":290,"y":262,"w":180,"h":72,"label":"CPU1","sub":"沒事做，來挑人"}},"edges":{"sv":{"from":"c0","to":"rg","label":"存"},"pub":{"from":"c0","to":"sh","label":"寫"},"rd":{"from":"c1","to":"sh","label":"重讀"},"clr":{"from":"c1","to":"sh","label":"寫"},"ld":{"from":"rg","to":"c1","label":"載入"}},"hidden":["sv","pub","rd","clr","ld"],"steps":[{"say":"CPU0 已經把 low 放回清單，可是 low 的暫存器只存了一部分，剩下的還在 CPU0 上。","hot":["rg"]},{"say":"CPU1 從清單挑到 low。現在就跑的話，會用到舊的暫存器值。","set":{"c1":{"sub":"挑到 low"}},"hot":["c1"]},{"say":"所以它先看 switch_handle。是 NULL，表示還沒存好，CPU1 就在原地一直重讀。","show":["rd"],"set":{"c1":{"sub":"原地等","tone":"warn"}},"hot":["sh"]},{"say":"CPU0 把剩下的暫存器也存進記憶體。","hide":["rd"],"show":["sv"],"set":{"rg":{"label":"全部","tone":"ok"},"c0":{"sub":"存 low 的暫存器"}},"hot":["rg"]},{"say":"全部存完，CPU0 最後才把 switch_handle 寫成非零，公開「存好了」。","hide":["sv"],"show":["pub"],"set":{"sh":{"label":"非零","tone":"ok"},"c0":{"sub":"寫「存好了」"}},"hot":["sh"]},{"say":"CPU1 讀到非零，離開迴圈。low 又要開始跑了，所以 CPU1 先把旗標改回 NULL，給下一次換人用。","hide":["pub"],"show":["clr"],"set":{"sh":{"label":"NULL","tone":"plain"},"c1":{"sub":"改回 NULL","tone":"plain"},"c0":{"sub":"跑 high","tone":"ok"}},"hot":["sh"]},{"say":"CPU1 載入完整的暫存器，low 從被打斷的地方接著跑。","hide":["clr"],"show":["ld"],"set":{"c1":{"sub":"跑 low","tone":"ok"}},"hot":["c1"]}]}},{"type":"p","html":"等的時間很短：存幾個暫存器就結束。這次執行中 \u003ccode>low\u003c/code> 固定在 CPU0，CPU1 沒有挑它，所以迴圈沒有真的轉。"},{"type":"aside","kind":"deep","html":"原始碼註解說明，\u003ccode>z_swap\u003c/code> 走的路會等到快要切換時才把舊執行緒放回清單（\u003ccode>z_smp_switch_requeue\u003c/code>），避免幾個 CPU 互相等對方的旗標而卡成一圈。","limit":null,"title":"進階（可跳過）：兩條換人路徑放回清單的時機"},{"type":"conclude","html":"放回清單的執行緒在 switch_handle 變成非零之前，任何 CPU 都不能開始跑它。","proof":"GDB 停在 \u003ccode>z_arm64_context_switch\u003c/code> 第一行：\u003ccode>low\u003c/code> 已在清單排頭，\u003ccode>low.switch_handle\u003c/code> 仍是 \u003ccode>0\u003c/code>","cite":[{"file":"zephyr/kernel/include/ksmp.h","abs":"~/zephyrproject/zephyr/kernel/include/ksmp.h","has":"* This exists to treat an unavoidable SMP race when threads swap --","line":143,"approx":null}]}]}],"minutes":11,"prev":{"n":4,"title":"CPU1 叫醒一個人","href":"04-send-ipi.html","ready":true},"nextCh":null,"toc":[{"n":1,"title":"兩個 CPU，各記各的帳","href":"01-two-cpus.html"},{"n":2,"title":"關中斷擋不住另一個 CPU","href":"02-spinlock.html"},{"n":3,"title":"舊的 irq_lock 變成全系統一把鎖","href":"03-global-lock.html"},{"n":4,"title":"CPU1 叫醒一個人","href":"04-send-ipi.html"},{"n":5,"title":"CPU0 自己換人（大完結）","href":"05-switch.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-smp-app/zephyr/.config","hash":"8f8beff833be881d"},"files":["zephyr/arch/arm64/core/isr_wrapper.S","zephyr/arch/arm64/core/smp.c","zephyr/kernel/smp/ipi.c","zephyr/kernel/smp/sched_smp.c","zephyr/arch/arm64/core/switch.S","zephyr/kernel/include/ksmp.h"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B17 (qemu_cortex_a53/qemu_cortex_a53/smp / apps/smp)，對照 B4 (samples/synchronization) · #if 依 build-smp-app/zephyr/.config","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

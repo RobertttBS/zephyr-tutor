@@ -102,7 +102,7 @@ st('cd.hdr', '先送標頭：字元 <code>ZE</code>、版本、CPU 種類、指�
 });
 st('cd.arch', '再送暫存器。堆疊指標填的是出事前的值，不是現場那疊資料的起點。', {
   short: '送暫存器', lane: 2, simple: '把晶片手上的數字抄下來。',
-  set: { cd: '暫存器段 76 B', uart: '#CD:41…feca0000…' }, r: ['esf.r0', 'esf.pc'], active: ['out'], focus: ['uart', 'esf'],
+  set: { cd: '暫存器段 76 B', uart: '#CD:feca0000…' }, r: ['esf.r0', 'esf.pc'], active: ['out'], focus: ['uart', 'esf'],
   deep: 'GDB：<code>z_arm_coredump_fault_sp</code> 比硬體推入的位置高 32 byte，正好是 8 個暫存器。',
   cite: [['zephyr/arch/arm/include/cortex_m/exception.h', 'z_arm_coredump_fault_sp += sizeof(esf->basic);']],
 });

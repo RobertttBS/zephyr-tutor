@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":7,"title":"把資料本身串成隊伍","predict":{"q":"k_fifo 放資料時不配置記憶體，也沒有固定大小的緩衝區。「下一筆是誰」要記在哪裡？","a":"記在資料自己身上。所以每筆資料的第一個欄位必須留給核心用。"},"goal":"知道 k_fifo 和 k_lifo 為什麼不用配置記憶體就能排隊。","done":"串列節點就是每筆資料開頭的那個指標欄位；fifo 依 ABC 取出，lifo 依 CBA；有人在等時，資料直接交給他，不進串列。","question":null,"recall":"前六回傳的只是「通知」：名額、鎖、旗標。從這一回開始，要把\u003cb>資料\u003c/b>交給另一個執行緒。","next":"fifo 傳的是指標，資料本體還在原處。如果想把\u003cb>內容抄一份\u003c/b>過去，讓送的人馬上可以重用自己的變數呢？","verify":"\u003cp>兩行輸出：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"序列埠輸出","cols":["輸出","說明"],"rows":[{"id":"v1","cells":["\u003ccode>queue: fifo=ABC lifo=CBA a_next_is_b=1\u003c/code>","順序不同；A 的第一格指向 B"]},{"id":"v2","cells":["\u003ccode>queue_handoff: list_empty_after_put=1 waiter_got=D\u003c/code>","直接交接"]}]},"sections":[{"title":"同一個佇列，兩種放法","goal":"知道 fifo 和 lifo 其實是同一個東西。","problem":"一邊產生工作，一邊處理工作。有時要先到先做（FIFO），有時要最新的先做（LIFO）。兩者差在哪？需要寫兩套程式嗎？","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_fifo（節錄）","start":3120,"end":3131,"lines":[{"n":3120,"t":"struct k_fifo {","off":false},{"n":3121,"t":"/**","off":false},{"n":3122,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":3123,"t":" */","off":false},{"n":3124,"t":"    struct k_queue _queue;","off":false,"k":"q","refs":["f-q"],"state":null}],"focus":{"q":3124},"note":null},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"k_fifo_put 展開後（節錄）","start":3222,"end":3227,"lines":[{"n":3226,"t":"    k_queue_append(&(fifo)->_queue, _data); \\","off":false,"k":"a","refs":["f-a"],"state":null}],"focus":{"a":3226},"note":null},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"k_lifo_put 展開後（節錄）","start":3520,"end":3525,"lines":[{"n":3524,"t":"    k_queue_prepend(&(lifo)->_queue, _data); \\","off":false,"k":"p","refs":["f-p"],"state":null}],"focus":{"p":3524},"note":null},{"type":"p","html":"\u003ccode>k_fifo\u003c/code> 和 \u003ccode>k_lifo\u003c/code> 只是在 \u003cspan data-ref=\"f-q\">\u003ccode>k_queue\u003c/code>\u003c/span> 外面包一層。差別只有放的位置：fifo \u003cspan data-ref=\"f-a\">接在尾端\u003c/span>，lifo \u003cspan data-ref=\"f-p\">插在最前面\u003c/span>。取的一方都從最前面拿。\u003cb>巨集\u003c/b>是編譯前的文字替換，呼叫它不會多一層函式。"},{"type":"fig","fig":{"type":"table","id":"who","title":"放三筆 A、B、C","cols":["物件","放的位置","取出順序"],"rows":[{"id":"f-q","cells":["底下都是 \u003ccode>k_queue\u003c/code>","—","從頭取"]},{"id":"f-a","cells":["\u003ccode>k_fifo\u003c/code>","尾端","A B C"],"cls":"ok"},{"id":"f-p","cells":["\u003ccode>k_lifo\u003c/code>","最前面","C B A"],"cls":"hot"}]}},{"type":"p","html":"中斷處理函式可以放資料，也可以用 \u003ccode>K_NO_WAIT\u003c/code> 取。常見的用法是：中斷收到資料後 \u003ccode>k_fifo_put\u003c/code>，工作執行緒用 \u003ccode>K_FOREVER\u003c/code> 等。"},{"type":"p","html":"這兩個名字描述的是\u003cb>取出的順序\u003c/b>。FIFO（first in, first out）像排隊結帳，先到的先服務；LIFO（last in, first out）像一疊盤子，最後放上去的先拿走。LIFO 常用在「最新的狀態最重要」的地方，但舊的項目可能很久都輪不到。"},{"type":"p","html":"\u003ccode>k_queue\u003c/code> 裡有三樣東西：存資料的串列 \u003ccode>data_q\u003c/code>、一把 spinlock，以及等資料的人排的 \u003ccode>wait_q\u003c/code>。它沒有 limit 欄位，所以 put 永遠不需要等空位，和下一回的 msgq 不同。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"struct k_queue {","line":2353,"approx":2353}]},{"type":"aside","kind":"analogy","html":"像兩種收件匣：一種新信壓在最下面，照到達順序看；另一種新信放最上面。","limit":"收件匣可以自己抽中間那封；k_fifo 和 k_lifo 只從開頭拿。要移除中間某一筆得另外呼叫 k_queue_remove。","title":null},{"type":"conclude","html":"fifo 和 lifo 是同一個 k_queue，只差插在尾端或開頭。","proof":"輸出 \u003ccode>queue: fifo=ABC lifo=CBA …\u003c/code>（\u003ccode>verify/serial.sh ~/zephyrproject/build-ipc/zephyr/zephyr.elf\u003c/code>）"}]},{"title":"拿資料自己當串列節點","goal":"看懂為什麼放資料不需要配置記憶體。","problem":"要排成一串，每筆得記「下一筆是誰」。核心事先不知道會有幾筆，也不想臨時配置記憶體。這個指標要放哪？","lead":null,"blocks":[{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例的資料結構（節錄）","start":312,"end":315,"lines":[{"n":312,"t":"struct item {","off":false},{"n":313,"t":"    void *reserved; /* 佇列拿來放「下一個是誰」 */","off":false,"k":"r","refs":["n-a"],"state":null},{"n":314,"t":"    char name;","off":false}],"focus":{"r":313},"note":null},{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"static int32_t queue_insert（節錄）","start":162,"end":209,"lines":[{"n":181,"t":"    if (alloc) {","off":false},{"n":182,"t":"        struct alloc_node *anode;","off":false},{"n":183,"t":"","off":false},{"n":184,"t":"        anode = z_thread_malloc(sizeof(*anode));","off":false},{"n":185,"t":"        if (anode == NULL) {","off":false},{"n":186,"t":"            result = -ENOMEM;","off":false},{"n":187,"t":"            goto out;","off":false},{"n":188,"t":"        }","off":false},{"n":189,"t":"        anode->data = data;","off":false},{"n":190,"t":"        sys_sfnode_init(&anode->node, 0x1);","off":false},{"n":191,"t":"        data = anode;","off":false},{"n":192,"t":"    } else {","off":false},{"n":193,"t":"        sys_sfnode_init(data, 0x0);","off":false,"k":"init","refs":["n-a"],"state":null},{"n":194,"t":"    }","off":false},{"n":195,"t":"","off":false},{"n":196,"t":"    sys_sflist_insert(&queue->data_q, prev, data);","off":false,"k":"ins","refs":["n-b","n-c"],"state":null}],"focus":{"init":193,"ins":196},"note":null},{"type":"p","html":"你交給核心的是一個指標。核心\u003cb>直接把它當串列節點\u003c/b>，在資料開頭的那一格\u003cspan data-ref=\"n-a\">寫入「下一筆」的位址\u003c/span>。所以結構的第一個欄位必須留給核心，而且同一筆資料在被取出前\u003cb>不能再放一次\u003c/b>。"},{"type":"fig","fig":{"type":"chain","id":"list","title":"放完 A、B、C 之後","items":[{"id":"n-h","fn":"data_q.head","depth":0,"note":"指向 A"},{"id":"n-a","fn":"item_a","depth":1,"note":"reserved → item_b","cls":"hot"},{"id":"n-b","fn":"item_b","depth":2,"note":"reserved → item_c"},{"id":"n-c","fn":"item_c","depth":3,"note":"最後一筆，tail 指向它"}]}},{"type":"p","html":"放資料只改幾個指標，所以時間固定，和資料大小無關。代價是生命週期由你管理：放進去後，不能在別人取走之前釋放它或讓它離開作用域。區域變數尤其危險。"},{"type":"aside","kind":"deep","html":"另有 \u003ccode>k_queue_alloc_append\u003c/code>，它替你配置一個外殼節點再串起來，所以資料不用留欄位。代價是要有 heap，且可能回傳 \u003ccode>-ENOMEM\u003c/code>。串列節點指標的最低位元被拿來分辨這兩種。","limit":null,"title":null},{"type":"p","html":"這種做法叫\u003cb>侵入式串列\u003c/b>（intrusive list）：鏈結欄位住在使用者的資料裡面。上一章的 wait queue 也是同樣的手法，節點就在執行緒結構裡。好處是核心完全不用管記憶體，資料可以是任意大小、任意型別。"},{"type":"conclude","html":"資料自己就是串列節點，第一個指標欄位交給核心寫「下一筆」。","proof":"GDB：\u003ccode>head is A=1 A.next is B=1 B.next is C=1 tail is C=1\u003c/code>（\u003ccode>verify/ch08-queue.gdb\u003c/code>）"}]},{"title":"取資料：有就拿，沒有再決定要不要等","goal":"看懂 k_fifo_get 和 k_lifo_get 共用的取法。","problem":"取的一方可能發現串列是空的。中斷處理函式不能等，執行緒通常想等。函式要怎麼回報「沒拿到」？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"void *z_impl_k_queue_get（節錄）","start":356,"end":391,"lines":[{"n":363,"t":"    if (likely(!sys_sflist_is_empty(&queue->data_q))) {","off":false},{"n":364,"t":"        sys_sfnode_t *node;","off":false},{"n":365,"t":"","off":false},{"n":366,"t":"        node = sys_sflist_get_not_empty(&queue->data_q);","off":false,"k":"g","refs":["k-1"],"state":null},{"n":367,"t":"        data = z_queue_node_peek(node, true);","off":false,"k":"d","refs":["k-1"],"state":null},{"n":368,"t":"        k_spin_unlock(&queue->lock, key);","off":false},{"n":369,"t":"","off":false},{"gap":1},{"n":371,"t":"","off":false},{"n":372,"t":"        return data;","off":false},{"n":373,"t":"    }","off":false},{"n":374,"t":"","off":false},{"n":375,"t":"    if (K_TIMEOUT_EQ(timeout, K_NO_WAIT)) {","off":false,"k":"n","refs":["k-2"],"state":null},{"n":376,"t":"        k_spin_unlock(&queue->lock, key);","off":false},{"n":377,"t":"","off":false},{"n":378,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_queue, get, queue, timeout, NULL);","off":false},{"n":379,"t":"","off":false},{"n":380,"t":"        return NULL;","off":false}],"focus":{"g":366,"d":367,"n":375},"note":null},{"type":"p","html":"串列有東西就\u003cspan data-ref=\"k-1\">摘下第一個節點\u003c/span>，換算回資料指標。空的而且不願等，\u003cspan data-ref=\"k-2\">回傳 NULL\u003c/span>。願意等就排進 \u003ccode>wait_q\u003c/code>，下一節看他拿到什麼。"},{"type":"fig","fig":{"type":"table","id":"get","title":"get 的三條路","cols":["情況","回傳"],"rows":[{"id":"k-1","cells":["串列有資料","第一筆的指標"],"cls":"ok"},{"id":"k-2","cells":["空的，\u003ccode>K_NO_WAIT\u003c/code>","\u003ccode>NULL\u003c/code>"],"cls":"bad"},{"id":"k-3","cells":["空的，願意等","等到的指標；逾時是 \u003ccode>NULL\u003c/code>"]}]}},{"type":"p","html":"回傳型別是 \u003ccode>void *\u003c/code>，所以呼叫端自己轉回原本的結構型別。分不出型別是這個介面的限制：同一個佇列裡最好只放一種資料。"},{"type":"p","html":"加入、移除都只動頭尾指標，不需要走訪整條串列，所以就算排了很多筆，成本也不變。上鎖時間短，對中斷的延遲影響小。"},{"type":"p","html":"哪一種放法放在中斷裡都安全，因為 \u003ccode>k_fifo_put\u003c/code> 不會睡覺。"},{"type":"conclude","html":"get 有資料就回傳第一筆；沒有時回傳 NULL 或睡下去等。","proof":"輸出 \u003ccode>queue: fifo=ABC …\u003c/code>：範例用 \u003ccode>K_NO_WAIT\u003c/code> 連取 3 次"}]},{"title":"有人在等，就直接交給他","goal":"看到有等待者時資料完全不進串列。","problem":"消費者已經在睡著等。生產者放入資料時，先串進串列再叫他起來拿，多走了兩步，還可能被第三者搶走。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"static int32_t queue_insert（節錄）","start":162,"end":209,"lines":[{"n":174,"t":"    if (z_sched_wake(&queue->wait_q, 0, data)) {","off":false,"k":"w","refs":["h-1"],"state":null},{"n":175,"t":"        SYS_PORT_TRACING_OBJ_FUNC_BLOCKING(k_queue, queue_insert, queue, alloc, K_FOREVER);","off":false},{"n":176,"t":"        resched = true;","off":false},{"n":177,"t":"        goto out;","off":false,"k":"g","refs":["h-2"],"state":null}],"focus":{"w":174,"g":177},"note":null},{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"void *z_impl_k_queue_get（節錄）","start":356,"end":391,"lines":[{"n":385,"t":"    int ret = z_pend_curr(&queue->lock, key, &queue->wait_q, timeout);","off":false,"k":"pd","refs":["h-0"],"state":null},{"n":386,"t":"","off":false},{"n":387,"t":"    SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_queue, get, queue, timeout,","off":false},{"n":388,"t":"        (ret != 0) ? NULL : _current->base.swap_data);","off":false},{"n":389,"t":"","off":false},{"n":390,"t":"    return (ret != 0) ? NULL : _current->base.swap_data;","off":false,"k":"rt","refs":["h-3"],"state":null}],"focus":{"pd":385,"rt":390},"note":null},{"type":"p","html":"每個執行緒結構有一格 \u003ccode>swap_data\u003c/code>，是叫醒的人留東西給他的地方。\u003ccode>z_sched_wake\u003c/code> \u003cspan data-ref=\"h-1\">把資料指標寫進排頭的那一格\u003c/span>，然後\u003cspan data-ref=\"h-2\">跳過串列操作\u003c/span>。被叫醒的人\u003cspan data-ref=\"h-3\">從自己的那一格取出\u003c/span>回傳。","cite":[{"file":"zephyr/kernel/include/ksched.h","abs":"~/zephyrproject/zephyr/kernel/include/ksched.h","has":"z_thread_return_value_set_with_data(thread,","line":376,"approx":376}]},{"type":"fig","fig":{"type":"table","id":"hand","title":"t_mid 在等時 main 放入 item_d","cols":["步驟","data_q","t_mid 的 swap_data"],"rows":[{"id":"h-0","cells":["t_mid 睡著","空的","—"]},{"id":"h-1","cells":["main 呼叫 put","空的","\u003ccode>&amp;item_d\u003c/code>"],"cls":"hot"},{"id":"h-2","cells":["put 返回","\u003cb>仍是空的\u003c/b>","\u003ccode>&amp;item_d\u003c/code>"]},{"id":"h-3","cells":["t_mid 醒來","空的","回傳 \u003ccode>&amp;item_d\u003c/code>"],"cls":"ok"}]}},{"type":"p","html":"這個模式等下還會出現在 msgq 和 pipe：\u003cb>有人在等，就不經過中間的儲存\u003c/b>。"},{"type":"p","html":"多個消費者一起等時，wait queue 依優先級排序，所以資料交給最重要的那一個，不一定是最早開始等的。放一次只叫醒一個人；想叫醒等待者但不給資料，可以呼叫 \u003ccode>k_queue_cancel_wait\u003c/code>，對方的 get 會回傳 \u003ccode>NULL\u003c/code>。","cite":[{"file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","has":"void z_impl_k_queue_cancel_wait(struct k_queue *queue)","line":128,"approx":128}]},{"type":"conclude","html":"有等待者時，資料指標直接寫給他，串列保持空的。","proof":"輸出 \u003ccode>queue_handoff: list_empty_after_put=1 waiter_got=D\u003c/code>；GDB：\u003ccode>list head=0 swap_data is D=1\u003c/code>"}]}],"minutes":8,"prev":{"n":6,"title":"一次等好幾件事","href":"06-event.html","ready":true},"nextCh":{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/include/zephyr/kernel.h","apps/ipc/src/main.c","zephyr/kernel/queue.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":7,"title":"把資料本身串成隊伍","predict":{"q":"k_fifo 放資料時不配置記憶體，也沒有固定大小的緩衝區。「下一筆是誰」要記在哪裡？","a":"記在資料自己身上。所以每筆資料的第一個欄位必須留給核心用。"},"goal":"知道 k_fifo 和 k_lifo 為什麼不用配置記憶體就能排隊。","done":"串列節點就是每筆資料開頭的那個指標欄位；fifo 依 ABC 取出，lifo 依 CBA；有人在等時，資料直接交給他，不進串列。","question":null,"recall":"前六回傳的只是「通知」：名額、鎖、旗標。從這一回開始，要把\u003cb>資料\u003c/b>交給另一個執行緒。","next":"fifo 傳的是指標，資料本體還在原處。如果想把\u003cb>內容抄一份\u003c/b>過去，讓送的人馬上可以重用自己的變數呢？","verify":"\u003cp>兩行輸出：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"序列埠輸出","cols":["輸出","說明"],"rows":[{"id":"v1","cells":["\u003ccode>queue: fifo=ABC lifo=CBA a_next_is_b=1\u003c/code>","順序不同；A 的第一格指向 B"]},{"id":"v2","cells":["\u003ccode>queue_handoff: list_empty_after_put=1 waiter_got=D\u003c/code>","直接交接"]}]},"sections":[{"title":"同一個佇列，兩種放法","goal":"知道 fifo 和 lifo 其實是同一個東西。","problem":"一邊產生工作，一邊處理工作。有時要先到先做（FIFO），有時要最新的先做（LIFO）。兩者差在哪？需要寫兩套程式嗎？","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_fifo（節錄）","start":3120,"end":3131,"lines":[{"n":3120,"t":"struct k_fifo {","off":false},{"n":3121,"t":"/**","off":false},{"n":3122,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":3123,"t":" */","off":false},{"n":3124,"t":"    struct k_queue _queue;","off":false,"k":"q","refs":[],"state":null}],"focus":{"q":3124},"note":null},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"k_fifo_put 展開後（節錄）","start":3222,"end":3227,"lines":[{"n":3226,"t":"    k_queue_append(&(fifo)->_queue, _data); \\","off":false,"k":"a","refs":["who-c1"],"state":null}],"focus":{"a":3226},"note":null},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"k_lifo_put 展開後（節錄）","start":3520,"end":3525,"lines":[{"n":3524,"t":"    k_queue_prepend(&(lifo)->_queue, _data); \\","off":false,"k":"p","refs":["who-c2"],"state":null}],"focus":{"p":3524},"note":null},{"type":"p","html":"\u003ccode>k_fifo\u003c/code> 和 \u003ccode>k_lifo\u003c/code> 只是在 \u003ccode>k_queue\u003c/code> 外面包一層。差別只有放的位置：fifo \u003cspan data-ref=\"who-c1\">接在尾端\u003c/span>，lifo \u003cspan data-ref=\"who-c2\">插在最前面\u003c/span>。取的一方都從最前面拿。\u003cb>巨集\u003c/b>是編譯前的文字替換，呼叫它不會多一層函式。"},{"type":"p","html":"依序放入 A、B、C 三筆，看最後放的 C 落在哪一頭："},{"type":"fig","fig":{"type":"tree","id":"who","title":"取的位置相同，只差放在哪一頭","width":390,"height":284,"alt":"依序放 A、B、C。fifo 新的接在尾端，串列是 A、B、C。lifo 新的插在最前面，串列是 C、B、A。兩種都從最前面取","legend":"兩條串列都畫成放完 A、B、C 三筆之後。藍色是最後放的 C。","items":{"t1":{"shape":"text","size":15,"x":8,"y":16,"label":"k_fifo：接在尾端，取出順序 A B C","anchor":"start"},"g1":{"shape":"text","size":15,"x":34,"y":62,"label":"從頭取"},"a1":{"shape":"box","x":130,"y":62,"w":48,"h":44,"label":"A"},"b1":{"shape":"box","x":205,"y":62,"w":48,"h":44,"label":"B"},"c1":{"shape":"box","x":280,"y":62,"w":48,"h":44,"label":"C","tone":"accent"},"p1":{"shape":"text","size":15,"x":280,"y":122,"label":"放在這裡"},"t2":{"shape":"text","size":15,"x":8,"y":172,"label":"k_lifo：插在最前面，取出順序 C B A","anchor":"start"},"g2":{"shape":"text","size":15,"x":34,"y":218,"label":"從頭取"},"c2":{"shape":"box","x":130,"y":218,"w":48,"h":44,"label":"C","tone":"accent"},"b2":{"shape":"box","x":205,"y":218,"w":48,"h":44,"label":"B"},"a2":{"shape":"box","x":280,"y":218,"w":48,"h":44,"label":"A"},"p2":{"shape":"text","size":15,"x":130,"y":274,"label":"放在這裡"}},"edges":{"ta":{"from":"a1","to":"g1"},"ab":{"from":"a1","to":"b1"},"bc":{"from":"b1","to":"c1"},"pc":{"from":"p1","to":"c1"},"tc":{"from":"c2","to":"g2"},"cb":{"from":"c2","to":"b2"},"ba":{"from":"b2","to":"a2"},"qc":{"from":"p2","to":"c2"}}}},{"type":"p","html":"取的動作一模一樣，順序卻相反，因為新資料放在不同的一頭。"},{"type":"p","html":"中斷處理函式可以放資料，也可以用 \u003ccode>K_NO_WAIT\u003c/code> 取。常見的用法是：中斷收到資料後 \u003ccode>k_fifo_put\u003c/code>，工作執行緒用 \u003ccode>K_FOREVER\u003c/code> 等。"},{"type":"p","html":"這兩個名字描述的是\u003cb>取出的順序\u003c/b>。FIFO（first in, first out）像排隊結帳，先到的先服務；LIFO（last in, first out）像一疊盤子，最後放上去的先拿走。LIFO 常用在「最新的狀態最重要」的地方，但舊的項目可能很久都輪不到。"},{"type":"p","html":"\u003ccode>k_queue\u003c/code> 裡有三樣東西：存資料的串列 \u003ccode>data_q\u003c/code>、一把 spinlock，以及等資料的人排的 \u003ccode>wait_q\u003c/code>。它沒有 limit 欄位，所以 put 永遠不需要等空位，和下一回的 msgq 不同。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"struct k_queue {","line":2353,"approx":2353}]},{"type":"aside","kind":"analogy","html":"像兩種收件匣：一種新信壓在最下面，照到達順序看；另一種新信放最上面。","limit":"收件匣可以自己抽中間那封；k_fifo 和 k_lifo 只從開頭拿。要移除中間某一筆得另外呼叫 k_queue_remove。","title":null},{"type":"conclude","html":"fifo 和 lifo 是同一個 k_queue，只差插在尾端或開頭。","proof":"輸出 \u003ccode>queue: fifo=ABC lifo=CBA …\u003c/code>（\u003ccode>verify/serial.sh ~/zephyrproject/build-ipc/zephyr/zephyr.elf\u003c/code>）"}]},{"title":"拿資料自己當串列節點","goal":"看懂為什麼放資料不需要配置記憶體。","problem":"要排成一串，每筆得記「下一筆是誰」。核心事先不知道會有幾筆，也不想臨時配置記憶體。這個指標要放哪？","lead":null,"blocks":[{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例的資料結構（節錄）","start":312,"end":315,"lines":[{"n":312,"t":"struct item {","off":false},{"n":313,"t":"    void *reserved; /* 佇列拿來放「下一個是誰」 */","off":false,"k":"r","refs":["list-ar"],"state":null},{"n":314,"t":"    char name;","off":false}],"focus":{"r":313},"note":null},{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"static int32_t queue_insert（節錄）","start":162,"end":209,"lines":[{"n":181,"t":"    if (alloc) {","off":false},{"n":182,"t":"        struct alloc_node *anode;","off":false},{"n":183,"t":"","off":false},{"n":184,"t":"        anode = z_thread_malloc(sizeof(*anode));","off":false},{"n":185,"t":"        if (anode == NULL) {","off":false},{"n":186,"t":"            result = -ENOMEM;","off":false},{"n":187,"t":"            goto out;","off":false},{"n":188,"t":"        }","off":false},{"n":189,"t":"        anode->data = data;","off":false},{"n":190,"t":"        sys_sfnode_init(&anode->node, 0x1);","off":false},{"n":191,"t":"        data = anode;","off":false},{"n":192,"t":"    } else {","off":false},{"n":193,"t":"        sys_sfnode_init(data, 0x0);","off":false,"k":"init","refs":["list-ar"],"state":null},{"n":194,"t":"    }","off":false},{"n":195,"t":"","off":false},{"n":196,"t":"    sys_sflist_insert(&queue->data_q, prev, data);","off":false,"k":"ins","refs":["list-a-b","list-b-c"],"state":null}],"focus":{"init":193,"ins":196},"note":null},{"type":"p","html":"你交給核心的是一個指標。核心\u003cb>直接把它當串列節點\u003c/b>，在資料開頭的那一格\u003cspan data-ref=\"list-ar\">寫入「下一筆」的位址\u003c/span>。所以結構的第一個欄位必須留給核心，而且同一筆資料在被取出前\u003cb>不能再放一次\u003c/b>。"},{"type":"p","html":"下圖藍色的格子，就是你留給核心的第一個欄位。沿著箭頭，從 head 走到最後一筆："},{"type":"fig","fig":{"type":"tree","id":"list","title":"每筆資料的第一格，存著下一筆的位址","width":390,"height":300,"alt":"k_fifo 裡的 head 指向 item_a，tail 指向 item_c。item_a 的第一格 reserved 指向 item_b，item_b 的指向 item_c。item_c 是最後一筆","legend":"放完 A、B、C 之後。三筆在記憶體裡不必相鄰。","items":{"q":{"shape":"box","x":195,"y":58,"w":374,"h":64},"qT":{"shape":"text","size":15,"x":8,"y":12,"label":"佇列只記頭尾（data_q）","anchor":"start"},"head":{"shape":"box","x":66,"y":58,"w":100,"h":46,"label":"head","sub":"第一筆在哪"},"tail":{"shape":"box","x":324,"y":58,"w":100,"h":46,"label":"tail","sub":"最後一筆在哪"},"a":{"shape":"box","x":66,"y":214,"w":116,"h":112},"b":{"shape":"box","x":195,"y":214,"w":116,"h":112},"c":{"shape":"box","x":324,"y":214,"w":116,"h":112},"ar":{"shape":"box","x":66,"y":188,"w":100,"h":46,"label":"reserved","sub":"→ item_b","tone":"accent"},"br":{"shape":"box","x":195,"y":188,"w":100,"h":46,"label":"reserved","sub":"→ item_c","tone":"accent"},"cr":{"shape":"box","x":324,"y":188,"w":100,"h":46,"label":"reserved","sub":"沒有下一筆","tone":"accent"},"an":{"shape":"box","x":66,"y":240,"w":100,"h":46,"label":"'A'","sub":"name"},"bn":{"shape":"box","x":195,"y":240,"w":100,"h":46,"label":"'B'","sub":"name"},"cn":{"shape":"box","x":324,"y":240,"w":100,"h":46,"label":"'C'","sub":"name"},"at":{"shape":"text","size":15,"x":66,"y":286,"label":"item_a"},"bt":{"shape":"text","size":15,"x":195,"y":286,"label":"item_b"},"ct":{"shape":"text","size":15,"x":324,"y":286,"label":"item_c"}},"edges":{"h":{"from":"head","to":"ar"},"t":{"from":"tail","to":"cr"},"a-b":{"from":"ar","to":"br"},"b-c":{"from":"br","to":"cr"}},"hot":[]}},{"type":"p","html":"核心自己只記頭和尾。中間的「下一筆是誰」，全部寫在你的資料裡，所以不用另外配置記憶體。"},{"type":"p","html":"放資料只改幾個指標，所以時間固定，和資料大小無關。代價是生命週期由你管理：放進去後，不能在別人取走之前釋放它或讓它離開作用域。區域變數尤其危險。"},{"type":"aside","kind":"deep","html":"另有 \u003ccode>k_queue_alloc_append\u003c/code>，它替你配置一個外殼節點再串起來，所以資料不用留欄位。代價是要有 heap，且可能回傳 \u003ccode>-ENOMEM\u003c/code>。串列節點指標的最低位元被拿來分辨這兩種。","limit":null,"title":null},{"type":"p","html":"這種做法叫\u003cb>侵入式串列\u003c/b>（intrusive list）：鏈結欄位住在使用者的資料裡面。上一章的 wait queue 也是同樣的手法，節點就在執行緒結構裡。好處是核心完全不用管記憶體，資料可以是任意大小、任意型別。"},{"type":"conclude","html":"資料自己就是串列節點，第一個指標欄位交給核心寫「下一筆」。","proof":"GDB：\u003ccode>head is A=1 A.next is B=1 B.next is C=1 tail is C=1\u003c/code>（\u003ccode>verify/ch08-queue.gdb\u003c/code>）"}]},{"title":"取資料：有就拿，沒有再決定要不要等","goal":"看懂 k_fifo_get 和 k_lifo_get 共用的取法。","problem":"取的一方可能發現串列是空的。中斷處理函式不能等，執行緒通常想等。函式要怎麼回報「沒拿到」？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"void *z_impl_k_queue_get（節錄）","start":356,"end":391,"lines":[{"n":363,"t":"    if (likely(!sys_sflist_is_empty(&queue->data_q))) {","off":false},{"n":364,"t":"        sys_sfnode_t *node;","off":false},{"n":365,"t":"","off":false},{"n":366,"t":"        node = sys_sflist_get_not_empty(&queue->data_q);","off":false,"k":"g","refs":["k-1"],"state":null},{"n":367,"t":"        data = z_queue_node_peek(node, true);","off":false,"k":"d","refs":["k-1"],"state":null},{"n":368,"t":"        k_spin_unlock(&queue->lock, key);","off":false},{"n":369,"t":"","off":false},{"gap":1},{"n":371,"t":"","off":false},{"n":372,"t":"        return data;","off":false},{"n":373,"t":"    }","off":false},{"n":374,"t":"","off":false},{"n":375,"t":"    if (K_TIMEOUT_EQ(timeout, K_NO_WAIT)) {","off":false,"k":"n","refs":["k-2"],"state":null},{"n":376,"t":"        k_spin_unlock(&queue->lock, key);","off":false},{"n":377,"t":"","off":false},{"n":378,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_queue, get, queue, timeout, NULL);","off":false},{"n":379,"t":"","off":false},{"n":380,"t":"        return NULL;","off":false}],"focus":{"g":366,"d":367,"n":375},"note":null},{"type":"p","html":"串列有東西就\u003cspan data-ref=\"k-1\">摘下第一個節點\u003c/span>，換算回資料指標。空的而且不願等，\u003cspan data-ref=\"k-2\">回傳 NULL\u003c/span>。願意等就排進 \u003ccode>wait_q\u003c/code>，下一節看他拿到什麼。"},{"type":"fig","fig":{"type":"table","id":"get","title":"get 的三條路","cols":["情況","回傳"],"rows":[{"id":"k-1","cells":["串列有資料","第一筆的指標"],"cls":"ok"},{"id":"k-2","cells":["空的，\u003ccode>K_NO_WAIT\u003c/code>","\u003ccode>NULL\u003c/code>"],"cls":"bad"},{"id":"k-3","cells":["空的，願意等","等到的指標；逾時是 \u003ccode>NULL\u003c/code>"]}]}},{"type":"p","html":"回傳型別是 \u003ccode>void *\u003c/code>，所以呼叫端自己轉回原本的結構型別。分不出型別是這個介面的限制：同一個佇列裡最好只放一種資料。"},{"type":"p","html":"加入、移除都只動頭尾指標，不需要走訪整條串列，所以就算排了很多筆，成本也不變。上鎖時間短，對中斷的延遲影響小。"},{"type":"p","html":"哪一種放法放在中斷裡都安全，因為 \u003ccode>k_fifo_put\u003c/code> 不會睡覺。"},{"type":"conclude","html":"get 有資料就回傳第一筆；沒有時回傳 NULL 或睡下去等。","proof":"輸出 \u003ccode>queue: fifo=ABC …\u003c/code>：範例用 \u003ccode>K_NO_WAIT\u003c/code> 連取 3 次"}]},{"title":"有人在等，就直接交給他","goal":"看到有等待者時資料完全不進串列。","problem":"消費者已經在睡著等。生產者放入資料時，先串進串列再叫他起來拿，多走了兩步，還可能被第三者搶走。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"static int32_t queue_insert（節錄）","start":162,"end":209,"lines":[{"n":174,"t":"    if (z_sched_wake(&queue->wait_q, 0, data)) {","off":false,"k":"w","refs":["hand-sw"],"state":null},{"n":175,"t":"        SYS_PORT_TRACING_OBJ_FUNC_BLOCKING(k_queue, queue_insert, queue, alloc, K_FOREVER);","off":false},{"n":176,"t":"        resched = true;","off":false},{"n":177,"t":"        goto out;","off":false,"k":"g","refs":["hand-lst"],"state":null}],"focus":{"w":174,"g":177},"note":null},{"type":"code","file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","title":"void *z_impl_k_queue_get（節錄）","start":356,"end":391,"lines":[{"n":385,"t":"    int ret = z_pend_curr(&queue->lock, key, &queue->wait_q, timeout);","off":false,"k":"pd","refs":["hand-st"],"state":null},{"n":386,"t":"","off":false},{"n":387,"t":"    SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_queue, get, queue, timeout,","off":false},{"n":388,"t":"        (ret != 0) ? NULL : _current->base.swap_data);","off":false},{"n":389,"t":"","off":false},{"n":390,"t":"    return (ret != 0) ? NULL : _current->base.swap_data;","off":false,"k":"rt","refs":["hand-it"],"state":null}],"focus":{"pd":385,"rt":390},"note":null},{"type":"p","html":"每個執行緒結構有一格 \u003ccode>swap_data\u003c/code>，是叫醒的人留東西給他的地方。\u003ccode>z_sched_wake\u003c/code> \u003cspan data-ref=\"hand-sw\">把資料指標寫進排頭的那一格\u003c/span>，然後\u003cspan data-ref=\"hand-lst\">跳過串列操作\u003c/span>。被叫醒的人\u003cspan data-ref=\"hand-it\">從自己的那一格取出\u003c/span>回傳。","cite":[{"file":"zephyr/kernel/include/ksched.h","abs":"~/zephyrproject/zephyr/kernel/include/ksched.h","has":"z_thread_return_value_set_with_data(thread,","line":376,"approx":376}]},{"type":"p","html":"範例裡 t_mid 先睡著，main 才放入 item_d。一步一步看位址寫到哪裡，也看左下角的 \u003ccode>data_q\u003c/code> 有沒有變過："},{"type":"fig","fig":{"type":"anim","id":"hand","title":"有人在等，位址直接寫到他手上","width":390,"height":300,"alt":"t_mid 等在空的佇列上。main 放入 item_d 時，把位址寫進 t_mid 的 swap_data 再叫醒他，串列從頭到尾是空的","legend":"灰色虛線框表示裡面沒有資料。程式碼節錄自 2 個函式。","code":{"cite":"zephyr/kernel/queue.c","lines":["if (z_sched_wake(&queue->wait_q, 0, data)) {","\tresched = true;","\tgoto out;","sys_sflist_insert(&queue->data_q, prev, data);","int ret = z_pend_curr(…, timeout);","return (ret != 0) ? NULL : …swap_data;"],"src":[null,null,null,null,"int ret = z_pend_curr(&queue->lock, key, &queue->wait_q, timeout);","return (ret != 0) ? NULL : _current->base.swap_data;"],"abs":"~/zephyrproject/zephyr/kernel/queue.c"},"items":{"main":{"shape":"box","x":68,"y":40,"w":120,"h":52,"label":"main","sub":"還沒放資料"},"d":{"shape":"box","x":68,"y":150,"w":120,"h":52,"label":"item_d","sub":"name = 'D'"},"lst":{"shape":"box","x":68,"y":250,"w":120,"h":52,"label":"data_q","sub":"空的","tone":"mute"},"th":{"shape":"box","x":290,"y":146,"w":184,"h":172},"thT":{"shape":"text","size":16,"x":290,"y":80,"label":"t_mid"},"st":{"shape":"text","size":15,"x":290,"y":104,"label":"睡著，等資料","tone":"warn"},"sw":{"shape":"box","x":290,"y":150,"w":156,"h":48,"label":"（空）","sub":"swap_data","tone":"mute"},"it":{"shape":"box","x":290,"y":204,"w":156,"h":44,"label":"（還沒有）","sub":"it：get 的回傳值","tone":"mute"}},"edges":{"ask":{"from":"main","to":"th"},"pt":{"from":"sw","to":"d"},"pt2":{"from":"it","to":"d"}},"hidden":["ask","pt","pt2"],"steps":[{"say":"t_mid 先來拿資料。佇列是空的，他就睡著等。每個執行緒身上都有一格 swap_data。","line":4,"hot":["st"]},{"say":"main 要放入 item_d。先不串進佇列，而是問：有沒有人在等？","line":0,"set":{"main":{"sub":"put(&item_d)","tone":"accent"}},"show":["ask"],"hot":["main"]},{"say":"有，t_mid 在等。main 把 item_d 的位址，直接寫進 t_mid 的 swap_data。","line":0,"hide":["ask"],"show":["pt"],"set":{"sw":{"label":"&item_d","tone":"ok"}},"hot":["sw"]},{"say":"同一步也把 t_mid 叫醒。main 比較優先，所以 t_mid 先等著，還沒開始跑。","line":0,"set":{"st":{"label":"醒了，等 CPU","tone":"ok"}},"hot":["st"]},{"say":"main 跳過「串進佇列」那一行就返回。所以 put 做完了，佇列仍然是空的。","line":2,"set":{"main":{"sub":"put 已返回"}},"hot":["lst"]},{"say":"輪到 t_mid 執行。他從自己的 swap_data 取出位址，get 就回傳它，拿到 item_d。","line":5,"hide":["pt"],"show":["pt2"],"set":{"main":{"sub":"等 t_mid 結束","tone":"warn"},"st":{"label":"執行中","tone":"accent"},"it":{"label":"&item_d","tone":"ok"}},"hot":["it"]}]}},{"type":"p","html":"從頭到尾 \u003ccode>data_q\u003c/code> 都是空的。這個模式等下還會出現在 msgq 和 pipe：\u003cb>有人在等，就不經過中間的儲存\u003c/b>。"},{"type":"p","html":"多個消費者一起等時，wait queue 依優先級排序，所以資料交給最重要的那一個，不一定是最早開始等的。放一次只叫醒一個人；想叫醒等待者但不給資料，可以呼叫 \u003ccode>k_queue_cancel_wait\u003c/code>，對方的 get 會回傳 \u003ccode>NULL\u003c/code>。","cite":[{"file":"zephyr/kernel/queue.c","abs":"~/zephyrproject/zephyr/kernel/queue.c","has":"void z_impl_k_queue_cancel_wait(struct k_queue *queue)","line":128,"approx":128}]},{"type":"conclude","html":"有等待者時，資料指標直接寫給他，串列保持空的。","proof":"輸出 \u003ccode>queue_handoff: list_empty_after_put=1 waiter_got=D\u003c/code>；GDB：\u003ccode>list head=0 swap_data is D=1\u003c/code>"}]}],"minutes":8,"prev":{"n":6,"title":"一次等好幾件事","href":"06-event.html","ready":true},"nextCh":{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/include/zephyr/kernel.h","apps/ipc/src/main.c","zephyr/kernel/queue.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

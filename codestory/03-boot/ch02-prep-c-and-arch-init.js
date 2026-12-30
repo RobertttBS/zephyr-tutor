@@ -3,7 +3,6 @@ const S = require('../../tools/code-story/scripts/story-lib.js');
 const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
-const st = (s, h) => `<span data-state="${s}">${h}</span>`;
 
 const PC = 'zephyr/arch/arm/core/cortex_m/prep_c.c';
 const CI = 'zephyr/arch/common/init.c';
@@ -16,14 +15,44 @@ const EXH = 'zephyr/arch/arm/include/cortex_m/exception.h';
 const EXC = 'zephyr/include/zephyr/arch/arm/cortex_m/exception.h';
 const FLT = 'zephyr/arch/arm/core/cortex_m/fault.c';
 
-// B1 的 RAM：.data | .bss | 三塊堆疊（GDB 讀出的位址）
-const ram = (o = {}) => [
-  { id: 'r-data', label: '.data', sub: '64 B', w: 4, cls: o.data || 'data' },
-  { id: 'r-bss',  label: '.bss',  sub: '788 B', w: 5, cls: o.bss || 'meta' },
-  { id: 'r-isr',  label: 'z_interrupt_stacks', sub: '2048 B', w: 7, cls: o.isr || 'info' },
-  { id: 'r-idle', label: 'z_idle_stacks', sub: '256 B', w: 2, cls: 'dim' },
-  { id: 'r-main', label: 'z_main_stack', sub: '1024 B', w: 4, cls: o.main || 'dim' },
-];
+// 座標圖共用：文字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+
+// 第 3 節：.bss 清零、.data 複製
+const RAM = { type: 'anim', id: 'ram', title: '全域變數的值，是開機時才填進 RAM 的',
+  alt: 'RAM 一開始是不確定的值；先把 .bss 填 0，再把 .data 的初始值從 Flash 複製過來',
+  width: 390, height: 256,
+  legend: 'start 和 total 是舉例的變數，程式碼只留相關的三行。畫的是實體晶片；在 QEMU 上 RAM 一開始是 0，不是問號。紅色是不能用的值，綠色是正確的值。',
+  code: { cite: 'zephyr/arch/arm/core/cortex_m/prep_c.c', lines: ['arch_bss_zero();', 'arch_data_copy();', 'z_cstart();'] },
+  items: {
+    F: { shape: 'box', x: 95, y: 126, w: 174, h: 184 }, R: { shape: 'box', x: 295, y: 126, w: 174, h: 184 },
+    nF: T(95, 18, 'Flash（斷電還在）'), nR: T(295, 18, 'RAM（斷電就沒了）'),
+    c1: T(195, 236, 'int start = 5;　　int total;', { size: 16 }),
+    lf: T(95, 52, '.data 的初始值'), ld: T(295, 52, '.data：有初始值的'), lb: T(295, 140, '.bss：沒有初始值的'),
+    v: { shape: 'box', x: 95, y: 86, w: 130, h: 40, label: '5', tone: 'ok' },
+    none: T(95, 176, '.bss 不用存，都是 0', { size: 13 }),
+    d: { shape: 'box', x: 295, y: 86, w: 130, h: 40, label: 'start = ?', tone: 'red' },
+    b: { shape: 'box', x: 295, y: 176, w: 130, h: 40, label: 'total = ?', tone: 'red' },
+  },
+  edges: { 'v-d': { from: 'v', to: 'd', label: '複製' } }, hidden: ['v-d'],
+  steps: [
+    { say: '剛上電，RAM 裡是什麼都不一定。start 該有的 5，只存在 Flash 裡。', hot: ['d', 'b'] },
+    { say: '先把 .bss 整段填 0，total 對了。.data 還沒有人動，start 仍然不能用。', line: 0, set: { b: { label: 'total = 0', tone: 'ok' } }, hot: ['b'] },
+    { say: '再把 .data 的初始值整段從 Flash 複製到 RAM，start 變成 5。', line: 1, show: ['v-d'], set: { d: { label: 'start = 5', tone: 'ok' } }, hot: ['v-d', 'd'] },
+    { say: '兩段都好了才進 z_cstart。Flash 那份不會變，下次開機再複製一次。', line: 2, hide: ['v-d'], hot: ['v'] },
+  ] };
+
+// 第 5 節：MSP 搬家
+const MSP = { type: 'tree', id: 'msp', title: 'MSP 搬到中斷堆疊，z_main_stack 空出來', alt: 'MSP 從 z_main_stack 改指 z_interrupt_stacks 頂端；PSP 一直在 z_interrupt_stacks，開機程式還在用',
+  width: 390, height: 268, legend: '虛線箭頭是搬之前。上面是高位址，高度不按比例。PSP 已經往下用掉一小段，圖上省略。',
+  items: {
+    M: { shape: 'box', x: 90, y: 178, w: 150, h: 130, tone: 'mute' }, I: { shape: 'box', x: 290, y: 178, w: 170, h: 130 },
+    nM: T(90, 256, 'z_main_stack'), nI: T(290, 256, 'z_interrupt_stacks'), e: T(90, 178, '沒人用了'), af: T(256, 82, '搬之後'),
+    MSP: { shape: 'box', x: 160, y: 30, w: 100, h: 40, label: 'MSP', sub: '給中斷用' },
+    PSP: { shape: 'box', x: 330, y: 30, w: 100, h: 40, label: 'PSP', sub: '正在用', tone: 'accent' },
+    prog: { shape: 'box', x: 290, y: 142, w: 150, h: 44, label: '開機程式的資料', tone: 'accent' },
+  },
+  edges: { old: { from: 'MSP', to: 'M', label: '搬之前', dashed: true }, 'MSP-I': { from: 'MSP', to: 'I' }, 'PSP-I': { from: 'PSP', to: 'I' } }, hot: ['MSP-I'] };
 
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，CPU 從向量表拿到 MSP 和 <code>z_arm_reset</code>，用 BASEPRI=0x20 架好擋中斷的門檻，' +
@@ -116,33 +145,22 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .code({
     file: CI, fn: 'void arch_bss_zero(void)',
     to: 'arch_early_memset(__bss_start, 0, __bss_end - __bss_start);',
-    focus: { bss: { has: 'arch_early_memset(__bss_start, 0, __bss_end - __bss_start);', refs: ['r-bss'], state: 'ram:清零與複製之後' } },
+    focus: { bss: { has: 'arch_early_memset(__bss_start, 0, __bss_end - __bss_start);', refs: ['ram-b'] } },
     title: 'arch/common/init.c：arch_bss_zero（開頭）',
   })
   .code({
     file: XIP, fn: 'void arch_data_copy(void)',
     to: '__data_region_end - __data_region_start);',
-    focus: { data: { has: 'arch_early_memcpy(&__data_region_start, &__data_region_load_start,', refs: ['r-data', 'f-data'], state: 'ram:清零與複製之後' } },
+    focus: { data: { has: 'arch_early_memcpy(&__data_region_start, &__data_region_load_start,', refs: ['ram-v-d', 'ram-d'] } },
     title: 'arch/common/xip.c：arch_data_copy（開頭）',
   })
-  .p(`第一個函式把 ${r('r-bss', '<code>__bss_start</code> 到 <code>__bss_end</code>')} 整段填 0。` +
+  .p(`第一個函式把 ${r('ram-b', '<code>__bss_start</code> 到 <code>__bss_end</code>')} 整段填 0。` +
      '後面還有 5 段 <code>#if</code>（DTCM、OCM、CODE_DATA_RELOCATION、COVERAGE_GCOV、NOCACHE_MEMORY），<code>B1</code> 都沒有，所以只做這一段。')
-  .p(`第二個函式從 ${r('f-data', 'Flash 上的 <code>__data_region_load_start</code>')} 複製到 ${r('r-data', 'RAM 上的 <code>__data_region_start</code>')}，` +
+  .p(`第二個函式從 ${r('ram-v', 'Flash 上的 <code>__data_region_load_start</code>')} 複製到 ${r('ram-d', 'RAM 上的 <code>__data_region_start</code>')}，` +
      '長度是 <code>__data_region_end - __data_region_start</code>。這三個符號都是 linker 算好的位址。')
-  .fig({
-    type: 'memory', id: 'ram', title: 'B1 的 RAM 開頭（0x20000000 起，寬度示意）',
-    states: [
-      { name: 'z_prep_c 剛進來', note: 'QEMU 把 RAM 初始化為 0，所以 .data 這時讀到的全是 0，不是正確的初始值。',
-        regions: ram({ data: 'bad', bss: 'free', isr: 'hot' }),
-        ptrs: [ { id: 'p-psp', label: 'PSP', at: 'r-isr:end' }, { id: 'p-msp', label: 'MSP', at: 'r-main:end' } ],
-        spans: [ { id: 'f-data', label: '初始值在 Flash', from: 'r-data', to: 'r-data', side: 'bottom' } ] },
-      { name: '清零與複製之後', note: '.data 不再是 0，內容和 Flash 上的初始值相同。',
-        regions: ram({ data: 'ok', bss: 'ok', isr: 'hot' }),
-        ptrs: [ { id: 'p-psp', label: 'PSP', at: 'r-isr:end' }, { id: 'p-msp', label: 'MSP', at: 'r-main:end' } ],
-        spans: [ { id: 'f-data', label: '已從 Flash 複製', from: 'r-data', to: 'r-data', side: 'bottom' } ] },
-    ],
-    caption: '.data 和 .bss 在 B1 加起來不到 1 KB。三塊堆疊不在 .bss 裡，所以不會被清零。',
-  })
+  .p('拿兩個全域變數當例子：一個有初始值，一個沒有。看它們各自在哪一步變成正確的值：')
+  .fig(RAM)
+  .p('<code>.bss</code> 只要知道範圍，填 0 就好；<code>.data</code> 一定要有 Flash 那份可以抄。在 <code>B1</code>，<code>.data</code> 是 64 B、<code>.bss</code> 是 788 B，加起來不到 1 KB。三塊堆疊不在 <code>.bss</code> 裡，所以不會被清零。')
   .p('GDB 看到的細節值得一提：在 QEMU 上，RAM 開機時本來就是 0，所以清零 <code>.bss</code> 前後讀到的值一樣，看不出差別。' +
      '<code>.data</code> 就不同了，複製前是 0，複製後才是正確的初始值。實體晶片的 RAM 上電內容沒有保證，清零才是必要的。')
   .aside('<code>p/x &amp;__data_region_start</code> → <code>0x20000000</code>，<code>&amp;__data_region_end</code> → <code>0x20000040</code>，' +
@@ -231,7 +249,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .code({
     file: KAF, fn: 'static ALWAYS_INLINE void arch_kernel_init(void)',
     focus: {
-      stk:  { has: 'z_arm_interrupt_stack_setup();', refs: ['r-isr'], state: 'msp:arch_kernel_init 之後' },
+      stk:  { has: 'z_arm_interrupt_stack_setup();', refs: ['msp-MSP-I'] },
       exc:  { has: 'z_arm_exc_setup();' },
       flt:  { has: 'z_arm_fault_init();' },
       idle: { has: 'z_arm_cpu_idle_init();' },
@@ -239,31 +257,22 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     },
   })
   .aside('反灰的 <code>CONFIG_ARM_MPU</code> 那段設定記憶體保護單元（MPU）。Zephyr 的 lm3s6965 設定沒有宣告 MPU，所以 <code>B1</code> 沒有啟用，這段沒有編譯。', { kind: 'deep' })
-  .p(`第一行 ${st('msp:arch_kernel_init 之後', '<code>z_arm_interrupt_stack_setup()</code>')} 就是第 1 回埋下的伏筆。它的內容很短：`)
+  .p(`第一行 ${r('msp-MSP-I', '<code>z_arm_interrupt_stack_setup()</code>')} 就是第 1 回埋下的伏筆。它的內容很短：`)
   .code({
     file: STK, fn: 'static ALWAYS_INLINE void z_arm_interrupt_stack_setup(void)',
     to: '__set_MSP(msp);',
     title: 'z_arm_interrupt_stack_setup（前半）',
     focus: {
-      calc: { has: 'uint32_t msp = (uint32_t)(K_KERNEL_STACK_BUFFER(z_interrupt_stacks[0])) +', refs: ['r-isr'] },
-      set:  { has: '__set_MSP(msp);', refs: ['q-msp'], state: 'msp:arch_kernel_init 之後' },
+      calc: { has: 'uint32_t msp = (uint32_t)(K_KERNEL_STACK_BUFFER(z_interrupt_stacks[0])) +', refs: ['msp-I'] },
+      set:  { has: '__set_MSP(msp);', refs: ['msp-MSP', 'msp-MSP-I'] },
     },
   })
-  .p(`算出 <code>z_interrupt_stacks[0]</code> 的頂端，寫進 ${r('q-msp', 'MSP')}（這時開機 C 程式的 ${r('q-psp', 'PSP')} 也在同一塊堆疊裡）。註解說：在 Cortex-M 上，中斷堆疊就是登記在 MSP 裡，例外發生時硬體自動切過去。` +
+  .p(`算出 <code>z_interrupt_stacks[0]</code> 的頂端，寫進 ${r('msp-MSP', 'MSP')}（這時開機 C 程式的 ${r('msp-PSP', 'PSP')} 也在同一塊堆疊裡）。註解說：在 Cortex-M 上，中斷堆疊就是登記在 MSP 裡，例外發生時硬體自動切過去。` +
      '從這一刻起，任何例外進來都會用 <code>z_interrupt_stacks</code>。',
      { cite: [STK, '* On Cortex-M, the interrupt stack is registered in the MSP (main stack'] })
-  .fig({
-    type: 'memory', id: 'msp', title: 'MSP 從 z_main_stack 搬到 z_interrupt_stacks',
-    states: [
-      { name: 'z_cstart 剛進來', note: 'PSP 在中斷堆疊裡，MSP 還在 z_main_stack 頂端。',
-        regions: ram({ isr: 'hot', main: 'data' }),
-        ptrs: [ { id: 'q-psp', label: 'PSP', at: 'r-isr:end' }, { id: 'q-msp', label: 'MSP', at: 'r-main:end' } ] },
-      { name: 'arch_kernel_init 之後', note: 'MSP 搬到 z_interrupt_stacks 頂端，和 PSP 在同一塊堆疊。z_main_stack 沒人用了。',
-        regions: ram({ isr: 'hot', main: 'free' }),
-        ptrs: [ { id: 'q-psp', label: 'PSP', at: 'r-isr:end' }, { id: 'q-msp', label: 'MSP', at: 'r-isr:end' } ] },
-    ],
-    caption: '兩個指標指在同一個頂端看起來危險，但 BASEPRI 擋著中斷，MSP 只是「登記」在那裡，還沒有人真的用它。',
-  })
+  .p('下圖比較搬之前和搬之後。<code>z_cstart</code> 剛進來時，PSP 在中斷堆疊裡，MSP 還在 <code>z_main_stack</code> 頂端：')
+  .fig(MSP)
+  .p('兩個指標指在同一塊堆疊，看起來危險。但 BASEPRI 擋著中斷，MSP 只是「登記」在那裡，還沒有人真的用它。<code>z_main_stack</code> 空出來，第 4 回會交給 main 執行緒。')
   .aside('在 <code>z_cstart</code> 第一行：<code>info registers msp psp</code> → <code>msp 0x20001058</code>、<code>psp 0x20000b50</code>。' +
      '<br><code>arch_kernel_init</code> 是 <code>ALWAYS_INLINE</code>，沒有獨立的函式可以斷。改斷在它之後第一個被呼叫的函式 <code>z_dummy_thread_init</code>：<code>msp 0x20000b58</code>、<code>psp 0x20000b30</code>。',
      { kind: 'note', title: 'GDB 實測' })

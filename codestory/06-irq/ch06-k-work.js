@@ -4,6 +4,40 @@ const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-work/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 
+// 補圖用：T 是文字（x、y 是中心）；L 靠左，SM 是小字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const L = { anchor: 'start' }, SM = { size: 14 };
+const MID = { type: 'timeline', id: 'mid', title: 'handler 在 k_work_submit 返回之前就跑完了',
+  alt: 'thread_a 呼叫 k_work_submit，換成 sysworkq 執行 handler，sysworkq 又睡著後，thread_a 才從 k_work_submit 返回', width: 390, height: 206,
+  legend: 'B9 的一次送出。橫軸是時間，長度是示意；藍色是 thread_a 在 k_work_submit 裡面的時間。順序由 GDB 的停點確認，沒有量時間。',
+  items: {
+    call: { shape: 'vline', x: 142, y: 112, h: 120 }, callT: T(142, 40, '呼叫', SM),
+    ret: { shape: 'vline', x: 350, y: 112, h: 120 }, retT: T(350, 40, '返回 1', SM), spanT: T(246, 40, 'k_work_submit', { ...SM, tone: 'accent' }),
+    n1: T(4, 72, 'sysworkq', { ...L, ...SM }), p1: T(4, 90, '優先級 −1', { ...L, size: 13 }), n2: T(4, 132, 'thread_a', { ...L, ...SM }), p2: T(4, 150, '優先級 7', { ...L, size: 13 }),
+    a0: { shape: 'bar', x: 84, y: 140, w: 58, h: 30, tone: 'plain' }, a1: { shape: 'bar', x: 142, y: 140, w: 64, h: 30, tone: 'accent', label: '排進佇列' },
+    s: { shape: 'bar', x: 206, y: 80, w: 128, h: 30, tone: 'ok', label: '取出，跑 handler' },
+    a2: { shape: 'bar', x: 334, y: 140, w: 16, h: 30, tone: 'accent' }, a3: { shape: 'bar', x: 350, y: 140, w: 34, h: 30, tone: 'plain' },
+  }, edges: {}, hot: ['s'] };
+const bar = (x, y, w, tone, label) => ({ shape: 'bar', x, y, w, h: 28, tone, ...(label ? { label } : {}) });
+const WHEN = { type: 'anim', id: 'when', title: 'ISR 只負責交出去，等它結束、換人之後才開始做',
+  alt: 'idle 被計時器 ISR 打斷。ISR 把 lab_work 放進 pending 後結束，PendSV 把 idle 換成 sysworkq，sysworkq 取出 lab_work 執行 handler', width: 390, height: 256,
+  legend: 'B10 的一次送出。最下面一列是工作佇列的 pending 串列；「掛號」是記下 PendSV 要跑（第 4 回），兩件事不同。橫軸是時間，不按比例；順序由 GDB 的停點確認，沒有量時間。',
+  items: {
+    now: { shape: 'vline', x: 116, y: 134, h: 220 }, nowT: T(116, 14, '現在', SM),
+    m1: T(4, 48, '計時器 ISR', { ...L, ...SM }), m2: T(4, 94, 'PendSV', { ...L, ...SM }), m3: T(4, 140, 'sysworkq', { ...L, ...SM }), m4: T(4, 186, 'idle', { ...L, ...SM }), m5: T(4, 232, 'pending', { ...L, ...SM }),
+    idle: bar(86, 186, 30, 'accent'), isr: bar(116, 48, 20, 'accent'), pv: bar(216, 94, 50, 'accent', '換人'),
+    wait: bar(136, 140, 70, 'warn', '等 CPU'), wq: bar(266, 140, 114, 'accent', 'handler'), q: bar(136, 232, 70, 'warn', 'lab_work'),
+    set: T(208, 94, '已掛號', { anchor: 'end', ...SM }),
+  }, edges: {}, hidden: ['isr', 'pv', 'wait', 'wq', 'q', 'set'],
+  steps: [
+    { say: '沒有事做，CPU 在跑 idle。藍色代表現在佔用 CPU。', hot: ['idle'] },
+    { say: '計時器到期，ISR 打斷 idle。', show: ['isr'], set: { now: { x: 136 }, nowT: { x: 136 }, idle: { tone: 'plain' } }, hot: ['isr'] },
+    { say: 'ISR 呼叫 k_work_submit：lab_work 排進 pending，sysworkq 被叫醒。但 CPU 還在 ISR 手上。', show: ['q', 'wait'], set: { now: { x: 206 }, nowT: { x: 206 }, isr: { w: 90 } }, hot: ['q', 'wait'] },
+    { say: 'ISR 收尾時發現下一個該跑的是 sysworkq，不是 idle，就替 PendSV 掛號。', show: ['set'], set: { now: { x: 216 }, nowT: { x: 216 }, isr: { w: 100 }, wait: { w: 80 }, q: { w: 80 } }, hot: ['set'] },
+    { say: 'ISR 都結束了，PendSV 才跑，把 idle 換成 sysworkq。lab_work 還在排隊。', show: ['pv'], set: { now: { x: 266 }, nowT: { x: 266 }, isr: { tone: 'plain' }, wait: { w: 130 }, q: { w: 130 } }, hot: ['pv'] },
+    { say: 'sysworkq 拿到 CPU，取出 lab_work，執行 handler。這時不在中斷裡，可以等待。', show: ['wq'], set: { now: { x: 380 }, nowT: { x: 372 }, pv: { tone: 'plain' }, q: { w: 144 } }, hot: ['wq'] },
+  ] };
+
 const APP = 'zephyr/samples/subsys/tracing/basic/src/main.c';
 const KH = 'zephyr/include/zephyr/kernel.h';
 const WORK = 'zephyr/kernel/work.c';
@@ -184,6 +218,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     ],
     caption: '換上 sysworkq 後，IPSR 為 0（一般執行緒模式），demo_work 已從 pending 取下並改標 RUNNING。handler 內可以呼叫會等待的 API，但後面的工作會跟著一起等。',
   })
+  .p('那 <code>thread_a</code> 這時停在哪裡？它還在 <code>k_work_submit</code> 裡面。下圖把兩個執行緒放在同一條時間軸上，看 handler 落在「呼叫」和「返回」的哪一邊：')
+  .fig(MID)
+  .p('sysworkq 做完又睡著，<code>thread_a</code> 才拿回 CPU，從 <code>k_work_submit</code> 返回。會這樣是因為 sysworkq 比較重要，而且送出的是執行緒。從 ISR 送出時就不同了，下一節會看到。')
   .conclude('z_reschedule 讓優先級 -1 的 sysworkq 搶到 CPU；work_queue_main 取出 demo_work、設 RUNNING、清 QUEUED，在執行緒模式呼叫 demo_work_handler。',
     { proof: '<code>demo_work_handler</code> 斷點：<code>demo_work.flags</code> = <code>0x1</code>、<code>pending</code> 為空、<code>k_sys_work_q.flags</code> = <code>0x3</code>、IPSR = 0、<code>current</code> = <code>0x20000498</code>；<code>bt</code>：<code>demo_work_handler</code> ← <code>work_queue_main (work.c:754)</code> ← <code>z_thread_entry</code>' })
 
@@ -215,18 +252,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     ],
     caption: '執行緒送出時當場透過 z_swap 讓位；ISR 送出時只改好 ready_q.cache，把真正的換人留給中斷收尾的 PendSV。B10 的 IPSR、cache、current 是 GDB 讀到的，其他由原始碼得出。',
   })
-  .p('從 ISR 送出時，事情分散在三個地方發生。照時間排開，每一列是 <code>B10</code> 上一個 GDB 停點：')
-  .fig({
-    type: 'table', id: 'when', title: '從 ISR 送出一件工作的時間順序（B10，GDB）',
-    cols: ['停在哪裡', 'CPU 正在處理', 'current', '接下來發生的事'],
-    rows: [
-      { cells: ['① <code>lab_timer_isr</code>', '例外 15（SysTick）', 'idle', '呼叫 <code>k_work_submit</code>：工作排進佇列、叫醒 sysworkq'] },
-      { cells: ['② <code>z_arm_exc_exit</code>', '還在同一個 ISR', 'idle；<code>cache</code> 已是 sysworkq', '<code>lab_work.flags</code> 已是 <code>0x4</code>（QUEUED）。cache ≠ current，所以設 PendSV'], cls: 'hot' },
-      { cells: ['③ <code>z_arm_pendsv</code>', '例外 14（PendSV）', 'idle，正要換掉', '存下 idle 的暫存器，換成 sysworkq（Ch4）'], cls: 'hot' },
-      { cells: ['④ <code>lab_work_handler</code>', '沒有例外（IPSR = 0）', 'sysworkq', '在執行緒模式做剩下的事'] },
-    ],
-    caption: '①② 是同一個 ISR，③ 換人，④ 才是執行緒。工作在 ① 就送出了，卻要到 ④ 才開始做。③ 的 current 沒有單獨量，由 ② 和 Ch4 的程式碼推得。',
-  })
+  .p('從 ISR 送出時，事情分散在三個地方發生：ISR、PendSV、sysworkq。下圖跟著時間走，看 <code>lab_work</code> 在 <code>pending</code> 裡待了多久，CPU 又換了幾次手：')
+  .fig(WHEN)
+  .p('工作在 ISR 裡就送出了，卻要等換人之後才開始做。<code>B10</code> 用 GDB 停在四個地方確認這個順序：<code>lab_timer_isr</code>（例外 15）；<code>z_arm_exc_exit</code>（還在同一個 ISR，<code>lab_work.flags</code> 已是 <code>0x4</code>，cache 已是 sysworkq）；<code>z_arm_pendsv</code>（例外 14）；<code>lab_work_handler</code>（IPSR = 0）。PendSV 那一停沒有單獨讀 <code>current</code>，它是 idle 這件事由前一停和 Ch4 的程式碼推得。')
   .fig({
     type: 'flow', id: 'all', title: '一個中斷的後續工作怎麼被執行（第 1–6 回）',
     nodes: [

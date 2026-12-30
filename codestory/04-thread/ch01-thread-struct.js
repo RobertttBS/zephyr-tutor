@@ -9,6 +9,48 @@ const ATH = 'zephyr/include/zephyr/arch/arm/thread.h';
 const INIT = 'zephyr/kernel/init.c';
 const SWH = 'zephyr/arch/arm/core/cortex_m/swap_helper.S';
 
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字和 BAR 的 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+
+const LINK = {type:'anim',id:'link',title:'把執行緒 B 排到隊尾，只改 4 個指標',
+ alt:'佇列裡原本只有執行緒 A。B 的 next 指向佇列、prev 指向 A，A 的 next 改指 B，佇列的 tail 改成 B，B 就排在 A 後面',
+ width:390,height:224,
+ legend:'A 和 B 是假想的兩個執行緒，優先級相同。箭頭只畫執行緒之間和佇列到 A 的，指回佇列的寫在格子裡。整條串列繞成一圈，所以最後一個的 next 是佇列。',
+ code:{cite:'zephyr/include/zephyr/sys/dlist.h',lines:['node->next = list;','node->prev = tail;','tail->next = node;','list->tail = node;']},
+ items:{
+  oq:B(62,126,108,172),oa:B(195,126,108,172),ob:B(328,126,108,172),
+  tq:T(62,24,'佇列'),ta:T(195,24,'執行緒 A'),tb:T(328,24,'執行緒 B'),
+  qh:B(62,76,92,40,'head',{sub:'A'}),qt:B(62,136,92,40,'tail',{sub:'A'}),
+  an:B(195,76,92,40,'next',{sub:'佇列'}),ap:B(195,136,92,40,'prev',{sub:'佇列'}),ax:T(195,186,'prio、狀態…'),
+  bn:B(328,76,92,40,'next',{sub:'空著',tone:'mute'}),bp:B(328,136,92,40,'prev',{sub:'空著',tone:'mute'}),bx:T(328,186,'prio、狀態…'),
+ },
+ edges:{'qh-an':{from:'qh',to:'an'},'bp-ap':{from:'bp',to:'ap'},'an-bn':{from:'an',to:'bn'}},
+ hidden:['bp-ap','an-bn'],
+ steps:[
+  {say:'佇列裡只有 A。B 要排進來。放 next 和 prev 的兩格，本來就在 B 自己身上。',hot:['bn','bp']},
+  {say:'B 會是最後一個，所以它的 next 指回佇列。',line:0,set:{bn:{sub:'佇列',tone:'accent'}},hot:['bn']},
+  {say:'原本的最後一個是 A，所以 B 的 prev 指向 A。',line:1,set:{bn:{tone:'plain'},bp:{sub:'A',tone:'accent'}},show:['bp-ap'],hot:['bp']},
+  {say:'A 的後面現在有人了，A 的 next 改成指向 B。',line:2,set:{bp:{tone:'plain'},an:{sub:'B',tone:'accent'}},show:['an-bn'],hot:['an']},
+  {say:'佇列的 tail 改成 B。排好了。從頭到尾只寫 4 個指標，沒有要任何新的記憶體。',line:3,set:{an:{tone:'plain'},qt:{sub:'B',tone:'accent'}},hot:['qt']},
+ ]};
+
+const HALF = {type:'tree',id:'half',title:'換下時，暫存器一半進結構、一半進堆疊',
+ alt:'CPU 的 r4 到 r11 和 PSP 存進 struct k_thread 的 callee_saved；r0 到 r3、r12、lr、pc、xPSR 推進執行緒自己的堆疊；callee_saved 裡的 psp 指向堆疊上那 8 格',
+ width:390,height:316,
+ legend:'藍色由 Zephyr 的程式存，綠色由硬體自動推。大小不按比例。',
+ items:{
+  cpu:B(195,64,374,104),tc:T(20,28,'CPU 裡的暫存器',L),
+  a:B(104,78,168,54,'r4–r11、PSP',{sub:'共 9 個',tone:'accent'}),
+  b:B(288,78,168,54,'r0–r3、r12、lr、',{sub:'pc、xPSR，共 8 個',tone:'ok'}),
+  k:B(104,222,188,130),tk:T(104,304,'struct k_thread'),
+  k1:B(104,192,164,44,'callee_saved',{sub:'r4–r11',tone:'accent'}),k2:B(104,252,164,44,'callee_saved.psp',{sub:'堆疊用到哪裡',tone:'accent'}),
+  s:B(304,222,158,130),ts:T(304,304,'執行緒自己的堆疊'),
+  s2:B(304,252,126,44,'8 個暫存器',{sub:'32 B',tone:'ok'}),
+ },
+ edges:{'a-k1':{from:'a',to:'k1'},'b-s2':{from:'b',to:'s2'},'k2-s2':{from:'k2',to:'s2'}},hot:['k2']};
+
 P.chapter({ series: __dirname + '/series.json', n: 1 })
 
   // ── 1 ────────────────────────────────────────────────
@@ -23,7 +65,7 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     from: "/* this thread's entry in a ready/wait queue */", to: 'uint8_t thread_state;',
     skip: [['* scheduler lock count and thread priority', '* 0x0080.']],
     focus: {
-      node:  { has: 'sys_dnode_t qnode_dlist;', refs: ['b-q'] },
+      node:  { has: 'sys_dnode_t qnode_dlist;', refs: ['b-q', 'link-bn', 'link-bp'] },
       pend:  { has: '_wait_q_t *pended_on;', refs: ['b-pend'] },
       opt:   { has: 'uint16_t user_options;', refs: ['b-opt'] },
       prio:  { has: 'int8_t prio;', near: 82, refs: ['b-prio'] },
@@ -33,6 +75,10 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   })
   .p(`第一個成員是 ${r('b-q', '排隊用的節點')}。<code>sys_dnode_t</code> 是雙向串列的節點，<code>rbnode</code> 是紅黑樹的節點，兩者放在 <code>union</code> 裡共用同一塊記憶體，因為能跑的執行緒排在 ready queue，等東西的執行緒排在 wait queue，同一時間只會在其中一個。計時用的 timeout 佇列另有自己的節點，下一節會看到。` +
      '節點直接嵌在執行緒裡，所以把執行緒放進佇列<b>不需要配置任何記憶體</b>，只要改幾個指標。')
+  .p(`下圖的佇列裡已經有執行緒 A，現在要把 B 排到它後面。看每一步寫的是${r('link-bn', '哪一格')}：`,
+     { cite: ['zephyr/kernel/include/priority_q.h', 'sys_dlist_append(&pq->queues[pos.offset_prio], &thread->base.qnode_dlist);'] })
+  .fig(LINK)
+  .p('要寫的格子在 A、B 和佇列身上本來就有，所以排隊不可能因為要不到記憶體而失敗。ready queue 有很多條這樣的佇列，B 該排進哪一條，Ch5 再看。')
   .p(`接著是 ${r('b-prio', '<code>prio</code>')}：有號的 8 位元優先級，負數代表 cooperative 執行緒（Ch5 細講）。` +
      `它和 ${r('b-lock', '<code>sched_locked</code>')} 頭尾相接，合成一個 16 位元的 <code>preempt</code>，讓「能不能被搶」只要比較一個數字：<code>preempt &gt;= 0x0080</code> 就不能被搶。` +
      '原因是兩種情況都會讓它達到 <code>0x0080</code>：cooperative 執行緒的 <code>prio</code> 是負數，當成無號數是 <code>0x80</code>–<code>0xff</code>；鎖住排程器時，高位元組 <code>sched_locked</code> 不是 0。',
@@ -106,6 +152,9 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   .p(`${r('c-r', '<code>v1</code>…<code>v8</code>')} 依序對應 r4–r11，註解寫了對應關係。` +
      `最後一格 ${r('c-psp', '<code>psp</code>')} 存執行緒的堆疊指標。為什麼要存堆疊指標？因為另一半暫存器不在這裡，而是在<b>執行緒自己的堆疊上</b>，只要記住 PSP，就找得到它們。`)
   .p('那 r0–r3、r12、lr、pc、xPSR 呢？Cortex-M 在進入例外時，硬體會自動把這 8 個暫存器推進目前的堆疊。PendSV 是例外，所以換人時這 8 個已經被硬體存好了。第 5 回用 GDB 量給你看。')
+  .p(`兩半放在不同地方，換回來時要怎麼湊齊？看下圖${r('half-k2', '加粗的那一格')}：`)
+  .fig(HALF)
+  .p('拿到 <code>struct k_thread</code>，就有 r4–r11；再順著 <code>callee_saved.psp</code> 走到堆疊，就有另外 8 個。')
   .aside('灰掉的 <code>lr</code> 只在 <code>CONFIG_USE_SWITCH</code> 時存在。<code>B1</code> 沒開 <code>USE_SWITCH</code>，走的是 PendSV 路徑（第 4 回），所以 <code>B1</code> 的 <code>_callee_saved</code> 只有 9 格、36 B。', { kind: 'deep' })
   .fig({
     type: 'struct', id: 'cs', name: 'z_idle_threads[0].callee_saved（GDB：停在 main，idle 還沒跑過）',

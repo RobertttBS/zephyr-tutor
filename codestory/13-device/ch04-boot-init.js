@@ -11,6 +11,54 @@ const SOC = 'zephyr/soc/ti/lm3s6965/soc_config.c';
 const C = 'zephyr/drivers/console/uart_console.c';
 const LD = 'zephyr/include/zephyr/linker/linker-defs.h';
 
+// 補圖：座標圖的資料（two、cmp、walk）
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 15, label, ...o });
+const B = (x, y, w, h, label, sub, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...(sub ? { sub } : {}), ...o });
+const FR = (x1, y1, x2, y2) => ({ shape: 'box', x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: x2 - x1, h: y2 - y1 });   // 外框
+const L = { anchor: 'start' }, SM = { size: 14 };
+const TWO = { type: 'tree', id: 'two', title: '同樣格式的兩筆，看 dev 是不是空的',
+  alt: '第 1 筆的 dev 是 0x2124，交給 do_device_init，它再呼叫 driver 的 init。第 4 筆的 dev 是 NULL，直接呼叫 init_fn', width: 390, height: 262,
+  legend: '第 1 筆和第 4 筆的值由 GDB 在 B1 讀出，0x0 就是 NULL。灰色是沒用到的那一格。第 4 筆的函式在第 3 節說明。',
+  items: {
+    ta: T(98, 18, '第 1 筆：裝置'), tb: T(292, 18, '第 4 筆：一般函式'),
+    fa: FR(5, 34, 191, 96), a1: B(52, 65, 84, 48, 'init_fn', '0x0', { tone: 'mute' }), a2: B(144, 65, 84, 48, 'dev', '0x2124', { tone: 'accent' }),
+    fb: FR(199, 34, 385, 96), b1: B(246, 65, 84, 48, 'init_fn', '0x901', { tone: 'accent' }), b2: B(338, 65, 84, 48, 'dev', '0x0', { tone: 'mute' }),
+    a3: B(98, 152, 186, 46, 'do_device_init(dev)', '核心的函式'), a4: B(98, 232, 186, 46, 'dev->ops.init(dev)', 'driver 的初始化'),
+    b3: B(292, 152, 186, 46, 'entry->init_fn()', '一個普通函式'), b4: T(292, 208, '沒有 dev 可以傳', SM),
+  }, edges: { 'a2-a3': { from: 'a2', to: 'a3' }, 'a3-a4': { from: 'a3', to: 'a4' }, 'b1-b3': { from: 'b1', to: 'b3' } }, hot: [] };
+const CMP = { type: 'tree', id: 'cmp', title: '第二個字元就分出先後，不會比到 18',
+  alt: '兩個名稱前半相同，接著一個是 00018_，一個是 0_。第一個字元都是 0。第二個字元是 0 和底線，字碼 0x30 比 0x5F 小，所以 00018 在前', width: 390, height: 196,
+  legend: '只畫 _SUB_ 後面的部分，前面都是 .z_init_PRE_KERNEL_1_P_50_SUB_，完全相同。0x30 和 0x5F 是字元在 ASCII 表裡的字碼。',
+  items: {
+    t1: T(8, 40, 'UART0', L), t2: T(8, 92, 'SoC 時脈', L),
+    a1: B(112, 40, 36, 38, '0'), a2: B(152, 40, 36, 38, '0', null, { tone: 'accent' }), a3: B(192, 40, 36, 38, '0', null, { tone: 'mute' }), a4: B(232, 40, 36, 38, '1', null, { tone: 'mute' }), a5: B(272, 40, 36, 38, '8', null, { tone: 'mute' }), a6: B(312, 40, 36, 38, '_', null, { tone: 'mute' }),
+    b1: B(112, 92, 36, 38, '0'), b2: B(152, 92, 36, 38, '_', null, { tone: 'accent' }),
+    ord1: T(340, 40, '在前', { ...L, tone: 'ok' }), ord2: T(340, 92, '在後', { ...L, tone: 'warn' }),
+    c1: T(112, 134, '一樣', SM), c2: T(136, 134, '0x30 < 0x5F，分出先後', { ...L, ...SM, tone: 'accent' }), c3: T(136, 158, '灰色的字元不會再比', { ...L, ...SM }),
+  }, edges: {}, hot: [] };
+const row = (y, no, tail, sub) => ({ [`e${no}`]: B(136, y, 144, 42, tail, sub) });
+const WALK = { type: 'anim', id: 'walk', title: '核心照清單往下走，走到哪一筆，哪個東西才能用',
+  alt: 'entry 由上往下走五筆。前三筆把 UART0、UART1、UART2 的 initialized 變成 true，第 4 筆打開時脈，第 5 筆確認 UART0 就緒後掛上 console，然後停在下一階段的開頭', width: 390, height: 344,
+  legend: '順序、UART0、UART2 的 true 和 RCGC1 的值由 GDB 在 B1 實測，其餘依原始碼。清單的字是分區名稱結尾，由上到下是位址由低到高。',
+  code: { cite: 'zephyr/kernel/init.c', lines: ['for (entry = levels[level]; entry < levels[level+1]; entry++) {', 'result = do_device_init(dev);', 'result = entry->init_fn();'] },
+  items: {
+    tl: T(136, 16, 'PRE_KERNEL_1 清單', SM), tr: T(304, 16, '這時的狀態', SM),
+    ...row(54, 1, '50_SUB_00018_', 'UART0'), ...row(106, 2, '50_SUB_00019_', 'UART1'), ...row(158, 3, '50_SUB_00022_', 'UART2'), ...row(210, 4, '50_SUB_0_', '打開 UART 時脈'), ...row(262, 5, '60_SUB_0_', '掛上 console'),
+    end: B(136, 316, 144, 42, '下一階段的開頭', null, { tone: 'mute' }),
+    p: T(4, 54, 'entry ▸', { ...L, ...SM, tone: 'accent' }),
+    s1: B(304, 54, 160, 42, 'initialized', 'false', { tone: 'warn' }), s2: B(304, 106, 160, 42, 'initialized', 'false', { tone: 'warn' }), s3: B(304, 158, 160, 42, 'initialized', 'false', { tone: 'warn' }),
+    s4: B(304, 210, 160, 42, '時脈暫存器 RCGC1', '0x0', { tone: 'warn' }), s5: B(304, 262, 160, 42, 'printk 的字', '沒有地方去', { tone: 'warn' }),
+  }, edges: {},
+  steps: [
+    { say: '清單在 build 時就排好了。右邊每一樣都還不能用。', line: 0, hot: ['e1'] },
+    { say: '第 1 筆是裝置 UART0。它的初始化函式成功，initialized 變成 true。', line: 1, set: { s1: { sub: 'true', tone: 'ok' } }, hot: ['e1', 's1'] },
+    { say: '往下一格，輪到 UART1。', line: 1, set: { p: { y: 106 }, s2: { sub: 'true', tone: 'ok' } }, hot: ['e2', 's2'] },
+    { say: '再往下，UART2 也好了。', line: 1, set: { p: { y: 158 }, s3: { sub: 'true', tone: 'ok' } }, hot: ['e3', 's3'] },
+    { say: '第 4 筆是一般函式，現在才打開三個 UART 的時脈。它比 UART 的初始化還晚。', line: 2, set: { p: { y: 210 }, s4: { sub: '0x7', tone: 'ok' } }, hot: ['e4', 's4'] },
+    { say: '第 5 筆的優先級是 60。它先確認 UART0 的 initialized 是 true，再把 printk 的字接到 UART0。', line: 2, set: { p: { y: 262 }, s5: { sub: '送到 UART0', tone: 'ok' } }, hot: ['e5', 's1', 's5'] },
+    { say: '再往下是下一階段的開頭，迴圈停止。UART 先好，console 才接得上。', line: 0, set: { p: { y: 316 } }, hot: ['end'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回看到，裝置表和開機清單都在 Flash，state 和 data 在 RAM。清單項目已經依階段和優先級排好。現在核心要照著走一遍。')
   .section('照清單一筆一筆叫', {
@@ -20,24 +68,16 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .code({
     file: K, fn: 'static void z_sys_init_run_level(enum init_level level)',
     focus: {
-      loop: { has: 'for (entry = levels[level]; entry < levels[level+1]; entry++) {', refs: ['l-a', 'l-b'] },
-      isd: { has: 'if (dev != NULL) {', refs: ['l-c'] },
-      call: { has: 'result = do_device_init(dev);', refs: ['l-c'] },
-      fn: { has: 'result = entry->init_fn();', refs: ['l-d'] },
+      loop: { has: 'for (entry = levels[level]; entry < levels[level+1]; entry++) {', refs: ['two-fa', 'two-fb'] },
+      isd: { has: 'if (dev != NULL) {', refs: ['two-a2', 'two-b2'] },
+      call: { has: 'result = do_device_init(dev);', refs: ['two-a3'] },
+      fn: { has: 'result = entry->init_fn();', refs: ['two-b3'] },
     },
   })
-  .p(`迴圈的起點是這一階段的開頭符號，終點是下一階段的開頭。${r('l-c', '裝置項目')}交給 <code>do_device_init</code>，${r('l-d', '一般項目')}直接呼叫 <code>init_fn</code>。<code>DEVICE_FLAG_INIT_DEFERRED</code> 的裝置先跳過，本 build 的 UART 沒有這個旗標。`)
-  .fig({
-    type: 'table', id: 'l', title: 'PRE_KERNEL_1 走清單：每一筆 entry',
-    cols: ['條件', '做什麼'],
-    rows: [
-      { id: 'l-a', cells: ['每一筆', '陣列往後走一格'] },
-      { id: 'l-b', cells: ['先看 dev', '是不是 NULL'] },
-      { id: 'l-c', cells: ['dev 不是 NULL', 'do_device_init(dev)'], cls: 'hot' },
-      { id: 'l-d', cells: ['dev 是 NULL', 'entry->init_fn()'] },
-    ],
-    caption: '迴圈走到下一階段的開頭就停。',
-  })
+  .p(`迴圈的起點是這一階段的開頭符號，終點是下一階段的開頭。${r('two-a2', '裝置項目')}交給 <code>do_device_init</code>，${r('two-b1', '一般項目')}直接呼叫 <code>init_fn</code>。<code>DEVICE_FLAG_INIT_DEFERRED</code> 的裝置先跳過，本 build 的 UART 沒有這個旗標。`)
+  .p('下圖是清單裡的兩筆。格式相同，看核心靠哪一格分辨：')
+  .fig(TWO)
+  .p('核心每一筆都先看 <code>dev</code>。迴圈往後走一格，再看下一筆，走到下一階段的開頭就停。')
   .conclude('z_sys_init_run_level 走完一個階段的清單：裝置項目交給 do_device_init，其他項目直接呼叫函式。',
     { proof: 'GDB 中斷點依序停在三次 <code>uart_stellaris_init(dev)</code>，<code>dev->name</code> 是 <code>4000c000</code>、<code>4000d000</code>、<code>4000e000</code>（<code>verify/ch13-init.gdb</code>）' })
 
@@ -81,27 +121,19 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .p('SoC（晶片本身）的程式裡還有一個一般清單項目，負責打開三個 UART 的<b>時脈</b>（給硬體的節拍訊號，沒打開硬體就不運作）：')
   .code({
     file: SOC, fn: 'static int uart_stellaris_init(void)', title: 'SoC 的時脈開啟函式（和 driver 的函式同名）',
-    focus: { a: { has: 'RCGC1 |= RCGC1_UART0_EN;', refs: ['o-4'] } },
+    focus: { a: { has: 'RCGC1 |= RCGC1_UART0_EN;', refs: ['walk-e4'] } },
   })
   .code({
     file: SOC, fn: 'SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);', end: 'SYS_INIT(uart_stellaris_init,',
-    focus: { p: { has: 'SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);', refs: ['o-4'] } },
+    focus: { p: { has: 'SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);', refs: ['walk-e4'] } },
   })
-  .p('它的優先級是 <code>CONFIG_KERNEL_INIT_PRIORITY_DEVICE</code>，也是 50。<code>SYS_INIT</code> 是把一個普通函式登記到開機清單的巨集，它的子順序固定是 <code>0</code>，裝置的子順序是 <code>00018</code> 這種 5 位數。linker script 先放優先級是 1 位數的項目，再放 2 位數，最後放 3 位數，所以 9 在 10 前面。位數相同的項目之間，linker 比的是字串：',
+  .p('它的優先級是 <code>CONFIG_KERNEL_INIT_PRIORITY_DEVICE</code>，也是 50。<code>SYS_INIT</code> 是把一個普通函式登記到開機清單的巨集，它的子順序固定是 <code>0</code>，裝置的子順序是 <code>00018</code> 這種 5 位數。linker script 先放優先級是 1 位數的項目，再放 2 位數，最後放 3 位數，所以 9 在 10 前面。位數相同的項目之間，linker 比的是字串。下圖只比 UART0 和時脈這兩筆的子順序：',
      { cite: [['build/zephyr/.config', 'CONFIG_KERNEL_INIT_PRIORITY_DEVICE=50'], [LD, 'KEEP(*(SORT(.z_##object##_##level##_P_?_*)));'], [LD, 'KEEP(*(SORT(.z_##object##_##level##_P_??_*)));']] })
-  .fig({
-    type: 'table', id: 'o', title: '清單前 5 筆（位址由低到高）',
-    cols: ['順位', '分區名稱結尾', '做什麼'],
-    rows: [
-      { id: 'o-1', cells: ['1', '<code>50_SUB_00018_</code>', 'UART0 裝置初始化'] },
-      { id: 'o-2', cells: ['2', '<code>50_SUB_00019_</code>', 'UART1 裝置初始化'] },
-      { id: 'o-3', cells: ['3', '<code>50_SUB_00022_</code>', 'UART2 裝置初始化'] },
-      { id: 'o-4', cells: ['4', '<code>50_SUB_0_</code>', '打開 UART 時脈'], cls: 'hot' },
-      { id: 'o-5', cells: ['5', '<code>60_SUB_0_</code>', '掛上 console'] },
-    ],
-    caption: '字串比較逐字進行。「00…」和「0_」第二個字元是 0 和底線，0 的字碼比底線小，所以 00018 排在 0 前面。',
-  })
-  .p(`結果是：${r('o-4', '時脈')}在三個 UART 初始化<b>之後</b>才打開。QEMU 照樣能印字。`)
+  .fig(CMP)
+  .p('字串比較逐字進行，一分出先後就停。「00…」和「0_」第二個字元是 0 和底線，0 的字碼比底線小，所以 00018 排在 0 前面。5 位數的 <code>00018</code> 反而比 <code>0</code> 早。')
+  .p('照這個順序走一遍。看左邊走到第幾筆時，右邊的哪一樣變成能用：')
+  .fig(WALK)
+  .p(`結果是：${r('walk-e4', '時脈')}在三個 UART 初始化<b>之後</b>才打開。QEMU 照樣能印字。`)
   .aside('<p>實體的 LM3S6965 板子上，在時脈關著時寫 UART 暫存器會發生什麼事，未確認。確認方法：查晶片 datasheet 的 RCGC1 段落，或在實體板上用除錯器停在 <code>uart_stellaris_init</code> 觀察是否出現 fault。</p>', { kind: 'warn', title: '模擬器和實體板不一定相同' })
   .conclude('實際順序是三個 UART 先初始化，SoC 的時脈開啟排第 4，console 第 5；順序由分區名稱的字串決定。',
     { proof: 'GDB：三次 driver init 之後，SoC 函式進入時 <code>RCGC1=0x0</code>，返回後 <code>0x7</code>（<code>verify/ch13-init.gdb</code>）' })

@@ -19,6 +19,55 @@ const bits = (set) => NAMES.map((n, i) => {
   return { id: 'x-' + b, label: n, sub: 'bit ' + b, w: 3, cls: set.includes(b) ? 'hot' : 'dim' };
 });
 
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字和 BAR 的 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const BAR = (x, y, w, label, tone, h = 28) => ({ shape: 'bar', x, y, w, h, ...(label ? { label } : {}), ...(tone ? { tone } : {}) });
+const V = (x, y, h, tone) => ({ shape: 'vline', x, y, h, ...(tone ? { tone } : {}) });
+
+const NM=['DUMMY','PENDING','SLEEPING','DEAD','SUSPENDED','ABORTING','SUSPENDING','QUEUED'];
+const xs={0:320,1:255,2:128,3:192,4:64};
+const TWO = {type:'anim',id:'two',title:'兩個阻擋位元都清掉，才會排進隊伍',
+ alt:'執行緒同時有 SLEEPING 和 SUSPENDED。睡覺時間到只清掉 SLEEPING，仍不能跑。解除暫停清掉 SUSPENDED 後，阻擋位元全是 0，才設 QUEUED 進隊伍',
+ width:390,height:276,
+ legend:'依原始碼推得，B1 沒有發生，也沒有量時間。程式碼節錄自 4 個函式，第 2、4 步改位元的那兩行沒有列出。thread_state 的其他位元一直是 0，圖中省略。',
+ code:{cite:'zephyr/kernel/include/kthread.h',lines:['thread->base.thread_state |= _THREAD_SLEEPING;','thread->base.thread_state &= ~_THREAD_SLEEPING;','thread->base.thread_state &= ~_THREAD_SUSPENDED;','thread->base.thread_state |= _THREAD_QUEUED;']},
+ items:{
+  g1:B(134,84,252,112),g2:B(327,84,110,112),
+  t1:T(18,42,'阻擋位元：有一個 1 就不能跑',L),t2:T(327,42,'只是記錄'),
+  sl:B(72,92,112,56,'SLEEPING',{sub:'0'}),su:B(196,92,116,56,'SUSPENDED',{sub:'0'}),q:B(327,92,94,56,'QUEUED',{sub:'1',tone:'ok'}),
+  v:T(18,166,'thread_state = 0x80',{...L,size:16}),
+  r:B(134,220,252,56,'能跑',{sub:'兩個阻擋位元都是 0',tone:'ok'}),
+  rq:B(327,220,110,56,'在隊伍裡',{sub:'ready queue',tone:'ok'}),
+ },edges:{},hidden:[],
+ steps:[
+  {say:'一個執行緒正在跑。阻擋位元都是 0，QUEUED 是 1，表示它在 ready queue 裡。',hot:['v']},
+  {say:'它呼叫 k_sleep。核心先把它移出隊伍，QUEUED 變成 0。',set:{q:{sub:'0',tone:'plain'},v:{label:'thread_state = 0x00'},rq:{label:'不在隊伍裡',tone:'mute'}},hot:['q','rq']},
+  {say:'接著把 SLEEPING 設成 1。它被擋住了，不能跑。',line:0,set:{sl:{sub:'1',tone:'warn'},v:{label:'thread_state = 0x04'},r:{label:'不能跑',sub:'被 SLEEPING 擋住',tone:'warn'}},hot:['sl','r']},
+  {say:'睡到一半，別的執行緒又把它暫停。多設一個 SUSPENDED，SLEEPING 沒有被蓋掉。',set:{su:{sub:'1',tone:'warn'},v:{label:'thread_state = 0x14'},r:{sub:'被兩個位元擋住'}},hot:['su']},
+  {say:'睡覺時間到，核心只清掉 SLEEPING。SUSPENDED 還在，所以還是不能跑，也不進隊伍。',line:1,set:{sl:{sub:'0',tone:'plain'},v:{label:'thread_state = 0x10'},r:{sub:'被 SUSPENDED 擋住'}},hot:['sl']},
+  {say:'有人呼叫 k_thread_resume，清掉 SUSPENDED。阻擋位元全是 0，現在能跑了。',line:2,set:{su:{sub:'0',tone:'plain'},v:{label:'thread_state = 0x00'},r:{label:'能跑',sub:'兩個阻擋位元都是 0',tone:'ok'}},hot:['su','r']},
+  {say:'能跑，而且還不在隊伍裡，兩個條件都成立，所以排進去，並把 QUEUED 設成 1。',line:3,set:{q:{sub:'1',tone:'ok'},v:{label:'thread_state = 0x80'},rq:{label:'在隊伍裡',tone:'ok'}},hot:['q','rq']},
+ ]};
+
+const WHO = {type:'timeline',id:'who',title:'thread_state 不會告訴你誰正在跑',
+ alt:'開機時 current 指向 _thread_dummy，之後是 main，最後是 idle。main 的狀態是 0x04、0x00、0x80、0x08，它在 0x08 時還跑了一小段。idle 的狀態是 0x04 然後一直是 0x00，正在跑時也沒有變',
+ width:390,height:276,
+ legend:'綠色是能跑，橘色是被擋住，藍色是正在用 CPU。長度不按比例，先後順序依原始碼。值是實測；idle 開始跑之後沒有再量，依原始碼不會變。',
+ items:{
+  s1:V(220,118,164),s2:V(330,118,164),
+  t1:T(220,20,'main 開始跑'),t2:T(330,20,'換人'),
+  n0:T(8,62,'正在跑',L),
+  c0:BAR(84,62,136,'開機程式','mute'),c1:BAR(220,62,110,'main','accent'),c2:BAR(330,62,52,'idle','accent'),
+  n1:T(8,122,'main',L),
+  m0:BAR(84,122,42,'0x04','warn'),m1:BAR(126,122,42,'0x00','ok'),m2:BAR(168,122,122,'0x80：在隊伍裡','ok'),m3:BAR(290,122,92,'0x08：DEAD','warn'),
+  n2:T(8,182,'idle',L),
+  i0:BAR(168,182,42,'0x04','warn'),i1:BAR(210,182,172,'0x00：能跑，不在隊伍裡','ok'),
+  k:T(8,226,'main 標成 DEAD 後還跑了一小段，才換人。',L),
+  k2:T(8,250,'idle 開始跑時，它的狀態一個位元都沒變。',L),
+ },edges:{},hot:['c2']};
+
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，<code>B1</code> 的 <code>struct k_thread</code> 是 128 B：<code>base</code> 給排程器，<code>callee_saved</code> 留給 r4–r11 和 PSP，<code>arch</code> 存 BASEPRI 和換人的回傳值。' +
           '其中 <code>base.thread_state</code> 只有一個位元組，我們只說了它是 bitmask。這一回把它拆開。')
@@ -101,26 +150,25 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .code({
     file: SCH, fn: 'static inline void ready_thread(struct k_thread *thread)',
     focus: {
-      chk:  { has: 'if (!z_is_thread_queued(thread) && z_is_thread_ready(thread)) {', refs: ['x-7', 'x-0', 'x-1', 'x-2', 'x-3', 'x-4'] },
-      q:    { has: 'queue_thread(thread);', refs: ['x-7'] },
+      chk:  { has: 'if (!z_is_thread_queued(thread) && z_is_thread_ready(thread)) {', refs: ['two-q', 'two-sl', 'two-su'] },
+      q:    { has: 'queue_thread(thread);', refs: ['two-q'] },
       cache: { has: 'update_cache(0);' },
     },
   })
-  .p(`條件有兩半：${r('x-7', '還沒在佇列上')}，而且能跑（上一節的判斷；開頭的 <code>CONFIG_KERNEL_COHERENCE</code> 未列在 <code>B1</code> 的 <code>.config</code>，<code>B1</code> 不編譯那行檢查）。兩者都成立，才呼叫 <code>queue_thread</code>。`)
+  .p(`條件有兩半：${r('two-q', '還沒在佇列上')}，而且能跑（上一節的判斷；開頭的 <code>CONFIG_KERNEL_COHERENCE</code> 未列在 <code>B1</code> 的 <code>.config</code>，<code>B1</code> 不編譯那行檢查）。兩者都成立，才呼叫 <code>queue_thread</code>。`)
   .code({
     file: RQ, fn: 'static ALWAYS_INLINE void queue_thread(struct k_thread *thread)', to: 'runq_add(thread);', title: 'queue_thread（節錄）',
     focus: {
-      mark: { has: 'z_mark_thread_as_queued(thread);', refs: ['x-7'] },
+      mark: { has: 'z_mark_thread_as_queued(thread);', refs: ['two-q'] },
       add:  { has: 'runq_add(thread);' },
     },
   })
   .p('<code>queue_thread</code> 先把 QUEUED 位元設起來，再真正加進佇列。<code>dequeue_thread</code> 正好相反：清掉 QUEUED，再從佇列移除。最後的 <code>update_cache</code> 重新算出下一個該跑的執行緒，第 4 回再看。',
      { cite: [RQ, 'z_mark_thread_as_not_queued(thread);'] })
-  .fig({
-    type: 'memory', id: 'bits3', title: '在 ready queue 上的執行緒',
-    regions: bits([7]),
-    caption: '這就是 main 正在跑時的值 0x80：只有 QUEUED。注意 main 正在跑，仍然在 ready queue 上。',
-  })
+  .p(`把前三節串起來，看第 1 節的例子：執行緒睡到一半又被 <code>k_thread_suspend</code> 暫停。注意 ${r('two-sl', 'SLEEPING')} 清掉之後，它為什麼還不能排隊：`,
+     { cite: [[SCH, 'z_mark_thread_as_not_sleeping(thread);'], [TH, 'z_mark_thread_as_not_suspended(thread);'], ['zephyr/kernel/sleep.c', 'z_mark_thread_as_sleeping(_current);']] })
+  .fig(TWO)
+  .p('睡覺時間到和解除暫停各清各的位元，最後清完的那一個才讓它排隊。第 1 步和最後一步的 <code>0x80</code> 只有 QUEUED，也就是 main 正在跑時的值：main 正在跑，仍然在 ready queue 上。')
   .aside('為什麼正在跑的 main 還在 ready queue 上？<code>run_q.h</code> 的 <code>should_queue_thread</code> 在單核時一律回傳 true；<code>sched.c</code> 的註解說明，單核時目前執行緒要留在佇列裡，否則每個架構的換人組語都得負責把它放回去。',
      { kind: 'deep' })
   .conclude('QUEUED 位元記住執行緒已在 ready queue 上，ready_thread 靠它避免重複加入；正在跑的 main 也帶著這個位元。',
@@ -171,23 +219,15 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     focus: {
       setup: { has: 'z_setup_new_thread(thread, stack,' },
       prio:  { has: 'NULL, NULL, K_IDLE_PRIO, K_ESSENTIAL,' },
-      wake:  { has: 'z_mark_thread_as_not_sleeping(thread);', refs: ['r-run'] },
+      wake:  { has: 'z_mark_thread_as_not_sleeping(thread);', refs: ['who-i1'] },
     },
   })
-  .p(`和 main 一樣，建立後是 SLEEPING，接著 ${r('r-born', '清掉 SLEEPING')}。差別在於：這裡<b>沒有呼叫 <code>z_ready_thread</code></b>，所以 idle 永遠不會有 QUEUED 位元，從這裡開始，它的 <code>thread_state</code> 一直是 0。`)
+  .p(`和 main 一樣，建立後是 SLEEPING，接著 ${r('who-i1', '清掉 SLEEPING')}。差別在於：這裡<b>沒有呼叫 <code>z_ready_thread</code></b>，所以 idle 永遠不會有 QUEUED 位元，從這裡開始，它的 <code>thread_state</code> 一直是 0。`)
   .p('那 idle 怎麼被選上？<code>z_init_cpu</code> 把它記在 <code>_kernel.cpus[0].idle_thread</code>；選下一個執行緒的 <code>next_up</code> 最後一行是：佇列裡有就用佇列的，沒有就回傳 <code>idle_thread</code>。',
      { cite: [[INIT, '_kernel.cpus[id].idle_thread = &z_idle_threads[id];'], [SCH, 'return (thread != NULL) ? thread : _current_cpu->idle_thread;']] })
-  .fig({
-    type: 'table', id: 'cmp', title: 'main 與 idle 的狀態比較（B1）',
-    cols: ['', 'main', 'idle'],
-    rows: [
-      { id: 'r-prio', cells: ['優先級', '0', '15（<code>K_IDLE_PRIO</code>）'] },
-      { id: 'r-born', cells: ['建立後', '<code>0x04</code>', '<code>0x04</code>'] },
-      { id: 'r-run', cells: ['開始跑之前', '<code>0x80</code>（在佇列上）', '<code>0x00</code>（不在佇列上）'], cls: 'hot' },
-      { id: 'r-pick', cells: ['怎麼被選上', '從 ready queue 選出', '佇列空時由 <code>next_up</code> 兜底'] },
-    ],
-    caption: '兩者都「能跑」（阻擋位元都是 0），差別只在 QUEUED。',
-  })
+  .p(`優先級也不同：main 是 0，idle 是 15（<code>K_IDLE_PRIO</code>）。把兩者的狀態和「誰正在跑」對齊來看，注意${r('who-s2', '換人')}前後：`)
+  .fig(WHO)
+  .p('main 在 <code>0x80</code>、idle 在 <code>0x00</code> 時，兩者都「能跑」（阻擋位元都是 0），差別只在 QUEUED。誰正在跑，要看 <code>_kernel.cpus[0].current</code>，<code>thread_state</code> 不會說。')
   .conclude('idle 能跑但永遠不進 ready queue，清掉 SLEEPING 之後 thread_state 就一直是 0x00；佇列空時 next_up 直接回傳它。',
     { proof: '<code>init_idle_thread</code> 清 SLEEPING 前 <code>0x4</code>；停在 <code>main</code> 時 <code>p/x z_idle_threads[0].base.thread_state</code> → <code>0x0</code>，<code>p z_idle_threads[0].base.prio</code> → <code>15</code>' })
 

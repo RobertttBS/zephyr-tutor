@@ -4,10 +4,58 @@ const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-isr/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 
+// 補圖用：T 是文字，B 是方框（x、y 是中心）；L 靠左，SM 是小字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const L = { anchor: 'start' }, SM = { size: 14 };
+const LOOK = { type: 'anim', id: 'look', title: '入口只拿到 55，靠它一路找到 isr4 和它的參數',
+  alt: 'IPSR 是 55，減 16 得到 39，找到 _sw_isr_table 第 39 格，把 arg 放進 r0、isr 放進 r1，再跳到 r1 指的 isr4', width: 390, height: 372,
+  legend: 'r0、r1 的值是單步執行時 GDB 讀到的。程式碼第三行省略了型別。一格 8 B，所以第 39 格在表頭後面 39 × 8 = 312 B。',
+  code: { cite: 'zephyr/arch/arm/core/cortex_m/isr_wrapper.c',
+    lines: ['int32_t irq_number = __get_IPSR();', 'irq_number -= 16;', '… *entry = &_sw_isr_table[irq_number];', '(entry->isr)(entry->arg);'],
+    src: [null, null, 'const struct _isr_table_entry *entry = &_sw_isr_table[irq_number];', null] },
+  items: {
+    cT: T(76, 18, 'CPU 的暫存器', SM), tT: T(294, 18, '_sw_isr_table', SM),
+    ipsr: B(76, 58, 136, 48, '55', { sub: 'IPSR：第幾號例外', tone: 'accent' }),
+    num: B(76, 142, 136, 48, '39', { sub: '第幾號 IRQ' }),
+    r0: B(76, 212, 136, 48, '？', { sub: 'r0：第一個參數', tone: 'mute' }),
+    r1: B(76, 270, 136, 48, '？', { sub: 'r1：要呼叫的函式', tone: 'mute' }),
+    tab: B(294, 182, 180, 300, ''),
+    c0: B(294, 62, 160, 44, '第 0–38 格', { tone: 'mute' }),
+    t39: T(294, 142, '第 39 格'),
+    a39: B(294, 212, 160, 48, '0xca55e77e', { sub: 'arg' }),
+    i39: B(294, 270, 160, 48, '0x125', { sub: 'isr' }),
+    c40: B(294, 313, 160, 26, '40–42', { tone: 'mute' }),
+    isr: B(76, 342, 136, 44, 'isr4', { sub: '函式，在 0x124', tone: 'plain' }),
+  },
+  edges: { find: { from: 'num', to: 't39' }, ga: { from: 'a39', to: 'r0' }, gi: { from: 'i39', to: 'r1' }, go: { from: 'r1', to: 'isr' }, sub: { from: 'ipsr', to: 'num', label: '− 16' } },
+  hidden: ['num', 'find', 'ga', 'gi', 'go', 'sub'],
+  steps: [
+    { say: 'CPU 剛跳進共用入口，沒有人告訴它是誰。唯一的線索是 IPSR：55。', line: 0, hot: ['ipsr'] },
+    { say: '減掉前 16 號系統例外，得到 39：這次是 IRQ 39。', line: 1, show: ['num', 'sub'], hot: ['num'] },
+    { say: '拿 39 當索引，找到表的第 39 格。', line: 2, show: ['find'], hot: ['t39'] },
+    { say: '先把那一格的 arg 放進 r0。函式的第一個參數就放在這裡。', line: 3, show: ['ga'], set: { r0: { label: '0xca55e77e', tone: 'ok' } }, hot: ['r0', 'a39'] },
+    { say: '再把 isr 放進 r1。它是 isr4 的位址加 1。', line: 3, show: ['gi'], set: { r1: { label: '0x125', tone: 'ok' } }, hot: ['r1', 'i39'] },
+    { say: '跳到 r1 指的函式：isr4 開始跑，收到的參數就是 0xca55e77e。', line: 3, show: ['go'], set: { isr: { tone: 'accent', sub: '函式，正在跑' } }, hot: ['isr'] },
+  ] };
+const NEST = { type: 'timeline', id: 'nest', title: '換成誰，等 PendSV 進來才決定',
+  alt: 'SysTick 插隊打斷 isr4 並叫醒 H，cache 變成 H，這時設 PendSV。回到 isr4 後又叫醒更重要的 G，cache 變成 G。PendSV 進來時讀到 G，所以換成 G', width: 390, height: 282,
+  legend: '假想的例子：重要程度 G > H > A。cache 是 _kernel.ready_q.cache，也就是下一個該跑的人。橫軸是時間，不按比例；順序依原始碼和中斷優先級，沒有量時間。',
+  items: {
+    set: { shape: 'vline', x: 202, y: 142, h: 176, tone: 'warn' }, setT: T(202, 34, '這時設 PendSV', { tone: 'warn', ...SM }),
+    n1: T(4, 78, 'SysTick', { ...L, ...SM }), n2: T(4, 118, 'IRQ 39', { ...L, ...SM }), n3: T(4, 158, 'PendSV', { ...L, ...SM }), n4: T(4, 206, 'cache', { ...L, ...SM }), n5: T(4, 254, '執行緒', { ...L, ...SM }),
+    st: { shape: 'bar', x: 144, y: 78, w: 58, h: 26, tone: 'plain', label: '叫醒 H' },
+    i1: { shape: 'bar', x: 102, y: 118, w: 42, h: 26, tone: 'plain', label: 'isr4' }, i2: { shape: 'bar', x: 202, y: 118, w: 60, h: 26, tone: 'plain', label: '叫醒 G' },
+    pv: { shape: 'bar', x: 262, y: 158, w: 56, h: 26, tone: 'accent', label: '換人' },
+    cA: { shape: 'bar', x: 66, y: 206, w: 106, h: 26, tone: 'mute', label: 'A' }, cH: { shape: 'bar', x: 172, y: 206, w: 60, h: 26, tone: 'warn', label: 'H' }, cG: { shape: 'bar', x: 232, y: 206, w: 150, h: 26, tone: 'ok', label: 'G' },
+    a: { shape: 'bar', x: 66, y: 254, w: 36, h: 26, tone: 'mute', label: 'A' }, g: { shape: 'bar', x: 318, y: 254, w: 64, h: 26, tone: 'ok', label: 'G' },
+  }, edges: { rd: { from: 'cG', to: 'pv' } }, hot: ['pv', 'cG'] };
+
 const TEST = 'zephyr/tests/arch/common/gen_isr_table/src/main.c';
 const IU = 'zephyr/subsys/testsuite/include/zephyr/interrupt_util.h';
 const WR = 'zephyr/arch/arm/core/cortex_m/isr_wrapper.c';
 const EX = 'zephyr/arch/arm/core/cortex_m/exc_exit.c';
+const SWH = 'zephyr/arch/arm/core/cortex_m/swap_helper.S';
 
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，<code>gen_isr_tables.py</code> 讀 <code>zephyr_pre0.elf</code> 的 <code>.intList</code>，產生 <code>isr_tables.c</code>；最後一次連結時位址不變。' +
@@ -82,27 +130,16 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .code({
     file: WR, fn: 'void _isr_wrapper(void)', from: '#if defined(CONFIG_GEN_SW_ISR_TABLE_ARRAY)', to: '#endif /* CONFIG_GEN_SW_ISR_TABLE_ARRAY */',
     focus: {
-      ent:  { has: 'const struct _isr_table_entry *entry = &_sw_isr_table[irq_number];', refs: ['k-r1'] },
-      call: { has: '(entry->isr)(entry->arg);', near: 81, refs: ['k-arg', 'k-isr'] },
+      ent:  { has: 'const struct _isr_table_entry *entry = &_sw_isr_table[irq_number];', refs: ['look-t39'] },
+      call: { has: '(entry->isr)(entry->arg);', near: 81, refs: ['look-a39', 'look-i39'] },
     },
   })
-  .p(`${r('k-r1', '<code>&amp;_sw_isr_table[irq_number]</code>')} 是第 39 格的位址：每格 8 B，所以是表頭加 39 × 8，編譯器用一條「左移 3 位再相加」的指令算出來。` +
-     `${r('k-isr', '<code>(entry-&gt;isr)(entry-&gt;arg)</code>')} 先${r('k-arg', '把 <code>arg</code> 讀進 r0')}、${r('k-isr', '把 <code>isr</code> 讀進 r1')}，再 <code>blx r1</code>。` +
+  .p(`${r('look-t39', '<code>&amp;_sw_isr_table[irq_number]</code>')} 是第 39 格的位址：每格 8 B，所以是表頭加 39 × 8，編譯器用一條「左移 3 位再相加」的指令算出來。` +
+     `${r('look-i39', '<code>(entry-&gt;isr)(entry-&gt;arg)</code>')} 先${r('look-a39', '把 <code>arg</code> 讀進 r0')}、${r('look-i39', '把 <code>isr</code> 讀進 r1')}，再 <code>blx r1</code>。` +
      '中間那段 <code>#elif</code>（用 switch 取代陣列）<code>B8</code> 沒開。')
-  .fig({
-    type: 'memory', id: 'look', title: '查第 39 格（B8，RAM 中的 _sw_isr_table）',
-    regions: [
-      { id: 'k-0', label: '[0]–[38]', sub: '表頭', w: 10, cls: 'dim' },
-      { id: 'k-arg', label: '[39].arg', sub: '0xca55e77e', w: 5, cls: 'hot' },
-      { id: 'k-isr', label: '[39].isr', sub: '0x125', w: 5, cls: 'hot' },
-      { id: 'k-40', label: '[40]–[42]', sub: '', w: 6, cls: 'dim' },
-    ],
-    ptrs: [
-      { id: 'k-base', label: 'r2 = 表頭', at: 'k-0' },
-      { id: 'k-r1', label: 'r1 = r2 + 39 × 8', at: 'k-arg' },
-    ],
-    caption: '每格 8 B（arg 在 +0、isr 在 +4），所以第 39 格起點就是表頭加上 39 × 8 = 312 B。',
-  })
+  .p('下圖把上一節和這一節連起來。左邊是 CPU 的暫存器，右邊是表，看 55 怎麼一步一步變成 <code>isr4(0xca55e77e)</code>：')
+  .fig(LOOK)
+  .p('整條路只靠一個數字。換成 IRQ 40 進來，程式碼完全一樣，只是 IPSR 是 56，找到的就是 <code>isr3</code> 那一格。')
   .conclude('_isr_wrapper 把 _sw_isr_table[39] 的 arg 放進 r0、isr 放進 r1 再 blx r1；isr4 收到的參數是 0xca55e77e。',
     { proof: '再單步到 <code>blx r1</code> 前：<code>$r0</code> = <code>0xca55e77e</code>、<code>$r1</code> = <code>0x125</code>（<code>isr4 + 1</code>）；表頭在 <code>0x2000003c</code>，第 39 格在 <code>0x20000174</code>；<code>isr4</code> 斷點 <code>bt</code>：<code>#1 0x000010f2 in _isr_wrapper () at isr_wrapper.c:81</code>，<code>#2 &lt;signal handler called&gt;</code>' })
 
@@ -122,6 +159,11 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .p(`Ch5 講過，每次有執行緒變成能跑，排程器都會把「下一個該跑的人」寫進 ${r('x-cache', '<code>_kernel.ready_q.cache</code>')}。這裡只比一件事：它是不是${r('x-cur', '目前的執行緒')}。不同，就把 ${r('x-icsr', '<code>ICSR</code> 的 PENDSVSET 位元')}設 1；PendSV 的中斷優先級最低，所以它會等目前和所有疊在下面的 ISR 都返回後才執行，在那裡換人。` +
      '<code>_isr_wrapper</code> 用 <code>b.w</code> 跳過來，不是 <code>bl</code>：<code>z_arm_exc_exit</code> 結束時的 <code>bx lr</code> 直接用 EXC_RETURN 返回執行緒。',
      { cite: [WR, 'z_arm_exc_exit();'] })
+  .p('為什麼要等 ISR 都返回才換，Ch4 第 4 回演過了。這裡看另一件事：設 PendSV 只記下「要換人」，沒有記下換成誰。下圖假想 <code>isr4</code> 做到一半被 SysTick 插隊，兩個 ISR 各叫醒一個執行緒。看 <code>cache</code> 那一列，再看最後上場的是誰：')
+  .fig(NEST)
+  .p('設 PendSV 時，<code>cache</code> 還是 H；等 PendSV 真的進來，已經變成 G。PendSV 進來那一刻才讀 <code>cache</code>，所以直接換成 G，H 繼續排隊。不管中間叫醒幾個執行緒，都只換這一次。',
+     { cite: [SWH, 'fetch the thread to run from the ready queue cache'] })
+  .p('<code>B8</code> 的 IRQ 39 沒有叫醒任何人，收尾時看到的是：')
   .fig({
     type: 'struct', id: 'exit', name: '進入 z_arm_exc_exit 時（GDB，IRQ 39）',
     fields: [

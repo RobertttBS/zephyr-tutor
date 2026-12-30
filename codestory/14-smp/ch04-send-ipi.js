@@ -1,5 +1,43 @@
 // 第 4 回：CPU1 叫醒一個人
-const { P, r, APP, SCHED, KSCHED, SSMP, IPI, ASMP, GIC, SEM } = require('./lib');
+const { P, T, L, R, r, APP, SCHED, KSCHED, SSMP, IPI, ASMP, GIC, SEM } = require('./lib');
+
+const ROLES = { type: 'tree', id: 'roles', title: 'high 醒來後，只有 CPU0 這一條路',
+  alt: 'CPU0 正在跑優先級 10 的 low。CPU1 正在跑優先級 1 的 waker。優先級 5 的 high 睡在 wake_sem 上。high 贏不了 waker，只能去 CPU0 換下 low',
+  width: 390, height: 314,
+  legend: 'waker 呼叫 give 之前的 GDB 實測。數字越小越優先，虛線是叫醒之後才會發生的事。',
+  items: {
+    c0: { shape: 'box', x: 100, y: 62, w: 176, h: 108 }, c0t: T(24, 26, 'CPU0', { ...L, size: 16 }),
+    c1: { shape: 'box', x: 290, y: 62, w: 176, h: 108 }, c1t: T(366, 26, 'CPU1', { ...R, size: 16 }),
+    l: { shape: 'box', x: 100, y: 72, w: 140, h: 56, label: 'low（10）', sub: '執行中，空轉', tone: 'ok' },
+    w: { shape: 'box', x: 290, y: 72, w: 140, h: 56, label: 'waker（1）', sub: '正要叫醒 high', tone: 'ok' },
+    s: { shape: 'box', x: 195, y: 254, w: 256, h: 104 }, st: T(195, 218, 'wake_sem 的等待隊伍'), no: T(290, 134, 'high 贏不了 waker'),
+    h: { shape: 'box', x: 195, y: 264, w: 170, h: 56, label: 'high（5）', sub: '0x2 PENDING', tone: 'accent' },
+  },
+  edges: { go: { from: 's', to: 'c0', label: '換下 low', dashed: true } }, hot: ['h'] };
+
+const bit = (x, label, sub, tone = 'plain') => ({ shape: 'box', x, y: 88, w: 116, h: 56, label, sub, tone });
+const CALC = { type: 'anim', id: 'calc', title: '拿走別人的位元，自己的留在原地',
+  alt: 'pending_ipi 的兩個位元都是 1。CPU1 一步拿走舊值，只留下自己的位元。再從舊值去掉自己，剩下 CPU0 的位元，對 CPU0 送出中斷',
+  width: 390, height: 344,
+  legend: 'pending_ipi 的 11、10 和送出的 01 是 GDB 量到的（驗收 2、3），self_bit 和 cpu_bitmap 的 11 是照程式算的。圖中省略中斷控制器 GIC。',
+  code: { cite: 'zephyr/kernel/smp/ipi.c', lines: ['uint32_t self_bit = BIT(_current_cpu->id);', 'cpu_bitmap = (uint32_t)atomic_and(&_kernel.pending_ipi,', '(atomic_val_t)self_bit);', 'cpu_bitmap &= ~self_bit;', 'arch_sched_directed_ipi(cpu_bitmap);'] },
+  items: {
+    p: { shape: 'box', x: 195, y: 74, w: 290, h: 112 }, pt: T(195, 36, '_kernel.pending_ipi（共用）'),
+    b1: bit(127, '1', 'bit 1：CPU1'), b0: bit(263, '1', 'bit 0：CPU0'),
+    c1: { shape: 'box', x: 294, y: 268, w: 176, h: 124 }, c1t: T(294, 222, 'CPU1（正在送）'),
+    self: T(294, 246, 'self_bit = ?'),
+    bm: { shape: 'box', x: 294, y: 292, w: 132, h: 56, label: '還沒有', sub: 'cpu_bitmap' },
+    c0: { shape: 'box', x: 64, y: 292, w: 112, h: 64, label: 'CPU0', sub: '正在跑 low' },
+  },
+  edges: { take: { from: 'p', to: 'c1', label: '拿走舊值' }, sgi: { from: 'bm', to: 'c0', label: 'SGI 0' } },
+  hidden: ['take', 'sgi'],
+  steps: [
+    { say: '上兩節留下的樣子：兩個位元都是 1，表示兩個 CPU 都該重新挑人。', hot: ['b0', 'b1'] },
+    { say: 'CPU1 先算出自己是哪一位：bit 1，寫成二進位就是 10。', line: 0, set: { self: { label: 'self_bit = 10' } }, hot: ['self'] },
+    { say: '一步做完兩件事：拿到改之前的舊值 11，同時 pending_ipi 只留下 CPU1 自己那一位。', line: 1, show: ['take'], set: { b0: { label: '0' }, bm: { label: '11' } }, hot: ['b0', 'bm'] },
+    { say: 'CPU1 從舊值去掉自己，剩下 01，就是「只有 CPU0」。', line: 3, hide: ['take'], set: { bm: { label: '01' } }, hot: ['bm'] },
+    { say: '照著 01 送出中斷，只有 CPU0 會收到。', line: 4, show: ['sgi'], set: { c0: { sub: '收到中斷', tone: 'accent' } }, hot: ['c0'] },
+    { say: 'CPU1 不會送中斷給自己。所以它的位元不能順手清掉，要留著，不然這筆要求就不見了。', hide: ['sgi'], hot: ['b1'], set: { b1: { tone: 'warn' } } } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，共用資料靠鎖保護：<code>k_spinlock</code> 一份資料一把，<code>irq_lock</code> 全系統一把。第 1 回看到 ready queue 只有一份，各 CPU 正在跑的執行緒不在裡面。現在用這些回答本章的問題。')
@@ -11,18 +49,11 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .p('<code>B17</code> 的第三段建三個執行緒（數字越小越優先）。<code>k_thread_cpu_pin</code> 把 <code>low</code> 固定在 CPU0、<code>waker</code> 固定在 CPU1；<code>high</code> 不固定，先在 <code>wake_sem</code> 上睡覺。')
   .code({
     file: APP, fn: 'static void waker_entry(void *p1, void *p2, void *p3)',
-    focus: { give: { has: 'k_sem_give(&wake_sem);', refs: ['r-w'] }, hold: { has: 'while (!high_done) {', refs: ['r-w'] } },
+    focus: { give: { has: 'k_sem_give(&wake_sem);', refs: ['roles-w'] }, hold: { has: 'while (!high_done) {', refs: ['roles-w'] } },
   })
-  .fig({
-    type: 'table', id: 'roles', title: 'waker 呼叫 give 之前',
-    cols: ['執行緒', '優先級', '狀態', '位置'],
-    rows: [
-      { id: 'r-w', cells: ['<code>waker</code>', '1（最重要）', '執行中', 'CPU1'], cls: 'hot' },
-      { id: 'r-h', cells: ['<code>high</code>', '5', '<code>0x2</code> PENDING，排在 <code>wake_sem</code>', '沒有在任何 CPU'] },
-      { id: 'r-l', cells: ['<code>low</code>', '10', '執行中（空轉）', 'CPU0'] },
-    ],
-    caption: 'waker 比 high 重要而且不讓出 CPU1，所以 high 只能去 CPU0，把 low 換下來。',
-  })
+  .p('下圖是 <code>waker</code> 呼叫 give 之前，三個人各在哪裡。找一找 <code>high</code> 醒來後能去的 CPU：')
+  .fig(ROLES)
+  .p('waker 比 high 重要而且不讓出 CPU1，所以 high 只能去 CPU0，把 low 換下來。')
   .conclude('high 醒來後只有 CPU0 能接手，前提是 CPU0 被通知去換人。',
     { proof: 'GDB 停在 give：<code>cpu=1 current=waker cpu0=low</code>、<code>high state=0x2</code> 且 <code>pended_on</code> 是 <code>wake_sem</code>（<code>verify/ch14-wake.gdb64</code>）' })
 
@@ -125,31 +156,24 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     file: IPI, fn: 'void signal_pending_ipi(void)', from: 'uint32_t self_bit = BIT(_current_cpu->id);', to: 'arch_sched_directed_ipi(cpu_bitmap);',
     title: 'signal_pending_ipi（節錄）',
     focus: {
-      self: { has: 'uint32_t self_bit = BIT(_current_cpu->id);', refs: ['s-self'] },
-      and: { has: 'cpu_bitmap = (uint32_t)atomic_and(&_kernel.pending_ipi,', refs: ['s-after'] },
-      clr: { has: 'cpu_bitmap &= ~self_bit;', refs: ['s-send'] },
-      send: { has: 'arch_sched_directed_ipi(cpu_bitmap);', refs: ['s-send'] },
+      self: { has: 'uint32_t self_bit = BIT(_current_cpu->id);', refs: ['calc-self'] },
+      and: { has: 'cpu_bitmap = (uint32_t)atomic_and(&_kernel.pending_ipi,', refs: ['calc-b1', 'calc-b0'] },
+      clr: { has: 'cpu_bitmap &= ~self_bit;', refs: ['calc-bm'] },
+      send: { has: 'arch_sched_directed_ipi(cpu_bitmap);', refs: ['calc-c0'] },
     },
   })
   .p('<code>atomic_and</code> 把 <code>pending_ipi</code> 和自己的位元做 AND（只留下自己那一位），同時<b>回傳改之前的值</b>。一步完成「拿走別人的要求、留下自己的」。',
     { cite: [IPI, '* would silently drop an IPI destined for us, because'] })
-  .fig({
-    type: 'table', id: 'calc', title: 'CPU1 上的計算',
-    cols: ['變數', '二進位', '值'],
-    rows: [
-      { id: 's-self', cells: ['<code>self_bit</code>', '<code>10</code>', '2'] },
-      { cells: ['<code>atomic_and</code> 回傳的舊值', '<code>11</code>', '3'] },
-      { id: 's-after', cells: ['之後的 <code>pending_ipi</code>', '<code>10</code>', '2（CPU1 自己那位留著）'], cls: 'hot' },
-      { id: 's-send', cells: ['<code>cpu_bitmap &amp; ~self_bit</code>', '<code>01</code>', '1：只送給 CPU0'], cls: 'hot' },
-    ],
-  })
+  .p('下圖用二進位走一遍。看哪一個位元被拿走，哪一個留在原地：')
+  .fig(CALC)
+  .p('寫成數字，<code>pending_ipi</code> 從 3 變成 2，<code>cpu_bitmap</code> 最後是 1。留下的 2 是 CPU1 自己那一位，第 5 回會看到它由誰處理。')
   .p('arm64 用中斷控制器 <b>GIC</b> 送這個中斷。GIC 有一類叫 <b>SGI</b>（software generated interrupt，軟體產生的中斷）的編號 0–15，寫一個系統暫存器就能發給指定的 CPU。Zephyr 用 0 號當排程 IPI：')
   .code({
     file: ASMP, fn: 'static void send_ipi(unsigned int ipi, uint32_t cpu_bitmap)',
     skip: [['#else', '#endif']],
     focus: {
-      me: { has: 'if (mpidr == target_mpidr || target_mpidr == INV_MPID) {', refs: ['s-send'] },
-      sgi: { has: 'gic_raise_sgi(ipi, target_mpidr, 1 << aff0);', refs: ['s-send'] },
+      me: { has: 'if (mpidr == target_mpidr || target_mpidr == INV_MPID) {', refs: ['calc-c0'] },
+      sgi: { has: 'gic_raise_sgi(ipi, target_mpidr, 1 << aff0);', refs: ['calc-c0'] },
     },
     title: 'send_ipi（節錄）',
     note: 'MPIDR 是硬體給每個 CPU 的編號，cpu_map 把 0、1 對應到它。',

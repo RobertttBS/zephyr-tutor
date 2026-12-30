@@ -12,6 +12,37 @@ const MQ = 'zephyr/kernel/include/metairq.h';
 const KC = 'zephyr/kernel/Kconfig';
 const APP = 'zephyr/samples/synchronization/src/main.c';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const LEFT = { anchor: 'start' }, S14 = { anchor: 'start', size: 14 };
+const STAY = { type: 'anim', id: 'stay', title: '更重要的人已經在排隊，還是要等 main 解鎖',
+  alt: 'main 上鎖後啟動 coop。coop 進了 ready queue，但 should_preempt 說不換，cache 留在 main。main 解鎖後重算一次，cache 換成 coop，coop 才上場', width: 390, height: 356,
+  legend: 'B10（apps/lab）的 lab_sched_lock。第 4 步和最後一步的狀態是 GDB 實測，中間的順序依原始碼。程式碼節錄自 3 個函式。',
+  code: { cite: 'zephyr/kernel/sched.c', lines: ['queue_thread(thread);', 'update_cache(0);', '_kernel.ready_q.cache = _current;', '_kernel.ready_q.cache = thread;', 'z_swap(lock, key);'] },
+  items: {
+    tc: T(92, 12, '正在跑（current）', { size: 14 }), tn: T(298, 12, '下一個（cache）', { size: 14 }),
+    cur: { shape: 'box', x: 92, y: 54, w: 150, h: 44, label: 'main', tone: 'accent' },
+    ca: { shape: 'box', x: 298, y: 54, w: 150, h: 44, label: 'main' },
+    pre: T(92, 94, 'preempt = 0xff00', { size: 14 }), pre2: T(92, 114, '上鎖，不能搶', { size: 14 }),
+    g: { shape: 'box', x: 298, y: 148, w: 150, h: 50, label: '能不能換？', sub: 'should_preempt', tone: 'plain' },
+    q: { shape: 'box', x: 195, y: 274, w: 374, h: 148 }, tq: T(20, 216, 'ready queue', S14),
+    l2: T(20, 252, '第 2 格', LEFT), l16: T(20, 316, '第 16 格', LEFT),
+    e2: T(298, 252, '空', { size: 14 }),
+    coop: { shape: 'box', x: 298, y: 252, w: 150, h: 48, label: 'coop', sub: '優先級 -14', tone: 'warn' },
+    mn: { shape: 'box', x: 298, y: 316, w: 150, h: 48, label: 'main', sub: '優先級 0', tone: 'accent' },
+  },
+  edges: { up: { from: 'coop', to: 'g', label: '挑中' }, ok: { from: 'g', to: 'ca', label: '寫入' } },
+  hidden: ['coop', 'up', 'ok'],
+  steps: [
+    { say: 'main 上了鎖，正在跑。ready queue 裡只有它自己，下一個也是它。', hot: ['pre'] },
+    { say: 'main 啟動 coop。coop 排進第 2 格，格號比 16 小，比 main 重要。', line: 0, show: ['coop'], hide: ['e2'], hot: ['coop'] },
+    { say: '核心馬上重選，挑中的是 coop。但 main 上了鎖，should_preempt 說不換。', line: 1, show: ['up'], hot: ['g'], set: { g: { label: '不換', tone: 'warn' } } },
+    { say: '所以 cache 寫回 main。coop 已經排第一，還是只能等。', line: 2, hot: ['ca'] },
+    { say: 'main 解鎖，preempt 回到 0x0000。這時還是 main 在跑。', hot: ['pre'], hide: ['up'], set: { pre: { label: 'preempt = 0x0000' }, pre2: { label: '沒上鎖，能搶' }, g: { label: '能不能換？', tone: 'plain' } } },
+    { say: '解鎖的最後會再選一次。這次 main 能被搶，cache 換成 coop。', line: 3, show: ['up', 'ok'], hot: ['g', 'ca'], set: { g: { label: '可以換', tone: 'ok' }, ca: { label: 'coop', tone: 'ok' } } },
+    { say: 'cache 和 current 不同，才真的換人。coop 上場，main 還留在第 16 格。', line: 4, hide: ['up', 'ok'], hot: ['cur'],
+      set: { cur: { label: 'coop' }, pre: { label: '' }, pre2: { label: '' }, coop: { tone: 'accent' }, mn: { tone: 'warn' }, g: { label: '能不能換？', tone: 'plain' } } },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，每個執行緒的 <code>base.prio</code> 是 -16 到 15 的整數，數字越小越重要；負數是 cooperative，0 以上是 preemptible；' +
           '<code>prio</code> 和 <code>sched_locked</code> 合成 16 位元的 <code>preempt</code>，≤ <code>0x7f</code> 才能被搶。這一回把這些數字用起來。')
@@ -172,13 +203,16 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .code({
     file: SCH, fn: 'void z_sched_lock_reschedule(k_spinlock_key_t key)',
     focus: {
-      uc: { has: 'update_cache(0);', refs: ['k-unl'] },
-      rs: { has: 'reschedule_locked(key);', refs: ['k-unl'] },
+      uc: { has: 'update_cache(0);', refs: ['k-unl', 'stay-ca'] },
+      rs: { has: 'reschedule_locked(key);', refs: ['k-unl', 'stay-cur'] },
     },
     note: '<code>k_spinlock_key_t</code> 是保存上鎖前中斷遮罩狀態的鑰匙型別，解鎖時用來還原中斷狀態。',
   })
   .p('解鎖把 <code>sched_locked</code> 加回 0 之後，馬上重跑一次 <code>update_cache(0)</code>。這時第 ③ 條成立，cache 換成被擋下的那個人，<code>reschedule_locked</code> 接著換人。',
      { cite: ['zephyr/kernel/scheduler.c', 'z_sched_lock_reschedule(key);', 50] })
+  .p(`用 <code>B10</code> 走一次解鎖這條路：main 上鎖之後，啟動優先級 -14 的 coop。同時看三個東西：${r('stay-q', 'ready queue')} 裡誰最重要、${r('stay-ca', 'cache')} 寫了誰、${r('stay-cur', '真正在跑的')}是誰。`)
+  .fig(STAY)
+  .p('排進 ready queue、寫進 cache、真的上場，是三件分開的事。鎖擋住的是第二件。換成目前的執行緒自己讓出，走的是另一條規則，兩種情況放在一起比：')
   .fig({
     type: 'table', id: 'when', title: '被擋下的執行緒什麼時候上場：看誰呼叫 update_cache、傳什麼',
     cols: ['目前的執行緒做了什麼', '誰呼叫 update_cache', 'preempt_ok', '走哪一條', 'cache'],

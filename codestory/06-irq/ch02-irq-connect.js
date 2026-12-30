@@ -4,6 +4,35 @@ const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-isr/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 
+// 補圖用：T 是文字，B 是方框（x、y 是中心）；L 靠左，SM 是小字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const L = { anchor: 'start' }, SM = { size: 14 };
+const HALVES = { type: 'anim', id: 'halves', title: '同一行 IRQ_CONNECT，一半在編譯時生效，一半等執行到才生效',
+  alt: '編譯時留下 39 號對應 isr4 的紀錄，連結後表格填好，紀錄丟掉。開機到 main 時 NVIC 還是預設值。測試執行到 IRQ_CONNECT 才寫優先級，下一行 irq_enable 才打開中斷', width: 390, height: 250,
+  legend: '數值是 B8 用 objdump 和 GDB 讀到的；第 5 步那一刻沒有停下來量，先後依原始碼。0x40 怎麼算在本回最後一節。程式碼裡的 IRQ_LINE(…) 和 IRQ_FLAGS 直接寫成算好的 39 和 0。「連結」內部怎麼填表，是下一回的主題。',
+  code: { cite: 'zephyr/tests/arch/common/gen_isr_table/src/main.c',
+    lines: ['IRQ_CONNECT(39, 1, isr4, ISR4_ARG, 0);', 'irq_enable(39);'],
+    src: ['IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);', 'irq_enable(IRQ_LINE(ISR4_OFFSET));'] },
+  items: {
+    p1: B(51, 28, 88, 36, '編譯', { tone: 'mute' }), p2: B(147, 28, 88, 36, '連結', { tone: 'mute' }), p3: B(243, 28, 88, 36, 'main', { tone: 'mute' }), p4: B(339, 28, 88, 36, '跑測試', { tone: 'mute' }),
+    fT: T(98, 74, '檔案裡的資料'), nT: T(292, 74, '晶片裡的 NVIC'),
+    rec: B(98, 124, 180, 60, '還沒有紀錄', { tone: 'mute' }),
+    tab: B(98, 208, 180, 60, '第 39 格是空的', { tone: 'mute' }),
+    prio: B(292, 124, 180, 60, '優先級', { sub: '程式還沒開始跑', tone: 'mute' }),
+    en: B(292, 208, 180, 60, '開關', { sub: '程式還沒開始跑', tone: 'mute' }),
+  },
+  edges: { fill: { from: 'rec', to: 'tab' } },
+  hidden: ['fill'],
+  steps: [
+    { say: '你在測試函式中間寫了這兩行。現在還沒編譯，左右兩邊都還沒有東西。', hot: ['rec', 'prio'] },
+    { say: '編譯：不用執行，編譯器就留下一筆紀錄，寫著 39 號、isr4 和它的參數。', line: 0, set: { p1: { tone: 'accent' }, rec: { label: '39 → isr4', sub: '參數 0xca55e77e', tone: 'ok' } }, hot: ['rec'] },
+    { say: '連結：工具照紀錄把表的第 39 格填好。到這裡，程式一次都沒跑過。', show: ['fill'], set: { p1: { tone: 'mute' }, p2: { tone: 'accent' }, tab: { label: '第 39 格填好', sub: '_sw_isr_table[39]', tone: 'ok' } }, hot: ['tab'] },
+    { say: '開機跑到 main：表早就填好，紀錄用完也丟了。但 NVIC 還是開機時設的預設值，39 號是關的。', hide: ['fill'], set: { p2: { tone: 'mute' }, p3: { tone: 'accent' }, rec: { label: '紀錄丟掉了', sub: '最後的檔案裡沒有', tone: 'mute' }, prio: { sub: '0x20（預設值）', tone: 'warn' }, en: { label: '39 號關著', sub: 'ISER1 第 7 位 = 0', tone: 'warn' } }, hot: ['prio', 'en'] },
+    { say: '測試真的跑到這一行，剩下的一半才生效：把優先級寫進 NVIC。', line: 0, set: { p3: { tone: 'mute' }, p4: { tone: 'accent' }, prio: { sub: '0x40', tone: 'ok' } }, hot: ['prio'] },
+    { say: '下一行打開 39 號。現在中斷進得來，表裡也找得到 isr4。', line: 1, set: { en: { label: '39 號開著', sub: 'ISER1 第 7 位 = 1', tone: 'ok' } }, hot: ['en'] },
+  ] };
+
 const TEST = 'zephyr/tests/arch/common/gen_isr_table/src/main.c';
 const IRQH = 'zephyr/include/zephyr/irq.h';
 const AIRQ = 'zephyr/include/zephyr/arch/arm/irq.h';
@@ -24,31 +53,23 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
       '所以 <code>IRQ_CONNECT</code> 不可能只是一個普通的函式呼叫：它必須有一部分在編譯時就把「39 號 → isr4、參數 0xca55e77e」記下來。' })
   .code({
     file: TEST, fn: 'ZTEST(gen_isr_table, test_build_time_interrupt)', from: 'IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);', to: 'irq_enable(IRQ_LINE(ISR4_OFFSET));',
-    focus: { conn: { has: 'IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);', refs: ['h-decl', 'h-prio'] },
-             en: { has: 'irq_enable(IRQ_LINE(ISR4_OFFSET));', refs: ['h-en'] } },
+    focus: { conn: { has: 'IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);', refs: ['halves-rec', 'halves-prio'] },
+             en: { has: 'irq_enable(IRQ_LINE(ISR4_OFFSET));', refs: ['halves-en'] } },
   })
   .p('這段程式在 <code>ZTEST</code> 裡；<code>ZTEST</code> 是 ztest 測試框架用來定義一個測試案例的巨集。<code>IRQ_LINE(ISR4_OFFSET)</code> 在 Cortex-M 是 <code>43 - (3 + 1)</code> = 39，<code>ISR4_ARG</code> 是 <code>0xca55e77e</code>，<code>IRQ_FLAGS</code> 是 0。<code>IRQ_CONNECT</code> 直接換成架構自己的 <code>ARCH_IRQ_CONNECT</code>：',
      { cite: [[TEST, '(TEST_NUM_IRQS - ((offset) + 1))'], [TEST, '0xca55e77e'], [IRQH, 'ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p)']] })
   .code({
     file: AIRQ, fn: '#define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p)', end: '}',
     focus: {
-      chk:  { has: '_CHECK_PRIO(priority_p, flags_p) \\', refs: ['h-chk'] },
-      decl: { has: 'Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p); \\', refs: ['h-decl'] },
-      prio: { has: 'z_arm_irq_priority_set(irq_p, priority_p, flags_p); \\', refs: ['h-prio'] },
+      chk:  '_CHECK_PRIO(priority_p, flags_p) \\',
+      decl: { has: 'Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p); \\', refs: ['halves-rec'] },
+      prio: { has: 'z_arm_irq_priority_set(irq_p, priority_p, flags_p); \\', refs: ['halves-prio'] },
     },
   })
-  .fig({
-    type: 'table', id: 'halves', title: 'IRQ_CONNECT(39, 1, isr4, 0xca55e77e, 0) 加上 irq_enable(39) 做的事',
-    cols: ['那一行', '什麼時候生效', '做什麼'],
-    rows: [
-      { id: 'h-chk', cells: ['<code>BUILD_ASSERT</code>、<code>_CHECK_PRIO</code>', '編譯時', '參數不合法（例如優先級太大）就讓編譯失敗'] },
-      { id: 'h-decl', cells: ['<code>Z_ISR_DECLARE</code>', '編譯時', '在 ELF 裡留下一筆 {39, 0, isr4, 0xca55e77e} 的紀錄（本回 §2、§3）'], cls: 'hot' },
-      { id: 'h-prio', cells: ['<code>z_arm_irq_priority_set</code>', '執行時', '把優先級寫進 NVIC（本回 §4）'] },
-      { id: 'h-en', cells: ['<code>irq_enable</code>', '執行時', '在 NVIC 打開 39 號中斷（本回 §4）'] },
-    ],
-    caption: '同一個巨集把「填哪張表、帶什麼參數」留在編譯期的 ELF 紀錄裡，只把「寫硬體 NVIC 暫存器」留到執行期。',
-  })
-  .p(`${r('h-chk', '前兩行')}是編譯時的檢查，不產生任何指令。${r('h-decl', '<code>Z_ISR_DECLARE</code>')} 是這一回的主角，它也不產生指令，只產生資料。${r('h-prio', '設定優先級')}才是真的會在執行時跑的程式。`)
+  .p('下圖跟著這一行走過四個時間點：編譯、連結、開機到 <code>main</code>、測試跑到這一行。看左右兩邊各在什麼時候改變：')
+  .fig(HALVES)
+  .p(`巨集的前兩行是編譯時的檢查，參數不合法（例如優先級太大）就讓編譯失敗，不產生任何指令。${r('halves-rec', '<code>Z_ISR_DECLARE</code>')} 是這一回的主角，它也不產生指令，只產生資料。${r('halves-prio', '設定優先級')}才是真的會在執行時跑的程式，它把優先級寫進 NVIC；${r('halves-en', '<code>irq_enable</code>')} 也是執行時才在 NVIC 打開 39 號中斷。` +
+     '所以同一行字分成兩半：「填哪張表、帶什麼參數」留在編譯期的紀錄裡（本回 §2、§3），「寫硬體暫存器」留到執行期（本回 §4）。')
   .conclude('IRQ_CONNECT 展開後，Z_ISR_DECLARE 在編譯時留下紀錄、z_arm_irq_priority_set 在執行時設定 NVIC 優先級；開關中斷另由 irq_enable 負責。',
     { proof: 'GDB 停在 <code>main</code>（測試還沒跑）：<code>_sw_isr_table[39]</code> 已經是 <code>{0xca55e77e, 0x125}</code>，但 NVIC <code>ISER1</code>（<code>0xE000E104</code>）= 0、第 39 號的優先級位元組（<code>0xE000E427</code>）= <code>0x20</code>，還是開機的預設值' })
 

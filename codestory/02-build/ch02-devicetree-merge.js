@@ -27,6 +27,63 @@ print([(hex(r.addr), hex(r.size)) for r in n.regs], n.interrupts[0].data)
 print({k: (n.props[k].type, n.props[k].val) for k in ('current-speed', 'parity')})
 print(n.dep_ordinal, len(edt.nodes))"`;
 
+// ── 圖 ──
+const FOLD = (() => {
+  const L = (y, label) => ({ shape: 'text', x: 14, y, anchor: 'start', size: 13, label });
+  const P = (y, h, label, o = {}) => ({ shape: 'box', x: 300, y, w: 152, h, label, tone: 'plain', ...o });
+  return { type: 'anim', id: 'fold', title: '第二次寫到 UART0，是改原來那一個',
+    alt: '左邊是 zephyr.dts.pre 的兩段，右邊是樹上的 UART0 節點。讀到板子段時找回同一個節點，current-speed 新增，status 移到最後並改成 okay',
+    width: 390, height: 312,
+    legend: '左邊只畫 UART0 的兩段，中間還有別的內容。橘色是會被蓋掉的舊值，綠色是最後的值。程式碼節錄自 3 個函式。',
+    code: { cite: 'zephyr/scripts/dts/python-devicetree/src/devicetree/dtlib.py',
+      lines: ['node = self._ref2node(tok.val)', 'prop = self.props.pop(name, None)', 'self.props[name] = prop', 'prop.value = b""'] },
+    items: {
+      soc: { shape: 'box', x: 106, y: 86, w: 200, h: 140, tone: 'plain' },
+      socT: { shape: 'text', x: 14, y: 32, anchor: 'start', size: 14, label: '第 110 行起：晶片段' },
+      a1: L(60, 'uart0: uart@4000c000 {'), a2: L(84, 'compatible、reg、clocks、'), a3: L(104, 'interrupts'), a4: L(132, 'status = "disabled";'),
+      brd: { shape: 'box', x: 106, y: 250, w: 200, h: 116, tone: 'plain' },
+      brdT: { shape: 'text', x: 14, y: 208, anchor: 'start', size: 14, label: '第 214 行起：板子段' },
+      b1: L(236, '&uart0 {'), b2: L(262, 'current-speed = <115200>;'), b3: L(288, 'status = "okay";'),
+      node: { shape: 'box', x: 300, y: 138, w: 166, h: 244, tone: 'mute' },
+      none: { shape: 'text', x: 300, y: 138, size: 14, label: '還沒有節點' },
+      nT: { shape: 'text', x: 300, y: 32, size: 14, label: '/soc/uart@4000c000' },
+      lab: { shape: 'text', x: 300, y: 236, size: 14, label: '標籤 uart0' },
+      p1: P(64, 30, 'compatible'), p2: P(100, 30, 'reg 等 3 個'), st: P(142, 42, 'status', { sub: '"disabled"', tone: 'warn' }), cs: P(190, 42, 'current-speed', { sub: '115200' }),
+    },
+    edges: { find: { from: 'b1', to: 'lab' } },
+    hidden: ['nT', 'lab', 'p1', 'p2', 'st', 'cs', 'find'],
+    steps: [
+      { say: '左邊是前處理後的檔案，由上往下讀。UART0 寫了兩次，右邊的樹上還沒有它。', hot: ['a1', 'b1'] },
+      { say: '讀到第 110 行：樹上沒有這個節點，就新建一個，記下標籤 uart0。', hot: ['a1', 'lab'], hide: ['none'], show: ['nT', 'lab'], set: { node: { tone: 'plain' } } },
+      { say: '讀大括號裡的屬性，照順序排進節點。這時 status 是 "disabled"（關閉）。', hot: ['a4', 'st'], show: ['p1', 'p2', 'st'] },
+      { say: '讀到 &uart0：不建新節點，而是找標籤叫 uart0 的那一個，找到原來的節點。', line: 0, hot: ['b1', 'find'], show: ['find'] },
+      { say: 'current-speed 原本沒有，新建一個，排到最後。', line: 2, hot: ['b2', 'cs'], hide: ['find'], show: ['cs'] },
+      { say: 'status 已經有了：先把它拿出來，再放到最後面。只是搬動，沒有變成兩個。', line: 1, hot: ['st'], set: { st: { y: 190 }, cs: { y: 142 } } },
+      { say: '清掉舊值，填進 "okay"（啟用）。後寫的贏，節點裡始終只有一個 status。', line: 3, hot: ['b3', 'st'], set: { st: { tone: 'ok', sub: '"okay"' } } },
+    ] };
+})();
+const CELLS = (() => {
+  const C = (x, w, label, tone) => ({ shape: 'box', x, y: 142, w, h: 36, label, tone });
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 14, label, ...o });
+  return { type: 'tree', id: 'cells', title: '數字的意思，寫在別的節點上',
+    alt: 'UART0 的 reg 兩格由父節點 /soc 說明是位址和大小；interrupts 兩格由中斷控制器 NVIC 說明是 irq 和 priority',
+    width: 390, height: 254,
+    legend: '藍色是 reg，橘色是 interrupts；實線箭頭是「誰決定這一格的意思」。虛線是 /soc 的 interrupt-parent，指出中斷控制器是誰。每一格是 4 個位元組。',
+    items: {
+      soc: { shape: 'box', x: 84, y: 34, w: 152, h: 52, label: '父節點 /soc', sub: '位址 1 格、大小 1 格', tone: 'accent' },
+      nvic: { shape: 'box', x: 316, y: 34, w: 132, h: 52, label: '中斷控制器', sub: 'irq、priority', tone: 'warn' },
+      uart: { shape: 'box', x: 195, y: 180, w: 374, h: 136, tone: 'plain' },
+      a: C(78, 116, '0x4000c000', 'accent'), s: C(172, 60, '0x4c', 'accent'),
+      i: C(276, 50, '5', 'warn'), p: C(346, 50, '3', 'warn'),
+      aT: T(78, 175, '位址'), sT: T(172, 175, '大小'), iT: T(276, 175, 'irq'), pT: T(346, 175, 'priority'),
+      regT: T(118, 204, 'reg'), irT: T(311, 204, 'interrupts'),
+      uT: T(195, 232, 'UART0 自己只寫了這 4 個數字'),
+    },
+    edges: { 'soc-a': { from: 'soc', to: 'a' }, 'soc-s': { from: 'soc', to: 's' }, 'nvic-i': { from: 'nvic', to: 'i' }, 'nvic-p': { from: 'nvic', to: 'p' },
+      'soc-nvic': { from: 'soc', to: 'nvic', label: '指向', dashed: true } },
+    hot: [] };
+})();
+
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，west 把命令列翻成一條 <code>cmake -B build -GNinja -DBOARD=qemu_cortex_m3 -S hello_world</code>；hello_world 的 <code>find_package(Zephyr)</code> 依一份固定清單 include 模組，<code>dts</code> 排在 <code>kconfig</code> 前面。' +
     '這一回進入 <code>dts</code> 模組。它的輸入是板子的 <code>qemu_cortex_m3.dts</code>，輸出是兩個檔案：<code>zephyr.dts</code> 和 <code>edt.pickle</code>。')
@@ -96,43 +153,29 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     from: "elif tok.id in (_T.LABEL, _T.REF):",
     skip: [['if tok.id == _T.LABEL:', 'label = None']],
     focus: {
-      ref: { has: 'node = self._ref2node(tok.val)', refs: ['n-node'] },
-      pn: { has: 'self._parse_node(node)', near: 1210, refs: ['n-node'] },
+      ref: { has: 'node = self._ref2node(tok.val)', refs: ['fold-node'] },
+      pn: { has: 'self._parse_node(node)', near: 1210, refs: ['fold-node'] },
     },
   })
-  .p(`<code>_ref2node('uart0')</code> 走遍目前的樹，找出 <code>labels</code> 裡有 <code>uart0</code> 的節點，也就是晶片檔建好的 ${r('n-node', '<code>/soc/uart@4000c000</code>')}。` +
+  .p(`<code>_ref2node('uart0')</code> 走遍目前的樹，找出 <code>labels</code> 裡有 <code>uart0</code> 的節點，也就是晶片檔建好的 ${r('fold-node', '<code>/soc/uart@4000c000</code>')}。` +
      '然後用<b>同一個</b> <code>_parse_node</code> 繼續讀大括號裡的內容，就像這些屬性本來就寫在那個節點裡一樣。讀到屬性時：',
      { cite: [DTL, '        for node in self.node_iter():', 1865] })
   .code({
     file: DTL, fn: "    def _get_prop(self, name: str) -> 'Property':", end: '        return prop',
     focus: {
-      pop: { has: 'prop = self.props.pop(name, None)', refs: ['n-st'] },
-      put: { has: 'self.props[name] = prop', refs: ['n-st'], state: 'props:板子蓋過後' },
+      pop: { has: 'prop = self.props.pop(name, None)', refs: ['fold-st'] },
+      put: { has: 'self.props[name] = prop', refs: ['fold-st'] },
     },
   })
   .code({
     file: DTL, fn: '    def _parse_assignment(self, prop):', end: 'prop._signed_cell_offsets = set()',
-    focus: { clr: { has: 'prop.value = b""', refs: ['n-st'], state: 'props:板子蓋過後' } },
+    focus: { clr: { has: 'prop.value = b""', refs: ['fold-st'] } },
   })
-  .p(`<code>_get_prop</code> 拿出已存在的 ${r('n-st', '<code>status</code>')}，把它<b>移到屬性清單最後面</b>；<code>_parse_assignment</code> 第一件事就是把舊值清成空的，再填新值 <code>"okay"</code>。所以同一個屬性永遠只有一份，最後寫的贏。` +
+  .p(`<code>_get_prop</code> 拿出已存在的 ${r('fold-st', '<code>status</code>')}，把它<b>移到屬性清單最後面</b>；<code>_parse_assignment</code> 第一件事就是把舊值清成空的，再填新值 <code>"okay"</code>。所以同一個屬性永遠只有一份，最後寫的贏。` +
      '<code>current-speed</code>（鮑率：每秒送幾個位元）原本不存在，<code>_get_prop</code> 就新建一個放在最後。')
-  .fig({
-    type: 'memory', id: 'props', title: 'uart0 節點的屬性清單（dtlib 的 node.props，依序）',
-    states: [
-      { name: '板子蓋過前', note: '讀完晶片段（.pre 第 110–116 行）', regions: [
-        { id: 'n-c', label: 'compatible', w: 3, cls: 'meta' }, { id: 'n-r', label: 'reg', w: 2, cls: 'meta' },
-        { id: 'n-k', label: 'clocks', w: 2, cls: 'meta' }, { id: 'n-i', label: 'interrupts', w: 3, cls: 'meta' },
-        { id: 'n-st', label: 'status', sub: '"disabled"', w: 3, cls: 'bad' } ],
-        spans: [ { id: 'n-node', label: '/soc/uart@4000c000', from: 'n-c', to: 'n-st', side: 'bottom' } ] },
-      { name: '板子蓋過後', note: '讀完 &uart0（.pre 第 214–217 行）：status 被移到最後並改值，current-speed 是新加的', regions: [
-        { id: 'n-c', label: 'compatible', w: 3, cls: 'meta' }, { id: 'n-r', label: 'reg', w: 2, cls: 'meta' },
-        { id: 'n-k', label: 'clocks', w: 2, cls: 'meta' }, { id: 'n-i', label: 'interrupts', w: 3, cls: 'meta' },
-        { id: 'n-cs', label: 'current-speed', sub: '115200', w: 3, cls: 'data' },
-        { id: 'n-st', label: 'status', sub: '"okay"', w: 3, cls: 'hot' } ],
-        spans: [ { id: 'n-node', label: '/soc/uart@4000c000', from: 'n-c', to: 'n-st', side: 'bottom' } ] },
-    ],
-    caption: '切換「板子蓋過前」「板子蓋過後」兩個按鈕：同名屬性 status 不會存兩份，而是被移到清單尾巴、清掉舊值再寫進 "okay"。',
-  })
+  .p('下圖照著檔案由上往下讀一遍。看 <code>status</code> 這一格怎麼被搬動、改值，而不是多出第二個：')
+  .fig(FOLD)
+  .p('規則只看「誰寫在後面」，不看檔案的身分。板子能蓋過晶片，是因為板子檔把 <code>#include</code> 放在最前面，自己的內容自然排在後面。')
   .aside('「找到已有的節點」同樣適用於直接寫路徑的情況：板子檔裡寫 <code>/ { chosen { … }; };</code>，<code>_parse_node</code> 先用 <code>node.nodes.get(名字)</code> 看子節點是否已存在，存在就接著往裡面寫，所以晶片檔和板子檔的 <code>/</code> 是同一個根節點。<code>/delete-node/</code>、<code>/delete-property/</code> 是另外兩種覆蓋方式，<code>B1</code> 沒用到。',
      { kind: 'deep' })
   .conclude('dtlib 用 &uart0 找回晶片檔建好的節點，同名屬性清掉舊值再寫新值；UART0 最後只有一個 status = "okay"，排在屬性清單最後。',
@@ -201,38 +244,28 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     file: EDT, fn: '    def _init_regs(self) -> None:', end: '            self.regs.append(Register(self, None, addr, size))',
     skip: [['            # Size zero is ok for PCI devices', '                     "instead)")']],
     focus: {
-      ac: { has: 'address_cells = _address_cells(node)', refs: ['r-soc'] },
-      sc: { has: 'size_cells = _size_cells(node)', refs: ['r-soc'] },
-      sl: { has: 'for raw_reg in _slice(node, "reg", 4*(address_cells + size_cells),', refs: ['r-a', 'r-s'] },
-      ad: { has: 'addr = _translate(to_num(raw_reg[:4*address_cells]), node)', refs: ['r-a'] },
-      sz: { has: 'size = to_num(raw_reg[4*address_cells:])', refs: ['r-s'] },
+      ac: { has: 'address_cells = _address_cells(node)', refs: ['cells-soc'] },
+      sc: { has: 'size_cells = _size_cells(node)', refs: ['cells-soc'] },
+      sl: { has: 'for raw_reg in _slice(node, "reg", 4*(address_cells + size_cells),', refs: ['cells-a', 'cells-s'] },
+      ad: { has: 'addr = _translate(to_num(raw_reg[:4*address_cells]), node)', refs: ['cells-a'] },
+      sz: { has: 'size = to_num(raw_reg[4*address_cells:])', refs: ['cells-s'] },
     },
   })
-  .p(`<code>_address_cells(node)</code> 讀的是<b>父節點</b>的 <code>#address-cells</code>。UART0 的父節點是 ${r('r-soc', '<code>/soc</code>')}，它的兩個值都是 1，寫在 <code>armv7-m.dtsi</code>：`)
+  .p(`<code>_address_cells(node)</code> 讀的是<b>父節點</b>的 <code>#address-cells</code>。UART0 的父節點是 ${r('cells-soc', '<code>/soc</code>')}，它的兩個值都是 1，寫在 <code>armv7-m.dtsi</code>：`)
   .code({
     file: V7M, fn: 'soc {', skip: [['systick: timer', '};', 13, 24]],
     focus: {
-      ac: { has: '#address-cells = <1>;', near: 9, refs: ['r-soc'] },
-      sc: { has: '#size-cells = <1>;', refs: ['r-soc'] },
-      ip: { has: 'interrupt-parent = <&nvic>;', refs: ['r-irq'] },
+      ac: { has: '#address-cells = <1>;', near: 9, refs: ['cells-soc'] },
+      sc: { has: '#size-cells = <1>;', refs: ['cells-soc'] },
+      ip: { has: 'interrupt-parent = <&nvic>;', refs: ['cells-soc-nvic'] },
     },
   })
-  .p(`所以每 4×(1+1)=8 個位元組切一段：前 4 個是 ${r('r-a', '位址')}，後 4 個是 ${r('r-s', '大小')}。<code>_translate</code> 再看父節點的 <code>ranges</code>，<code>/soc</code> 寫的是空的 <code>ranges;</code>，代表位址原樣對應，<code>0x4000c000</code> 不變。` +
-     `中斷也一樣：<code>/soc</code> 的 <code>interrupt-parent</code> 指向 NVIC（Cortex-M 內建的中斷控制器），NVIC 的 binding 用 <code>interrupt-cells</code> 把兩格命名為 ${r('r-irq', '<code>irq</code> 和 <code>priority</code>')}。`,
+  .p(`所以每 4×(1+1)=8 個位元組切一段：前 4 個是 ${r('cells-a', '位址')}，後 4 個是 ${r('cells-s', '大小')}。<code>_translate</code> 再看父節點的 <code>ranges</code>，<code>/soc</code> 寫的是空的 <code>ranges;</code>，代表位址原樣對應，<code>0x4000c000</code> 不變。` +
+     `中斷也一樣：<code>/soc</code> 的 <code>interrupt-parent</code> 指向 NVIC（Cortex-M 內建的中斷控制器），NVIC 的 binding 用 <code>interrupt-cells</code> 把兩格命名為 ${r('cells-nvic', '<code>irq</code> 和 <code>priority</code>')}。`,
      { cite: [NV, 'interrupt-cells:'] })
-  .fig({
-    type: 'memory', id: 'reg', title: 'UART0 的 reg 和 interrupts 原始位元組（big-endian：高位元組在前，DTS 的存法）',
-    regions: [
-      { id: 'r-a', label: '0x4000c000', sub: 'addr', w: 4, cls: 'data' },
-      { id: 'r-s', label: '0x0000004c', sub: 'size', w: 4, cls: 'meta' },
-      { id: 'r-gap', label: '', w: 1, cls: 'free' },
-      { id: 'r-irq', label: '5 | 3', sub: 'irq | priority', w: 4, cls: 'hot' },
-    ],
-    spans: [
-      { id: 'r-soc', label: '/soc：#address-cells=1、#size-cells=1 → 8 B 一段', from: 'r-a', to: 'r-s', side: 'bottom' },
-    ],
-    caption: '切法完全由父節點和中斷控制器決定。同一個 <code>&lt;0x4000c000 0x4c&gt;</code> 放在 <code>#address-cells=2</code>、<code>#size-cells=0</code> 的父節點下，就會被解讀成一個 64 位元位址、沒有大小。',
-  })
+  .p('把這四個數字和決定它們意思的節點畫在一起：')
+  .fig(CELLS)
+  .p('所以單看 UART0 這幾行，讀不出數字的意思。同一個 <code>&lt;0x4000c000 0x4c&gt;</code> 放在 <code>#address-cells=2</code>、<code>#size-cells=0</code> 的父節點下，就會被解讀成一個 64 位元位址、沒有大小。')
   .conclude('edtlib 依 /soc 的 #address-cells=1、#size-cells=1 把 reg 切成 addr=0x4000c000、size=0x4c，再依 NVIC binding 把 interrupts 命名成 irq=5、priority=3。',
     { proof: '同一個 pickle：<code>[(hex(r.addr), hex(r.size)) for r in n.regs]</code> → <code>[(\'0x4000c000\', \'0x4c\')]</code>；<code>n.interrupts[0].data</code> → <code>{\'irq\': 5, \'priority\': 3}</code>，controller 是 <code>/soc/interrupt-controller@e000e100</code>' })
 

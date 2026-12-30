@@ -27,5 +27,19 @@ build：`B12`（`build-timeout`，本 repo 的 `apps/timeout`）。對照組 `bu
 
 ## 只依原始碼、沒有實測的部分
 
-- 實體硬體上 SysTick 一次最多約 1.39 秒（24 位元 LOAD，12 MHz），實際中斷次數未確認。確認方法：在實體板用 `ch11-idle.gdb` 同樣的中斷點計數。
+- 實體硬體上 SysTick 一次最多約 1.4 秒（24 位元 LOAD，12 MHz），實際中斷次數未確認。確認方法：在實體板用 `ch11-idle.gdb` 同樣的中斷點計數。
 - 多核、時間片、`SLOPPY_IDLE`、其他 timeout backend。
+
+## 補圖（2026-12-30）
+
+- 第 1 回 `cd`（anim，新增）：看懂 VAL 從 LOAD 往下數，到 0 才打斷 CPU，再自動重來。讀過 `sys_clock_driver_init`、`timer_driver_set_reload`、`elapsed`（`cortex_m_systick.c`）。寫暫存器的順序依原始碼；倒數和自動重來依同檔 `elapsed` 的註解，沒有量時間；改成 3 個 tick 是舉例。
+- 第 1 回 `cmp`（timeline，取代同名表格）：看懂同樣睡 101 個 tick，中斷 101 次和 2 次的差別。讀過 `sys_clock_set_timeout`、`timer_core_arm`。次數取自 `ch11-tick`、`ch11-idle`；對照組每次中斷的位置是推算，沒有逐次量。
+- 第 2 回 `seg`（anim，取代 `dl`）：看懂 dticks 是時間軸上的一段，插入只改長短，不移動到期點。讀過 `z_timeout_q_insert`、`z_add_timeout`。數值同 `ch11-list`。
+- 第 2 回 `rm`（timeline，取代同名 memory）：看懂 A 的差值併給 C，C 的到期點不動。讀過 `z_timeout_q_remove`、`z_impl_k_timer_stop`、`z_try_abort_timeout`。數值同 `ch11-cancel`。
+- 第 3 回 `arm`（anim，取代 `calls`）：看懂排頭換人才重設 SysTick。讀過 `z_add_timeout`、`next_timeout`、`timer_core_arm`。5、3、不呼叫同 `ch11-list`；第 1 步「最多 100 格」由 `next_timeout` 和 `TIMER_CORE_MAX_ARM_CYCLES` 推得，那一刻沒有量。
+- 第 3 回 `wd`（timeline，取代 `tm`）：看懂要倒數的是 want 減 done。讀過 `timer_core_arm`、`timer_driver_set_reload`。rel 約 359,000 由 `ch11-load` 的 LOAD=359027 得到，done 約 1,000 是相減的結果。
+- 第 4 回 `rem`（timeline，取代 `isr`）：看懂只通報滿格的 tick，零頭留到下一次。讀過 `sys_clock_isr`、`timer_core_announce_from`、`timer_core_delta_ticks`、`timer_core_advance_baseline`。通報 3 同 `ch11-expire`；零頭多長沒有量。
+- 第 4 回 `lap`（anim，取代 `pop` 和 `loop`）：看懂中斷晚到時，curr_tick 仍在每個到期點停下來執行。讀過 `sys_clock_announce_locked`、`z_timeout_q_next_gap`、`z_timeout_q_advance`、`z_timeout_q_pop_due`、`reprogram_next`。「一次通報 5」是舉例，沒有實測；順序依原始碼。
+- 第 5 回 `drift`（timeline，新增）：看懂從「應該到期的那一格」加週期，才不會越跑越晚。讀過 `z_timer_expiration_handler`、`z_add_timeout`、`elapsed`（`timeout.c`）。4、7、10 同 `ch11-period`；回呼長半格和下排是假設。
+- 第 5 回 `syn`（anim，取代同名表格）：看懂到期函式怎麼把等待的 main 從 wait_q 放回 ready queue。讀過 `z_impl_k_timer_status_sync`、`z_timer_expiration_handler`。thread_state 和 status 同 `ch11-period`；最後次數歸零依原始碼，沒有量。
+- 審查：P1 3 個、P2 11 個，已修。`cd` 圖說「B12 開機不到 1 個 tick 就把 LOAD 改長」取自 `ch11-idle`（main 睡著時 LOAD 已大於 1 個 tick，第一次中斷時 curr_tick 還是 0）。仍未確認：零頭的實際長度、實體板的中斷次數、`syn` 最後次數歸零的實測值。

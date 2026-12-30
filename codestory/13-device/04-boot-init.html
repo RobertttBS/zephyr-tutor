@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"next":{"title":"Ch14：對稱多處理（SMP）","href":"../14-smp/index.html"},"viz":[{"title":"Ch13 入門：一張索引卡、一張函式表","href":"../../codeviz/13-device/intro.html"},{"title":"Ch13 總覽：printf 的第一個字元走到 UART","href":"../../codeviz/13-device/overview.html"}]},"lab":null,"series":{"title":"Ch13：統一裝置驅動模型","subtitle":"三個 UART 共用一份 driver 程式，程式怎麼知道現在服務的是哪一個？","count":5},"n":4,"title":"開機時照清單初始化","predict":{"q":"console 要靠 UART 輸出。核心怎麼保證 UART 先初始化？","a":"靠開機清單的排序：同一階段裡，數字小的優先級先執行。UART 是 50，console 是 60。"},"goal":"看懂誰在什麼時候呼叫 driver 的初始化函式，結果記在哪裡。","done":"PRE_KERNEL_1 依序初始化三個 UART，state.initialized 由 0 變 1；console 在之後（優先級 60）把自己的輸出函式掛上去，main 開始時 printk 已經能用。","question":null,"recall":"上回看到，裝置表和開機清單都在 Flash，state 和 data 在 RAM。清單項目已經依階段和優先級排好。現在核心要照著走一遍。","next":"裝置都好了。最後一回看呼叫 \u003ccode>uart_poll_out\u003c/code> 時，程式怎麼在不認識 driver 的情況下找到正確的函式。","verify":"\u003cp>\u003ccode>verify/run.sh ch13-init\u003c/code> 在 \u003ccode>B1\u003c/code> 依序停在每一步：\u003c/p>","verifyFig":{"type":"table","id":"v","cols":["步驟","initialized(UART0)","RCGC1"],"rows":[{"cells":["進入 z_cstart","0","—"]},{"cells":["UART1、UART2 init","1","—"]},{"cells":["SoC 開時脈","1","0x0 → 0x7"],"cls":"hot"},{"cells":["console init","1","—"]}]},"sections":[{"title":"照清單一筆一筆叫","goal":"知道核心用一個迴圈叫起所有初始化函式。","problem":"清單是一段陣列。每一筆可能是一般函式（\u003ccode>init_fn\u003c/code>），也可能是一個裝置（\u003ccode>dev\u003c/code>）。核心要分辨這兩種，並且只跑目前這一階段的部分。","lead":null,"blocks":[{"type":"p","html":"核心開機時在固定的幾個地方呼叫 \u003ccode>z_sys_init_run_level(階段)\u003c/code>。這個函式這樣走："},{"type":"code","file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","title":"static void z_sys_init_run_level(enum init_level level)","start":202,"end":232,"lines":[{"n":202,"t":"static void z_sys_init_run_level(enum init_level level)","off":false},{"n":203,"t":"{","off":false},{"n":204,"t":"    static const struct init_entry *levels[] = {","off":false},{"n":205,"t":"        __init_EARLY_start,","off":false},{"n":206,"t":"        __init_PRE_KERNEL_1_start,","off":false},{"n":207,"t":"        __init_PRE_KERNEL_2_start,","off":false},{"n":208,"t":"        __init_POST_KERNEL_start,","off":false},{"n":209,"t":"        __init_APPLICATION_start,","off":false},{"n":210,"t":"#ifdef CONFIG_SMP","off":false},{"n":211,"t":"        __init_SMP_start,","off":true},{"n":212,"t":"#endif /* CONFIG_SMP */","off":false},{"n":213,"t":"        /* End marker */","off":false},{"n":214,"t":"        __init_end,","off":false},{"n":215,"t":"    };","off":false},{"n":216,"t":"    const struct init_entry *entry;","off":false},{"n":217,"t":"","off":false},{"n":218,"t":"    for (entry = levels[level]; entry \u003c levels[level+1]; entry++) {","off":false,"k":"loop","refs":["l-a","l-b"],"state":null},{"n":219,"t":"        const struct device *dev = entry->dev;","off":false},{"n":220,"t":"        int result = 0;","off":false},{"n":221,"t":"","off":false},{"n":222,"t":"        sys_trace_sys_init_enter(entry, level);","off":false},{"n":223,"t":"        if (dev != NULL) {","off":false,"k":"isd","refs":["l-c"],"state":null},{"n":224,"t":"            if ((dev->flags & DEVICE_FLAG_INIT_DEFERRED) == 0U) {","off":false},{"n":225,"t":"                result = do_device_init(dev);","off":false,"k":"call","refs":["l-c"],"state":null},{"n":226,"t":"            }","off":false},{"n":227,"t":"        } else {","off":false},{"n":228,"t":"            result = entry->init_fn();","off":false,"k":"fn","refs":["l-d"],"state":null},{"n":229,"t":"        }","off":false},{"n":230,"t":"        sys_trace_sys_init_exit(entry, level, result);","off":false},{"n":231,"t":"    }","off":false},{"n":232,"t":"}","off":false}],"focus":{"loop":218,"isd":223,"call":225,"fn":228},"note":null},{"type":"p","html":"迴圈的起點是這一階段的開頭符號，終點是下一階段的開頭。\u003cspan data-ref=\"l-c\">裝置項目\u003c/span>交給 \u003ccode>do_device_init\u003c/code>，\u003cspan data-ref=\"l-d\">一般項目\u003c/span>直接呼叫 \u003ccode>init_fn\u003c/code>。\u003ccode>DEVICE_FLAG_INIT_DEFERRED\u003c/code> 的裝置先跳過，本 build 的 UART 沒有這個旗標。"},{"type":"fig","fig":{"type":"table","id":"l","title":"PRE_KERNEL_1 走清單：每一筆 entry","cols":["條件","做什麼"],"rows":[{"id":"l-a","cells":["每一筆","陣列往後走一格"]},{"id":"l-b","cells":["先看 dev","是不是 NULL"]},{"id":"l-c","cells":["dev 不是 NULL","do_device_init(dev)"],"cls":"hot"},{"id":"l-d","cells":["dev 是 NULL","entry->init_fn()"]}],"caption":"迴圈走到下一階段的開頭就停。"}},{"type":"conclude","html":"z_sys_init_run_level 走完一個階段的清單：裝置項目交給 do_device_init，其他項目直接呼叫函式。","proof":"GDB 中斷點依序停在三次 \u003ccode>uart_stellaris_init(dev)\u003c/code>，\u003ccode>dev->name\u003c/code> 是 \u003ccode>4000c000\u003c/code>、\u003ccode>4000d000\u003c/code>、\u003ccode>4000e000\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]},{"title":"把成功或失敗記下來","goal":"知道初始化的結果寫在 \u003ccode>state\u003c/code>，之後可以查。","problem":"初始化可能失敗，例如硬體沒接好。呼叫者之後需要知道能不能用。這個結果要存在可寫的 RAM，就是 state。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/device.c","abs":"~/zephyrproject/zephyr/kernel/device.c","title":"int do_device_init(const struct device *dev)","start":18,"end":69,"lines":[{"n":18,"t":"int do_device_init(const struct device *dev)","off":false},{"n":19,"t":"{","off":false},{"n":20,"t":"    int rc = 0;","off":false},{"n":21,"t":"","off":false},{"n":22,"t":"    if (dev->ops.init != NULL) {","off":false},{"n":23,"t":"        rc = dev->ops.init(dev);","off":false,"k":"call","refs":["s-r"],"state":null},{"n":24,"t":"        /* If initialization failed, record in dev->state->init_res","off":false},{"n":25,"t":"         * the POSITIVE value of the resulting errno","off":false},{"n":26,"t":"         */","off":false},{"n":27,"t":"        if (rc != 0) {","off":false},{"gap":5},{"n":33,"t":"            __ASSERT(rc >= -UINT8_MAX && rc \u003c 0, \"device %s init: invalid error (%d)\",","off":false},{"n":34,"t":"                 dev->name, rc);","off":false},{"n":35,"t":"","off":false},{"n":36,"t":"            if (rc \u003c 0) {","off":false},{"n":37,"t":"                rc = -rc;","off":false},{"n":38,"t":"            }","off":false},{"gap":3},{"n":42,"t":"            if (rc > UINT8_MAX) {","off":false},{"n":43,"t":"                rc = UINT8_MAX;","off":false},{"n":44,"t":"            }","off":false},{"n":45,"t":"        }","off":false},{"n":46,"t":"","off":false},{"gap":4},{"n":51,"t":"        dev->state->init_res = rc;","off":false,"k":"res","refs":["s-r"],"state":null},{"n":52,"t":"    }","off":false},{"n":53,"t":"","off":false},{"n":54,"t":"    if (rc == 0) {","off":false},{"gap":4},{"n":59,"t":"        dev->state->initialized = true;","off":false,"k":"ok","refs":["s-o"],"state":null},{"n":60,"t":"","off":false},{"n":61,"t":"        /* Run automatic device runtime enablement */","off":false},{"n":62,"t":"        (void)pm_device_runtime_auto_enable(dev);","off":false},{"n":63,"t":"    }","off":false},{"n":64,"t":"","off":false},{"n":65,"t":"    /* here, the value of rc is either 0 or +errno","off":false},{"n":66,"t":"     * flip the sign to return a negative value on failure as expected","off":false},{"n":67,"t":"     */","off":false},{"n":68,"t":"    return -rc;","off":false},{"n":69,"t":"}","off":false}],"focus":{"call":23,"res":51,"ok":59},"note":null},{"type":"p","html":"\u003ccode>ops.init\u003c/code> 是第 1 回 \u003ccode>struct device\u003c/code> 表裡的那個函式。回傳 0 表示成功，負數是錯誤碼。\u003ccode>init_res\u003c/code> 存\u003cb>正\u003c/b>的錯誤碼，只有成功時 \u003cspan data-ref=\"s-o\">initialized\u003c/span> 才設成 \u003ccode>true\u003c/code>。"},{"type":"p","html":"要查結果就呼叫 \u003ccode>device_is_ready\u003c/code>，它只讀這個布林值："},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"static inline bool z_impl_device_is_ready(const struct device *dev)","start":972,"end":983,"lines":[{"n":972,"t":"static inline bool z_impl_device_is_ready(const struct device *dev)","off":false},{"n":973,"t":"{","off":false},{"n":974,"t":"    /*","off":false},{"n":975,"t":"     * if an invalid device pointer is passed as argument, this call","off":false},{"n":976,"t":"     * reports the `device` as not ready for usage.","off":false},{"n":977,"t":"     */","off":false},{"n":978,"t":"    if (dev == NULL) {","off":false,"k":"n","refs":["s-o"],"state":null},{"n":979,"t":"        return false;","off":false},{"n":980,"t":"    }","off":false},{"n":981,"t":"","off":false},{"n":982,"t":"    return dev->state->initialized;","off":false,"k":"i","refs":["s-o"],"state":null},{"n":983,"t":"}","off":false}],"focus":{"n":978,"i":982},"note":null},{"type":"fig","fig":{"type":"struct","id":"s","title":"UART0 的 state 前後","structs":[{"name":"初始化前","fields":[{"id":"s-r0","name":"init_res","val":"0"},{"id":"s-o0","name":"initialized","val":"false"}]},{"name":"初始化後","fields":[{"id":"s-r","name":"init_res","val":"0","note":"沒有錯誤"},{"id":"s-o","name":"initialized","val":"true","cls":"hot"}]}]}},{"type":"conclude","html":"do_device_init 把錯誤碼存進 state->init_res，成功才把 initialized 設成 true；device_is_ready 只讀它。","proof":"GDB：開機時 \u003ccode>initialized=0\u003c/code>，第二個 UART 進 init 前 UART0 已經是 1，console init 時 \u003ccode>init_res=0\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]},{"title":"看清楚實際跑出來的順序","goal":"知道 PRE_KERNEL_1 裡與 UART 有關的 5 筆實際順序。","problem":"驅動彼此有相依。console 要用 UART，所以 UART 要先好。順序靠清單排序，但排序依據的是字串，不是人想的意義。要實際看一次。","lead":null,"blocks":[{"type":"p","html":"SoC（晶片本身）的程式裡還有一個一般清單項目，負責打開三個 UART 的\u003cb>時脈\u003c/b>（給硬體的節拍訊號，沒打開硬體就不運作）："},{"type":"code","file":"zephyr/soc/ti/lm3s6965/soc_config.c","abs":"~/zephyrproject/zephyr/soc/ti/lm3s6965/soc_config.c","title":"SoC 的時脈開啟函式（和 driver 的函式同名）","start":27,"end":42,"lines":[{"n":27,"t":"static int uart_stellaris_init(void)","off":false},{"n":28,"t":"{","off":false},{"n":29,"t":"#ifdef CONFIG_UART_STELLARIS_PORT_0","off":false},{"n":30,"t":"    RCGC1 |= RCGC1_UART0_EN;","off":false,"k":"a","refs":["o-4"],"state":null},{"n":31,"t":"#endif","off":false},{"n":32,"t":"","off":false},{"n":33,"t":"#ifdef CONFIG_UART_STELLARIS_PORT_1","off":false},{"n":34,"t":"    RCGC1 |= RCGC1_UART1_EN;","off":false},{"n":35,"t":"#endif","off":false},{"n":36,"t":"","off":false},{"n":37,"t":"#ifdef CONFIG_UART_STELLARIS_PORT_2","off":false},{"n":38,"t":"    RCGC1 |= RCGC1_UART2_EN;","off":false},{"n":39,"t":"#endif","off":false},{"n":40,"t":"","off":false},{"n":41,"t":"    return 0;","off":false},{"n":42,"t":"}","off":false}],"focus":{"a":30},"note":null},{"type":"code","file":"zephyr/soc/ti/lm3s6965/soc_config.c","abs":"~/zephyrproject/zephyr/soc/ti/lm3s6965/soc_config.c","title":"SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);","start":44,"end":44,"lines":[{"n":44,"t":"SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);","off":false,"k":"p","refs":["o-4"],"state":null}],"focus":{"p":44},"note":null},{"type":"p","html":"它的優先級是 \u003ccode>CONFIG_KERNEL_INIT_PRIORITY_DEVICE\u003c/code>，也是 50。\u003ccode>SYS_INIT\u003c/code> 是把一個普通函式登記到開機清單的巨集，它的子順序固定是 \u003ccode>0\u003c/code>，裝置的子順序是 \u003ccode>00018\u003c/code> 這種 5 位數。linker script 先放優先級是 1 位數的項目，再放 2 位數，最後放 3 位數，所以 9 在 10 前面。位數相同的項目之間，linker 比的是字串：","cite":[{"file":"build/zephyr/.config","abs":"~/zephyrproject/build/zephyr/.config","has":"CONFIG_KERNEL_INIT_PRIORITY_DEVICE=50","line":632,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_?_*)));","line":72,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_??_*)));","line":73,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"o","title":"清單前 5 筆（位址由低到高）","cols":["順位","分區名稱結尾","做什麼"],"rows":[{"id":"o-1","cells":["1","\u003ccode>50_SUB_00018_\u003c/code>","UART0 裝置初始化"]},{"id":"o-2","cells":["2","\u003ccode>50_SUB_00019_\u003c/code>","UART1 裝置初始化"]},{"id":"o-3","cells":["3","\u003ccode>50_SUB_00022_\u003c/code>","UART2 裝置初始化"]},{"id":"o-4","cells":["4","\u003ccode>50_SUB_0_\u003c/code>","打開 UART 時脈"],"cls":"hot"},{"id":"o-5","cells":["5","\u003ccode>60_SUB_0_\u003c/code>","掛上 console"]}],"caption":"字串比較逐字進行。「00…」和「0_」第二個字元是 0 和底線，0 的字碼比底線小，所以 00018 排在 0 前面。"}},{"type":"p","html":"結果是：\u003cspan data-ref=\"o-4\">時脈\u003c/span>在三個 UART 初始化\u003cb>之後\u003c/b>才打開。QEMU 照樣能印字。"},{"type":"aside","kind":"warn","html":"\u003cp>實體的 LM3S6965 板子上，在時脈關著時寫 UART 暫存器會發生什麼事，未確認。確認方法：查晶片 datasheet 的 RCGC1 段落，或在實體板上用除錯器停在 \u003ccode>uart_stellaris_init\u003c/code> 觀察是否出現 fault。\u003c/p>","limit":null,"title":"模擬器和實體板不一定相同"},{"type":"conclude","html":"實際順序是三個 UART 先初始化，SoC 的時脈開啟排第 4，console 第 5；順序由分區名稱的字串決定。","proof":"GDB：三次 driver init 之後，SoC 函式進入時 \u003ccode>RCGC1=0x0\u003c/code>，返回後 \u003ccode>0x7\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]},{"title":"讓 printf 有地方送字","goal":"知道 console 掛上之前，字元沒有地方去；掛上之後送到 UART0。","problem":"\u003ccode>printk\u003c/code> 只負責把文字組好，然後一個字元一個字元交給一個「函式指標」。開機時它指向一個什麼都不做的函式，要有人換掉。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","title":"static int uart_console_init(void)","start":607,"end":616,"lines":[{"n":607,"t":"static int uart_console_init(void)","off":false},{"n":608,"t":"{","off":false},{"n":609,"t":"    if (!device_is_ready(uart_console_dev)) {","off":false,"k":"r","refs":["h-b"],"state":null},{"n":610,"t":"        return -ENODEV;","off":false},{"n":611,"t":"    }","off":false},{"n":612,"t":"","off":false},{"n":613,"t":"    uart_console_hook_install();","off":false,"k":"h","refs":["h-c"],"state":null},{"n":614,"t":"","off":false},{"n":615,"t":"    return 0;","off":false},{"n":616,"t":"}","off":false}],"focus":{"r":609,"h":613},"note":null},{"type":"p","html":"先\u003cspan data-ref=\"h-b\">檢查 UART 是否就緒\u003c/span>，不就緒就回傳 \u003ccode>-ENODEV\u003c/code>，否則\u003cspan data-ref=\"h-c\">安裝 hook\u003c/span>（hook 是預先留好、讓別人填函式指標的位置）："},{"type":"code","file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","title":"static void uart_console_hook_install(void)","start":592,"end":600,"lines":[{"n":592,"t":"static void uart_console_hook_install(void)","off":false},{"n":593,"t":"{","off":false},{"n":594,"t":"#if defined(CONFIG_STDOUT_CONSOLE)","off":false},{"n":595,"t":"    __stdout_hook_install(console_out);","off":false,"k":"o","refs":["h-c"],"state":null},{"n":596,"t":"#endif","off":false},{"n":597,"t":"#if defined(CONFIG_PRINTK)","off":false},{"n":598,"t":"    __printk_hook_install(console_out);","off":false,"k":"p","refs":["h-c"],"state":null},{"n":599,"t":"#endif","off":false},{"n":600,"t":"}","off":false}],"focus":{"p":598,"o":595},"note":null},{"type":"p","html":"\u003ccode>printk\u003c/code> 和標準函式庫的 \u003ccode>printf\u003c/code> 各有一個指標，兩個都指向 \u003ccode>console_out\u003c/code>。註冊在清單上的優先級是 60，所以排在 UART 後面。","cite":[{"file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","has":"SYS_INIT(uart_console_init, PRE_KERNEL_1, CONFIG_CONSOLE_INIT_PRIORITY);","line":620,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"h","title":"printk 的輸出指標","cols":["時間點","指向"],"rows":[{"id":"h-a","cells":["剛進 \u003ccode>z_cstart\u003c/code>","\u003ccode>arch_printk_char_out\u003c/code>（什麼都不做）"]},{"id":"h-b","cells":["檢查 UART 就緒","沒改"]},{"id":"h-c","cells":["\u003ccode>main\u003c/code> 開始時","\u003ccode>console_out\u003c/code>"],"cls":"hot"}]}},{"type":"conclude","html":"console 在優先級 60 確認 UART 就緒後，把 console_out 掛成 printk 和 printf 的輸出函式。","proof":"GDB：\u003ccode>z_cstart\u003c/code> 時 \u003ccode>_char_out is weak=1\u003c/code>，\u003ccode>main\u003c/code> 時 \u003ccode>_char_out is console_out=1\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]}],"minutes":8,"prev":{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html","ready":true},"nextCh":{"n":5,"title":"同一個 API，走到不同的 driver（大完結）","href":"05-one-api.html","ready":true},"toc":[{"n":1,"title":"一個硬體，一張固定的表","href":"01-struct-device.html"},{"n":2,"title":"一行巨集生出一組物件","href":"02-define-macro.html"},{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html"},{"n":4,"title":"開機時照清單初始化","href":"04-boot-init.html"},{"n":5,"title":"同一個 API，走到不同的 driver（大完結）","href":"05-one-api.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/kernel/init.c","zephyr/kernel/device.c","zephyr/include/zephyr/device.h","zephyr/soc/ti/lm3s6965/soc_config.c","zephyr/drivers/console/uart_console.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / hello_world)；第 5 回 B16 (qemu_cortex_m3 / apps/device)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"next":{"title":"Ch14：對稱多處理（SMP）","href":"../14-smp/index.html"},"viz":[{"title":"Ch13 入門：一張索引卡、一張函式表","href":"../../codeviz/13-device/intro.html"},{"title":"Ch13 總覽：printf 的第一個字元走到 UART","href":"../../codeviz/13-device/overview.html"}]},"lab":null,"series":{"title":"Ch13：統一裝置驅動模型","subtitle":"三個 UART 共用一份 driver 程式，程式怎麼知道現在服務的是哪一個？","count":5},"n":4,"title":"開機時照清單初始化","predict":{"q":"console 要靠 UART 輸出。核心怎麼保證 UART 先初始化？","a":"靠開機清單的排序：同一階段裡，數字小的優先級先執行。UART 是 50，console 是 60。"},"goal":"看懂誰在什麼時候呼叫 driver 的初始化函式，結果記在哪裡。","done":"PRE_KERNEL_1 依序初始化三個 UART，state.initialized 由 0 變 1；console 在之後（優先級 60）把自己的輸出函式掛上去，main 開始時 printk 已經能用。","question":null,"recall":"上回看到，裝置表和開機清單都在 Flash，state 和 data 在 RAM。清單項目已經依階段和優先級排好。現在核心要照著走一遍。","next":"裝置都好了。最後一回看呼叫 \u003ccode>uart_poll_out\u003c/code> 時，程式怎麼在不認識 driver 的情況下找到正確的函式。","verify":"\u003cp>\u003ccode>verify/run.sh ch13-init\u003c/code> 在 \u003ccode>B1\u003c/code> 依序停在每一步：\u003c/p>","verifyFig":{"type":"table","id":"v","cols":["步驟","initialized(UART0)","RCGC1"],"rows":[{"cells":["進入 z_cstart","0","—"]},{"cells":["UART1、UART2 init","1","—"]},{"cells":["SoC 開時脈","1","0x0 → 0x7"],"cls":"hot"},{"cells":["console init","1","—"]}]},"sections":[{"title":"照清單一筆一筆叫","goal":"知道核心用一個迴圈叫起所有初始化函式。","problem":"清單是一段陣列。每一筆可能是一般函式（\u003ccode>init_fn\u003c/code>），也可能是一個裝置（\u003ccode>dev\u003c/code>）。核心要分辨這兩種，並且只跑目前這一階段的部分。","lead":null,"blocks":[{"type":"p","html":"核心開機時在固定的幾個地方呼叫 \u003ccode>z_sys_init_run_level(階段)\u003c/code>。這個函式這樣走："},{"type":"code","file":"zephyr/kernel/init.c","abs":"~/zephyrproject/zephyr/kernel/init.c","title":"static void z_sys_init_run_level(enum init_level level)","start":202,"end":232,"lines":[{"n":202,"t":"static void z_sys_init_run_level(enum init_level level)","off":false},{"n":203,"t":"{","off":false},{"n":204,"t":"    static const struct init_entry *levels[] = {","off":false},{"n":205,"t":"        __init_EARLY_start,","off":false},{"n":206,"t":"        __init_PRE_KERNEL_1_start,","off":false},{"n":207,"t":"        __init_PRE_KERNEL_2_start,","off":false},{"n":208,"t":"        __init_POST_KERNEL_start,","off":false},{"n":209,"t":"        __init_APPLICATION_start,","off":false},{"n":210,"t":"#ifdef CONFIG_SMP","off":false},{"n":211,"t":"        __init_SMP_start,","off":true},{"n":212,"t":"#endif /* CONFIG_SMP */","off":false},{"n":213,"t":"        /* End marker */","off":false},{"n":214,"t":"        __init_end,","off":false},{"n":215,"t":"    };","off":false},{"n":216,"t":"    const struct init_entry *entry;","off":false},{"n":217,"t":"","off":false},{"n":218,"t":"    for (entry = levels[level]; entry \u003c levels[level+1]; entry++) {","off":false,"k":"loop","refs":["two-fa","two-fb"],"state":null},{"n":219,"t":"        const struct device *dev = entry->dev;","off":false},{"n":220,"t":"        int result = 0;","off":false},{"n":221,"t":"","off":false},{"n":222,"t":"        sys_trace_sys_init_enter(entry, level);","off":false},{"n":223,"t":"        if (dev != NULL) {","off":false,"k":"isd","refs":["two-a2","two-b2"],"state":null},{"n":224,"t":"            if ((dev->flags & DEVICE_FLAG_INIT_DEFERRED) == 0U) {","off":false},{"n":225,"t":"                result = do_device_init(dev);","off":false,"k":"call","refs":["two-a3"],"state":null},{"n":226,"t":"            }","off":false},{"n":227,"t":"        } else {","off":false},{"n":228,"t":"            result = entry->init_fn();","off":false,"k":"fn","refs":["two-b3"],"state":null},{"n":229,"t":"        }","off":false},{"n":230,"t":"        sys_trace_sys_init_exit(entry, level, result);","off":false},{"n":231,"t":"    }","off":false},{"n":232,"t":"}","off":false}],"focus":{"loop":218,"isd":223,"call":225,"fn":228},"note":null},{"type":"p","html":"迴圈的起點是這一階段的開頭符號，終點是下一階段的開頭。\u003cspan data-ref=\"two-a2\">裝置項目\u003c/span>交給 \u003ccode>do_device_init\u003c/code>，\u003cspan data-ref=\"two-b1\">一般項目\u003c/span>直接呼叫 \u003ccode>init_fn\u003c/code>。\u003ccode>DEVICE_FLAG_INIT_DEFERRED\u003c/code> 的裝置先跳過，本 build 的 UART 沒有這個旗標。"},{"type":"p","html":"下圖是清單裡的兩筆。格式相同，看核心靠哪一格分辨："},{"type":"fig","fig":{"type":"tree","id":"two","title":"同樣格式的兩筆，看 dev 是不是空的","alt":"第 1 筆的 dev 是 0x2124，交給 do_device_init，它再呼叫 driver 的 init。第 4 筆的 dev 是 NULL，直接呼叫 init_fn","width":390,"height":262,"legend":"第 1 筆和第 4 筆的值由 GDB 在 B1 讀出，0x0 就是 NULL。灰色是沒用到的那一格。第 4 筆的函式在第 3 節說明。","items":{"ta":{"shape":"text","x":98,"y":18,"size":15,"label":"第 1 筆：裝置"},"tb":{"shape":"text","x":292,"y":18,"size":15,"label":"第 4 筆：一般函式"},"fa":{"shape":"box","x":98,"y":65,"w":186,"h":62},"a1":{"shape":"box","x":52,"y":65,"w":84,"h":48,"label":"init_fn","sub":"0x0","tone":"mute"},"a2":{"shape":"box","x":144,"y":65,"w":84,"h":48,"label":"dev","sub":"0x2124","tone":"accent"},"fb":{"shape":"box","x":292,"y":65,"w":186,"h":62},"b1":{"shape":"box","x":246,"y":65,"w":84,"h":48,"label":"init_fn","sub":"0x901","tone":"accent"},"b2":{"shape":"box","x":338,"y":65,"w":84,"h":48,"label":"dev","sub":"0x0","tone":"mute"},"a3":{"shape":"box","x":98,"y":152,"w":186,"h":46,"label":"do_device_init(dev)","sub":"核心的函式"},"a4":{"shape":"box","x":98,"y":232,"w":186,"h":46,"label":"dev->ops.init(dev)","sub":"driver 的初始化"},"b3":{"shape":"box","x":292,"y":152,"w":186,"h":46,"label":"entry->init_fn()","sub":"一個普通函式"},"b4":{"shape":"text","x":292,"y":208,"size":14,"label":"沒有 dev 可以傳"}},"edges":{"a2-a3":{"from":"a2","to":"a3"},"a3-a4":{"from":"a3","to":"a4"},"b1-b3":{"from":"b1","to":"b3"}},"hot":[]}},{"type":"p","html":"核心每一筆都先看 \u003ccode>dev\u003c/code>。迴圈往後走一格，再看下一筆，走到下一階段的開頭就停。"},{"type":"conclude","html":"z_sys_init_run_level 走完一個階段的清單：裝置項目交給 do_device_init，其他項目直接呼叫函式。","proof":"GDB 中斷點依序停在三次 \u003ccode>uart_stellaris_init(dev)\u003c/code>，\u003ccode>dev->name\u003c/code> 是 \u003ccode>4000c000\u003c/code>、\u003ccode>4000d000\u003c/code>、\u003ccode>4000e000\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]},{"title":"把成功或失敗記下來","goal":"知道初始化的結果寫在 \u003ccode>state\u003c/code>，之後可以查。","problem":"初始化可能失敗，例如硬體沒接好。呼叫者之後需要知道能不能用。這個結果要存在可寫的 RAM，就是 state。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/device.c","abs":"~/zephyrproject/zephyr/kernel/device.c","title":"int do_device_init(const struct device *dev)","start":18,"end":69,"lines":[{"n":18,"t":"int do_device_init(const struct device *dev)","off":false},{"n":19,"t":"{","off":false},{"n":20,"t":"    int rc = 0;","off":false},{"n":21,"t":"","off":false},{"n":22,"t":"    if (dev->ops.init != NULL) {","off":false},{"n":23,"t":"        rc = dev->ops.init(dev);","off":false,"k":"call","refs":["s-r"],"state":null},{"n":24,"t":"        /* If initialization failed, record in dev->state->init_res","off":false},{"n":25,"t":"         * the POSITIVE value of the resulting errno","off":false},{"n":26,"t":"         */","off":false},{"n":27,"t":"        if (rc != 0) {","off":false},{"gap":5},{"n":33,"t":"            __ASSERT(rc >= -UINT8_MAX && rc \u003c 0, \"device %s init: invalid error (%d)\",","off":false},{"n":34,"t":"                 dev->name, rc);","off":false},{"n":35,"t":"","off":false},{"n":36,"t":"            if (rc \u003c 0) {","off":false},{"n":37,"t":"                rc = -rc;","off":false},{"n":38,"t":"            }","off":false},{"gap":3},{"n":42,"t":"            if (rc > UINT8_MAX) {","off":false},{"n":43,"t":"                rc = UINT8_MAX;","off":false},{"n":44,"t":"            }","off":false},{"n":45,"t":"        }","off":false},{"n":46,"t":"","off":false},{"gap":4},{"n":51,"t":"        dev->state->init_res = rc;","off":false,"k":"res","refs":["s-r"],"state":null},{"n":52,"t":"    }","off":false},{"n":53,"t":"","off":false},{"n":54,"t":"    if (rc == 0) {","off":false},{"gap":4},{"n":59,"t":"        dev->state->initialized = true;","off":false,"k":"ok","refs":["s-o"],"state":null},{"n":60,"t":"","off":false},{"n":61,"t":"        /* Run automatic device runtime enablement */","off":false},{"n":62,"t":"        (void)pm_device_runtime_auto_enable(dev);","off":false},{"n":63,"t":"    }","off":false},{"n":64,"t":"","off":false},{"n":65,"t":"    /* here, the value of rc is either 0 or +errno","off":false},{"n":66,"t":"     * flip the sign to return a negative value on failure as expected","off":false},{"n":67,"t":"     */","off":false},{"n":68,"t":"    return -rc;","off":false},{"n":69,"t":"}","off":false}],"focus":{"call":23,"res":51,"ok":59},"note":null},{"type":"p","html":"\u003ccode>ops.init\u003c/code> 是第 1 回 \u003ccode>struct device\u003c/code> 表裡的那個函式。回傳 0 表示成功，負數是錯誤碼。\u003ccode>init_res\u003c/code> 存\u003cb>正\u003c/b>的錯誤碼，只有成功時 \u003cspan data-ref=\"s-o\">initialized\u003c/span> 才設成 \u003ccode>true\u003c/code>。"},{"type":"p","html":"要查結果就呼叫 \u003ccode>device_is_ready\u003c/code>，它只讀這個布林值："},{"type":"code","file":"zephyr/include/zephyr/device.h","abs":"~/zephyrproject/zephyr/include/zephyr/device.h","title":"static inline bool z_impl_device_is_ready(const struct device *dev)","start":972,"end":983,"lines":[{"n":972,"t":"static inline bool z_impl_device_is_ready(const struct device *dev)","off":false},{"n":973,"t":"{","off":false},{"n":974,"t":"    /*","off":false},{"n":975,"t":"     * if an invalid device pointer is passed as argument, this call","off":false},{"n":976,"t":"     * reports the `device` as not ready for usage.","off":false},{"n":977,"t":"     */","off":false},{"n":978,"t":"    if (dev == NULL) {","off":false,"k":"n","refs":["s-o"],"state":null},{"n":979,"t":"        return false;","off":false},{"n":980,"t":"    }","off":false},{"n":981,"t":"","off":false},{"n":982,"t":"    return dev->state->initialized;","off":false,"k":"i","refs":["s-o"],"state":null},{"n":983,"t":"}","off":false}],"focus":{"n":978,"i":982},"note":null},{"type":"fig","fig":{"type":"struct","id":"s","title":"UART0 的 state 前後","structs":[{"name":"初始化前","fields":[{"id":"s-r0","name":"init_res","val":"0"},{"id":"s-o0","name":"initialized","val":"false"}]},{"name":"初始化後","fields":[{"id":"s-r","name":"init_res","val":"0","note":"沒有錯誤"},{"id":"s-o","name":"initialized","val":"true","cls":"hot"}]}]}},{"type":"conclude","html":"do_device_init 把錯誤碼存進 state->init_res，成功才把 initialized 設成 true；device_is_ready 只讀它。","proof":"GDB：開機時 \u003ccode>initialized=0\u003c/code>，第二個 UART 進 init 前 UART0 已經是 1，console init 時 \u003ccode>init_res=0\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]},{"title":"看清楚實際跑出來的順序","goal":"知道 PRE_KERNEL_1 裡與 UART 有關的 5 筆實際順序。","problem":"驅動彼此有相依。console 要用 UART，所以 UART 要先好。順序靠清單排序，但排序依據的是字串，不是人想的意義。要實際看一次。","lead":null,"blocks":[{"type":"p","html":"SoC（晶片本身）的程式裡還有一個一般清單項目，負責打開三個 UART 的\u003cb>時脈\u003c/b>（給硬體的節拍訊號，沒打開硬體就不運作）："},{"type":"code","file":"zephyr/soc/ti/lm3s6965/soc_config.c","abs":"~/zephyrproject/zephyr/soc/ti/lm3s6965/soc_config.c","title":"SoC 的時脈開啟函式（和 driver 的函式同名）","start":27,"end":42,"lines":[{"n":27,"t":"static int uart_stellaris_init(void)","off":false},{"n":28,"t":"{","off":false},{"n":29,"t":"#ifdef CONFIG_UART_STELLARIS_PORT_0","off":false},{"n":30,"t":"    RCGC1 |= RCGC1_UART0_EN;","off":false,"k":"a","refs":["walk-e4"],"state":null},{"n":31,"t":"#endif","off":false},{"n":32,"t":"","off":false},{"n":33,"t":"#ifdef CONFIG_UART_STELLARIS_PORT_1","off":false},{"n":34,"t":"    RCGC1 |= RCGC1_UART1_EN;","off":false},{"n":35,"t":"#endif","off":false},{"n":36,"t":"","off":false},{"n":37,"t":"#ifdef CONFIG_UART_STELLARIS_PORT_2","off":false},{"n":38,"t":"    RCGC1 |= RCGC1_UART2_EN;","off":false},{"n":39,"t":"#endif","off":false},{"n":40,"t":"","off":false},{"n":41,"t":"    return 0;","off":false},{"n":42,"t":"}","off":false}],"focus":{"a":30},"note":null},{"type":"code","file":"zephyr/soc/ti/lm3s6965/soc_config.c","abs":"~/zephyrproject/zephyr/soc/ti/lm3s6965/soc_config.c","title":"SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);","start":44,"end":44,"lines":[{"n":44,"t":"SYS_INIT(uart_stellaris_init, PRE_KERNEL_1, CONFIG_KERNEL_INIT_PRIORITY_DEVICE);","off":false,"k":"p","refs":["walk-e4"],"state":null}],"focus":{"p":44},"note":null},{"type":"p","html":"它的優先級是 \u003ccode>CONFIG_KERNEL_INIT_PRIORITY_DEVICE\u003c/code>，也是 50。\u003ccode>SYS_INIT\u003c/code> 是把一個普通函式登記到開機清單的巨集，它的子順序固定是 \u003ccode>0\u003c/code>，裝置的子順序是 \u003ccode>00018\u003c/code> 這種 5 位數。linker script 先放優先級是 1 位數的項目，再放 2 位數，最後放 3 位數，所以 9 在 10 前面。位數相同的項目之間，linker 比的是字串。下圖只比 UART0 和時脈這兩筆的子順序：","cite":[{"file":"build/zephyr/.config","abs":"~/zephyrproject/build/zephyr/.config","has":"CONFIG_KERNEL_INIT_PRIORITY_DEVICE=50","line":632,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_?_*)));","line":72,"approx":null},{"file":"zephyr/include/zephyr/linker/linker-defs.h","abs":"~/zephyrproject/zephyr/include/zephyr/linker/linker-defs.h","has":"KEEP(*(SORT(.z_##object##_##level##_P_??_*)));","line":73,"approx":null}]},{"type":"fig","fig":{"type":"tree","id":"cmp","title":"第二個字元就分出先後，不會比到 18","alt":"兩個名稱前半相同，接著一個是 00018_，一個是 0_。第一個字元都是 0。第二個字元是 0 和底線，字碼 0x30 比 0x5F 小，所以 00018 在前","width":390,"height":196,"legend":"只畫 _SUB_ 後面的部分，前面都是 .z_init_PRE_KERNEL_1_P_50_SUB_，完全相同。0x30 和 0x5F 是字元在 ASCII 表裡的字碼。","items":{"t1":{"shape":"text","x":8,"y":40,"size":15,"label":"UART0","anchor":"start"},"t2":{"shape":"text","x":8,"y":92,"size":15,"label":"SoC 時脈","anchor":"start"},"a1":{"shape":"box","x":112,"y":40,"w":36,"h":38,"label":"0"},"a2":{"shape":"box","x":152,"y":40,"w":36,"h":38,"label":"0","tone":"accent"},"a3":{"shape":"box","x":192,"y":40,"w":36,"h":38,"label":"0","tone":"mute"},"a4":{"shape":"box","x":232,"y":40,"w":36,"h":38,"label":"1","tone":"mute"},"a5":{"shape":"box","x":272,"y":40,"w":36,"h":38,"label":"8","tone":"mute"},"a6":{"shape":"box","x":312,"y":40,"w":36,"h":38,"label":"_","tone":"mute"},"b1":{"shape":"box","x":112,"y":92,"w":36,"h":38,"label":"0"},"b2":{"shape":"box","x":152,"y":92,"w":36,"h":38,"label":"_","tone":"accent"},"ord1":{"shape":"text","x":340,"y":40,"size":15,"label":"在前","anchor":"start","tone":"ok"},"ord2":{"shape":"text","x":340,"y":92,"size":15,"label":"在後","anchor":"start","tone":"warn"},"c1":{"shape":"text","x":112,"y":134,"size":14,"label":"一樣"},"c2":{"shape":"text","x":136,"y":134,"size":14,"label":"0x30 \u003c 0x5F，分出先後","anchor":"start","tone":"accent"},"c3":{"shape":"text","x":136,"y":158,"size":14,"label":"灰色的字元不會再比","anchor":"start"}},"edges":{},"hot":[]}},{"type":"p","html":"字串比較逐字進行，一分出先後就停。「00…」和「0_」第二個字元是 0 和底線，0 的字碼比底線小，所以 00018 排在 0 前面。5 位數的 \u003ccode>00018\u003c/code> 反而比 \u003ccode>0\u003c/code> 早。"},{"type":"p","html":"照這個順序走一遍。看左邊走到第幾筆時，右邊的哪一樣變成能用："},{"type":"fig","fig":{"type":"anim","id":"walk","title":"核心照清單往下走，走到哪一筆，哪個東西才能用","alt":"entry 由上往下走五筆。前三筆把 UART0、UART1、UART2 的 initialized 變成 true，第 4 筆打開時脈，第 5 筆確認 UART0 就緒後掛上 console，然後停在下一階段的開頭","width":390,"height":344,"legend":"順序、UART0、UART2 的 true 和 RCGC1 的值由 GDB 在 B1 實測，其餘依原始碼。清單的字是分區名稱結尾，由上到下是位址由低到高。","code":{"cite":"zephyr/kernel/init.c","lines":["for (entry = levels[level]; entry \u003c levels[level+1]; entry++) {","result = do_device_init(dev);","result = entry->init_fn();"],"abs":"~/zephyrproject/zephyr/kernel/init.c"},"items":{"tl":{"shape":"text","x":136,"y":16,"size":14,"label":"PRE_KERNEL_1 清單"},"tr":{"shape":"text","x":304,"y":16,"size":14,"label":"這時的狀態"},"e1":{"shape":"box","x":136,"y":54,"w":144,"h":42,"label":"50_SUB_00018_","sub":"UART0"},"e2":{"shape":"box","x":136,"y":106,"w":144,"h":42,"label":"50_SUB_00019_","sub":"UART1"},"e3":{"shape":"box","x":136,"y":158,"w":144,"h":42,"label":"50_SUB_00022_","sub":"UART2"},"e4":{"shape":"box","x":136,"y":210,"w":144,"h":42,"label":"50_SUB_0_","sub":"打開 UART 時脈"},"e5":{"shape":"box","x":136,"y":262,"w":144,"h":42,"label":"60_SUB_0_","sub":"掛上 console"},"end":{"shape":"box","x":136,"y":316,"w":144,"h":42,"label":"下一階段的開頭","tone":"mute"},"p":{"shape":"text","x":4,"y":54,"size":14,"label":"entry ▸","anchor":"start","tone":"accent"},"s1":{"shape":"box","x":304,"y":54,"w":160,"h":42,"label":"initialized","sub":"false","tone":"warn"},"s2":{"shape":"box","x":304,"y":106,"w":160,"h":42,"label":"initialized","sub":"false","tone":"warn"},"s3":{"shape":"box","x":304,"y":158,"w":160,"h":42,"label":"initialized","sub":"false","tone":"warn"},"s4":{"shape":"box","x":304,"y":210,"w":160,"h":42,"label":"時脈暫存器 RCGC1","sub":"0x0","tone":"warn"},"s5":{"shape":"box","x":304,"y":262,"w":160,"h":42,"label":"printk 的字","sub":"沒有地方去","tone":"warn"}},"edges":{},"steps":[{"say":"清單在 build 時就排好了。右邊每一樣都還不能用。","line":0,"hot":["e1"]},{"say":"第 1 筆是裝置 UART0。它的初始化函式成功，initialized 變成 true。","line":1,"set":{"s1":{"sub":"true","tone":"ok"}},"hot":["e1","s1"]},{"say":"往下一格，輪到 UART1。","line":1,"set":{"p":{"y":106},"s2":{"sub":"true","tone":"ok"}},"hot":["e2","s2"]},{"say":"再往下，UART2 也好了。","line":1,"set":{"p":{"y":158},"s3":{"sub":"true","tone":"ok"}},"hot":["e3","s3"]},{"say":"第 4 筆是一般函式，現在才打開三個 UART 的時脈。它比 UART 的初始化還晚。","line":2,"set":{"p":{"y":210},"s4":{"sub":"0x7","tone":"ok"}},"hot":["e4","s4"]},{"say":"第 5 筆的優先級是 60。它先確認 UART0 的 initialized 是 true，再把 printk 的字接到 UART0。","line":2,"set":{"p":{"y":262},"s5":{"sub":"送到 UART0","tone":"ok"}},"hot":["e5","s1","s5"]},{"say":"再往下是下一階段的開頭，迴圈停止。UART 先好，console 才接得上。","line":0,"set":{"p":{"y":316}},"hot":["end"]}]}},{"type":"p","html":"結果是：\u003cspan data-ref=\"walk-e4\">時脈\u003c/span>在三個 UART 初始化\u003cb>之後\u003c/b>才打開。QEMU 照樣能印字。"},{"type":"aside","kind":"warn","html":"\u003cp>實體的 LM3S6965 板子上，在時脈關著時寫 UART 暫存器會發生什麼事，未確認。確認方法：查晶片 datasheet 的 RCGC1 段落，或在實體板上用除錯器停在 \u003ccode>uart_stellaris_init\u003c/code> 觀察是否出現 fault。\u003c/p>","limit":null,"title":"模擬器和實體板不一定相同"},{"type":"conclude","html":"實際順序是三個 UART 先初始化，SoC 的時脈開啟排第 4，console 第 5；順序由分區名稱的字串決定。","proof":"GDB：三次 driver init 之後，SoC 函式進入時 \u003ccode>RCGC1=0x0\u003c/code>，返回後 \u003ccode>0x7\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]},{"title":"讓 printf 有地方送字","goal":"知道 console 掛上之前，字元沒有地方去；掛上之後送到 UART0。","problem":"\u003ccode>printk\u003c/code> 只負責把文字組好，然後一個字元一個字元交給一個「函式指標」。開機時它指向一個什麼都不做的函式，要有人換掉。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","title":"static int uart_console_init(void)","start":607,"end":616,"lines":[{"n":607,"t":"static int uart_console_init(void)","off":false},{"n":608,"t":"{","off":false},{"n":609,"t":"    if (!device_is_ready(uart_console_dev)) {","off":false,"k":"r","refs":["h-b"],"state":null},{"n":610,"t":"        return -ENODEV;","off":false},{"n":611,"t":"    }","off":false},{"n":612,"t":"","off":false},{"n":613,"t":"    uart_console_hook_install();","off":false,"k":"h","refs":["h-c"],"state":null},{"n":614,"t":"","off":false},{"n":615,"t":"    return 0;","off":false},{"n":616,"t":"}","off":false}],"focus":{"r":609,"h":613},"note":null},{"type":"p","html":"先\u003cspan data-ref=\"h-b\">檢查 UART 是否就緒\u003c/span>，不就緒就回傳 \u003ccode>-ENODEV\u003c/code>，否則\u003cspan data-ref=\"h-c\">安裝 hook\u003c/span>（hook 是預先留好、讓別人填函式指標的位置）："},{"type":"code","file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","title":"static void uart_console_hook_install(void)","start":592,"end":600,"lines":[{"n":592,"t":"static void uart_console_hook_install(void)","off":false},{"n":593,"t":"{","off":false},{"n":594,"t":"#if defined(CONFIG_STDOUT_CONSOLE)","off":false},{"n":595,"t":"    __stdout_hook_install(console_out);","off":false,"k":"o","refs":["h-c"],"state":null},{"n":596,"t":"#endif","off":false},{"n":597,"t":"#if defined(CONFIG_PRINTK)","off":false},{"n":598,"t":"    __printk_hook_install(console_out);","off":false,"k":"p","refs":["h-c"],"state":null},{"n":599,"t":"#endif","off":false},{"n":600,"t":"}","off":false}],"focus":{"p":598,"o":595},"note":null},{"type":"p","html":"\u003ccode>printk\u003c/code> 和標準函式庫的 \u003ccode>printf\u003c/code> 各有一個指標，兩個都指向 \u003ccode>console_out\u003c/code>。註冊在清單上的優先級是 60，所以排在 UART 後面。","cite":[{"file":"zephyr/drivers/console/uart_console.c","abs":"~/zephyrproject/zephyr/drivers/console/uart_console.c","has":"SYS_INIT(uart_console_init, PRE_KERNEL_1, CONFIG_CONSOLE_INIT_PRIORITY);","line":620,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"h","title":"printk 的輸出指標","cols":["時間點","指向"],"rows":[{"id":"h-a","cells":["剛進 \u003ccode>z_cstart\u003c/code>","\u003ccode>arch_printk_char_out\u003c/code>（什麼都不做）"]},{"id":"h-b","cells":["檢查 UART 就緒","沒改"]},{"id":"h-c","cells":["\u003ccode>main\u003c/code> 開始時","\u003ccode>console_out\u003c/code>"],"cls":"hot"}]}},{"type":"conclude","html":"console 在優先級 60 確認 UART 就緒後，把 console_out 掛成 printk 和 printf 的輸出函式。","proof":"GDB：\u003ccode>z_cstart\u003c/code> 時 \u003ccode>_char_out is weak=1\u003c/code>，\u003ccode>main\u003c/code> 時 \u003ccode>_char_out is console_out=1\u003c/code>（\u003ccode>verify/ch13-init.gdb\u003c/code>）"}]}],"minutes":9,"prev":{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html","ready":true},"nextCh":{"n":5,"title":"同一個 API，走到不同的 driver（大完結）","href":"05-one-api.html","ready":true},"toc":[{"n":1,"title":"一個硬體，一張固定的表","href":"01-struct-device.html"},{"n":2,"title":"一行巨集生出一組物件","href":"02-define-macro.html"},{"n":3,"title":"哪些放 Flash，哪些放 RAM","href":"03-flash-ram.html"},{"n":4,"title":"開機時照清單初始化","href":"04-boot-init.html"},{"n":5,"title":"同一個 API，走到不同的 driver（大完結）","href":"05-one-api.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-31 00:10","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/kernel/init.c","zephyr/kernel/device.c","zephyr/include/zephyr/device.h","zephyr/soc/ti/lm3s6965/soc_config.c","zephyr/drivers/console/uart_console.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / hello_world)；第 5 回 B16 (qemu_cortex_m3 / apps/device)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

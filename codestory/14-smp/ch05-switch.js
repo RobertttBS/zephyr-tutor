@@ -1,5 +1,44 @@
 // 第 5 回：CPU0 自己換人（大完結）
-const { P, r, APP, SCHED, SSMP, IPI, ASMP, ISR, SW, KSMP, KTH } = require('./lib');
+const { P, T, L, R, r, APP, SCHED, SSMP, IPI, ASMP, ISR, SW, KSMP, KTH } = require('./lib');
+
+const WHEN = { type: 'timeline', id: 'when', title: '換人發生在處理函式之後、回到 low 之前',
+  alt: 'CPU1 上的 waker 放 high 進清單並送出中斷。CPU0 停下 low，跑處理函式，之後在返回前挑人，挑到 high，換成 high 跑。low 沒有再跑',
+  width: 390, height: 226,
+  legend: '先後順序是 GDB 量到的（verify/ch14-wake.expected），長度不按比例。省略 CPU0 回敲 CPU1 的那次中斷。',
+  items: {
+    ipi: { shape: 'vline', x: 140, y: 112, h: 160, tone: 'accent' }, ipit: T(140, 18, 'SGI 0 送到 CPU0', { tone: 'accent' }),
+    l1: T(8, 62, 'CPU1', L), l0: T(8, 126, 'CPU0', L),
+    g: { shape: 'bar', x: 54, y: 62, w: 86, h: 32, label: '叫醒 high' },
+    w: { shape: 'bar', x: 140, y: 62, w: 244, h: 32, label: 'waker 繼續跑，不讓出 CPU1' },
+    low: { shape: 'bar', x: 54, y: 126, w: 86, h: 32, label: 'low 空轉' },
+    isr: { shape: 'bar', x: 140, y: 126, w: 76, h: 32, label: '處理函式' },
+    pick: { shape: 'bar', x: 216, y: 126, w: 82, h: 32, label: '挑人、換人', tone: 'accent' },
+    high: { shape: 'bar', x: 298, y: 126, w: 86, h: 32, label: 'high', tone: 'ok' },
+    n1: T(178, 162, '不挑人'), n2: T(257, 162, '返回前'),
+    irq: { shape: 'bar', x: 140, y: 194, w: 158, h: 26, label: 'CPU0 在中斷裡' },
+  }, edges: {}, hot: ['pick'] };
+
+const SWITCH = { type: 'anim', id: 'sw', title: 'low 進了清單，還要等「存好了」才能上場',
+  alt: 'low 已經在清單裡，但暫存器還在 CPU0 上沒存完，switch_handle 是 NULL。CPU1 挑到 low，看到 NULL 就原地等。CPU0 存完再寫 switch_handle，CPU1 看到後改回 NULL，才開始跑 low',
+  width: 390, height: 326,
+  legend: '這是假想情況：B17 的 low 固定在 CPU0，CPU1 不會挑到它。先存的暫存器在 low 的堆疊，剩下的存進 struct k_thread，圖中合成一格。順序依原始碼，沒有量時間。',
+  items: {
+    m: { shape: 'box', x: 195, y: 78, w: 330, h: 124 }, mt: T(195, 34, 'low 的資料（共用記憶體）'),
+    rg: { shape: 'box', x: 113, y: 92, w: 148, h: 60, label: '只有一部分', sub: '存起來的暫存器', tone: 'warn' },
+    sh: { shape: 'box', x: 277, y: 92, w: 148, h: 60, label: 'NULL', sub: 'switch_handle', tone: 'warn' },
+    c0: { shape: 'box', x: 100, y: 262, w: 180, h: 72, label: 'CPU0', sub: '準備換下 low' },
+    c1: { shape: 'box', x: 290, y: 262, w: 180, h: 72, label: 'CPU1', sub: '沒事做，來挑人' },
+  },
+  edges: { sv: { from: 'c0', to: 'rg', label: '存' }, pub: { from: 'c0', to: 'sh', label: '寫' }, rd: { from: 'c1', to: 'sh', label: '重讀' }, clr: { from: 'c1', to: 'sh', label: '寫' }, ld: { from: 'rg', to: 'c1', label: '載入' } },
+  hidden: ['sv', 'pub', 'rd', 'clr', 'ld'],
+  steps: [
+    { say: 'CPU0 已經把 low 放回清單，可是 low 的暫存器只存了一部分，剩下的還在 CPU0 上。', hot: ['rg'] },
+    { say: 'CPU1 從清單挑到 low。現在就跑的話，會用到舊的暫存器值。', set: { c1: { sub: '挑到 low' } }, hot: ['c1'] },
+    { say: '所以它先看 switch_handle。是 NULL，表示還沒存好，CPU1 就在原地一直重讀。', show: ['rd'], set: { c1: { sub: '原地等', tone: 'warn' } }, hot: ['sh'] },
+    { say: 'CPU0 把剩下的暫存器也存進記憶體。', hide: ['rd'], show: ['sv'], set: { rg: { label: '全部', tone: 'ok' }, c0: { sub: '存 low 的暫存器' } }, hot: ['rg'] },
+    { say: '全部存完，CPU0 最後才把 switch_handle 寫成非零，公開「存好了」。', hide: ['sv'], show: ['pub'], set: { sh: { label: '非零', tone: 'ok' }, c0: { sub: '寫「存好了」' } }, hot: ['sh'] },
+    { say: 'CPU1 讀到非零，離開迴圈。low 又要開始跑了，所以 CPU1 先把旗標改回 NULL，給下一次換人用。', hide: ['pub'], show: ['clr'], set: { sh: { label: 'NULL', tone: 'plain' }, c1: { sub: '改回 NULL', tone: 'plain' }, c0: { sub: '跑 high', tone: 'ok' } }, hot: ['sh'] },
+    { say: 'CPU1 載入完整的暫存器，low 從被打斷的地方接著跑。', hide: ['clr'], show: ['ld'], set: { c1: { sub: '跑 low', tone: 'ok' } }, hot: ['c1'] } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，<code>waker</code> 在 CPU1 上把 <code>high</code> 放進共用的 ready queue，然後對 CPU0 送出 0 號 SGI。CPU0 此刻正在跑 <code>low</code> 的空迴圈。')
@@ -82,6 +121,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     ],
     edges: [{ from: 'd-old', to: 'd-get', kind: 'call' }, { from: 'd-get', to: 'd-no', kind: 'pass', label: '不換' }, { from: 'd-get', to: 'd-sw', kind: 'redirect', label: '換' }],
   })
+  .p('把前三節放到同一條時間軸上。看 CPU0 在哪一段決定換人：')
+  .fig(WHEN)
+  .p(`${r('when-isr', '處理函式')}跑完時，還沒有人決定要換誰。${r('when-pick', '返回前的檢查')}才挑到 <code>high</code>，所以 <code>low</code> 沒有再跑，中斷直接「回到」<code>high</code>。`)
   .conclude('不論是哪種中斷，最外層返回前都呼叫 z_get_next_switch_handle 決定要不要換人。',
     { proof: '原始碼：<code>z_arm64_irq_done</code> 在 <code>nested</code> 回到 0 時 <code>bl z_get_next_switch_handle</code>' })
 
@@ -139,32 +181,25 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
   .section('不讓別的 CPU 拿到存到一半的執行緒', {
     goal: '知道 switch_handle 這個欄位保護什麼。',
     problem: '上一節把 <code>low</code> 放回清單的時候，CPU0 還踩在 <code>low</code> 上面：它的暫存器只存了一部分。進中斷時存了 <code>x0</code>–<code>x18</code> 和返回位址，<code>x19</code>–<code>x29</code> 和堆疊指標還沒存。如果 CPU1 立刻從清單挑走 <code>low</code>，就會用舊的暫存器值開始跑。' })
-  .p('解法是一個「存好了」的旗標，就是 <code>switch_handle</code>：放回清單前它是 <code>NULL</code>，組語把暫存器存完，才把它寫成非零：')
+  .p('解法是一個「存好了」的旗標，就是 <code>switch_handle</code>：放回清單前它是 <code>NULL</code>，組語把暫存器存完，才把它寫成非零。中間的 <code>dmb sy</code> 確保上面的寫入先被看到：')
   .code({
     file: SW, fn: 'SECTION_FUNC(TEXT, z_arm64_context_switch)', from: 'stp	x19, x20, [x1, #_thread_offset_to_callee_saved_x19_x20]', to: 'str	x1, [x1, #___thread_t_switch_handle_OFFSET]', end: 'ldp	x19, x20, [x0, #_thread_offset_to_callee_saved_x19_x20]',
     skip: [['/* save current thread', '#endif', 55, 87]],
     title: 'z_arm64_context_switch：存舊執行緒（節錄）',
     focus: {
-      save: { has: 'stp	x19, x20, [x1, #_thread_offset_to_callee_saved_x19_x20]', refs: ['s-1'] },
-      dmb: { has: 'dmb sy', refs: ['s-2'] },
-      pub: { has: 'str	x1, [x1, #___thread_t_switch_handle_OFFSET]', refs: ['s-3'] },
+      save: { has: 'stp	x19, x20, [x1, #_thread_offset_to_callee_saved_x19_x20]', refs: ['sw-rg'] },
+      dmb: { has: 'dmb sy', refs: ['sw-rg'] },
+      pub: { has: 'str	x1, [x1, #___thread_t_switch_handle_OFFSET]', refs: ['sw-sh'] },
     },
   })
   .p('另一邊，要換上某個執行緒的 CPU 先在這裡等旗標：')
   .code({
     file: KSMP, fn: 'static inline void z_sched_switch_spin(struct k_thread *thread)', near: 157,
-    focus: { loop: { has: 'while (*shp == NULL) {', refs: ['s-4'] } },
+    focus: { loop: { has: 'while (*shp == NULL) {', refs: ['sw-c1', 'sw-sh'] } },
   })
-  .fig({
-    type: 'chain', id: 'sw', items: [
-      { id: 's-0', fn: 'runq_add(low)', depth: 0, note: 'CPU0：low 進清單，switch_handle = NULL' },
-      { id: 's-4', fn: 'z_sched_switch_spin(low)', depth: 1, note: '若 CPU1 此時挑中 low：在這裡等', cls: 'hot' },
-      { id: 's-1', fn: 'stp x19…', depth: 0, note: 'CPU0：存 low 的暫存器' },
-      { id: 's-2', fn: 'dmb sy', depth: 0, note: '確保上面的寫入先被看到' },
-      { id: 's-3', fn: 'switch_handle = low', depth: 0, note: '公開「存好了」' },
-    ],
-    caption: '等的時間很短：存幾個暫存器就結束。這次執行中 CPU1 沒有挑 low，所以迴圈沒有真的轉。',
-  })
+  .p('下圖假設 CPU1 剛好在這時挑到 <code>low</code>。看它憑什麼知道可以開始跑：')
+  .fig(SWITCH)
+  .p('等的時間很短：存幾個暫存器就結束。這次執行中 <code>low</code> 固定在 CPU0，CPU1 沒有挑它，所以迴圈沒有真的轉。')
   .aside('原始碼註解說明，<code>z_swap</code> 走的路會等到快要切換時才把舊執行緒放回清單（<code>z_smp_switch_requeue</code>），避免幾個 CPU 互相等對方的旗標而卡成一圈。', { kind: 'deep', title: '進階（可跳過）：兩條換人路徑放回清單的時機' })
   .conclude('放回清單的執行緒在 switch_handle 變成非零之前，任何 CPU 都不能開始跑它。',
     { proof: 'GDB 停在 <code>z_arm64_context_switch</code> 第一行：<code>low</code> 已在清單排頭，<code>low.switch_handle</code> 仍是 <code>0</code>', cite: [KSMP, '* This exists to treat an unavoidable SMP race when threads swap --'] })
