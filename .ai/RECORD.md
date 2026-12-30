@@ -2,6 +2,11 @@
 
 ## Current state
 
+- 2026-12-30：人數和排名的每日上限改成除以網站數（branch `fix/stats-limits-three-sites`，還沒合併、沒部署）。
+  - 原因：algorithm-tutor 要用同一個 D1 `tutor-stats`，而免費的寫入額度（每天 10 萬列）整個 Cloudflare 帳號合起來算。三個網站都照舊上限會超過。
+  - 做法：`worker/app.mjs` 的 `LIMIT` 改成 `limits(sites)`，`worker/site.mjs` 多一個 `SITES = 3`。每個網站從 4,000／500／2,000 降到 2,666／333／1,333。沒有改資料表，不用跑 migration。
+  - 四個 repo 的 `worker/app.mjs` 逐字相同。要三個網站都部署才會生效；先後順序不影響功能。
+  - 已驗證：256 項單元測試、`tutor/check.js`、`tools/build-site.js`（Node 24，雲端）。未驗證：`tutor/e2e/site.js`（要 Chrome 和 wrangler）、部署。
 - 2026-12-30：網站 UI 改版 U1–U4 已上線（使用者核准）。`feat/ui-review` 已合併到 `main`（`46506d2`）、push 並部署，Version ID `478a9202-b912-4138-ab50-41641fa16df8`（回滾用上一版 `67da9402-66cd-4ced-9878-bd28b5899e33`）。做法在 `pm/specs/ui-review-2026-12-30.md`，調整在 `pm/DECISIONS.md`，證據在 `pm/STATUS.md`。
   - 改了什麼：小結給一個主要的下一步；首頁顯示每章的問題和總進度；圖解頁說明不再被切、最後一步有出口；章節首頁先看地圖和目錄；手機頂列一行；淡化文字達 WCAG AA。
   - 143 頁教材已重建，只有樣板不同，教材資料和題庫沒變。舊 worktree 的 `abs` 路徑也已消失。
