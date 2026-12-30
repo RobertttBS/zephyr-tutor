@@ -9,9 +9,12 @@ const { readProgress, suggest, leftText } = require('./lib/progress');
 
 const { port, notesDir } = loadConfig();
 const BASE = `http://127.0.0.1:${port}`;
-const OLD_SERVER_MSG = '目前的本機服務是舊版（不支援新版遠端上課，需要 remote >= 5）。請重新啟動 node tutor/server.js';
-const USAGE = '用法：node tutor/claude.js <progress | list [章] | start [<章>-<回> [節]] [--new] | point <區塊>[:起始行[-結束行]]… | ask probe|confirm [--skip-probe] [--wait] | wait | answer <A-D> <選項內容片段> | answer unsure | next [--skip] | goto <節> | end [--summary 文字] [--takeaway 文字]… | defer <話題> <理由> [--user] | status>';
-const POINT_USAGE = '用法：node tutor/claude.js point <區塊>[:起始行[-結束行]] …（1 到 3 處，例如：point 3:65-70 5）';
+const OLD_SERVER_MSG = '目前的本機服務是舊版（不支援新版遠端上課，需要 remote >= 6）。請重新啟動 node tutor/server.js';
+const USAGE = '用法：node tutor/claude.js <progress | list [章] | start [<章>-<回> [節]] [--new] | point <區塊>[:行號、動畫步數或圖上的字]… | ask probe|confirm [--skip-probe] [--wait] | wait | answer <A-D> <選項內容片段> | answer unsure | next [--skip] | goto <節> | end [--summary 文字] [--takeaway 文字]… | defer <話題> <理由> [--user] | status>';
+const POINT_USAGE = `用法：node tutor/claude.js point <區塊>[:<位置>] …（1 到 3 處，例如：point 3:65-70 5）
+  程式碼：3:65 或 3:65-70（行號）
+  動畫：4:3（停在第 3 步）、4:2-4（從第 2 步自動走到第 4 步）、4:+（下一步）、4:-（上一步）
+  其他圖：5:ring_tail（標出圖上有這個字的部分）`;
 const STATUS_LABEL = { open: '未完成', passed: '通過', review: '待複習', skipped: '跳過' };
 const CIRCLED = ['①', '②', '③'];
 const TYPE_LABEL = { p: '段落', code: '程式碼', fig: '圖表', aside: '補充', conclude: '結果' };
@@ -40,7 +43,7 @@ async function checkServer() {
     die('本機服務沒有在跑。請先執行 node tutor/server.js');
   }
   const j = await res.json().catch(() => ({}));
-  if (!res.ok || !(j.remote >= 5)) die(OLD_SERVER_MSG);
+  if (!res.ok || !(j.remote >= 6)) die(OLD_SERVER_MSG);
 }
 
 async function post(name, body) {
@@ -167,23 +170,34 @@ function printQuestion(q, write = console.log) {
 const normMatch = s => String(s ?? '').replace(/`/g, '').replace(/\s+/g, '').toLowerCase();
 
 function linesLabel(t) {
+  if (t?.step) return `第 ${t.step}${t.until ? `–${t.until}` : ''} 步`;
+  if (t?.parts) return `「${t.parts.map(p => p.label.slice(0, 20)).join('」「')}」`;
   if (!t?.lines) return '';
   return t.lines[0] === t.lines[1] ? `第 ${t.lines[0]} 行` : `第 ${t.lines[0]}–${t.lines[1]} 行`;
 }
 
-const pointName = ({ block, from, to }) => `〔${block}〕${linesLabel({ lines: from == null ? null : [from, to] })}`;
+const pointName = ({ block, from, to, step }) => `〔${block}〕${step ? `動畫第 ${step} 步` : linesLabel({ lines: from == null ? null : [from, to] })}`;
+const readerText = view => view.map(v => `讀者自己把〔${v.block}〕的動畫停在第 ${v.step} 步`).join('；');
 
-/** 作答結果加上「現在該做什麼」 */
-function printAnswer(result, last) {
-  const { pointed, ...rest } = result;
-  const marks = pointed?.map((p, i) => (pointed.length > 1 ? CIRCLED[i] : '') + pointName(p));
-  const todo = rest.next_question ? CONFIRM_NEXT : last ? LAST_NEXT : SECTION_NEXT;
-  const next_step = `使用者正在等你開口。${marks ? `頁面已經標好 ${marks.join('、')}，不用再跑 point。` : rest.next_question ? '開口前最多先跑一次 point。' : ''}${todo}`;
-  console.log(JSON.stringify({ ...rest, ...(marks && { pointed: marks }), ...(rest.next_question && { next_question_note: UPCOMING_NOTE }), next_step }, null, 2));
+/** 這一節有動畫，但自動標的地方不是動畫：說明可以改標動畫 */
+function animHint(bankId, n, pointed) {
+  if (!pointed || pointed.some(p => p.step)) return '';
+  const k = loadPage(loadBank(bankId).page).sections[n - 1].blocks.findIndex(b => b.type === 'fig' && b.fig.type === 'anim') + 1;
+  return k ? `想用動畫講時，開口前可以改跑一次 node tutor/claude.js point ${k}:<步>。` : '';
 }
 
-async function waitAnswer({ id, bank, section }, question_id) {
+/** 作答結果加上「現在該做什麼」 */
+function printAnswer(result, { bank, section }) {
   const last = section.n === loadBank(bank).sections.length;
+  const { pointed, reader_view, ...rest } = result;
+  const marks = pointed?.map((p, i) => (pointed.length > 1 ? CIRCLED[i] : '') + pointName(p) + (p.held ? `（畫面沒有跳，讀者停在第 ${p.held} 步；可以請他按「跳到家教講的第 ${p.step} 步」）` : ''));
+  const todo = rest.next_question ? CONFIRM_NEXT : last ? LAST_NEXT : SECTION_NEXT;
+  const next_step = `使用者正在等你開口。${marks ? `頁面已經標好 ${marks.join('、')}，不用再跑 point。${rest.next_question ? animHint(bank, section.n, pointed) : ''}` : rest.next_question ? '開口前最多先跑一次 point。' : ''}${todo}`;
+  console.log(JSON.stringify({ ...rest, ...(marks && { pointed: marks }), ...(reader_view && { reader_view: `${readerText(reader_view)}。先從他看的那一步講起。` }), ...(rest.next_question && { next_question_note: UPCOMING_NOTE }), next_step }, null, 2));
+}
+
+async function waitAnswer(lesson, question_id) {
+  const { id } = lesson;
   const deadline = Date.now() + WAIT_LIMIT_MS;
   for (;;) {
     const remain = deadline - Date.now();
@@ -191,7 +205,7 @@ async function waitAnswer({ id, bank, section }, question_id) {
     const result = await post('wait', { id, question_id, timeout_ms: Math.min(90000, Math.max(1, remain)) });
     if (result.waiting) continue;
     if (result.cancelled || result.already_delivered) return console.log(JSON.stringify(result, null, 2));
-    return printAnswer(result, last);
+    return printAnswer(result, lesson);
   }
 }
 
@@ -311,27 +325,35 @@ async function main([cmd, ...args]) {
       for (const a of args) if (isFlag(a)) die(`未知旗標：${a}`);
       if (args.length < 1 || args.length > 3) die(POINT_USAGE);
       const points = args.map(raw => {
-        const m = String(raw).match(/^(\d+)(?::(\d+)(?:-(\d+))?)?$/);
+        const m = String(raw).match(/^(\d+)(?::(.+))?$/s);
         if (!m) die(`格式不正確：${raw}\n${POINT_USAGE}`);
-        const p = { block: Number(m[1]) };
-        if (m[2] != null) p.from = Number(m[2]);
-        if (m[3] != null) p.to = Number(m[3]);
+        const p = { block: Number(m[1]) }, at = m[2];
+        if (at == null) return p;
+        const nums = at.match(/^(\d+)(?:-(\d+))?$/);
+        if (nums) { p.from = Number(nums[1]); if (nums[2] != null) p.to = Number(nums[2]); }
+        else if (at === '+' || at === '-') p.move = at === '+' ? 'next' : 'prev';
+        else p.part = at;
         return p;
       });
       const lesson = await requireLesson();
       const { result } = await post('tool', { id: lesson.id, name: 'point_at', args: { points } });
       if (result?.error) die(`${result.error}\n${POINT_USAGE}`);
       const targets = result.targets || (result.target ? [result.target] : []);
-      if (targets.length === 1) {
+      if (targets.length === 1 && targets[0].held) { /* 畫面沒有動，只印下面的說明 */ }
+      else if (targets.length === 1) {
         const lines = linesLabel(targets[0]);
         console.log(`已標示〔${points[0].block}〕${lines ? `（${lines}）` : ''}`);
       } else {
         const parts = targets.map((t, i) => {
           const lines = linesLabel(t);
           const lbl = TYPE_LABEL[t?.type] || '區塊';
-          return `${CIRCLED[i] || `#${i + 1}`} 〔${points[i].block}〕${lbl}${lines ? `（${lines}）` : ''}`;
+          return `${CIRCLED[i] || `#${i + 1}`} 〔${points[i].block}〕${lbl}${lines ? `（${lines}）` : ''}${t.held ? '（畫面沒有跳）' : ''}`;
         });
         console.log(`已標示：${parts.join('、')}`);
+      }
+      for (const [i, t] of targets.entries()) {
+        if (t.held) console.log(`讀者正在自己操作〔${points[i].block}〕的動畫（停在第 ${t.held} 步），畫面沒有跳。先講他看的那一步，或請他按「跳到家教講的第 ${t.step} 步」。`);
+        else if (t.until) console.log(`動畫會依講解的速度，從第 ${t.step} 步自動走到第 ${t.until} 步。開口時照順序說「第 ${t.step} 步」「第 ${t.step + 1} 步」。`);
       }
       break;
     }
@@ -396,7 +418,7 @@ async function main([cmd, ...args]) {
       }
       const { result } = await post('tool', { id: lesson.id, name: 'submit_answer', args: { question_id: lesson.pending.question_id, choice } });
       if (result?.error) die(result.error);
-      printAnswer(result, lesson.section.n === loadBank(lesson.bank).sections.length);
+      printAnswer(result, lesson);
       break;
     }
     case 'next': {
@@ -486,6 +508,8 @@ async function main([cmd, ...args]) {
       } else {
         console.log('等待中的題目：無');
       }
+      const { reader_view } = await post('view', { id: lesson.id });
+      if (reader_view) console.log(readerText(reader_view));
       break;
     }
   }

@@ -201,9 +201,9 @@ export class LiveClient {
   async mark() {
     this.marked = true;
     const gen = this.gen, { result } = await this.api('tool', { id: this.id, name: 'point_evidence', args: {} }).catch(() => ({ result: {} }));
-    if (gen !== this.gen || !result.targets) return {};
-    this.pointWhenHeard(result.targets);
-    return { pointed: result.pointed };
+    if (gen !== this.gen) return {};
+    if (result.targets) this.pointWhenHeard(result.targets);
+    return { ...(result.targets && { pointed: result.pointed }), ...(result.reader_view && { reader_view: result.reader_view }) };
   }
 
   /** 使用者用自己的話回答探底題、家教沒有送出作答就講解完了：探底題還掛著，要收掉才出得了確認題 */
