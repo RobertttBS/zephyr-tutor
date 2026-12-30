@@ -10,6 +10,44 @@ const LD = 'zephyr/include/zephyr/linker/common-rom/common-rom-kernel-devices.ld
 const RAM = 'zephyr/include/zephyr/linker/common-ram.ld';
 const I = 'zephyr/include/zephyr/init.h';
 
+// 補圖：座標圖的資料（ram、cp）
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 15, label, ...o });
+const B = (x, y, w, h, label, sub, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...(sub ? { sub } : {}), ...o });
+const FR = (x1, y1, x2, y2) => ({ shape: 'box', x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: x2 - x1, h: y2 - y1 });   // 外框
+const L = { anchor: 'start' }, SM = { size: 14 };
+// ram：x = 19 + 偏移 * 5.5
+const RAMF = { type: 'tree', id: 'ram', title: '表留在 Flash，只把會變的兩小塊放 RAM',
+  alt: '上面是 Flash 裡 UART0 的 struct device，data 和 state 兩個欄位各有一支箭頭，指到下面 RAM 資料區裡的小格。資料區 64 B，data 佔 12 B，state 佔 6 B', width: 390, height: 300,
+  legend: '下面的長條是 B1 的 RAM 資料區，寬度按大小比例畫，由左到右是位址由低到高。藍色是 UART0 的，旁邊兩格是 UART2 和 UART1 的。灰色是其他變數。',
+  items: {
+    fl: FR(6, 32, 384, 140), t1: T(8, 16, 'Flash：不會改', L),
+    d: B(66, 86, 112, 60, 'UART0 的', 'struct device'), fd: B(193, 86, 120, 60, 'data', '0x20000024'), fs: B(319, 86, 120, 60, 'state', '0x2000003c'),
+    t2: T(8, 196, 'RAM 資料區：64 B', L),
+    s0: B(96, 226, 154, 34, null, null, { tone: 'mute' }), d2: B(184, 226, 22, 34), d1: B(206, 226, 22, 34), d0: B(228, 226, 22, 34, null, null, { tone: 'accent' }),
+    s1: B(283, 226, 88, 34, null, null, { tone: 'mute' }), s_2: B(332.5, 226, 11, 34), s_1: B(343.5, 226, 11, 34), s_0: B(354.5, 226, 11, 34, null, null, { tone: 'accent' }), s2: B(365.5, 226, 11, 34, null, null, { tone: 'mute' }),
+    a: T(19, 260, '0x20000000', { ...L, ...SM }), b: T(206, 260, 'data ×3', SM), b1: T(206, 282, '每個 4 B', SM), c: T(343, 260, 'state ×3', SM), c1: T(343, 282, '每個 2 B', SM),
+  }, edges: { 'fd-d0': { from: 'fd', to: 'd0' }, 'fs-s0': { from: 'fs', to: 's_0' } }, hot: [] };
+const CP = { type: 'anim', id: 'cp', title: '指標早就指好了，但那塊 RAM 要等開機才有內容',
+  alt: '剛通電時 RAM 內容不保證。arch_data_copy 把 data 和 state 的初值整塊從 Flash 抄到 RAM。之後 init 讀 baud_rate，核心把 initialized 改成 true，Flash 的初值不變', width: 390, height: 312,
+  legend: '只畫 UART0，資料區的其他變數沒有畫。順序依原始碼，沒有量時間。數值是 GDB 實測，只有 Flash 裡的 initialized 是依原始碼。',
+  items: {
+    fF: FR(6, 34, 182, 304), fR: FR(216, 34, 386, 304), tF: T(94, 18, 'Flash'), tR: T(301, 18, 'RAM'),
+    dev: B(94, 78, 160, 58, 'struct device', 'data = 0x20000024'),
+    im: FR(14, 122, 174, 294), it: T(94, 140, '初值，斷電也在', SM), i1: B(94, 182, 152, 50, 'data', 'baud_rate = 115200'), i2: B(94, 250, 152, 50, 'state', 'initialized = false'),
+    rm: FR(221, 122, 381, 294), rt: T(301, 140, '內容不保證', { ...SM, tone: 'warn' }),
+    r1: B(301, 182, 152, 50, 'data', 'baud_rate = ？', { tone: 'warn' }), r2: B(301, 250, 152, 50, 'state', 'initialized = ？', { tone: 'warn' }),
+  },
+  edges: { ptr: { from: 'dev', to: 'r1', dashed: true }, m1: { from: 'i1', to: 'r1' }, m2: { from: 'i2', to: 'r2' } }, hidden: ['ptr', 'm1', 'm2'],
+  steps: [
+    { say: '剛通電。Flash 的東西都在。RAM 裡是什麼，沒有人能保證。', hot: ['r1', 'r2'] },
+    { say: 'struct device 在 Flash，上面早就寫好 data 的位址。現在順著過去讀，讀到的不能用。', show: ['ptr'], hot: ['ptr'] },
+    { say: 'arch_data_copy 把初值整塊抄過去。data 和 state 一起到，不分裝置。', hide: ['ptr'], show: ['m1', 'm2'], hot: ['m1', 'm2'],
+      set: { r1: { sub: 'baud_rate = 115200', tone: 'ok' }, r2: { sub: 'initialized = false', tone: 'ok' }, rt: { label: '抄好了', tone: 'ok' } } },
+    { say: '之後才輪到 UART0 的初始化函式。它順著同一個位址，讀到 baud_rate 是 115200。', hide: ['m1', 'm2'], show: ['ptr'], hot: ['ptr', 'r1'] },
+    { say: '初始化成功，核心把 RAM 裡 state 的 initialized 改成 true。', set: { r2: { sub: 'initialized = true' }, rt: { label: 'state 改過了' } }, hot: ['r2'] },
+    { say: '重新開機時，整塊再抄一次，initialized 又從 false 開始。Flash 的初值一直沒變。', hide: ['ptr'], show: ['m1', 'm2'], set: { r2: { sub: 'initialized = false' }, rt: { label: '重新抄好' } }, hot: ['m1', 'm2'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回看到，一行巨集生出 state、<code>struct device</code> 和開機清單，driver 另外宣告 config 和 data。現在看它們住在哪裡。')
   .section('把不會改的表留在 Flash', {
@@ -63,22 +101,16 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .p('state 不加 <code>const</code>，並指定分區 <code>.z_devstate</code>：')
   .code({
     file: H, fn: '#define Z_DEVICE_STATE_DEFINE(dev_id)                                          \\', end: '__attribute__((__section__(".z_devstate")))',
-    focus: { s: { has: '__attribute__((__section__(".z_devstate")))', refs: ['r-st'] } },
+    focus: { s: { has: '__attribute__((__section__(".z_devstate")))', refs: ['ram-s_0'] } },
   })
   .code({
     file: RAM, fn: 'SECTION_DATA_PROLOGUE(device_states,,)', end: '__device_states_end', title: 'linker script：RAM 裡的 state 區',
-    focus: { k: { has: 'KEEP(*(".z_devstate"));', refs: ['r-st'] } },
+    focus: { k: { has: 'KEEP(*(".z_devstate"));', refs: ['ram-s_0'] } },
   })
   .p(`data 是一般的 <code>static</code> 變數，有初值 <code>.baud_rate</code>。C 的規定是「有初值的全域變數」開機時要先填好；核心在開機早期把初值從 Flash 抄到 RAM（下一節看那幾行程式）。`)
-  .fig({
-    type: 'table', id: 'r', title: 'B1 的 RAM（節錄）',
-    cols: ['位址', '內容'],
-    rows: [
-      { id: 'r-d', cells: ['0x2000001c–0x20000027', 'data ×3，每個 4 B'] },
-      { id: 'r-st', cells: ['0x20000038–0x2000003d', 'state ×3，每個 2 B'], cls: 'hot' },
-    ],
-    caption: '兩段之間是其他變數。',
-  })
+  .p('下圖是 UART0 的 <code>struct device</code> 和 RAM 資料區。看兩個欄位各指到哪一小格：')
+  .fig(RAMF)
+  .p('三個 data 在 <code>0x2000001c</code> 到 <code>0x20000027</code>，三個 state 在 <code>0x20000038</code> 到 <code>0x2000003d</code>。指標本身不會變，所以留在 Flash；會變的只有它指到的那幾格。')
   .p('這兩樣的生命週期不同。<code>data</code> 由 driver 自己讀寫：Stellaris 的 <code>init</code> 讀 <code>data->baud_rate</code> 去算暫存器的值，之後沒有改它。<code>state</code> 由核心寫：開機時填一次初始化結果，之後 <code>device_is_ready</code> 只讀。driver 函式不需要碰 state。',
      { cite: [['zephyr/drivers/serial/uart_stellaris.c', 'baudrate_set(dev, data->baud_rate,'], ['zephyr/kernel/device.c', 'dev->state->init_res = rc;']] })
   .p('為什麼不把 state 塞進 data？data 的內容由每個 driver 自己決定，核心看不懂。state 是固定格式，所有裝置共用，核心才能用同一段程式處理。')
@@ -92,20 +124,15 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     file: 'zephyr/arch/common/xip.c', fn: 'void arch_data_copy(void)', to: '__data_region_end - __data_region_start);',
     title: 'arch_data_copy（前半）',
     focus: {
-      dst: { has: 'arch_early_memcpy(&__data_region_start, &__data_region_load_start,', refs: ['k-r', 'k-f'] },
-      len: { has: '__data_region_end - __data_region_start);', refs: ['k-r'] },
+      dst: { has: 'arch_early_memcpy(&__data_region_start, &__data_region_load_start,', refs: ['cp-rm', 'cp-im'] },
+      len: { has: '__data_region_end - __data_region_start);', refs: ['cp-rm'] },
     },
   })
-  .p(`三個參數依序是：${r('k-r', '目的地（RAM）')}、${r('k-f', '來源（Flash）')}、長度。這三個符號都由 linker script 產生。整塊一起複製，不是一個裝置搬一次。<code>XIP</code> 表示程式直接在 Flash 上執行，所以只有要改的資料才需要搬。`,
+  .p(`三個參數依序是：${r('cp-rm', '目的地（RAM）')}、${r('cp-im', '來源（Flash）')}、長度。這三個符號都由 linker script 產生。整塊一起複製，不是一個裝置搬一次。<code>XIP</code> 表示程式直接在 Flash 上執行，所以只有要改的資料才需要搬。`,
      { cite: ['build/zephyr/.config', 'CONFIG_XIP=y'] })
-  .fig({
-    type: 'flow', id: 'k', title: '開機時的複製',
-    nodes: [
-      { id: 'k-f', label: 'Flash 的初值映像', sub: 'data、state', kind: 'mem', col: 0, row: 0 },
-      { id: 'k-r', label: 'RAM', sub: '0x20000000 起', kind: 'mem', col: 0, row: 1 },
-    ],
-    edges: [ { from: 'k-f', to: 'k-r', kind: 'data', label: 'memcpy' } ],
-  })
+  .p('下圖從通電開始。看 RAM 那一邊，什麼時候內容才能用：')
+  .fig(CP)
+  .p('所以順序不能反：先抄初值，再初始化裝置。')
   .conclude('開機早期 arch_data_copy 把整段資料區從 Flash 抄到 RAM，三個 data 和三個 state 都在這一段裡。',
     { proof: 'GDB：<code>data region: start=0x20000000 end=0x20000040</code>，涵蓋 data（0x2000001c 起）和 state（0x20000038 起）（<code>verify/ch13-struct.gdb</code>）', cite: ['zephyr/arch/arm/core/cortex_m/prep_c.c', 'arch_data_copy();'] })
 

@@ -25,4 +25,8 @@ function strip(prefix, chunks) {
       cls: key === 'h' ? 'info' : used ? 'data' : 'free' };
   });
 }
-module.exports = { P, F, r, strip };
+// 圖（anim、tree、timeline）的縮寫。同一章顏色固定：ok = 空的、可以借；plain = 使用中；red = 放不下或出錯；accent = 主角。
+const T = (x, y, label, o) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const TL = (x, y, label, o) => T(x, y, label, { anchor: 'start', ...o });
+const B = (x, y, w, h, label, o) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+module.exports = { P, F, r, strip, T, TL, B };

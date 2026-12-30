@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"next":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"viz":[{"title":"Ch9 記憶體配置入門：切蛋糕、記帳、合併","href":"../../codeviz/09-heap/intro.html"},{"title":"Ch9 總覽：借一段、切開、歸還、合併","href":"../../codeviz/09-heap/overview.html"},{"title":"Ch9 細看：chunk 怎麼切開、怎麼合併","href":"../../codeviz/09-heap/split-merge.html"}]},"lab":null,"series":{"title":"Ch9：記憶體配置器與物件池","subtitle":"沒有 MMU 時，核心怎麼在有限的步數內找到可用的空間？","count":6},"n":2,"title":"大小固定，就沒有碎片","predict":{"q":"先歸還第 2 塊，再歸還第 4 塊。下一次 alloc 拿到哪一塊？","a":"第 4 塊。歸還的區塊插在串列最前面，拿的時候也從最前面拿，所以後還的先出去。"},"goal":"知道 k_mem_slab 怎麼用一條 free list 在固定步數內拿到和歸還區塊。","done":"4 塊 32 B 的區塊用空區塊自己的前 4 個位元組串成串列；拿和還都只改串列頭；池子空了而有人在等時，歸還的區塊直接交給他。","question":null,"recall":"上回說到，heap 空著 92 B 卻借不出 60 B，因為借出的記憶體必須連續，配置器又不能搬動已借出的區塊。第一條路是限制大小。","next":"固定大小很快，可是只要 8 B 也得佔一整格，要 33 B 就完全放不下。下一回回到大小可變的 heap，看它怎麼在一塊普通的陣列裡記帳。","verify":"\u003cp>\u003ccode>verify/ch09-slab.gdb\u003c/code> 在每一步之後走訪串列，摘要：\u003c/p>\u003col>\u003cli>開機：\u003ccode>+0 +32 +64 +96\u003c/code>。\u003c/li>\u003cli>借光：串列空，\u003ccode>used=4\u003c/code>。\u003c/li>\u003cli>還第 2、第 4 塊：\u003ccode>+96 +32\u003c/code>。\u003c/li>\u003cli>有人在等時歸還：串列仍空，\u003ccode>used=4\u003c/code>。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"先把一大塊切成同樣大小的格子","goal":"準備 4 塊 32 B 的區塊，任何一塊空著都能滿足下一個要求。","problem":"如果每次要的大小都相同，任何一個空位都剛好放得下。我們需要：一塊 4 × 32 B 的記憶體，加上一個記錄「哪些格子空著」的方法。","lead":null,"blocks":[{"type":"p","html":"Zephyr 把這種固定大小的區塊池叫做 \u003cb>memory slab\u003c/b>。範例用一行巨集宣告："},{"type":"code","file":"apps/heap/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/heap/src/main.c","title":"K_MEM_SLAB_DEFINE(lab_slab, 32, 4, 4);","start":49,"end":49,"lines":[{"n":49,"t":"K_MEM_SLAB_DEFINE(lab_slab, 32, 4, 4);","off":false}],"focus":{},"note":"四個參數：名字、每塊大小、塊數、對齊（位址要是 4 的倍數）。"},{"type":"p","html":"這個巨集宣告兩樣東西：一塊 128 B 的陣列當格子，和一個 \u003ccode>struct k_mem_slab\u003c/code> 當管理資料。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"_k_mem_slab_buf_##name[(slab_num_blocks) * WB_UP(slab_block_size)]","line":6308,"approx":6308}]},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_mem_slab（節錄）","start":6246,"end":6254,"lines":[{"n":6246,"t":"struct k_mem_slab {","off":false},{"n":6247,"t":"    _wait_q_t wait_q;","off":false,"k":"w","refs":["s-w"],"state":null},{"n":6248,"t":"    struct k_spinlock lock;","off":false},{"n":6249,"t":"    char *buffer;","off":false,"k":"b","refs":["s-b"],"state":null},{"n":6250,"t":"    char *free_list;","off":false,"k":"f","refs":["s-f"],"state":null},{"n":6251,"t":"    struct k_mem_slab_info info;","off":false,"k":"i","refs":["s-i"],"state":null},{"n":6252,"t":"","off":false},{"n":6253,"t":"#ifdef CONFIG_OBJ_CORE_MEM_SLAB","off":false},{"n":6254,"t":"    struct k_obj_core  obj_core;","off":true}],"focus":{"w":6247,"b":6249,"f":6250,"i":6251},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-b\">\u003ccode>buffer\u003c/code>\u003c/span> 指向格子陣列；\u003cspan data-ref=\"s-f\">\u003ccode>free_list\u003c/code>\u003c/span> 是本回主角；\u003cspan data-ref=\"s-i\">\u003ccode>info\u003c/code>\u003c/span> 記塊數、大小和借出幾塊；\u003cspan data-ref=\"s-w\">\u003ccode>wait_q\u003c/code>\u003c/span> 是 \u003ca href=\"../07-sync/index.html\">Ch7\u003c/a> 看過的等待隊伍，第 3 節用到。"},{"type":"fig","fig":{"type":"struct","id":"sl","name":"lab_slab（B13，開機後）","fields":[{"id":"s-w","name":"wait_q","type":"_wait_q_t","val":"空","note":"沒有人在等"},{"id":"s-b","name":"buffer","type":"char *","val":"0x20001e10","note":"128 B 的格子"},{"id":"s-f","name":"free_list","type":"char *","val":"0x20001e10","note":"指向第 1 塊","cls":"hot"},{"id":"s-i","name":"info","type":"…","val":"4 塊、32 B、借出 0","note":""}],"caption":"整個結構 28 B，不管池子裡有幾塊都一樣。"}},{"type":"conclude","html":"k_mem_slab 由一塊切成固定大小的陣列，加上一個 28 B 的管理結構組成。","proof":"GDB：\u003ccode>sizeof(struct k_mem_slab)=28\u003c/code>、\u003ccode>block_size=32\u003c/code>、\u003ccode>num_blocks=4\u003c/code>（\u003ccode>verify/ch09-slab.gdb\u003c/code>）"}]},{"title":"用空格子自己串成一條隊伍","goal":"不另外花記憶體，就能立刻找到一個空格子。","problem":"要知道哪些格子空著，可以另外放一個陣列記錄，但借的時候就得一格一格找。空著的格子反正沒有人用，能不能把資訊直接寫在格子裡？","lead":null,"blocks":[{"type":"p","html":"開機時，\u003ccode>create_free_list\u003c/code> 把每一塊的\u003cb>前 4 個位元組\u003c/b>寫成「下一個空格子的位址」。這種藏在空區塊裡的串列叫做 \u003cb>free list\u003c/b>。"},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"create_free_list（節錄）","start":109,"end":141,"lines":[{"n":131,"t":"    slab->free_list = NULL;","off":false},{"n":132,"t":"    p = (char *)(total_size - slab->info.block_size);","off":false},{"n":133,"t":"","off":false},{"n":134,"t":"    for (uint32_t i = 0; i \u003c slab->info.num_blocks; i++) {","off":false},{"n":135,"t":"        *(char **)p = slab->free_list;","off":false,"k":"n","refs":["f-b0"],"state":null},{"n":136,"t":"        slab->free_list = p;","off":false,"k":"h","refs":["f-h"],"state":null},{"n":137,"t":"        p -= slab->info.block_size;","off":false},{"n":138,"t":"    }","off":false},{"n":139,"t":"","off":false},{"n":140,"t":"    return 0;","off":false}],"focus":{"n":135,"h":136},"note":null},{"type":"p","html":"\u003ccode>*(char **)p = …\u003c/code> 的意思是「把 \u003ccode>p\u003c/code> 指的前 4 B 當成一個指標來寫」。迴圈從最後一塊往前做，每次把新的一塊插到隊伍最前面，所以做完之後 \u003cspan data-ref=\"f-h\">\u003ccode>free_list\u003c/code>\u003c/span> 指向第 1 塊。第二行的 \u003ccode>total_size\u003c/code> 名字像大小，但前面幾行已經把 \u003ccode>buffer\u003c/code> 加進去，它是陣列結尾的位址，所以 \u003ccode>p\u003c/code> 一開始指向最後一塊。"},{"type":"p","html":"有了這條串列，借和還都只改串列頭："},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"k_mem_slab_alloc（節錄：拿得到的路）","start":218,"end":265,"lines":[{"n":225,"t":"    if (slab->free_list != NULL) {","off":false},{"n":226,"t":"        /* take a free block */","off":false},{"n":227,"t":"        *mem = slab->free_list;","off":false,"k":"t","refs":[],"state":null},{"n":228,"t":"        slab->free_list = *(char **)(slab->free_list);","off":false,"k":"n","refs":[],"state":null},{"n":229,"t":"        slab->info.num_used++;","off":false}],"focus":{"t":227,"n":228},"note":null},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"k_mem_slab_free（節錄：沒有人在等的路）","start":267,"end":296,"lines":[{"n":289,"t":"    *(char **) mem = slab->free_list;","off":false,"k":"w","refs":[],"state":null},{"n":290,"t":"    slab->free_list = (char *) mem;","off":false,"k":"h","refs":[],"state":"f:還第4塊"},{"n":291,"t":"    slab->info.num_used--;","off":false}],"focus":{"w":289,"h":290},"note":null},{"type":"p","html":"兩個函式都沒有迴圈。不管池子有 4 塊還是 4000 塊，借一塊和還一塊都是同樣的幾個指令。"},{"type":"fig","fig":{"type":"memory","id":"f","title":"lab_slab 的 128 B（偏移量從 buffer 起算）","states":[{"name":"開機","note":"全部空著。串列：+0 → +32 → +64 → +96 → NULL。","regions":[{"id":"f-b0","label":"第 1 塊","sub":"+0","w":8,"cls":"free"},{"id":"f-b1","label":"第 2 塊","sub":"+32","w":8,"cls":"free"},{"id":"f-b2","label":"第 3 塊","sub":"+64","w":8,"cls":"free"},{"id":"f-b3","label":"第 4 塊","sub":"+96","w":8,"cls":"free"}],"ptrs":[{"id":"f-h","label":"free_list","at":"f-b0"}]},{"name":"借光","note":"借了四次，free_list 是 NULL。第五次回傳 -12（-ENOMEM）。","regions":[{"id":"f-b0","label":"第 1 塊","sub":"+0","w":8,"cls":"data"},{"id":"f-b1","label":"第 2 塊","sub":"+32","w":8,"cls":"data"},{"id":"f-b2","label":"第 3 塊","sub":"+64","w":8,"cls":"data"},{"id":"f-b3","label":"第 4 塊","sub":"+96","w":8,"cls":"data"}],"ptrs":[]},{"name":"還第2塊","note":"還第 2 塊。串列：+32 → NULL。","regions":[{"id":"f-b0","label":"第 1 塊","sub":"+0","w":8,"cls":"data"},{"id":"f-b1","label":"第 2 塊","sub":"+32","w":8,"cls":"free"},{"id":"f-b2","label":"第 3 塊","sub":"+64","w":8,"cls":"data"},{"id":"f-b3","label":"第 4 塊","sub":"+96","w":8,"cls":"data"}],"ptrs":[{"id":"f-h","label":"free_list","at":"f-b1"}]},{"name":"還第4塊","note":"再還第 4 塊，插在最前面。串列：+96 → +32 → NULL。","regions":[{"id":"f-b0","label":"第 1 塊","sub":"+0","w":8,"cls":"data"},{"id":"f-b1","label":"第 2 塊","sub":"+32","w":8,"cls":"free"},{"id":"f-b2","label":"第 3 塊","sub":"+64","w":8,"cls":"data"},{"id":"f-b3","label":"第 4 塊","sub":"+96","w":8,"cls":"free"}],"ptrs":[{"id":"f-h","label":"free_list","at":"f-b3"}]},{"name":"再借一次","note":"再借一次，拿到 +96，也就是最後還的那一塊。","regions":[{"id":"f-b0","label":"第 1 塊","sub":"+0","w":8,"cls":"data"},{"id":"f-b1","label":"第 2 塊","sub":"+32","w":8,"cls":"free"},{"id":"f-b2","label":"第 3 塊","sub":"+64","w":8,"cls":"data"},{"id":"f-b3","label":"第 4 塊","sub":"+96","w":8,"cls":"data"}],"ptrs":[{"id":"f-h","label":"free_list","at":"f-b1"}]}],"caption":"按按鈕依序看：範例的五個時刻。每一塊沒有額外的表頭，32 B 全部給使用者。"}},{"type":"conclude","html":"空格子的前 4 B 串成 free list；借是取下第一個，還是插回最前面，兩者都不用走訪。","proof":"序列埠 \u003ccode>fifth=-12\u003c/code>、\u003ccode>slab_reuse: got=0x20001e70\u003c/code>（+96）；GDB step 16 的串列是 \u003ccode>+96 +32\u003c/code>"}]},{"title":"池子空了，還回來的直接交給等的人","goal":"知道有人在等時，歸還的區塊不會先回到 free list。","problem":"四塊都借出去了，另一個執行緒又想要一塊，而且願意等。之後有人歸還時，如果只是插回串列，等的人怎麼知道？而且別人可能搶先拿走。","lead":null,"blocks":[{"type":"p","html":"呼叫端給了等待時間（不是 \u003ccode>K_NO_WAIT\u003c/code>）時，\u003ccode>k_mem_slab_alloc\u003c/code> 走 \u003ca href=\"../07-sync/index.html\">Ch7\u003c/a> 的老路：把目前執行緒排進 \u003ccode>wait_q\u003c/code> 睡覺。醒來後的指標放在 \u003ccode>_current-&gt;base.swap_data\u003c/code>。","cite":[{"file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","has":"*mem = _current->base.swap_data;","line":252,"approx":null}]},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"k_mem_slab_free（節錄：有人在等的路）","start":267,"end":296,"lines":[{"n":282,"t":"    if (unlikely(slab->free_list == NULL) && IS_ENABLED(CONFIG_MULTITHREADING)) {","off":false,"k":"e","refs":[],"state":null},{"n":283,"t":"        if (z_sched_wake(&slab->wait_q, 0, mem)) {","off":false,"k":"w","refs":["h-w"],"state":null},{"n":284,"t":"            SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mem_slab, free, slab);","off":false},{"n":285,"t":"            z_reschedule(&slab->lock, key);","off":false,"k":"s","refs":[],"state":null},{"n":286,"t":"            return;","off":false}],"focus":{"e":282,"w":283,"s":285},"note":null},{"type":"p","html":"\u003cspan data-ref=\"h-w\">\u003ccode>z_sched_wake\u003c/code>\u003c/span> 在 \u003ca href=\"../07-sync/index.html\">Ch7\u003c/a> 用過：叫醒排頭，寫好回傳值 0。這次第三個參數 \u003ccode>mem\u003c/code> 不是 \u003ccode>NULL\u003c/code>，就是把區塊的位址一起交給他。成功的話直接返回，\u003ccode>free_list\u003c/code> 和 \u003ccode>num_used\u003c/code> 都沒有改。"},{"type":"fig","fig":{"type":"flow","id":"hand","title":"範例：main 歸還 blk[0]，slab_wait 正在等","nodes":[{"id":"h-free","label":"main：free(blk[0])","sub":"free_list = NULL","kind":"code","col":0,"row":0},{"id":"h-w","label":"z_sched_wake","sub":"swap_data = 區塊","kind":"ok","col":1,"row":0},{"id":"h-t","label":"slab_wait 醒來","sub":"m = blk[0]","kind":"code","col":1,"row":1}],"edges":[{"from":"h-free","to":"h-w","kind":"call"},{"from":"h-w","to":"h-t","kind":"data","label":"0x20001e10"}],"caption":"區塊從一個人手上直接到另一個人手上，中間沒有「公開可拿」的時刻。"}},{"type":"conclude","html":"池子空而有人在等時，歸還的區塊直接交給排頭，借出數量維持 4。","proof":"序列埠 \u003ccode>slab_wait: freed=0x20001e10 waiter_got=0x20001e10 used=4\u003c/code>"}]}],"minutes":5,"prev":{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html","ready":true},"nextCh":{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html","ready":true},"toc":[{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html"},{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html"},{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html"},{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html"},{"n":5,"title":"要的時候切開，還的時候合併","href":"05-split-merge.html"},{"n":6,"title":"要不到就睡覺（大完結）","href":"06-k-heap.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-heap-app/zephyr/.config","hash":"f28eba6876bc6b95"},"files":["apps/heap/src/main.c","zephyr/include/zephyr/kernel.h","zephyr/kernel/mem_slab.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B13 (qemu_cortex_m3 / apps/heap)、B2 (samples/basic/sys_heap)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"next":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"viz":[{"title":"Ch9 記憶體配置入門：切蛋糕、記帳、合併","href":"../../codeviz/09-heap/intro.html"},{"title":"Ch9 總覽：借一段、切開、歸還、合併","href":"../../codeviz/09-heap/overview.html"},{"title":"Ch9 細看：chunk 怎麼切開、怎麼合併","href":"../../codeviz/09-heap/split-merge.html"}]},"lab":null,"series":{"title":"Ch9：記憶體配置器與物件池","subtitle":"沒有 MMU 時，核心怎麼在有限的步數內找到可用的空間？","count":6},"n":2,"title":"大小固定，就沒有碎片","predict":{"q":"先歸還第 2 塊，再歸還第 4 塊。下一次 alloc 拿到哪一塊？","a":"第 4 塊。歸還的區塊插在串列最前面，拿的時候也從最前面拿，所以後還的先出去。"},"goal":"知道 k_mem_slab 怎麼用一條 free list 在固定步數內拿到和歸還區塊。","done":"4 塊 32 B 的區塊用空區塊自己的前 4 個位元組串成串列；拿和還都只改串列頭；池子空了而有人在等時，歸還的區塊直接交給他。","question":null,"recall":"上回說到，heap 空著 92 B 卻借不出 60 B，因為借出的記憶體必須連續，配置器又不能搬動已借出的區塊。第一條路是限制大小。","next":"固定大小很快，可是只要 8 B 也得佔一整格，要 33 B 就完全放不下。下一回回到大小可變的 heap，看它怎麼在一塊普通的陣列裡記帳。","verify":"\u003cp>\u003ccode>verify/ch09-slab.gdb\u003c/code> 在每一步之後走訪串列，摘要：\u003c/p>\u003col>\u003cli>開機：\u003ccode>+0 +32 +64 +96\u003c/code>。\u003c/li>\u003cli>借光：串列空，\u003ccode>used=4\u003c/code>。\u003c/li>\u003cli>還第 2、第 4 塊：\u003ccode>+96 +32\u003c/code>。\u003c/li>\u003cli>有人在等時歸還：串列仍空，\u003ccode>used=4\u003c/code>。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"先把一大塊切成同樣大小的格子","goal":"準備 4 塊 32 B 的區塊，任何一塊空著都能滿足下一個要求。","problem":"如果每次要的大小都相同，任何一個空位都剛好放得下。我們需要：一塊 4 × 32 B 的記憶體，加上一個記錄「哪些格子空著」的方法。","lead":null,"blocks":[{"type":"p","html":"Zephyr 把這種固定大小的區塊池叫做 \u003cb>memory slab\u003c/b>。範例用一行巨集宣告："},{"type":"code","file":"apps/heap/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/heap/src/main.c","title":"K_MEM_SLAB_DEFINE(lab_slab, 32, 4, 4);","start":49,"end":49,"lines":[{"n":49,"t":"K_MEM_SLAB_DEFINE(lab_slab, 32, 4, 4);","off":false}],"focus":{},"note":"四個參數：名字、每塊大小、塊數、對齊（位址要是 4 的倍數）。"},{"type":"p","html":"這個巨集宣告兩樣東西：一塊 128 B 的陣列當格子，和一個 \u003ccode>struct k_mem_slab\u003c/code> 當管理資料。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"_k_mem_slab_buf_##name[(slab_num_blocks) * WB_UP(slab_block_size)]","line":6308,"approx":6308}]},{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_mem_slab（節錄）","start":6246,"end":6254,"lines":[{"n":6246,"t":"struct k_mem_slab {","off":false},{"n":6247,"t":"    _wait_q_t wait_q;","off":false,"k":"w","refs":["s-w"],"state":null},{"n":6248,"t":"    struct k_spinlock lock;","off":false},{"n":6249,"t":"    char *buffer;","off":false,"k":"b","refs":["s-b"],"state":null},{"n":6250,"t":"    char *free_list;","off":false,"k":"f","refs":["s-f"],"state":null},{"n":6251,"t":"    struct k_mem_slab_info info;","off":false,"k":"i","refs":["s-i"],"state":null},{"n":6252,"t":"","off":false},{"n":6253,"t":"#ifdef CONFIG_OBJ_CORE_MEM_SLAB","off":false},{"n":6254,"t":"    struct k_obj_core  obj_core;","off":true}],"focus":{"w":6247,"b":6249,"f":6250,"i":6251},"note":null},{"type":"p","html":"\u003cspan data-ref=\"s-b\">\u003ccode>buffer\u003c/code>\u003c/span> 指向格子陣列；\u003cspan data-ref=\"s-f\">\u003ccode>free_list\u003c/code>\u003c/span> 是本回主角；\u003cspan data-ref=\"s-i\">\u003ccode>info\u003c/code>\u003c/span> 記塊數、大小和借出幾塊；\u003cspan data-ref=\"s-w\">\u003ccode>wait_q\u003c/code>\u003c/span> 是 \u003ca href=\"../07-sync/index.html\">Ch7\u003c/a> 看過的等待隊伍，第 3 節用到。"},{"type":"fig","fig":{"type":"struct","id":"sl","name":"lab_slab（B13，開機後）","fields":[{"id":"s-w","name":"wait_q","type":"_wait_q_t","val":"空","note":"沒有人在等"},{"id":"s-b","name":"buffer","type":"char *","val":"0x20001e10","note":"128 B 的格子"},{"id":"s-f","name":"free_list","type":"char *","val":"0x20001e10","note":"指向第 1 塊","cls":"hot"},{"id":"s-i","name":"info","type":"…","val":"4 塊、32 B、借出 0","note":""}],"caption":"整個結構 28 B，不管池子裡有幾塊都一樣。"}},{"type":"conclude","html":"k_mem_slab 由一塊切成固定大小的陣列，加上一個 28 B 的管理結構組成。","proof":"GDB：\u003ccode>sizeof(struct k_mem_slab)=28\u003c/code>、\u003ccode>block_size=32\u003c/code>、\u003ccode>num_blocks=4\u003c/code>（\u003ccode>verify/ch09-slab.gdb\u003c/code>）"}]},{"title":"用空格子自己串成一條隊伍","goal":"不另外花記憶體，就能立刻找到一個空格子。","problem":"要知道哪些格子空著，可以另外放一個陣列記錄，但借的時候就得一格一格找。空著的格子反正沒有人用，能不能把資訊直接寫在格子裡？","lead":null,"blocks":[{"type":"p","html":"開機時，\u003ccode>create_free_list\u003c/code> 把每一塊的\u003cb>前 4 個位元組\u003c/b>寫成「下一個空格子的位址」。這種藏在空區塊裡的串列叫做 \u003cb>free list\u003c/b>。"},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"create_free_list（節錄）","start":109,"end":141,"lines":[{"n":131,"t":"    slab->free_list = NULL;","off":false},{"n":132,"t":"    p = (char *)(total_size - slab->info.block_size);","off":false},{"n":133,"t":"","off":false},{"n":134,"t":"    for (uint32_t i = 0; i \u003c slab->info.num_blocks; i++) {","off":false},{"n":135,"t":"        *(char **)p = slab->free_list;","off":false,"k":"n","refs":["fl-n01"],"state":null},{"n":136,"t":"        slab->free_list = p;","off":false,"k":"h","refs":["fl-h"],"state":null},{"n":137,"t":"        p -= slab->info.block_size;","off":false},{"n":138,"t":"    }","off":false},{"n":139,"t":"","off":false},{"n":140,"t":"    return 0;","off":false}],"focus":{"n":135,"h":136},"note":null},{"type":"p","html":"\u003ccode>*(char **)p = …\u003c/code> 的意思是「把 \u003ccode>p\u003c/code> 指的前 4 B 當成一個指標來寫」。迴圈從最後一塊往前做，每次把新的一塊插到隊伍最前面，所以做完之後 \u003cspan data-ref=\"fl-h\">\u003ccode>free_list\u003c/code>\u003c/span> 指向第 1 塊。第二行的 \u003ccode>total_size\u003c/code> 名字像大小，但前面幾行已經把 \u003ccode>buffer\u003c/code> 加進去，它是陣列結尾的位址，所以 \u003ccode>p\u003c/code> 一開始指向最後一塊。"},{"type":"p","html":"有了這條串列，借和還都只改串列頭："},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"k_mem_slab_alloc（節錄：拿得到的路）","start":218,"end":265,"lines":[{"n":225,"t":"    if (slab->free_list != NULL) {","off":false},{"n":226,"t":"        /* take a free block */","off":false},{"n":227,"t":"        *mem = slab->free_list;","off":false,"k":"t","refs":["fl-h"],"state":null},{"n":228,"t":"        slab->free_list = *(char **)(slab->free_list);","off":false,"k":"n","refs":[],"state":null},{"n":229,"t":"        slab->info.num_used++;","off":false}],"focus":{"t":227,"n":228},"note":null},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"k_mem_slab_free（節錄：沒有人在等的路）","start":267,"end":296,"lines":[{"n":289,"t":"    *(char **) mem = slab->free_list;","off":false,"k":"w","refs":["fl-n31"],"state":null},{"n":290,"t":"    slab->free_list = (char *) mem;","off":false,"k":"h","refs":["fl-h3"],"state":null},{"n":291,"t":"    slab->info.num_used--;","off":false}],"focus":{"w":289,"h":290},"note":null},{"type":"p","html":"兩個函式都沒有迴圈。不管池子有 4 塊還是 4000 塊，借一塊和還一塊都是同樣的幾個指令。"},{"type":"p","html":"下圖是範例的過程。看 \u003cspan data-ref=\"fl-h\">\u003ccode>free_list\u003c/code>\u003c/span> 每次指到誰，還有歸還時先寫格子、再改 \u003ccode>free_list\u003c/code> 的順序："},{"type":"fig","fig":{"type":"anim","id":"fl","title":"空格子自己記著下一個空格子，借和還都只動最前面","alt":"四個空格子串成一條；借走時 free_list 改指下一格，歸還時插回最前面，所以最後還的最先被借走","width":390,"height":262,"legend":"借出的格子往下移只是示意，位址沒有變。+32 是離 buffer 開頭 32 B。程式碼節錄自 2 個函式。","code":{"cite":"zephyr/kernel/mem_slab.c","lines":["*mem = slab->free_list;","slab->free_list = *(char **)(slab->free_list);","*(char **) mem = slab->free_list;","slab->free_list = (char *) mem;"],"abs":"~/zephyrproject/zephyr/kernel/mem_slab.c"},"items":{"h":{"shape":"box","x":195,"y":28,"w":120,"h":44,"label":"free_list","sub":"+0","tone":"accent"},"lf":{"shape":"text","x":8,"y":84,"label":"空著","size":14,"anchor":"start"},"lu":{"shape":"text","x":8,"y":192,"label":"借出去了","size":14,"anchor":"start"},"b0":{"shape":"box","x":45,"y":128,"w":76,"h":48,"label":"+0","sub":"寫著 +32","tone":"ok"},"b1":{"shape":"box","x":145,"y":128,"w":76,"h":48,"label":"+32","sub":"寫著 +64","tone":"ok"},"b2":{"shape":"box","x":245,"y":128,"w":76,"h":48,"label":"+64","sub":"寫著 +96","tone":"ok"},"b3":{"shape":"box","x":345,"y":128,"w":76,"h":48,"label":"+96","sub":"寫著 NULL","tone":"ok"}},"edges":{"h0":{"from":"h","to":"b0"},"h1":{"from":"h","to":"b1"},"h3":{"from":"h","to":"b3"},"n01":{"from":"b0","to":"b1"},"n12":{"from":"b1","to":"b2"},"n23":{"from":"b2","to":"b3"},"n31":{"from":"b3","to":"b1"}},"hidden":["h1","h3","n31"],"steps":[{"say":"開機後四塊都空著。每塊的前 4 B 寫著下一個空格子的位址，最後一塊寫 NULL。","hot":["n01","n12","n23"]},{"say":"借一塊：交出 free_list 指的第 1 塊，再把 free_list 改成那塊裡寫的 +32。","line":1,"hide":["h0","n01"],"show":["h1"],"hot":["b0","h1"],"set":{"b0":{"y":230,"sub":"使用者用","tone":"plain"},"h":{"sub":"+32"}}},{"say":"再借三塊就借光了，free_list 是 NULL。第五次借會回傳 -12。","line":1,"hide":["h1","n12","n23"],"hot":["h"],"set":{"b1":{"y":230,"sub":"使用者用","tone":"plain"},"b2":{"y":230,"sub":"使用者用","tone":"plain"},"b3":{"y":230,"sub":"使用者用","tone":"plain"},"h":{"sub":"NULL"}}},{"say":"歸還第 2 塊：把 free_list 的舊值 NULL 寫進它的前 4 B，再讓 free_list 指向它。","line":3,"show":["h1"],"hot":["b1","h1"],"set":{"b1":{"y":128,"sub":"寫著 NULL","tone":"ok"},"h":{"sub":"+32"}}},{"say":"再歸還第 4 塊，先做第一步：把 free_list 的舊值 +32 寫進它的前 4 B。","line":2,"show":["n31"],"hot":["b3","n31"],"set":{"b3":{"y":128,"sub":"寫著 +32","tone":"ok"}}},{"say":"第二步：free_list 改指第 4 塊。它成為排頭，第 2 塊排在它後面。","line":3,"hide":["h1"],"show":["h3"],"hot":["h","h3"],"set":{"h":{"sub":"+96"}}},{"say":"再借一次，拿到排頭的 +96，也就是最後還的那一塊。free_list 又回到 +32。","line":1,"hide":["h3","n31"],"show":["h1"],"hot":["b3","h1"],"set":{"b3":{"y":230,"sub":"使用者用","tone":"plain"},"h":{"sub":"+32"}}}]}},{"type":"p","html":"開機後全部空著。串列：+0 → +32 → +64 → +96 → NULL。之後每次只動最前面一格，後面的格子有幾個都沒有影響。每一塊沒有額外的表頭，32 B 全部給使用者。"},{"type":"conclude","html":"空格子的前 4 B 串成 free list；借是取下第一個，還是插回最前面，兩者都不用走訪。","proof":"序列埠 \u003ccode>fifth=-12\u003c/code>、\u003ccode>slab_reuse: got=0x20001e70\u003c/code>（+96）；GDB step 16 的串列是 \u003ccode>+96 +32\u003c/code>"}]},{"title":"池子空了，還回來的直接交給等的人","goal":"知道有人在等時，歸還的區塊不會先回到 free list。","problem":"四塊都借出去了，另一個執行緒又想要一塊，而且願意等。之後有人歸還時，如果只是插回串列，等的人怎麼知道？而且別人可能搶先拿走。","lead":null,"blocks":[{"type":"p","html":"呼叫端給了等待時間（不是 \u003ccode>K_NO_WAIT\u003c/code>）時，\u003ccode>k_mem_slab_alloc\u003c/code> 走 \u003ca href=\"../07-sync/index.html\">Ch7\u003c/a> 的老路：把目前執行緒排進 \u003ccode>wait_q\u003c/code> 睡覺。醒來後的指標放在 \u003ccode>_current-&gt;base.swap_data\u003c/code>。","cite":[{"file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","has":"*mem = _current->base.swap_data;","line":252,"approx":null}]},{"type":"code","file":"zephyr/kernel/mem_slab.c","abs":"~/zephyrproject/zephyr/kernel/mem_slab.c","title":"k_mem_slab_free（節錄：有人在等的路）","start":267,"end":296,"lines":[{"n":282,"t":"    if (unlikely(slab->free_list == NULL) && IS_ENABLED(CONFIG_MULTITHREADING)) {","off":false,"k":"e","refs":[],"state":null},{"n":283,"t":"        if (z_sched_wake(&slab->wait_q, 0, mem)) {","off":false,"k":"w","refs":["hand-b2"],"state":null},{"n":284,"t":"            SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mem_slab, free, slab);","off":false},{"n":285,"t":"            z_reschedule(&slab->lock, key);","off":false,"k":"s","refs":[],"state":null},{"n":286,"t":"            return;","off":false}],"focus":{"e":282,"w":283,"s":285},"note":null},{"type":"p","html":"\u003cspan data-ref=\"hand-b2\">\u003ccode>z_sched_wake\u003c/code>\u003c/span> 在 \u003ca href=\"../07-sync/index.html\">Ch7\u003c/a> 用過：叫醒排頭，寫好回傳值 0。這次第三個參數 \u003ccode>mem\u003c/code> 不是 \u003ccode>NULL\u003c/code>，就是把區塊的位址一起交給他。成功的話直接返回，\u003ccode>free_list\u003c/code> 和 \u003ccode>num_used\u003c/code> 都沒有改。"},{"type":"p","html":"下圖最下面一列是「這一塊在誰手上」。看換手的時候有沒有空檔："},{"type":"fig","fig":{"type":"timeline","id":"hand","title":"歸還的那一刻，區塊直接換到等待者手上","alt":"時間軸：slab_wait 睡在 wait_q，main 歸還 blk[0] 時區塊立刻換成 slab_wait 持有，中間沒有回到 free_list","width":390,"height":224,"legend":"時間由左到右，長度不按比例。順序依原始碼，沒有量時間。整段時間 free_list 都是 NULL，借出數量都是 4。","items":{"lm":{"shape":"text","x":8,"y":54,"label":"main","size":14,"anchor":"start"},"lw":{"shape":"text","x":8,"y":104,"label":"slab_wait","size":14,"anchor":"start"},"lb":{"shape":"text","x":8,"y":170,"label":"blk[0]","size":14,"anchor":"start"},"lb2":{"shape":"text","x":8,"y":188,"label":"在誰手上","size":13,"anchor":"start"},"m1":{"shape":"bar","x":86,"y":54,"w":34,"h":28,"tone":"accent","label":"執行"},"m2":{"shape":"bar","x":168,"y":54,"w":82,"h":28,"tone":"accent","label":"執行"},"m3":{"shape":"bar","x":330,"y":54,"w":52,"h":28,"tone":"accent","label":"執行"},"w1":{"shape":"bar","x":120,"y":104,"w":48,"h":28,"tone":"accent","label":"執行"},"w2":{"shape":"bar","x":168,"y":104,"w":82,"h":28,"tone":"warn","label":"等待"},"w3":{"shape":"bar","x":250,"y":104,"w":80,"h":28,"tone":"accent","label":"執行"},"b1":{"shape":"bar","x":86,"y":178,"w":164,"h":28,"label":"main"},"b2":{"shape":"bar","x":250,"y":178,"w":132,"h":28,"label":"slab_wait"},"v":{"shape":"vline","x":250,"y":116,"h":180},"free":{"shape":"text","x":250,"y":14,"label":"main 歸還 blk[0]","size":14},"s":{"shape":"text","x":168,"y":136,"label":"借不到，睡著","size":13}},"edges":{},"hot":["b2"]}},{"type":"p","html":"沒有空檔。區塊從 \u003ccode>main\u003c/code> 手上直接到 \u003ccode>slab_wait\u003c/code> 手上，中間沒有「公開可拿」的時刻，別人搶不到。"},{"type":"conclude","html":"池子空而有人在等時，歸還的區塊直接交給排頭，借出數量維持 4。","proof":"序列埠 \u003ccode>slab_wait: freed=0x20001e10 waiter_got=0x20001e10 used=4\u003c/code>"}]}],"minutes":6,"prev":{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html","ready":true},"nextCh":{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html","ready":true},"toc":[{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html"},{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html"},{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html"},{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html"},{"n":5,"title":"要的時候切開，還的時候合併","href":"05-split-merge.html"},{"n":6,"title":"要不到就睡覺（大完結）","href":"06-k-heap.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 15:08","config":{"path":"~/zephyrproject/build-heap-app/zephyr/.config","hash":"f28eba6876bc6b95"},"files":["apps/heap/src/main.c","zephyr/include/zephyr/kernel.h","zephyr/kernel/mem_slab.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B13 (qemu_cortex_m3 / apps/heap)、B2 (samples/basic/sys_heap)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

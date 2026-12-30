@@ -1,5 +1,59 @@
 // 第 1 回：兩個 CPU，各記各的帳
-const { P, r, APP, KS, SMP, INIT, INL, PREP, ASMP } = require('./lib');
+const { P, T, L, R, r, APP, KS, SMP, INIT, INL, PREP, ASMP } = require('./lib');
+
+const TP = { type: 'tree', id: 'tp', title: '同一份程式，兩個 CPU 走到不同的格子',
+  alt: 'arch_curr_cpu 只有一份程式。CPU0 的 tpidrro_el0 指向 cpus[0]，裡面的 current 是 low。CPU1 的 tpidrro_el0 指向 cpus[1]，裡面的 current 是 waker',
+  width: 390, height: 316,
+  legend: 'current 是 waker 正要叫醒別人那一刻的 GDB 實測值。兩個 tpidrro_el0 名字相同，是兩個不同的暫存器。',
+  items: {
+    fn: { shape: 'box', x: 195, y: 30, w: 230, h: 48, label: 'arch_curr_cpu()', sub: '兩個 CPU 執行同一份程式' },
+    c0: { shape: 'box', x: 100, y: 134, w: 176, h: 84 }, c0t: T(100, 107, 'CPU0'),
+    c1: { shape: 'box', x: 290, y: 134, w: 176, h: 84 }, c1t: T(290, 107, 'CPU1'),
+    r0: { shape: 'box', x: 100, y: 146, w: 150, h: 44, label: 'tpidrro_el0', sub: '自己的暫存器', tone: 'accent' },
+    r1: { shape: 'box', x: 290, y: 146, w: 150, h: 44, label: 'tpidrro_el0', sub: '自己的暫存器', tone: 'accent' },
+    mem: { shape: 'box', x: 195, y: 262, w: 374, h: 92 }, mt: T(195, 230, '共用記憶體'),
+    k0: { shape: 'box', x: 100, y: 272, w: 150, h: 48, label: 'cpus[0]', sub: 'current = low', tone: 'ok' },
+    k1: { shape: 'box', x: 290, y: 272, w: 150, h: 48, label: 'cpus[1]', sub: 'current = waker', tone: 'ok' },
+  },
+  edges: { f0: { from: 'fn', to: 'c0' }, f1: { from: 'fn', to: 'c1' }, a0: { from: 'r0', to: 'k0' }, a1: { from: 'r1', to: 'k1' } } };
+
+const BOOT = { type: 'timeline', id: 'boot', title: 'CPU1 先到，也要等起跑旗標才能挑人',
+  alt: 'CPU0 先準備 cpus[1]，再讓 CPU1 上電並等它回報。CPU1 做完自己的初始化後回報，接著在 cpu_start_flag 前打轉。CPU0 把旗標設成 1，CPU1 才開始挑執行緒',
+  width: 390, height: 236,
+  legend: '順序依原始碼，沒有量時間，長度不按比例。',
+  items: {
+    on: { shape: 'vline', x: 158, y: 118, h: 172 }, ont: T(158, 18, '上電'),
+    rd: { shape: 'vline', x: 244, y: 118, h: 172 }, rdt: T(244, 18, 'CPU1 回報'),
+    go: { shape: 'vline', x: 304, y: 118, h: 172, tone: 'accent' }, got: T(304, 222, 'cpu_start_flag = 1', { tone: 'accent' }),
+    l0: T(8, 66, 'CPU0', L), l1: T(8, 142, 'CPU1', L),
+    init: { shape: 'bar', x: 54, y: 66, w: 104, h: 32, label: '準備 cpus[1]' },
+    wait: { shape: 'bar', x: 158, y: 66, w: 86, h: 32, label: '等回報', tone: 'warn' },
+    set: { shape: 'bar', x: 244, y: 66, w: 60, h: 32, label: '設旗標', tone: 'plain' },
+    main: { shape: 'bar', x: 304, y: 66, w: 80, h: 32, label: '往 main', tone: 'ok' },
+    off: { shape: 'bar', x: 54, y: 142, w: 104, h: 32, label: '還沒上電', tone: 'mute' },
+    c1: { shape: 'bar', x: 158, y: 142, w: 86, h: 32, label: '自己初始化' },
+    spin: { shape: 'bar', x: 244, y: 142, w: 60, h: 32, label: '打轉', tone: 'warn' },
+    sw: { shape: 'bar', x: 304, y: 142, w: 80, h: 32, label: '挑執行緒', tone: 'ok' },
+  }, edges: {}, hot: ['spin'] };
+
+const box = (x, y, label, sub, tone = 'plain') => ({ shape: 'box', x, y, w: 104, h: 48, label, sub, tone });
+const RQ = { type: 'anim', id: 'rq', title: '上場的人先離開清單，另一個 CPU 才不會挑到同一個',
+  alt: 'A 上場後如果還留在清單裡，CPU1 也會挑到 A，同一個執行緒在兩個 CPU 上跑。改成上場就離開清單，CPU1 挑到的是 B',
+  width: 390, height: 270,
+  legend: 'A、B 和優先級是舉例，數字小的重要。挑人時要先拿 _sched_spinlock，圖中省略。',
+  items: {
+    q: { shape: 'box', x: 195, y: 70, w: 300, h: 100 }, qt: T(195, 34, 'ready_q（全系統一份）'),
+    c0: { shape: 'box', x: 100, y: 212, w: 150, h: 100 }, c0t: T(100, 176, 'CPU0 正在跑'),
+    c1: { shape: 'box', x: 290, y: 212, w: 150, h: 100 }, c1t: T(290, 176, 'CPU1 正在跑'),
+    A: box(125, 82, 'A', '優先級 5', 'accent'), B: box(265, 82, 'B', '優先級 6'),
+    A0: box(100, 224, 'A', '優先級 5', 'accent'), A1: box(290, 224, 'A', '同一個！', 'red'),
+  }, edges: {}, hidden: ['A0', 'A1'],
+  steps: [
+    { say: '清單裡有 A 和 B，兩個 CPU 都剛好要挑人。', hot: ['A', 'B'] },
+    { say: '先看錯的做法：CPU0 開始跑 A，但 A 還留在清單裡。', show: ['A0'], hot: ['A', 'A0'] },
+    { say: 'CPU1 來挑，清單裡最重要的還是 A。同一個執行緒在兩個 CPU 上同時跑，出錯了。', show: ['A1'], hot: ['A1'] },
+    { say: '重來，照 SMP 的規則：CPU0 挑到 A，就先把 A 從清單拿掉，再讓它上場。', hide: ['A1', 'A'], hot: ['A0'] },
+    { say: 'CPU1 來挑，清單裡最重要的變成 B。B 也離開清單，在 CPU1 上場。', set: { B: { x: 290, y: 224 } }, hot: ['B'] } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 1 })
   // ── 1 ────────────────────────────────────────────────
@@ -71,27 +125,22 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   .p('AArch64 的每個 CPU 有一組自己的<b>系統暫存器</b>（不是一般的 x0–x30，要用 <code>mrs</code> 指令讀、<code>msr</code> 指令寫）。其中 <code>tpidrro_el0</code> 本身沒有固定用途，讓作業系統放自己想放的值。Zephyr 在 CPU0 開機時放入 <code>cpus[0]</code> 的位址：')
   .code({
     file: PREP, fn: 'FUNC_NORETURN void z_prep_c(void)', from: 'soc_prep_hook();', to: 'arch_bss_zero();',
-    focus: { w: { has: 'write_tpidrro_el0((uintptr_t)&_kernel.cpus[0]);', refs: ['t-0'] } },
+    focus: { w: { has: 'write_tpidrro_el0((uintptr_t)&_kernel.cpus[0]);', refs: ['tp-r0', 'tp-k0'] } },
   })
   .p('CPU1 走自己的入口 <code>arch_secondary_cpu_init</code>，做同樣的事，只是放的是 <code>cpus[1]</code>：')
   .code({
     file: ASMP, fn: 'FUNC_NORETURN void arch_secondary_cpu_init(void)', from: 'int cpu_num = arm64_cpu_boot_params.cpu_num;', to: 'write_tpidrro_el0((uintptr_t)&_kernel.cpus[cpu_num]);',
-    focus: { w: { has: 'write_tpidrro_el0((uintptr_t)&_kernel.cpus[cpu_num]);', refs: ['t-1'] } },
+    focus: { w: { has: 'write_tpidrro_el0((uintptr_t)&_kernel.cpus[cpu_num]);', refs: ['tp-r1', 'tp-k1'] } },
   })
   .p('之後「我是誰」只要讀這個暫存器：')
   .code({
     file: INL, fn: 'static ALWAYS_INLINE _cpu_t *arch_curr_cpu(void)',
-    focus: { rd: { has: 'return (_cpu_t *)(read_tpidrro_el0() & TPIDRROEL0_CURR_CPU);', refs: ['t-0', 't-1'] } },
+    focus: { rd: { has: 'return (_cpu_t *)(read_tpidrro_el0() & TPIDRROEL0_CURR_CPU);', refs: ['tp-r0', 'tp-r1'] } },
     note: '<code>&amp;</code> 是把暫存器裡同時存放的其他小欄位濾掉，只留位址。',
   })
-  .fig({
-    type: 'table', id: 'tp', title: '兩顆 CPU 執行同一條 mrs 指令',
-    cols: ['執行的 CPU', 'tpidrro_el0 讀到的位址'],
-    rows: [
-      { id: 't-0', cells: ['CPU0', '<code>&amp;_kernel.cpus[0]</code>'] },
-      { id: 't-1', cells: ['CPU1', '<code>&amp;_kernel.cpus[1]</code>'] },
-    ],
-  })
+  .p('下圖由上往下看：程式只有一份，從哪裡開始變成兩條路？')
+  .fig(TP)
+  .p(`分岔點是${r('tp-r0', '每個 CPU 自己的 <code>tpidrro_el0</code>')}。它在開機時各寫一次，之後同一行程式在 CPU0 上走到 ${r('tp-k0', '<code>&amp;_kernel.cpus[0]</code>')}，在 CPU1 上走到 ${r('tp-k1', '<code>&amp;_kernel.cpus[1]</code>')}。`)
   .aside('核心裡常寫的 <code>_current_cpu</code> 是 <code>arch_curr_cpu()</code> 加一個檢查：呼叫端必須處在「不會被搬到別的 CPU」的狀態（例如中斷關著）。否則剛讀到位址就被換到另一個 CPU，拿到的是別人的格子。', { kind: 'deep', title: '進階（可跳過）：_current_cpu 為什麼要求關中斷' })
   .conclude('每個 CPU 的 tpidrro_el0 指向自己的 _kernel.cpus[] 格子，arch_curr_cpu() 讀它就知道自己是誰。',
     { proof: 'GDB 分別在 CPU0、CPU1 上讀 <code>$TPIDRRO_EL0</code>，位址部分等於 <code>&amp;_kernel.cpus[0]</code>、<code>&amp;_kernel.cpus[1]</code>' })
@@ -105,24 +154,18 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     file: SMP, fn: 'void z_smp_init(void)',
     skip: [['/*', '*/'], ['/* Let loose', '*/']],
     focus: {
-      clr: { has: '(void)atomic_clear(&cpu_start_flag);', refs: ['b-wait'] },
-      init: { has: 'z_init_cpu(i);', refs: ['b-init'] },
-      start: { has: 'start_cpu(i, NULL);', refs: ['b-on'] },
-      go: { has: '(void)atomic_set(&cpu_start_flag, 1);', refs: ['b-go'] },
+      clr: { has: '(void)atomic_clear(&cpu_start_flag);', refs: ['boot-spin'] },
+      init: { has: 'z_init_cpu(i);', refs: ['boot-init'] },
+      start: { has: 'start_cpu(i, NULL);', refs: ['boot-wait'] },
+      go: { has: '(void)atomic_set(&cpu_start_flag, 1);', refs: ['boot-set'] },
     },
   })
-  .p(`${r('b-init', '<code>z_init_cpu(1)</code>')} 建好 CPU1 的 idle 執行緒和中斷堆疊；${r('b-on', '<code>start_cpu</code>')} 透過韌體介面 <b>PSCI</b>（ARM 規定的開關 CPU 的呼叫方式）讓 CPU1 上電。CPU1 上電後先停在 <code>cpu_start_flag</code> 前面打轉，等所有 CPU 都到齊，${r('b-go', 'CPU0 把旗標設成 1')} 才一起開始排程。`,
+  .p(`${r('boot-init', '<code>z_init_cpu(1)</code>')} 建好 CPU1 的 idle 執行緒和中斷堆疊；${r('boot-on', '<code>start_cpu</code>')} 透過韌體介面 <b>PSCI</b>（ARM 規定的開關 CPU 的呼叫方式）讓 CPU1 上電。CPU1 上電後先停在 <code>cpu_start_flag</code> 前面打轉，等所有 CPU 都到齊，${r('boot-go', 'CPU0 把旗標設成 1')} 才一起開始排程。`,
     { cite: [[ASMP, 'if (pm_cpu_on(cpu_mpid, (uint64_t)&__start)) {'], [SMP, 'wait_for_start_signal(&cpu_start_flag);']] })
-  .fig({
-    type: 'chain', id: 'boot', items: [
-      { id: 'b-wait', fn: 'atomic_clear(&cpu_start_flag)', depth: 0, note: 'CPU0：先把起跑旗標放下' },
-      { id: 'b-init', fn: 'z_init_cpu(1)', depth: 0, note: 'CPU0：idle 執行緒、id、中斷堆疊' },
-      { id: 'b-on', fn: 'arch_cpu_start()', depth: 0, note: 'CPU0：PSCI 上電，等 CPU1 回報' },
-      { id: 'b-c1', fn: 'arch_secondary_cpu_init()', depth: 1, note: 'CPU1：寫 tpidrro_el0、開中斷控制器' },
-      { id: 'b-go', fn: 'atomic_set(&cpu_start_flag, 1)', depth: 0, note: 'CPU0：起跑', cls: 'hot' },
-      { id: 'b-sw', fn: 'z_swap_unlocked()', depth: 1, note: 'CPU1：第一次挑執行緒' },
-    ],
-  })
+  .p('下圖把兩個 CPU 上下對齊。看 CPU1 做完自己的初始化之後，為什麼還不能挑人：')
+  .fig(BOOT)
+  .p(`CPU1 的「自己初始化」是 <code>arch_secondary_cpu_init()</code>：寫 <code>tpidrro_el0</code>、開中斷控制器。回報之後，它在${r('boot-spin', '打轉')}，要等 CPU0 設好旗標，才呼叫 <code>z_swap_unlocked()</code> 第一次挑執行緒。`,
+    { cite: [[SMP, '(void)atomic_set(&ready_flag, 1);'], [SMP, 'z_swap_unlocked();']] })
   .conclude('CPU0 在 main 之前把 CPU1 上電並建好 cpus[1]，兩邊用 cpu_start_flag 對齊後，CPU1 才開始挑執行緒。',
     { proof: '序列埠先印 <code>Secondary CPU core 1 (MPID:0x1) is up</code>，之後才有 <code>main</code> 的輸出', cite: [INIT, 'z_smp_init();'] })
 
@@ -132,6 +175,9 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     problem: '上面把「目前的執行緒」分成兩份。那「可以跑的執行緒」清單（ready queue，Ch5）要不要也分成兩份？這會決定第 4、5 回的叫醒方式。' })
   .p('在 B17，答案是不分。<code>struct z_kernel</code> 裡的 <code>ready_q</code> 只有一個，放在 <code>cpus[]</code> 外面。兩個 CPU 從同一份清單挑人。')
   .p('共用清單帶來一個單核沒有的問題：CPU0 正在跑的執行緒如果還留在清單裡，CPU1 可能把它也挑走，同一個執行緒就會在兩個 CPU 上同時跑。所以 SMP 的規則是：<b>正在跑的執行緒不放在清單裡</b>。')
+  .p('下圖先走一次沒有這條規則的樣子，再走一次有規則的樣子。看 CPU1 來挑的時候，清單裡還有誰：')
+  .fig(RQ)
+  .p('被換下、但還想跑的執行緒，要等換人的時候才放回清單。程式用這個判斷擋住「正在跑的人」：')
   .code({
     file: 'zephyr/kernel/include/run_q.h', fn: 'static inline bool should_queue_thread(struct k_thread *thread)',
     focus: { q: { has: 'return !IS_ENABLED(CONFIG_SMP) || (thread != _current);', refs: ['q-run'] } },

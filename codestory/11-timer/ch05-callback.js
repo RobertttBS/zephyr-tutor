@@ -1,6 +1,43 @@
 // 第 5 回：到期之後：回呼、週期與等待
-const { P, r, APP, TO, TM, CLK } = require('./common.js');
+const { P, r, APP, TO, TM, CLK, T, L, axis } = require('./common.js');
 const K = 'zephyr/include/zephyr/kernel.h';
+
+// 補圖
+const Z = axis(18, 25, 50, 28), F = axis(18, 25, 156, 28), s14 = { size: 14 };
+const cb = (ax, t, y, h) => ({ shape: 'bar', x: ax.at(t) + 1, y, w: 11, h, tone: 'warn' });
+const DRIFT = { type: 'timeline', id: 'drift', title: '先排下一次，回呼多久都不會拖慢週期',
+  alt: '上排在第 4、7、10 格到期，下一次排在第 13 格，間隔都是 3。下排假設回呼做完才排，變成第 4、8、12 格到期，一次比一次晚', width: 390, height: 208,
+  legend: '橘色是回呼在跑，半格長是舉例。虛線是排好、還沒到的下一次。上排的 4、7、10 是 GDB 量的，下排是假設，不是 Zephyr 的做法。',
+  items: {
+    t1: L(18, 20, 'Zephyr：先排下一次，再跑回呼'),
+    a1: Z.seg(0, 4, '4', { tone: 'ok' }), a2: Z.seg(4, 7, '3', { tone: 'ok' }), a3: Z.seg(7, 10, '3', { tone: 'ok' }), a4: Z.seg(10, 13, '3', { tone: 'mute' }),
+    k1: cb(Z, 4, 74, 12), k2: cb(Z, 7, 74, 12), k3: cb(Z, 10, 74, 12),
+    p1: T(Z.at(4), 94, '4', s14), p2: T(Z.at(7), 94, '7', s14), p3: T(Z.at(10), 94, '10', s14), p4: T(Z.at(13), 94, '13', s14),
+    t2: L(18, 126, '假設：回呼做完，才從那時起算'),
+    b1: F.seg(0, 4, '4'), c1: cb(F, 4, 156, 28), b2: F.seg(4.5, 8, '3.5'), c2: cb(F, 8, 156, 28), b3: F.seg(8.5, 12, '3.5'), c3: cb(F, 12, 156, 28),
+    q1: T(F.at(4), 188, '4', s14), q2: T(F.at(8), 188, '8（慢 1）', { size: 14, tone: 'red' }), q3: T(F.at(12), 188, '12（慢 2）', { size: 14, tone: 'red' }),
+  }, edges: {}, hot: [] };
+
+const room = x => ({ shape: 'box', x, y: 142, w: 116, h: 64 });
+const SYN = { type: 'anim', id: 'syn', title: '計時器到期，順手叫醒在等它的執行緒',
+  alt: 'main 呼叫 k_timer_status_sync 後掛到 tm_sync 的 wait_q 睡著。到期函式把次數加 1，取出 main 放回 ready queue。中斷結束後 main 繼續跑', width: 390, height: 236,
+  legend: 'thread_state 和 status 是 GDB 量的，最後歸零依原始碼。程式碼節錄自 2 個函式。',
+  code: { cite: TM, lines: ['if (result == 0U) {', '(void)z_pend_curr(&timer_lock, key, &timer->wait_q, K_FOREVER);', 'timer_count_inc(timer);', 'z_sched_ready_locked(thread);', 'result = timer_count(timer);'] },
+  items: {
+    tm: { shape: 'box', x: 100, y: 34, w: 184, h: 48, label: 'tm_sync', sub: '計時中，次數 0' },
+    hd: { shape: 'box', x: 295, y: 34, w: 170, h: 48, label: '到期函式', sub: '在 SysTick 中斷裡跑', tone: 'accent' },
+    rC: room(70), rW: room(195), rR: room(320),
+    tC: T(70, 98, 'CPU', s14), tW: T(195, 98, 'tm_sync 的 wait_q', s14), tR: T(320, 98, 'ready queue', s14),
+    idle: { shape: 'box', x: 70, y: 142, w: 92, h: 44, label: 'idle' },
+    main: { shape: 'box', x: 70, y: 142, w: 92, h: 44, label: 'main', sub: '執行中', tone: 'accent' },
+    st: L(12, 198, 'status = 0x80000000', s14), ts: L(12, 220, 'main 的 thread_state = 0x02', s14),
+  }, edges: {}, hidden: ['hd', 'idle', 'ts'],
+  steps: [
+    { say: 'main 啟動 20 ms 的 tm_sync，再呼叫 k_timer_status_sync。次數是 0，表示還沒到期過。', line: 0, hot: ['tm', 'main'] },
+    { say: 'main 掛到 tm_sync 的 wait_q 上睡著，CPU 換 idle 跑。', line: 1, show: ['idle', 'ts'], set: { main: { x: 195, sub: 'PENDING', tone: 'warn' } }, hot: ['main'] },
+    { say: '到期了，中斷裡執行到期函式。tm_sync 只響一次，所以不再計時，次數加 1。', line: 2, show: ['hd'], set: { tm: { sub: '不再計時，次數 1' }, st: { label: 'status = 0x1' } }, hot: ['tm', 'st'] },
+    { say: '到期函式取出 wait_q 的排頭 main，放回 ready queue。main 可以跑了，但還沒輪到它。', line: 3, set: { main: { x: 320, sub: 'QUEUED', tone: 'ok' }, ts: { label: 'main 的 thread_state = 0x80' } }, hot: ['main', 'ts'] },
+    { say: '中斷結束，排程器換 main 跑。它從睡著的那一行往下走，讀到次數 1，再把次數歸零。', line: 4, hide: ['hd', 'idle', 'ts'], set: { main: { x: 70, sub: '執行中', tone: 'accent' }, tm: { sub: '不再計時，次數 0' }, st: { label: 'status = 0x0' } }, hot: ['main', 'tm'] } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，SysTick 中斷把到期的節點摘下來，呼叫節點裡的 <code>fn</code>。<code>k_timer</code> 的節點，<code>fn</code> 指向 <code>z_timer_expiration_handler</code>。')
@@ -65,6 +102,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     title: '30 ms 的週期計時器',
     focus: { st: { has: 'k_timer_start(&tm_period, K_MSEC(30), K_MSEC(30));', refs: ['g-1'] } },
   })
+  .p('下圖比較兩種做法，看到期的格數有沒有越差越多：')
+  .fig(DRIFT)
+  .p('下排的回呼在第 4.5 格做完，從那時起要等滿 3 格，得等到第 8 格的格線。每次都多出來的 1 格會累積。上排從「應該到期的那一格」加 3，回呼多久都不影響。')
   .fig({
     type: 'table', id: 'per', title: '回呼執行時看到的狀態（GDB，B12）',
     cols: ['第幾次', '第幾個 tick', 'status', 'tm_period 重排後自己的 dticks'],
@@ -88,30 +128,24 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     end: 'SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_timer, status_sync, timer, result);',
     title: '等待的一方（節錄）',
     focus: {
-      r0: { has: 'if (result == 0U) {', refs: ['w-1'] },
-      pd: { has: '(void)z_pend_curr(&timer_lock, key, &timer->wait_q, K_FOREVER);', refs: ['w-1'] },
+      r0: { has: 'if (result == 0U) {', refs: ['syn-main'] },
+      pd: { has: '(void)z_pend_curr(&timer_lock, key, &timer->wait_q, K_FOREVER);', refs: ['syn-main'] },
     },
   })
-  .p(`次數是 0（啟動或上次讀取之後還沒到期過），而且還在計時，就用 Ch7 第 5 回的 <code>z_pend_curr</code> 睡到 <code>wait_q</code> 上，${r('w-1', '狀態變成 PENDING')}。叫醒的一方在到期函式的後半：`, { cite: [TM, '/* Arm the timer and reset its expiry count. */'] })
+  .p(`次數是 0（啟動或上次讀取之後還沒到期過），而且還在計時，就用 Ch7 第 5 回的 <code>z_pend_curr</code> 睡到 <code>wait_q</code> 上，${r('syn-main', '狀態變成 PENDING')}。叫醒的一方在到期函式的後半：`, { cite: [TM, '/* Arm the timer and reset its expiry count. */'] })
   .code({
     file: TM, fn: 'void z_timer_expiration_handler(struct _timeout *t)',
     from: 'LOCK_SCHED_SPINLOCK {', to: 'z_sched_ready_locked(thread);',
     title: '叫醒的一方（節錄）',
     focus: {
-      h: { has: 'thread = z_waitq_head_locked(&timer->wait_q);', refs: ['w-2'] },
-      u: { has: 'unpend_thread_no_timeout(thread);', refs: ['w-2'] },
-      rd: { has: 'z_sched_ready_locked(thread);', refs: ['w-2'] },
+      h: { has: 'thread = z_waitq_head_locked(&timer->wait_q);', refs: ['syn-main'] },
+      u: { has: 'unpend_thread_no_timeout(thread);', refs: ['syn-main'] },
+      rd: { has: 'z_sched_ready_locked(thread);', refs: ['syn-main'] },
     },
   })
-  .p(`${r('w-2', '取 wait queue 排頭、移出、放回 ready queue')}。中斷結束時排程器再決定換不換人。`)
-  .fig({
-    type: 'table', id: 'syn', title: 'main 等 20 ms 的計時器（GDB，B12）',
-    cols: ['時刻', 'main 的 thread_state', 'status'],
-    rows: [
-      { id: 'w-1', cells: ['睡下去之後', '<code>0x02</code> PENDING（在 wait_q 上）', '0x80000000（計時中，次數 0）'] },
-      { id: 'w-2', cells: ['到期函式返回後', '<code>0x80</code> QUEUED（回到 ready queue）', '0x1（不再計時，次數 1）'], cls: 'ok' },
-    ],
-  })
+  .p(`${r('syn-main', '取 wait queue 排頭、移出、放回 ready queue')}。中斷結束時排程器再決定換不換人。main 等的是 20 ms 的計時器，看它在三個地方之間怎麼移動：`)
+  .fig(SYN)
+  .p('叫醒 main 的不是你的回呼，而是到期函式本身。所以 <code>tm_sync</code> 沒有設回呼（給的是 <code>NULL</code>），main 照樣會醒。')
   .conclude('status_sync 讓執行緒睡在計時器的 wait_q 上，到期函式取出它、放回 ready queue。',
     { proof: 'GDB：<code>main state=0x2 waiter is main=1</code>，到期後 <code>main state=0x80 status=0x1</code>（<code>verify/ch11-period.gdb</code>）；輸出 <code>sync: count=1 at=3</code>' })
 

@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"next":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"viz":[{"title":"Ch9 記憶體配置入門：切蛋糕、記帳、合併","href":"../../codeviz/09-heap/intro.html"},{"title":"Ch9 總覽：借一段、切開、歸還、合併","href":"../../codeviz/09-heap/overview.html"},{"title":"Ch9 細看：chunk 怎麼切開、怎麼合併","href":"../../codeviz/09-heap/split-merge.html"}]},"lab":null,"series":{"title":"Ch9：記憶體配置器與物件池","subtitle":"沒有 MMU 時，核心怎麼在有限的步數內找到可用的空間？","count":6},"n":3,"title":"大小可變時，怎麼記帳","predict":{"q":"256 B 的陣列交給 sys_heap，一次最多能要到幾個位元組？","a":"196。管理資料、結尾記號和 chunk 自己的表頭都要從這 256 B 裡扣。"},"goal":"看懂 sys_heap 怎麼把一塊普通的位元組陣列分成可以辨認的 chunk。","done":"heap_mem 開頭 48 B 是管理資料，接著是一塊 200 B 的空 chunk 和一個結尾記號；每個 chunk 的前 4 B 記著自己和左鄰居的大小。","question":null,"recall":"上回說到，\u003ccode>k_mem_slab\u003c/code> 把記憶體切成同樣大小的格子，借和還都只改串列頭，但大小不能選。現在回到可以借任意大小的 \u003ccode>sys_heap\u003c/code>。","next":"借的時候要找一塊夠大的空 chunk。最笨的方法是從頭走到尾，但那樣 chunk 越多就越慢。下一回看 sys_heap 怎麼分組。","verify":"\u003cp>執行 \u003ccode>verify/ch09-frag.gdb\u003c/code>，step 0 和 step 1 應該是：\u003c/p>\u003col>\u003cli>\u003ccode>end=31 free=196\u003c/code>，\u003ccode>[c0 size=6 used=1 left=0] [c6 size=25 used=0 left=6]\u003c/code>。\u003c/li>\u003cli>借出 A 後：\u003ccode>[c6 size=6 used=1] [c12 size=19 used=0]\u003c/code>，原本的大塊被切開了。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"把一個普通陣列變成 heap","goal":"知道 sys_heap 自己的資料放在哪裡。","problem":"使用者只給一塊位元組陣列和它的大小。「哪裡空著、哪裡借出去了」這些資料要存在某個地方，但 heap 不能再跟別人借記憶體。","lead":null,"blocks":[{"type":"p","html":"Zephyr 的現成範例 \u003ccode>samples/basic/sys_heap\u003c/code>（\u003ccode>B2\u003c/code>）是最短的用法："},{"type":"code","file":"zephyr/samples/basic/sys_heap/src/main.c","abs":"~/zephyrproject/zephyr/samples/basic/sys_heap/src/main.c","title":"int main(void)","start":21,"end":51,"lines":[{"n":27,"t":"    sys_heap_init(&heap, heap_mem, HEAP_SIZE);","off":false},{"gap":1},{"n":29,"t":"","off":false},{"n":30,"t":"    p = sys_heap_alloc(&heap, 150);","off":false},{"gap":1},{"n":32,"t":"","off":false},{"n":33,"t":"    p = sys_heap_realloc(&heap, p, 100);","off":false},{"gap":1},{"n":35,"t":"","off":false},{"n":36,"t":"    sys_heap_free(&heap, p);","off":false}],"focus":{},"note":"\u003ccode>HEAP_SIZE\u003c/code> 是 256。\u003ccode>realloc\u003c/code> 是「把借到的這塊改成別的大小」。"},{"type":"p","html":"\u003ccode>struct sys_heap\u003c/code> 本身幾乎是空的：真正有用的只有一個指向陣列內部的指標。整個 heap 的管理資料（\u003ccode>struct z_heap\u003c/code>）就\u003cb>放在陣列的最前面\u003c/b>。每塊空間自己的大小和「有沒有借出去」不在這裡，而是寫在那塊空間的開頭（本回第 3 節）。","cite":[{"file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","has":"SIZE_AND_USED: the total size (including header) of the chunk in","line":50,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/sys/sys_heap.h","abs":"~/zephyrproject/zephyr/include/zephyr/sys/sys_heap.h","title":"struct sys_heap","start":61,"end":68,"lines":[{"n":61,"t":"struct sys_heap {","off":false},{"n":62,"t":"    struct z_heap *heap;","off":false,"k":"h","refs":["z-h"],"state":null},{"n":63,"t":"    void *init_mem;","off":false},{"n":64,"t":"    size_t init_bytes;","off":false},{"n":65,"t":"#ifdef CONFIG_SYS_HEAP_KASAN","off":false},{"n":66,"t":"    struct sys_bitarray *kasan_ba;","off":true},{"n":67,"t":"#endif","off":false},{"n":68,"t":"};","off":false}],"focus":{"h":62},"note":"\u003ccode>init_mem\u003c/code>、\u003ccode>init_bytes\u003c/code> 只給靜態宣告暫存參數用（第 6 回）。"},{"type":"code","file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","title":"struct z_heap","start":134,"end":150,"lines":[{"n":134,"t":"struct z_heap {","off":false},{"n":135,"t":"    chunkid_t chunk0_hdr[2];","off":false},{"n":136,"t":"    chunkid_t end_chunk;","off":false,"k":"e","refs":["z-e"],"state":null},{"n":137,"t":"    uint32_t avail_buckets;","off":false,"k":"a","refs":["z-a"],"state":null},{"n":138,"t":"#ifdef CONFIG_SYS_HEAP_RUNTIME_STATS","off":false,"k":"s","refs":["z-s"],"state":null},{"n":139,"t":"    size_t free_bytes;","off":false},{"n":140,"t":"    size_t allocated_bytes;","off":false},{"n":141,"t":"    size_t max_allocated_bytes;","off":false},{"n":142,"t":"#endif","off":false},{"n":143,"t":"#ifdef CONFIG_SYS_HEAP_CANARIES_RANDOM","off":false},{"n":144,"t":"    uint32_t canary_base;","off":true},{"n":145,"t":"#endif","off":false},{"n":146,"t":"#ifdef CONFIG_SYS_HEAP_THREAD_STATS","off":false},{"n":147,"t":"    struct z_heap_stats *stats;","off":true},{"n":148,"t":"#endif","off":false},{"n":149,"t":"    struct z_heap_bucket buckets[];","off":false,"k":"b","refs":["z-b"],"state":null},{"n":150,"t":"};","off":false}],"focus":{"e":136,"a":137,"s":138,"b":149},"note":null},{"type":"fig","fig":{"type":"struct","id":"z","name":"heap_mem 開頭的 struct z_heap（heap 大小 256 B）","fields":[{"id":"z-h","name":"chunk0_hdr[2]","type":"8 B","val":"表頭","note":"讓管理資料本身看起來像一個 chunk"},{"id":"z-e","name":"end_chunk","type":"4 B","val":"31","note":"陣列共 31 單位","cls":"hot"},{"id":"z-a","name":"avail_buckets","type":"4 B","val":"0x10","note":"第 4 回"},{"id":"z-s","name":"free / allocated / max","type":"12 B","val":"196 / 0 / 0","note":"統計，開了 RUNTIME_STATS 才有"},{"id":"z-b","name":"buckets[5]","type":"20 B","val":"…","note":"第 4 回"}],"caption":"共 48 B。buckets 的個數由 heap 大小決定，所以 \u003ccode>sizeof(struct z_heap)\u003c/code> 不含它：28 B，再加 5 個 bucket 的 20 B。"}},{"type":"conclude","html":"sys_heap 把管理用的 struct z_heap 放在使用者陣列的最前面，外面的 struct sys_heap 只留一個指標指過去。","proof":"GDB：\u003ccode>&heap_mem\u003c/code> 和 \u003ccode>lab_sys_heap.heap\u003c/code> 同為 \u003ccode>0x20000250\u003c/code>，\u003ccode>sizeof(struct z_heap)=28\u003c/code>（\u003ccode>verify/ch09-frag.gdb\u003c/code>）"}]},{"title":"用 8 個位元組當一格","goal":"知道 chunk 是什麼，以及初始化後陣列裡有哪三段。","problem":"如果用位元組記每段的位置和長度，要用比較大的整數，也會出現歪掉的位址。需要一個固定的小單位，並且讓整個陣列從頭到尾都分得清楚誰是誰。","lead":null,"blocks":[{"type":"p","html":"\u003ccode>sys_heap\u003c/code> 把陣列切成 8 B 的\u003cb>單位\u003c/b>（\u003ccode>CHUNK_UNIT\u003c/code>）。連續幾個單位組成一段，叫做 \u003cb>chunk\u003c/b>。chunk 用它起點的單位編號當名字（\u003ccode>chunkid_t\u003c/code>），所以第 6 號 chunk 從陣列的第 48 個位元組開始。","cite":[{"file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","has":"#define CHUNK_UNIT 8U","line":68,"approx":null}]},{"type":"code","file":"zephyr/lib/heap/heap.c","abs":"~/zephyrproject/zephyr/lib/heap/heap.c","title":"sys_heap_init（節錄）","start":834,"end":932,"lines":[{"n":877,"t":"    int nb_buckets = bucket_idx(h, heap_sz) + 1;","off":false},{"n":878,"t":"    chunksz_t chunk0_size =","off":false},{"n":879,"t":"        chunksz(sizeof(struct z_heap) + nb_buckets * sizeof(struct z_heap_bucket)) +","off":false},{"n":880,"t":"        CHUNK_TRAILER_SIZE;","off":false},{"n":881,"t":"","off":false},{"gap":7},{"n":889,"t":"","off":false},{"gap":21},{"n":911,"t":"    set_chunk_size(h, 0, chunk0_size);","off":false,"k":"c0","refs":["i-h"],"state":null},{"n":912,"t":"    set_left_chunk_size(h, 0, 0);","off":false},{"n":913,"t":"    set_chunk_used(h, 0, true);","off":false},{"gap":3},{"n":917,"t":"","off":false},{"n":918,"t":"    /* chunk containing the free heap */","off":false},{"n":919,"t":"    set_chunk_size(h, chunk0_size, heap_sz - chunk0_size);","off":false,"k":"fr","refs":["i-big"],"state":null},{"n":920,"t":"    set_left_chunk_size(h, chunk0_size, chunk0_size);","off":false},{"n":921,"t":"","off":false},{"n":922,"t":"    /* the end marker chunk */","off":false},{"n":923,"t":"    set_chunk_size(h, heap_sz, 0);","off":false,"k":"end","refs":["i-end"],"state":null},{"n":924,"t":"    set_left_chunk_size(h, heap_sz, heap_sz - chunk0_size);","off":false},{"n":925,"t":"    set_chunk_used(h, heap_sz, true);","off":false},{"n":926,"t":"","off":false},{"n":927,"t":"    free_list_add(h, chunk0_size);","off":false,"k":"add","refs":["i-big"],"state":null}],"focus":{"c0":911,"fr":919,"end":923,"add":927},"note":null},{"type":"p","html":"初始化做出三段：\u003cspan data-ref=\"i-h\">第 0 號\u003c/span>裝管理資料，標成使用中；\u003cspan data-ref=\"i-big\">一塊大的空 chunk\u003c/span>；陣列尾端一個大小為 0、標成使用中的\u003cspan data-ref=\"i-end\">結尾記號\u003c/span>。頭尾兩個「使用中」的好處在第 5 回：合併時往左右看，永遠不會看到陣列外面。"},{"type":"fig","fig":{"type":"memory","id":"i","title":"256 B 的 heap，初始化後","regions":[{"id":"i-h","label":"chunk 0","sub":"6 單位 · 48 B","w":6,"cls":"info"},{"id":"i-big","label":"chunk 6（空）","sub":"25 單位 · 200 B","w":25,"cls":"free"},{"id":"i-end","label":"結尾","sub":"4 B","w":3,"cls":"info"},{"id":"i-x","label":"用不到","sub":"4 B","w":3,"cls":"dim"}],"caption":"48 + 200 + 4 = 252 B。剩下 4 B 湊不成一個單位。空 chunk 扣掉 4 B 表頭，能給使用者 196 B。"}},{"type":"aside","kind":"deep","html":"結尾記號只需要表頭，所以先扣掉 4 B 再把長度往下捨入到 8 的倍數：(256 − 4) 捨入成 248 B，也就是 31 單位。","limit":null,"title":"進階（可跳過）：31 是怎麼來的"},{"type":"conclude","html":"初始化後是三段：48 B 的管理 chunk、200 B 的空 chunk、結尾記號，使用者最多能拿 196 B。","proof":"\u003ccode>B2\u003c/code> 序列埠 \u003ccode>allocated 0, free 196\u003c/code>；GDB \u003ccode>end_chunk=31\u003c/code>、\u003ccode>[c0 size=6 used=1] [c6 size=25 used=0]\u003c/code>"}]},{"title":"讓每一段都能自我介紹","goal":"只拿到一個使用者指標，就能知道這段多大、左鄰右舍在哪。","problem":"\u003ccode>sys_heap_free(p)\u003c/code> 只給指標，沒有給大小。合併時還要知道左右兩邊是誰。這些資訊必須能從 \u003ccode>p\u003c/code> 直接算出來。","lead":null,"blocks":[{"type":"p","html":"每個 chunk 的開頭有\u003cb>表頭\u003c/b>（header）。本章的 heap 小於 256 KB，表頭是兩個 16 位元的數字，共 4 B：左邊鄰居的大小，以及自己的大小和「使用中」旗標。空的 chunk 另外用緊接著的 4 B 存串列指標。","cite":[{"file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","has":"SIZE_AND_USED: the total size (including header) of the chunk in","line":50,"approx":null}]},{"type":"code","file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","title":"static inline bool chunk_used(struct z_heap *h, chunkid_t c)","start":209,"end":212,"lines":[{"n":209,"t":"static inline bool chunk_used(struct z_heap *h, chunkid_t c)","off":false},{"n":210,"t":"{","off":false},{"n":211,"t":"    return chunk_field(h, c, SIZE_AND_USED) & 1U;","off":false,"k":"u","refs":["k-size"],"state":null},{"n":212,"t":"}","off":false}],"focus":{"u":211},"note":null},{"type":"code","file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","title":"找左右鄰居（節錄）","start":271,"end":278,"lines":[{"n":271,"t":"static inline chunkid_t left_chunk(struct z_heap *h, chunkid_t c)","off":false},{"n":272,"t":"{","off":false},{"n":273,"t":"    return c - chunk_field(h, c, LEFT_SIZE);","off":false,"k":"l","refs":["k-left"],"state":null},{"n":274,"t":"}","off":false},{"n":275,"t":"","off":false},{"n":276,"t":"static inline chunkid_t right_chunk(struct z_heap *h, chunkid_t c)","off":false},{"n":277,"t":"{","off":false},{"n":278,"t":"    return c + chunk_size(h, c);","off":false,"k":"rr","refs":["k-size"],"state":null}],"focus":{"l":273,"rr":278},"note":null},{"type":"p","html":"大小和旗標擠在同一個數字裡：\u003cb>最低位元\u003c/b>是使用中旗標，其餘位元是大小（所以寫入時左移一位）。\u003cspan data-ref=\"k-size\">往右\u003c/span>是自己的編號加自己的大小；\u003cspan data-ref=\"k-left\">往左\u003c/span>是減掉左鄰居的大小。兩個方向都只要一次加減。"},{"type":"fig","fig":{"type":"struct","id":"k","title":"借出 A（40 B）之後，chunk 6 的前 8 B","structs":[{"name":"使用中（A）","fields":[{"id":"k-left","name":"LEFT_SIZE","type":"16 位元","val":"6","note":"左邊的 chunk 0 是 6 單位"},{"id":"k-size","name":"SIZE_AND_USED","type":"16 位元","val":"0x000d","note":"大小 6、旗標 1（6×2+1）","cls":"hot"},{"id":"k-data","name":"使用者資料","type":"44 B","val":"←pa","note":"指標指在表頭後面","cls":"ok"}]},{"name":"空的 chunk","fields":[{"id":"k-l2","name":"LEFT_SIZE","type":"16 位元","val":"左鄰大小"},{"id":"k-s2","name":"SIZE_AND_USED","type":"16 位元","val":"大小×2+0"},{"id":"k-p","name":"FREE_PREV","type":"16 位元","val":"chunk 編號","note":"第 4 回"},{"id":"k-n","name":"FREE_NEXT","type":"16 位元","val":"chunk 編號","note":"第 4 回"}]}],"caption":"串列指標佔的是空 chunk 裡沒人用的位置，借出去之後就變成使用者的資料。和上一回的 free list 是同一招。"}},{"type":"p","html":"所以使用者拿到的指標是 chunk 起點再往後 4 B。範例的 \u003ccode>a\u003c/code> 在 \u003ccode>heap_mem + 52\u003c/code>，也就是 6 × 8 + 4。反過來，\u003ccode>sys_heap_free\u003c/code> 把指標減 4 再除以 8，就得到編號 6。","cite":[{"file":"zephyr/lib/heap/heap.c","abs":"~/zephyrproject/zephyr/lib/heap/heap.c","has":"return (mem - chunk_header_bytes(h) - base) / CHUNK_UNIT;","line":293,"approx":null}]},{"type":"aside","kind":"deep","html":"使用者指標因此只保證 4 B 對齊，不保證 8 B。需要更大的對齊要用 \u003ccode>sys_heap_aligned_alloc\u003c/code>。大型 heap 的表頭欄位是 32 位元，表頭 8 B。","limit":null,"title":"進階（可跳過）：對齊與大型 heap"},{"type":"conclude","html":"每個 chunk 表頭記著左鄰大小、自己大小和使用中旗標，所以從一個指標可以用減法和加法找到它和左右鄰居。","proof":"GDB：\u003ccode>a\u003c/code> 的表頭 \u003ccode>left=6 size_and_used=0xd\u003c/code>，位移 \u003ccode>a − heap_mem = 52\u003c/code>（\u003ccode>verify/ch09-frag.gdb\u003c/code>）"}]}],"minutes":6,"prev":{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html","ready":true},"nextCh":{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html","ready":true},"toc":[{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html"},{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html"},{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html"},{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html"},{"n":5,"title":"要的時候切開，還的時候合併","href":"05-split-merge.html"},{"n":6,"title":"要不到就睡覺（大完結）","href":"06-k-heap.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-heap-app/zephyr/.config","hash":"f28eba6876bc6b95"},"files":["zephyr/samples/basic/sys_heap/src/main.c","zephyr/include/zephyr/sys/sys_heap.h","zephyr/lib/heap/heap.h","zephyr/lib/heap/heap.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B13 (qemu_cortex_m3 / apps/heap)、B2 (samples/basic/sys_heap)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch8：執行緒間通訊與資料傳遞","href":"../08-ipc/index.html"},"next":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"viz":[{"title":"Ch9 記憶體配置入門：切蛋糕、記帳、合併","href":"../../codeviz/09-heap/intro.html"},{"title":"Ch9 總覽：借一段、切開、歸還、合併","href":"../../codeviz/09-heap/overview.html"},{"title":"Ch9 細看：chunk 怎麼切開、怎麼合併","href":"../../codeviz/09-heap/split-merge.html"}]},"lab":null,"series":{"title":"Ch9：記憶體配置器與物件池","subtitle":"沒有 MMU 時，核心怎麼在有限的步數內找到可用的空間？","count":6},"n":3,"title":"大小可變時，怎麼記帳","predict":{"q":"256 B 的陣列交給 sys_heap，一次最多能要到幾個位元組？","a":"196。管理資料、結尾記號和 chunk 自己的表頭都要從這 256 B 裡扣。"},"goal":"看懂 sys_heap 怎麼把一塊普通的位元組陣列分成可以辨認的 chunk。","done":"heap_mem 開頭 48 B 是管理資料，接著是一塊 200 B 的空 chunk 和一個結尾記號；每個 chunk 的前 4 B 記著自己和左鄰居的大小。","question":null,"recall":"上回說到，\u003ccode>k_mem_slab\u003c/code> 把記憶體切成同樣大小的格子，借和還都只改串列頭，但大小不能選。現在回到可以借任意大小的 \u003ccode>sys_heap\u003c/code>。","next":"借的時候要找一塊夠大的空 chunk。最笨的方法是從頭走到尾，但那樣 chunk 越多就越慢。下一回看 sys_heap 怎麼分組。","verify":"\u003cp>執行 \u003ccode>verify/ch09-frag.gdb\u003c/code>，step 0 和 step 1 應該是：\u003c/p>\u003col>\u003cli>\u003ccode>end=31 free=196\u003c/code>，\u003ccode>[c0 size=6 used=1 left=0] [c6 size=25 used=0 left=6]\u003c/code>。\u003c/li>\u003cli>借出 A 後：\u003ccode>[c6 size=6 used=1] [c12 size=19 used=0]\u003c/code>，原本的大塊被切開了。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"把一個普通陣列變成 heap","goal":"知道 sys_heap 自己的資料放在哪裡。","problem":"使用者只給一塊位元組陣列和它的大小。「哪裡空著、哪裡借出去了」這些資料要存在某個地方，但 heap 不能再跟別人借記憶體。","lead":null,"blocks":[{"type":"p","html":"Zephyr 的現成範例 \u003ccode>samples/basic/sys_heap\u003c/code>（\u003ccode>B2\u003c/code>）是最短的用法："},{"type":"code","file":"zephyr/samples/basic/sys_heap/src/main.c","abs":"~/zephyrproject/zephyr/samples/basic/sys_heap/src/main.c","title":"int main(void)","start":21,"end":51,"lines":[{"n":27,"t":"    sys_heap_init(&heap, heap_mem, HEAP_SIZE);","off":false},{"gap":1},{"n":29,"t":"","off":false},{"n":30,"t":"    p = sys_heap_alloc(&heap, 150);","off":false},{"gap":1},{"n":32,"t":"","off":false},{"n":33,"t":"    p = sys_heap_realloc(&heap, p, 100);","off":false},{"gap":1},{"n":35,"t":"","off":false},{"n":36,"t":"    sys_heap_free(&heap, p);","off":false}],"focus":{},"note":"\u003ccode>HEAP_SIZE\u003c/code> 是 256。\u003ccode>realloc\u003c/code> 是「把借到的這塊改成別的大小」。"},{"type":"p","html":"\u003ccode>struct sys_heap\u003c/code> 本身幾乎是空的：真正有用的只有一個指向陣列內部的指標。整個 heap 的管理資料（\u003ccode>struct z_heap\u003c/code>）就\u003cb>放在陣列的最前面\u003c/b>。每塊空間自己的大小和「有沒有借出去」不在這裡，而是寫在那塊空間的開頭（本回第 3 節）。","cite":[{"file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","has":"SIZE_AND_USED: the total size (including header) of the chunk in","line":50,"approx":null}]},{"type":"code","file":"zephyr/include/zephyr/sys/sys_heap.h","abs":"~/zephyrproject/zephyr/include/zephyr/sys/sys_heap.h","title":"struct sys_heap","start":61,"end":68,"lines":[{"n":61,"t":"struct sys_heap {","off":false},{"n":62,"t":"    struct z_heap *heap;","off":false,"k":"h","refs":["z-h"],"state":null},{"n":63,"t":"    void *init_mem;","off":false},{"n":64,"t":"    size_t init_bytes;","off":false},{"n":65,"t":"#ifdef CONFIG_SYS_HEAP_KASAN","off":false},{"n":66,"t":"    struct sys_bitarray *kasan_ba;","off":true},{"n":67,"t":"#endif","off":false},{"n":68,"t":"};","off":false}],"focus":{"h":62},"note":"\u003ccode>init_mem\u003c/code>、\u003ccode>init_bytes\u003c/code> 只給靜態宣告暫存參數用（第 6 回）。"},{"type":"code","file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","title":"struct z_heap","start":134,"end":150,"lines":[{"n":134,"t":"struct z_heap {","off":false},{"n":135,"t":"    chunkid_t chunk0_hdr[2];","off":false},{"n":136,"t":"    chunkid_t end_chunk;","off":false,"k":"e","refs":["z-e"],"state":null},{"n":137,"t":"    uint32_t avail_buckets;","off":false,"k":"a","refs":["z-a"],"state":null},{"n":138,"t":"#ifdef CONFIG_SYS_HEAP_RUNTIME_STATS","off":false,"k":"s","refs":["z-s"],"state":null},{"n":139,"t":"    size_t free_bytes;","off":false},{"n":140,"t":"    size_t allocated_bytes;","off":false},{"n":141,"t":"    size_t max_allocated_bytes;","off":false},{"n":142,"t":"#endif","off":false},{"n":143,"t":"#ifdef CONFIG_SYS_HEAP_CANARIES_RANDOM","off":false},{"n":144,"t":"    uint32_t canary_base;","off":true},{"n":145,"t":"#endif","off":false},{"n":146,"t":"#ifdef CONFIG_SYS_HEAP_THREAD_STATS","off":false},{"n":147,"t":"    struct z_heap_stats *stats;","off":true},{"n":148,"t":"#endif","off":false},{"n":149,"t":"    struct z_heap_bucket buckets[];","off":false,"k":"b","refs":["z-b"],"state":null},{"n":150,"t":"};","off":false}],"focus":{"e":136,"a":137,"s":138,"b":149},"note":null},{"type":"fig","fig":{"type":"struct","id":"z","name":"heap_mem 開頭的 struct z_heap（heap 大小 256 B）","fields":[{"id":"z-h","name":"chunk0_hdr[2]","type":"8 B","val":"表頭","note":"讓管理資料本身看起來像一個 chunk"},{"id":"z-e","name":"end_chunk","type":"4 B","val":"31","note":"陣列共 31 單位","cls":"hot"},{"id":"z-a","name":"avail_buckets","type":"4 B","val":"0x10","note":"第 4 回"},{"id":"z-s","name":"free / allocated / max","type":"12 B","val":"196 / 0 / 0","note":"統計，開了 RUNTIME_STATS 才有"},{"id":"z-b","name":"buckets[5]","type":"20 B","val":"…","note":"第 4 回"}],"caption":"共 48 B。buckets 的個數由 heap 大小決定，所以 \u003ccode>sizeof(struct z_heap)\u003c/code> 不含它：28 B，再加 5 個 bucket 的 20 B。"}},{"type":"conclude","html":"sys_heap 把管理用的 struct z_heap 放在使用者陣列的最前面，外面的 struct sys_heap 只留一個指標指過去。","proof":"GDB：\u003ccode>&heap_mem\u003c/code> 和 \u003ccode>lab_sys_heap.heap\u003c/code> 同為 \u003ccode>0x20000250\u003c/code>，\u003ccode>sizeof(struct z_heap)=28\u003c/code>（\u003ccode>verify/ch09-frag.gdb\u003c/code>）"}]},{"title":"用 8 個位元組當一格","goal":"知道 chunk 是什麼，以及初始化後陣列裡有哪三段。","problem":"如果用位元組記每段的位置和長度，要用比較大的整數，也會出現歪掉的位址。需要一個固定的小單位，並且讓整個陣列從頭到尾都分得清楚誰是誰。","lead":null,"blocks":[{"type":"p","html":"\u003ccode>sys_heap\u003c/code> 把陣列切成 8 B 的\u003cb>單位\u003c/b>（\u003ccode>CHUNK_UNIT\u003c/code>）。連續幾個單位組成一段，叫做 \u003cb>chunk\u003c/b>。chunk 用它起點的單位編號當名字（\u003ccode>chunkid_t\u003c/code>），所以第 6 號 chunk 從陣列的第 48 個位元組開始。","cite":[{"file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","has":"#define CHUNK_UNIT 8U","line":68,"approx":null}]},{"type":"code","file":"zephyr/lib/heap/heap.c","abs":"~/zephyrproject/zephyr/lib/heap/heap.c","title":"sys_heap_init（節錄）","start":834,"end":932,"lines":[{"n":877,"t":"    int nb_buckets = bucket_idx(h, heap_sz) + 1;","off":false},{"n":878,"t":"    chunksz_t chunk0_size =","off":false},{"n":879,"t":"        chunksz(sizeof(struct z_heap) + nb_buckets * sizeof(struct z_heap_bucket)) +","off":false},{"n":880,"t":"        CHUNK_TRAILER_SIZE;","off":false},{"n":881,"t":"","off":false},{"gap":7},{"n":889,"t":"","off":false},{"gap":21},{"n":911,"t":"    set_chunk_size(h, 0, chunk0_size);","off":false,"k":"c0","refs":["i-h"],"state":null},{"n":912,"t":"    set_left_chunk_size(h, 0, 0);","off":false},{"n":913,"t":"    set_chunk_used(h, 0, true);","off":false},{"gap":3},{"n":917,"t":"","off":false},{"n":918,"t":"    /* chunk containing the free heap */","off":false},{"n":919,"t":"    set_chunk_size(h, chunk0_size, heap_sz - chunk0_size);","off":false,"k":"fr","refs":["i-big"],"state":null},{"n":920,"t":"    set_left_chunk_size(h, chunk0_size, chunk0_size);","off":false},{"n":921,"t":"","off":false},{"n":922,"t":"    /* the end marker chunk */","off":false},{"n":923,"t":"    set_chunk_size(h, heap_sz, 0);","off":false,"k":"end","refs":["i-end"],"state":null},{"n":924,"t":"    set_left_chunk_size(h, heap_sz, heap_sz - chunk0_size);","off":false},{"n":925,"t":"    set_chunk_used(h, heap_sz, true);","off":false},{"n":926,"t":"","off":false},{"n":927,"t":"    free_list_add(h, chunk0_size);","off":false,"k":"add","refs":["i-big"],"state":null}],"focus":{"c0":911,"fr":919,"end":923,"add":927},"note":null},{"type":"p","html":"初始化做出三段：\u003cspan data-ref=\"i-h\">第 0 號\u003c/span>裝管理資料，標成使用中；\u003cspan data-ref=\"i-big\">一塊大的空 chunk\u003c/span>；陣列尾端一個大小為 0、標成使用中的\u003cspan data-ref=\"i-end\">結尾記號\u003c/span>。頭尾兩個「使用中」的好處在第 5 回：合併時往左右看，永遠不會看到陣列外面。"},{"type":"fig","fig":{"type":"memory","id":"i","title":"256 B 的 heap，初始化後","regions":[{"id":"i-h","label":"chunk 0","sub":"6 單位 · 48 B","w":6,"cls":"info"},{"id":"i-big","label":"chunk 6（空）","sub":"25 單位 · 200 B","w":25,"cls":"free"},{"id":"i-end","label":"結尾","sub":"4 B","w":3,"cls":"info"},{"id":"i-x","label":"用不到","sub":"4 B","w":3,"cls":"dim"}],"caption":"48 + 200 + 4 = 252 B。剩下 4 B 湊不成一個單位。空 chunk 扣掉 4 B 表頭，能給使用者 196 B。"}},{"type":"aside","kind":"deep","html":"結尾記號只需要表頭，所以先扣掉 4 B 再把長度往下捨入到 8 的倍數：(256 − 4) 捨入成 248 B，也就是 31 單位。","limit":null,"title":"進階（可跳過）：31 是怎麼來的"},{"type":"conclude","html":"初始化後是三段：48 B 的管理 chunk、200 B 的空 chunk、結尾記號，使用者最多能拿 196 B。","proof":"\u003ccode>B2\u003c/code> 序列埠 \u003ccode>allocated 0, free 196\u003c/code>；GDB \u003ccode>end_chunk=31\u003c/code>、\u003ccode>[c0 size=6 used=1] [c6 size=25 used=0]\u003c/code>"}]},{"title":"讓每一段都能自我介紹","goal":"只拿到一個使用者指標，就能知道這段多大、左鄰右舍在哪。","problem":"\u003ccode>sys_heap_free(p)\u003c/code> 只給指標，沒有給大小。合併時還要知道左右兩邊是誰。這些資訊必須能從 \u003ccode>p\u003c/code> 直接算出來。","lead":null,"blocks":[{"type":"p","html":"每個 chunk 的開頭有\u003cb>表頭\u003c/b>（header）。本章的 heap 小於 256 KB，表頭是兩個 16 位元的數字，共 4 B：左邊鄰居的大小，以及自己的大小和「使用中」旗標。空的 chunk 另外用緊接著的 4 B 存串列指標。","cite":[{"file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","has":"SIZE_AND_USED: the total size (including header) of the chunk in","line":50,"approx":null}]},{"type":"code","file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","title":"static inline bool chunk_used(struct z_heap *h, chunkid_t c)","start":209,"end":212,"lines":[{"n":209,"t":"static inline bool chunk_used(struct z_heap *h, chunkid_t c)","off":false},{"n":210,"t":"{","off":false},{"n":211,"t":"    return chunk_field(h, c, SIZE_AND_USED) & 1U;","off":false,"k":"u","refs":["k-size"],"state":null},{"n":212,"t":"}","off":false}],"focus":{"u":211},"note":null},{"type":"code","file":"zephyr/lib/heap/heap.h","abs":"~/zephyrproject/zephyr/lib/heap/heap.h","title":"找左右鄰居（節錄）","start":271,"end":278,"lines":[{"n":271,"t":"static inline chunkid_t left_chunk(struct z_heap *h, chunkid_t c)","off":false},{"n":272,"t":"{","off":false},{"n":273,"t":"    return c - chunk_field(h, c, LEFT_SIZE);","off":false,"k":"l","refs":["k-left"],"state":null},{"n":274,"t":"}","off":false},{"n":275,"t":"","off":false},{"n":276,"t":"static inline chunkid_t right_chunk(struct z_heap *h, chunkid_t c)","off":false},{"n":277,"t":"{","off":false},{"n":278,"t":"    return c + chunk_size(h, c);","off":false,"k":"rr","refs":["k-size"],"state":null}],"focus":{"l":273,"rr":278},"note":null},{"type":"p","html":"大小和旗標擠在同一個數字裡：\u003cb>最低位元\u003c/b>是使用中旗標，其餘位元是大小（所以寫入時左移一位）。\u003cspan data-ref=\"k-size\">往右\u003c/span>是自己的編號加自己的大小；\u003cspan data-ref=\"k-left\">往左\u003c/span>是減掉左鄰居的大小。兩個方向都只要一次加減。"},{"type":"p","html":"下圖把使用中和空的 chunk 上下對齊。看虛線右邊，同一個位置放的東西不一樣："},{"type":"fig","fig":{"type":"tree","id":"k","title":"空 chunk 的資料區沒人用，拿來放串列編號","alt":"兩排格子上下對齊：使用中的 chunk 是左鄰大小、自己大小加旗標、使用者資料；空的 chunk 在同一個資料位置放前後兩個 chunk 的編號","width":390,"height":250,"legend":"上排是借出 A（40 B）之後的 chunk 6，數字是實測值。格子寬度不按比例。+4 是離 chunk 起點 4 B。","items":{"p":{"shape":"text","x":204,"y":14,"label":"pa 指在這裡（+4）","size":14,"tone":"accent"},"v":{"shape":"vline","x":204,"y":128,"h":204,"tone":"accent"},"n1":{"shape":"text","x":8,"y":44,"label":"使用中（A）","size":14,"anchor":"start"},"hd":{"shape":"text","x":106,"y":116,"label":"表頭 4 B","size":13},"left":{"shape":"box","x":48,"y":80,"w":80,"h":46,"label":"6","sub":"LEFT_SIZE"},"size":{"shape":"box","x":146,"y":80,"w":114,"h":46,"label":"0x000d","sub":"SIZE_AND_USED"},"data":{"shape":"box","x":294,"y":80,"w":178,"h":46,"label":"使用者資料","sub":"44 B"},"n2":{"shape":"text","x":8,"y":150,"label":"空的 chunk","size":14,"anchor":"start"},"l2":{"shape":"box","x":48,"y":186,"w":80,"h":46,"label":"左鄰大小","sub":"LEFT_SIZE","tone":"ok"},"s2":{"shape":"box","x":146,"y":186,"w":114,"h":46,"label":"大小×2+0","sub":"SIZE_AND_USED","tone":"ok"},"pr":{"shape":"box","x":245,"y":186,"w":80,"h":46,"label":"編號","sub":"FREE_PREV","tone":"ok"},"nx":{"shape":"box","x":326,"y":186,"w":80,"h":46,"label":"編號","sub":"FREE_NEXT","tone":"ok"},"rest":{"shape":"box","x":375,"y":186,"w":16,"h":46,"tone":"mute"},"o0":{"shape":"text","x":18,"y":224,"label":"+0","size":13},"o2":{"shape":"text","x":100,"y":224,"label":"+2","size":13},"o4":{"shape":"text","x":218,"y":224,"label":"+4","size":13},"o6":{"shape":"text","x":297,"y":224,"label":"+6","size":13},"o8":{"shape":"text","x":376,"y":224,"label":"+8","size":13}},"edges":{},"hot":["pr","nx"]}},{"type":"p","html":"借出時，左邊的 chunk 0 佔 6 單位，所以 \u003ccode>LEFT_SIZE\u003c/code> 是 6；\u003ccode>0x000d\u003c/code> 是大小 6、旗標 1（6×2+1）。串列編號佔的是空 chunk 裡沒人用的位置，借出去之後就變成使用者的資料。和上一回的 free list 是同一招，下一回會用到。"},{"type":"p","html":"所以使用者拿到的指標是 chunk 起點再往後 4 B。範例的 \u003ccode>a\u003c/code> 在 \u003ccode>heap_mem + 52\u003c/code>，也就是 6 × 8 + 4。反過來，\u003ccode>sys_heap_free\u003c/code> 把指標減 4 再除以 8，就得到編號 6。","cite":[{"file":"zephyr/lib/heap/heap.c","abs":"~/zephyrproject/zephyr/lib/heap/heap.c","has":"return (mem - chunk_header_bytes(h) - base) / CHUNK_UNIT;","line":293,"approx":null}]},{"type":"p","html":"換成歸還 B 走一遍。看最下面的算式，每一步都只做一次加減："},{"type":"fig","fig":{"type":"anim","id":"nb","title":"只有一個指標，也能算出自己和左右鄰居","alt":"從 pb 往回 4 B 到 chunk 12 的表頭，加自己的大小到 chunk 18，減左鄰大小到 chunk 6","width":390,"height":240,"legend":"A～D 都借出之後的狀態。寬度不按比例，chunk 24 以後省略。表頭數字是實測值。","code":{"cite":"zephyr/lib/heap/heap.h","lines":["return c + chunk_size(h, c);","return c - chunk_field(h, c, LEFT_SIZE);","return chunk_field(h, c, SIZE_AND_USED) & 1U;"],"abs":"~/zephyrproject/zephyr/lib/heap/heap.h"},"items":{"c6":{"shape":"box","x":71,"y":120,"w":122,"h":88},"c12":{"shape":"box","x":195,"y":120,"w":122,"h":88},"c18":{"shape":"box","x":319,"y":120,"w":122,"h":88},"h6":{"shape":"box","x":40,"y":120,"w":56,"h":80},"h12":{"shape":"box","x":164,"y":120,"w":56,"h":80},"h18":{"shape":"box","x":288,"y":120,"w":56,"h":80},"l6":{"shape":"text","x":40,"y":96,"label":"左 6","size":14},"s6":{"shape":"text","x":40,"y":120,"label":"大小 6","size":14},"u6":{"shape":"text","x":40,"y":144,"label":"旗標 1","size":14},"l12":{"shape":"text","x":164,"y":96,"label":"左 6","size":14},"s12":{"shape":"text","x":164,"y":120,"label":"大小 6","size":14},"u12":{"shape":"text","x":164,"y":144,"label":"旗標 1","size":14},"l18":{"shape":"text","x":288,"y":96,"label":"左 6","size":14},"s18":{"shape":"text","x":288,"y":120,"label":"大小 6","size":14},"u18":{"shape":"text","x":288,"y":144,"label":"旗標 1","size":14},"dA":{"shape":"text","x":100,"y":120,"label":"A","size":16},"dB":{"shape":"text","x":224,"y":120,"label":"B","size":16},"dC":{"shape":"text","x":348,"y":120,"label":"C","size":16},"n6":{"shape":"text","x":71,"y":178,"label":"chunk 6","size":14},"n12":{"shape":"text","x":195,"y":178,"label":"chunk 12","size":14},"n18":{"shape":"text","x":319,"y":178,"label":"chunk 18","size":14},"v":{"shape":"vline","x":194,"y":56,"h":40,"tone":"accent"},"vt":{"shape":"text","x":194,"y":24,"label":"pb","size":16,"tone":"accent"},"f":{"shape":"text","x":195,"y":218,"label":"離 heap_mem 開頭 100 B","size":16,"tone":"accent"}},"edges":{},"hidden":["n6","n12","n18"],"steps":[{"say":"sys_heap_free(pb) 只收到一個位址，沒有收到大小。pb 離 heap_mem 開頭 100 B。","hot":["vt","f"]},{"say":"往回 4 B 就是表頭。(100 − 4) ÷ 8 = 12，所以這是 chunk 12。","show":["n12"],"hot":["h12","n12"],"set":{"v":{"x":137},"vt":{"x":137,"label":"表頭"},"f":{"label":"(100 − 4) ÷ 8 = 12"}}},{"say":"表頭寫著自己的大小是 6。往右 6 個單位，右邊鄰居是 chunk 18。","line":0,"show":["n18"],"hot":["s12","n18"],"set":{"v":{"x":261},"vt":{"x":261,"label":"右鄰"},"f":{"label":"12 + 6 = 18"}}},{"say":"表頭也寫著左鄰的大小是 6。往左 6 個單位，左邊鄰居是 chunk 6。","line":1,"show":["n6"],"hot":["l12","n6"],"set":{"v":{"x":13},"vt":{"x":20,"label":"左鄰"},"f":{"label":"12 − 6 = 6"}}},{"say":"到了鄰居的表頭，再看一個位元就知道它有沒有人用。這裡 A 和 C 都還在用。","line":2,"hide":["v","vt"],"hot":["u6","u18"],"set":{"f":{"label":"兩邊的旗標都是 1"}}}]}},{"type":"p","html":"從頭到尾只用了 B 的表頭和一個指標，沒有走訪別的 chunk。所以 chunk 再多，找鄰居也一樣快。"},{"type":"aside","kind":"deep","html":"使用者指標因此只保證 4 B 對齊，不保證 8 B。需要更大的對齊要用 \u003ccode>sys_heap_aligned_alloc\u003c/code>。大型 heap 的表頭欄位是 32 位元，表頭 8 B。","limit":null,"title":"進階（可跳過）：對齊與大型 heap"},{"type":"conclude","html":"每個 chunk 表頭記著左鄰大小、自己大小和使用中旗標，所以從一個指標可以用減法和加法找到它和左右鄰居。","proof":"GDB：\u003ccode>a\u003c/code> 的表頭 \u003ccode>left=6 size_and_used=0xd\u003c/code>，位移 \u003ccode>a − heap_mem = 52\u003c/code>（\u003ccode>verify/ch09-frag.gdb\u003c/code>）"}]}],"minutes":7,"prev":{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html","ready":true},"nextCh":{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html","ready":true},"toc":[{"n":1,"title":"空間夠，卻要不到","href":"01-fragmentation.html"},{"n":2,"title":"大小固定，就沒有碎片","href":"02-mem-slab.html"},{"n":3,"title":"大小可變時，怎麼記帳","href":"03-chunk.html"},{"n":4,"title":"不走訪整個 heap，也找得到","href":"04-bucket.html"},{"n":5,"title":"要的時候切開，還的時候合併","href":"05-split-merge.html"},{"n":6,"title":"要不到就睡覺（大完結）","href":"06-k-heap.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 15:08","config":{"path":"~/zephyrproject/build-heap-app/zephyr/.config","hash":"f28eba6876bc6b95"},"files":["zephyr/samples/basic/sys_heap/src/main.c","zephyr/include/zephyr/sys/sys_heap.h","zephyr/lib/heap/heap.h","zephyr/lib/heap/heap.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B13 (qemu_cortex_m3 / apps/heap)、B2 (samples/basic/sys_heap)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

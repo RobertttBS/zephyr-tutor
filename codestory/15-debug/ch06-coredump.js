@@ -1,5 +1,30 @@
-const { project, r, APP, CD, CDLOG, CDARM, FAT } = require('./common.js');
+const { project, r, T, L, R, B, APP, CD, CDLOG, CDARM, FAT } = require('./common.js');
 const P = project('build-debug');
+
+const TRIP = { type: 'anim', id: 'trip', title: '同一個數字，怎麼從晶片走到 GDB 的畫面',
+  alt: 'r0 的值 0xcafe 在晶片上，被印成序列埠文字 feca0000，存成 serial.log，還原成 core.bin 的 4 個 byte，由 gdbserver 交給 GDB，再靠 ELF 檔顯示成 total=51966',
+  width: 390, height: 398,
+  legend: '只追 r0 這一個暫存器；其他暫存器和記憶體走同一條路。0xcafe 等於十進位 51966。',
+  items: {
+    z1: T(8, 40, '開發板', { ...L, size: 16 }), z2: T(8, 148, '電腦', { ...L, size: 16 }),
+    reg: B(236, 40, 250, 48, 'r0 = 0x0000cafe', { sub: 'crasher 出事時的暫存器', tone: 'accent' }),
+    txt: B(236, 148, 250, 48, '#CD:41…feca0000…', { sub: 'serial.log，看得懂的文字' }),
+    bin: B(236, 230, 250, 48, 'fe ca 00 00', { sub: 'core.bin，原始的 byte' }),
+    ask: T(8, 312, 'GDB', { ...L, size: 16 }),
+    gdb: B(236, 312, 250, 48, 'r0 = 0x0000cafe', { sub: '還不知道它是什麼' }),
+    elf: B(80, 372, 144, 36, 'zephyr.elf', { tone: 'ok' }),
+    ln: T(248, 92, '經由序列埠', L),
+  },
+  edges: { a: { from: 'reg', to: 'txt' }, b: { from: 'txt', to: 'bin' }, c: { from: 'bin', to: 'gdb' }, d: { from: 'elf', to: 'gdb' } },
+  hidden: ['txt', 'bin', 'gdb', 'a', 'b', 'c', 'd', 'elf', 'ln'],
+  steps: [
+    { say: '晶片即將停住。r0 裡是 0xcafe，也就是 average 的參數 total。追蹤這個數字怎麼離開晶片。', hot: ['reg'] },
+    { say: 'coredump 把它印到序列埠。每個 byte 印成兩個字，低位的 byte 在前，所以 cafe 變成 feca。', show: ['txt', 'a', 'ln'], hot: ['txt'] },
+    { say: '晶片停機，不再回答任何問題。數字已經在電腦的 serial.log 裡了。', set: { reg: { label: '停機', sub: '問不到了', tone: 'mute' } }, hot: ['reg'] },
+    { say: '第一個腳本挑出 #CD: 開頭的行，把文字變回 byte，存成 core.bin。', show: ['bin', 'b'], hot: ['bin'] },
+    { say: '第二個腳本假裝是停住的晶片。GDB 向它要暫存器的值，它從 core.bin 讀出 r0 回答。', show: ['gdb', 'c'], hot: ['c', 'gdb'] },
+    { say: 'ELF 記著：停在 average 時，r0 就是參數 total。數字有了名稱，畫面才讀得懂。', show: ['elf', 'd'], set: { gdb: { label: 'total = 51966', sub: 'average 的參數', tone: 'ok' } }, hot: ['d', 'gdb'] },
+  ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 6 })
   .recall('上回說到，<code>z_fatal_error</code> 在停機前呼叫 <code>coredump()</code>。停住的晶片沒辦法再回答問題，所以要趁現在把需要的內容送出去。')
@@ -83,6 +108,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     problem: '手上有一份序列埠紀錄和當初 build 出的 <code>zephyr.elf</code>（含函式名稱、型別、行號）。GDB 讀不懂序列埠上的這種文字格式，它習慣向一個「停住的目標」發問。' })
   .p('Zephyr 附兩個 Python 腳本。第一個把 <code>#CD:</code> 行還原成二進位檔；第二個假裝自己是一顆停住的晶片，回答 GDB 的讀取要求。（<b>GDB</b> 是除錯器；GDB server 是「被它詢問」的那一端。）')
   .p('<pre style="white-space:pre-wrap;overflow-wrap:anywhere">cd ~/zephyrproject\n# 先存下序列埠輸出；看到 Halting system 後按 Ctrl+A 再按 X\nwest build -d build-debug -t run | tee serial.log\nP=.venv/bin/python\nS=zephyr/scripts/coredump\nELF=build-debug/zephyr/zephyr.elf\n$P $S/coredump_serial_log_parser.py serial.log core.bin\n$P $S/coredump_gdbserver.py $ELF core.bin --port 25507\n# 另一個終端機（上一個指令會停在那裡等 GDB）\ncd ~/zephyrproject\nBIN=~/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin\n$BIN/arm-zephyr-eabi-gdb build-debug/zephyr/zephyr.elf\n(gdb) target remote :25507\n(gdb) bt</pre>')
+  .p('先跟著一個數字走一遍：<code>crasher</code> 出事時，<code>r0</code> 是 <code>0xcafe</code>。下圖看它換了幾次樣子，又在哪一步才有了名字。')
+  .fig(TRIP)
+  .p('數字從頭到尾沒變，變的只是寫法。名稱 <code>total</code> 不在 coredump 裡，是 GDB 從 ELF 查到的。下表是同一份 coredump 能查和不能查的東西。', { cite: [CDARM, 'arch_blk.r.r0 = esf->basic.r0;'] })
   .fig({ type: 'table', id: 'gdb', title: '實際查到的結果', cols: ['指令', '結果'],
     rows: [
       { id: 'g-bt', cells: ['<code>bt</code>（呼叫堆疊）', '<code>average (total=51966, count=0)</code> ← <code>handle_packet</code> ← <code>z_thread_entry</code>'], cls: 'hot' },
@@ -92,15 +120,6 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     ] })
   .p(`${r('g-bt', '呼叫堆疊')}直接指到除法那一行和兩個參數。${r('g-gl', '全域變數查不到')}，因為第 2 節的清單裡沒有它。想查全域變數，改用預設的 <code>MEMORY_DUMP_LINKER_RAM</code>，代價是資料量大很多。`)
   .aside('GDB 怎麼知道其他睡著的執行緒停在哪？它讀每個 <code>k_thread</code> 裡存下的堆疊指標，從那塊堆疊裡取回暫存器。所以堆疊和結構兩段缺一不可。', { kind: 'deep', title: '進階（可跳過）：其他執行緒的呼叫堆疊' })
-  .fig({
-    type: 'flow', id: 'all', title: '這一章的當機路徑',
-    nodes: [
-      { id: 'e1', label: 'usage fault', sub: 'count = 0', kind: 'bad', col: 0, row: 0 },
-      { id: 'e2', label: 'z_fatal_error', sub: '原因 30', kind: 'code', col: 0, row: 1 },
-      { id: 'e3', label: 'coredump', sub: '#CD: 文字', kind: 'code', col: 0, row: 2 },
-      { id: 'e4', label: 'GDB', sub: '電腦上重看', kind: 'ok', col: 0, row: 3 },
-    ],
-    edges: [{ from: 'e1', to: 'e2', kind: 'pass' }, { from: 'e2', to: 'e3', kind: 'call' }, { from: 'e3', to: 'e4', kind: 'data' }] })
   .conclude('coredump 加上 ELF，GDB 能重建呼叫堆疊、參數、區域變數和每個執行緒；沒送出的記憶體查不到。',
     { proof: '本機實跑：<code>#0 average (total=51966, count=0)</code>，<code>p samples</code> 得 <code>0</code>，資料共 5957 byte' })
 

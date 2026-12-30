@@ -1,9 +1,50 @@
 // 第 2 回：大小固定，就沒有碎片
-const { P, F, r } = require('./common.js');
+const { P, F, r, T, TL, B } = require('./common.js');
 
-const blocks = (id, used, heads) => used.map((u, i) => ({ id: `${id}-b${i}`, label: `第 ${i + 1} 塊`, sub: `+${i * 32}`, w: 8, cls: u ? 'data' : 'free' }));
-const st = (name, id, used, head, note) => ({ name, note, regions: blocks(id, used),
-  ptrs: head == null ? [] : [{ id: `${id}-h`, label: 'free_list', at: `${id}-b${head}` }] });
+const FL = {
+  type: 'anim', id: 'fl', title: '空格子自己記著下一個空格子，借和還都只動最前面',
+  alt: '四個空格子串成一條；借走時 free_list 改指下一格，歸還時插回最前面，所以最後還的最先被借走',
+  width: 390, height: 262,
+  legend: '借出的格子往下移只是示意，位址沒有變。+32 是離 buffer 開頭 32 B。程式碼節錄自 2 個函式。',
+  code: { cite: 'zephyr/kernel/mem_slab.c', lines: ['*mem = slab->free_list;', 'slab->free_list = *(char **)(slab->free_list);', '*(char **) mem = slab->free_list;', 'slab->free_list = (char *) mem;'] },
+  items: {
+    h: B(195, 28, 120, 44, 'free_list', { sub: '+0', tone: 'accent' }),
+    lf: TL(8, 84, '空著'), lu: TL(8, 192, '借出去了'),
+    b0: B(45, 128, 76, 48, '+0', { sub: '寫著 +32', tone: 'ok' }), b1: B(145, 128, 76, 48, '+32', { sub: '寫著 +64', tone: 'ok' }),
+    b2: B(245, 128, 76, 48, '+64', { sub: '寫著 +96', tone: 'ok' }), b3: B(345, 128, 76, 48, '+96', { sub: '寫著 NULL', tone: 'ok' }),
+  },
+  edges: { h0: { from: 'h', to: 'b0' }, h1: { from: 'h', to: 'b1' }, h3: { from: 'h', to: 'b3' }, n01: { from: 'b0', to: 'b1' }, n12: { from: 'b1', to: 'b2' }, n23: { from: 'b2', to: 'b3' }, n31: { from: 'b3', to: 'b1' } },
+  hidden: ['h1', 'h3', 'n31'],
+  steps: [
+    { say: '開機後四塊都空著。每塊的前 4 B 寫著下一個空格子的位址，最後一塊寫 NULL。', hot: ['n01', 'n12', 'n23'] },
+    { say: '借一塊：交出 free_list 指的第 1 塊，再把 free_list 改成那塊裡寫的 +32。', line: 1, hide: ['h0', 'n01'], show: ['h1'], hot: ['b0', 'h1'],
+      set: { b0: { y: 230, sub: '使用者用', tone: 'plain' }, h: { sub: '+32' } } },
+    { say: '再借三塊就借光了，free_list 是 NULL。第五次借會回傳 -12。', line: 1, hide: ['h1', 'n12', 'n23'], hot: ['h'],
+      set: { b1: { y: 230, sub: '使用者用', tone: 'plain' }, b2: { y: 230, sub: '使用者用', tone: 'plain' }, b3: { y: 230, sub: '使用者用', tone: 'plain' }, h: { sub: 'NULL' } } },
+    { say: '歸還第 2 塊：把 free_list 的舊值 NULL 寫進它的前 4 B，再讓 free_list 指向它。', line: 3, show: ['h1'], hot: ['b1', 'h1'],
+      set: { b1: { y: 128, sub: '寫著 NULL', tone: 'ok' }, h: { sub: '+32' } } },
+    { say: '再歸還第 4 塊，先做第一步：把 free_list 的舊值 +32 寫進它的前 4 B。', line: 2, show: ['n31'], hot: ['b3', 'n31'],
+      set: { b3: { y: 128, sub: '寫著 +32', tone: 'ok' } } },
+    { say: '第二步：free_list 改指第 4 塊。它成為排頭，第 2 塊排在它後面。', line: 3, hide: ['h1'], show: ['h3'], hot: ['h', 'h3'], set: { h: { sub: '+96' } } },
+    { say: '再借一次，拿到排頭的 +96，也就是最後還的那一塊。free_list 又回到 +32。', line: 1, hide: ['h3', 'n31'], show: ['h1'], hot: ['b3', 'h1'],
+      set: { b3: { y: 230, sub: '使用者用', tone: 'plain' }, h: { sub: '+32' } } },
+  ],
+};
+const HAND = {
+  type: 'timeline', id: 'hand', title: '歸還的那一刻，區塊直接換到等待者手上',
+  alt: '時間軸：slab_wait 睡在 wait_q，main 歸還 blk[0] 時區塊立刻換成 slab_wait 持有，中間沒有回到 free_list',
+  width: 390, height: 224,
+  legend: '時間由左到右，長度不按比例。順序依原始碼，沒有量時間。整段時間 free_list 都是 NULL，借出數量都是 4。',
+  items: {
+    lm: TL(8, 54, 'main'), lw: TL(8, 104, 'slab_wait'), lb: TL(8, 170, 'blk[0]'), lb2: TL(8, 188, '在誰手上', { size: 13 }),
+    m1: { shape: 'bar', x: 86, y: 54, w: 34, h: 28, tone: 'accent', label: '執行' }, m2: { shape: 'bar', x: 168, y: 54, w: 82, h: 28, tone: 'accent', label: '執行' }, m3: { shape: 'bar', x: 330, y: 54, w: 52, h: 28, tone: 'accent', label: '執行' },
+    w1: { shape: 'bar', x: 120, y: 104, w: 48, h: 28, tone: 'accent', label: '執行' }, w2: { shape: 'bar', x: 168, y: 104, w: 82, h: 28, tone: 'warn', label: '等待' }, w3: { shape: 'bar', x: 250, y: 104, w: 80, h: 28, tone: 'accent', label: '執行' },
+    b1: { shape: 'bar', x: 86, y: 178, w: 164, h: 28, label: 'main' }, b2: { shape: 'bar', x: 250, y: 178, w: 132, h: 28, label: 'slab_wait' },
+    v: { shape: 'vline', x: 250, y: 116, h: 180 }, free: T(250, 14, 'main 歸還 blk[0]'),
+    s: T(168, 136, '借不到，睡著', { size: 13 }),
+  },
+  edges: {}, hot: ['b2'],
+};
 
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，heap 空著 92 B 卻借不出 60 B，因為借出的記憶體必須連續，配置器又不能搬動已借出的區塊。第一條路是限制大小。')
@@ -49,17 +90,17 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .code({
     file: F.slab, fn: 'static int create_free_list(struct k_mem_slab *slab)', title: 'create_free_list（節錄）', from: 'slab->free_list = NULL;', to: 'return 0;',
     focus: {
-      n: { has: '*(char **)p = slab->free_list;', refs: ['f-b0'] },
-      h: { has: 'slab->free_list = p;', refs: ['f-h'] },
+      n: { has: '*(char **)p = slab->free_list;', refs: ['fl-n01'] },
+      h: { has: 'slab->free_list = p;', refs: ['fl-h'] },
     },
   })
-  .p(`<code>*(char **)p = …</code> 的意思是「把 <code>p</code> 指的前 4 B 當成一個指標來寫」。迴圈從最後一塊往前做，每次把新的一塊插到隊伍最前面，所以做完之後 ${r('f-h', '<code>free_list</code>')} 指向第 1 塊。第二行的 <code>total_size</code> 名字像大小，但前面幾行已經把 <code>buffer</code> 加進去，它是陣列結尾的位址，所以 <code>p</code> 一開始指向最後一塊。`)
+  .p(`<code>*(char **)p = …</code> 的意思是「把 <code>p</code> 指的前 4 B 當成一個指標來寫」。迴圈從最後一塊往前做，每次把新的一塊插到隊伍最前面，所以做完之後 ${r('fl-h', '<code>free_list</code>')} 指向第 1 塊。第二行的 <code>total_size</code> 名字像大小，但前面幾行已經把 <code>buffer</code> 加進去，它是陣列結尾的位址，所以 <code>p</code> 一開始指向最後一塊。`)
   .p('有了這條串列，借和還都只改串列頭：')
   .code({
     file: F.slab, fn: 'int k_mem_slab_alloc(struct k_mem_slab *slab, void **mem, k_timeout_t timeout)', title: 'k_mem_slab_alloc（節錄：拿得到的路）',
     from: 'if (slab->free_list != NULL) {', to: 'slab->info.num_used++;',
     focus: {
-      t: { has: '*mem = slab->free_list;' },
+      t: { has: '*mem = slab->free_list;', refs: ['fl-h'] },
       n: { has: 'slab->free_list = *(char **)(slab->free_list);' },
     },
   })
@@ -67,22 +108,14 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     file: F.slab, fn: 'void k_mem_slab_free(struct k_mem_slab *slab, void *mem)', title: 'k_mem_slab_free（節錄：沒有人在等的路）',
     from: '*(char **) mem = slab->free_list;', to: 'slab->info.num_used--;',
     focus: {
-      w: { has: '*(char **) mem = slab->free_list;' },
-      h: { has: 'slab->free_list = (char *) mem;', state: 'f:還第4塊' },
+      w: { has: '*(char **) mem = slab->free_list;', refs: ['fl-n31'] },
+      h: { has: 'slab->free_list = (char *) mem;', refs: ['fl-h3'] },
     },
   })
   .p('兩個函式都沒有迴圈。不管池子有 4 塊還是 4000 塊，借一塊和還一塊都是同樣的幾個指令。')
-  .fig({
-    type: 'memory', id: 'f', title: 'lab_slab 的 128 B（偏移量從 buffer 起算）',
-    states: [
-      st('開機', 'f', [0, 0, 0, 0], 0, '全部空著。串列：+0 → +32 → +64 → +96 → NULL。'),
-      st('借光', 'f', [1, 1, 1, 1], null, '借了四次，free_list 是 NULL。第五次回傳 -12（-ENOMEM）。'),
-      st('還第2塊', 'f', [1, 0, 1, 1], 1, '還第 2 塊。串列：+32 → NULL。'),
-      st('還第4塊', 'f', [1, 0, 1, 0], 3, '再還第 4 塊，插在最前面。串列：+96 → +32 → NULL。'),
-      st('再借一次', 'f', [1, 0, 1, 1], 1, '再借一次，拿到 +96，也就是最後還的那一塊。'),
-    ],
-    caption: '按按鈕依序看：範例的五個時刻。每一塊沒有額外的表頭，32 B 全部給使用者。',
-  })
+  .p(`下圖是範例的過程。看 ${r('fl-h','<code>free_list</code>')} 每次指到誰，還有歸還時先寫格子、再改 <code>free_list</code> 的順序：`)
+  .fig(FL)
+  .p('開機後全部空著。串列：+0 → +32 → +64 → +96 → NULL。之後每次只動最前面一格，後面的格子有幾個都沒有影響。每一塊沒有額外的表頭，32 B 全部給使用者。')
   .conclude('空格子的前 4 B 串成 free list；借是取下第一個，還是插回最前面，兩者都不用走訪。',
     { proof: '序列埠 <code>fifth=-12</code>、<code>slab_reuse: got=0x20001e70</code>（+96）；GDB step 16 的串列是 <code>+96 +32</code>' })
 
@@ -95,21 +128,14 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     file: F.slab, fn: 'void k_mem_slab_free(struct k_mem_slab *slab, void *mem)', title: 'k_mem_slab_free（節錄：有人在等的路）', from: 'if (unlikely(slab->free_list == NULL) && IS_ENABLED(CONFIG_MULTITHREADING)) {', to: 'return;', toNear: 286,
     focus: {
       e: { has: 'if (unlikely(slab->free_list == NULL) && IS_ENABLED(CONFIG_MULTITHREADING)) {' },
-      w: { has: 'if (z_sched_wake(&slab->wait_q, 0, mem)) {', refs: ['h-w'] },
+      w: { has: 'if (z_sched_wake(&slab->wait_q, 0, mem)) {', refs: ['hand-b2'] },
       s: { has: 'z_reschedule(&slab->lock, key);' },
     },
   })
-  .p(`${r('h-w', '<code>z_sched_wake</code>')} 在 Ch7 用過：叫醒排頭，寫好回傳值 0。這次第三個參數 <code>mem</code> 不是 <code>NULL</code>，就是把區塊的位址一起交給他。成功的話直接返回，<code>free_list</code> 和 <code>num_used</code> 都沒有改。`)
-  .fig({
-    type: 'flow', id: 'hand', title: '範例：main 歸還 blk[0]，slab_wait 正在等',
-    nodes: [
-      { id: 'h-free', label: 'main：free(blk[0])', sub: 'free_list = NULL', kind: 'code', col: 0, row: 0 },
-      { id: 'h-w', label: 'z_sched_wake', sub: 'swap_data = 區塊', kind: 'ok', col: 1, row: 0 },
-      { id: 'h-t', label: 'slab_wait 醒來', sub: 'm = blk[0]', kind: 'code', col: 1, row: 1 },
-    ],
-    edges: [ { from: 'h-free', to: 'h-w', kind: 'call' }, { from: 'h-w', to: 'h-t', kind: 'data', label: '0x20001e10' } ],
-    caption: '區塊從一個人手上直接到另一個人手上，中間沒有「公開可拿」的時刻。',
-  })
+  .p(`${r('hand-b2', '<code>z_sched_wake</code>')} 在 Ch7 用過：叫醒排頭，寫好回傳值 0。這次第三個參數 <code>mem</code> 不是 <code>NULL</code>，就是把區塊的位址一起交給他。成功的話直接返回，<code>free_list</code> 和 <code>num_used</code> 都沒有改。`)
+  .p('下圖最下面一列是「這一塊在誰手上」。看換手的時候有沒有空檔：')
+  .fig(HAND)
+  .p('沒有空檔。區塊從 <code>main</code> 手上直接到 <code>slab_wait</code> 手上，中間沒有「公開可拿」的時刻，別人搶不到。')
   .conclude('池子空而有人在等時，歸還的區塊直接交給排頭，借出數量維持 4。',
     { proof: '序列埠 <code>slab_wait: freed=0x20001e10 waiter_got=0x20001e10 used=4</code>' })
 

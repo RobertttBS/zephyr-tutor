@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"next":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"viz":[{"title":"Ch11 計時器入門：一個鬧鐘怎麼服務很多人","href":"../../codeviz/11-timer/intro.html"},{"title":"Ch11 計時器總覽：三個鬧鐘，一個硬體","href":"../../codeviz/11-timer/overview.html"},{"title":"Ch11 細看：差分串列怎麼插入、到期、取消","href":"../../codeviz/11-timer/delta.html"}]},"lab":null,"series":{"title":"Ch11：時間管理與計時器子系統","subtitle":"核心沒有固定的鬧鐘，那它怎麼知道下一次什麼時候要醒？","count":5},"n":3,"title":"下一次中斷定在什麼時候","predict":{"q":"依序插入 40 ms、20 ms、90 ms 的計時器。硬體計時器要重新設定幾次？","a":"2 次。只有新來的排到最前面時才需要改；90 ms 的排在後面，不用改。"},"goal":"看懂核心怎麼從串列算出 SysTick 要倒數多久。","done":"插入 A、B 時排頭改變，核心呼叫 sys_clock_set_timeout(5)、(3)；插入 C 時排頭沒變，不重設。定時器最後定在 B 到期的那個 tick。","question":null,"recall":"上回說到，timeout_list 只記差值：啟動 A、B、C 之後是 B=3、A=2、C=5。排頭就是最早到期的人。","next":"倒數數完，SysTick 中斷進來。CPU 要怎麼知道過了多久、誰到期了？","verify":"\u003cp>三次啟動之後，硬體只記得一件事：大約 3 格（B）之後叫我。其他人的等待都在串列裡，硬體不知道。\u003c/p>","verifyFig":{"type":"table","id":"vt","title":"啟動三個計時器之後","cols":["位置","內容"],"rows":[{"cells":["timeout_list","B=3, A=2, C=5"]},{"cells":["SysTick LOAD","約 3 個 tick（到 B 到期為止）"],"cls":"ok"}]},"sections":[{"title":"只有排頭改變了才去動硬體","goal":"看懂三次插入裡，哪幾次需要重新設定硬體計時器。","problem":"硬體只需要知道「最早的那一個」。新節點排在後面時，硬體原本定的時間仍然正確，改它是白做工。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/timeout.c","abs":"~/zephyrproject/zephyr/kernel/timeout.c","title":"z_add_timeout 的結尾（節錄）","start":176,"end":238,"lines":[{"n":226,"t":"        if (z_timeout_q_insert(to, dticks) && !any_cpu_announcing()) {","off":false,"k":"cond","refs":["t-a","t-b","t-c"],"state":null},{"n":227,"t":"            if (!has_elapsed) {","off":false},{"n":228,"t":"                /* In case of absolute timeout that is first to expire","off":false},{"n":229,"t":"                 * elapsed need to be read from the system clock.","off":false},{"n":230,"t":"                 */","off":false},{"n":231,"t":"                ticks_elapsed = elapsed();","off":false},{"n":232,"t":"            }","off":false},{"n":233,"t":"            sys_clock_set_timeout(next_timeout(ticks_elapsed), false);","off":false,"k":"set","refs":["t-a","t-b"],"state":null}],"focus":{"cond":226,"set":233},"note":null},{"type":"p","html":"\u003ccode>z_timeout_q_insert\u003c/code> 回傳 true 表示「新節點現在是排頭」。只有這時才往下呼叫。第二個條件 \u003ccode>!any_cpu_announcing()\u003c/code> 是說：如果核心正在處理到期（第 4 回），處理完會一起重設，這裡不用搶著做。"},{"type":"fig","fig":{"type":"table","id":"calls","title":"三次啟動，重設兩次（B12）","cols":["啟動","插入後的串列","是排頭嗎","sys_clock_set_timeout 傳入"],"rows":[{"id":"t-a","cells":["A（40 ms）","A=5","是","\u003cb>5\u003c/b>"]},{"id":"t-b","cells":["B（20 ms）","B=3, A=2","是","\u003cb>3\u003c/b>"]},{"id":"t-c","cells":["C（90 ms）","B=3, A=2, C=5","否","不呼叫"],"cls":"dim"}]}},{"type":"conclude","html":"只有新節點成為排頭時才重設硬體；插入 A、B 各重設一次，插入 C 不重設。","proof":"GDB：\u003ccode>sys_clock_set_timeout(5)\u003c/code>、\u003ccode>(3)\u003c/code>，啟動 C 之後沒有呼叫（\u003ccode>verify/ch11-list.gdb\u003c/code>）"}]},{"title":"算出硬體還要等幾個 tick","goal":"知道傳給硬體的數字怎麼算，以及串列是空的時候怎麼辦。","problem":"排頭的 dticks 是從 curr_tick 起算的。從那時到現在，硬體可能又走了幾格，要扣掉。另外，沒有任何人在等時，核心仍要偶爾醒來，否則時間紀錄會爆掉。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/timeout.c","abs":"~/zephyrproject/zephyr/kernel/timeout.c","title":"static uint32_t next_timeout(uint32_t ticks_elapsed)","start":126,"end":157,"lines":[{"n":126,"t":"static uint32_t next_timeout(uint32_t ticks_elapsed)","off":false},{"n":127,"t":"{","off":false},{"n":128,"t":"    k_ticks_t next = z_timeout_q_next_expiry();","off":false,"k":"first","refs":["n-1"],"state":null},{"n":129,"t":"    uint32_t dticks;","off":false},{"n":130,"t":"","off":false},{"gap":7},{"n":138,"t":"    if (ticks_elapsed >= SYS_CLOCK_MAX_WAIT) {","off":false},{"n":139,"t":"        return 0;","off":false},{"n":140,"t":"    }","off":false},{"n":141,"t":"","off":false},{"gap":7},{"n":149,"t":"    if (next == K_TICKS_FOREVER || next >= SYS_CLOCK_MAX_WAIT) {","off":false,"k":"cap","refs":["n-3"],"state":null},{"n":150,"t":"        return SYS_CLOCK_MAX_WAIT - ticks_elapsed;","off":false},{"n":151,"t":"    }","off":false},{"n":152,"t":"","off":false},{"gap":1},{"n":154,"t":"    dticks = (uint32_t)next;","off":false},{"n":155,"t":"","off":false},{"n":156,"t":"    return (dticks > ticks_elapsed) ? (dticks - ticks_elapsed) : 0;","off":false,"k":"sub","refs":["n-1"],"state":null},{"n":157,"t":"}","off":false}],"focus":{"first":128,"cap":149,"sub":156},"note":null},{"type":"p","html":"\u003cspan data-ref=\"n-1\">讀排頭的 dticks\u003c/span>，一般情況\u003cspan data-ref=\"n-1\">扣掉已經過的格數\u003c/span>，已經過期就\u003cspan data-ref=\"n-2\">回 0\u003c/span>。\u003cspan data-ref=\"n-3\">串列是空的、或排頭太遠\u003c/span>時，回一個很大的上限值 \u003ccode>SYS_CLOCK_MAX_WAIT\u003c/code>（約 21 億格）。","cite":[{"file":"zephyr/include/zephyr/drivers/timer/system_timer.h","abs":"~/zephyrproject/zephyr/include/zephyr/drivers/timer/system_timer.h","has":"#define SYS_CLOCK_MAX_WAIT","line":37,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"nx","title":"三種情況","cols":["情況","回傳","B12 的例子"],"rows":[{"id":"n-1","cells":["排頭還沒到期","dticks − 已過格數","B：3 − 0 = 3"]},{"id":"n-2","cells":["排頭已過期","0","沒有遇到"]},{"id":"n-3","cells":["沒人在等","SYS_CLOCK_MAX_WAIT − 已過格數","所有節點處理完時：2147483647"],"cls":"hot"}]}},{"type":"conclude","html":"next_timeout 回傳「排頭的 dticks 減掉已經過的格數」，串列空的時候回傳上限值。","proof":"GDB：B 排頭時傳 3；最後一個節點到期後傳 \u003ccode>2147483647\u003c/code>（\u003ccode>verify/ch11-expire.gdb\u003c/code>）"}]},{"title":"把 tick 換成倒數值寫進硬體","goal":"看懂「3 個 tick」最後變成 SysTick 的 LOAD。","problem":"SysTick 只認 cycle，而且上次中斷之後已經走掉一些 cycle。要定的不是「3 × 120000」，而是「到目標時刻還剩多少」。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/timer/system_timer_generic.h","abs":"~/zephyrproject/zephyr/drivers/timer/system_timer_generic.h","title":"timer_core_arm（節錄）","start":655,"end":743,"lines":[{"n":682,"t":"    timer_core_ticks_t span = TIMER_CORE_MAX_SPAN_TICKS;","off":false},{"n":683,"t":"","off":false},{"n":684,"t":"    if ((ticks \u003c= span) && (timer_core_last_elapsed \u003c= (span - ticks))) {","off":false},{"n":685,"t":"        span = timer_core_last_elapsed + ticks;","off":false},{"n":686,"t":"    }","off":false},{"n":687,"t":"","off":false},{"n":688,"t":"    timer_core_cycles_t want = timer_core_span_cycles(span);","off":false,"k":"want","refs":["x-want"],"state":null},{"n":689,"t":"    timer_core_cycles_t done = timer_core_cycles_since(timer_core_last_cycle);","off":false,"k":"done","refs":["x-done"],"state":null},{"n":690,"t":"","off":false},{"gap":1},{"n":692,"t":"    timer_core_cycles_t rel = (want > done) ? (want - done) : 0;","off":false,"k":"rel","refs":["x-rel"],"state":null},{"n":693,"t":"","off":false},{"gap":3},{"n":697,"t":"    if ((TIMER_CORE_MAX_ARM_CYCLES \u003c TIMER_CORE_MAX_UNANNOUNCED_CYCLES) &&","off":false},{"n":698,"t":"        (rel > TIMER_CORE_MAX_ARM_CYCLES)) {","off":false},{"n":699,"t":"        rel = TIMER_CORE_MAX_ARM_CYCLES;","off":false,"k":"cap","refs":["x-cap"],"state":null},{"n":700,"t":"    }","off":false},{"n":701,"t":"","off":false},{"gap":13},{"n":715,"t":"    timer_driver_set_reload(rel);","off":false,"k":"set","refs":["x-rel"],"state":null}],"focus":{"want":688,"done":689,"rel":692,"cap":699,"set":715},"note":null},{"type":"p","html":"\u003cspan data-ref=\"x-want\">\u003ccode>want\u003c/code> 是「從上次中斷到目標時刻」的 cycle 數\u003c/span>，\u003cspan data-ref=\"x-done\">\u003ccode>done\u003c/code> 是上次中斷到現在已經走掉的\u003c/span>，\u003cspan data-ref=\"x-rel\">相減才是還要倒數的量\u003c/span>。超過硬體或模擬器的上限就\u003cspan data-ref=\"x-cap\">截短\u003c/span>，分好幾次走完。最後由驅動程式寫進暫存器："},{"type":"fig","fig":{"type":"table","id":"tm","title":"四個量（以啟動 B 為例）","cols":["名稱","意思","啟動 B 時"],"rows":[{"id":"x-want","cells":["want","上次中斷到目標時刻","3 × 120000 = 360,000"]},{"id":"x-done","cells":["done","上次中斷到現在已經走掉的","約 1,000"]},{"id":"x-rel","cells":["rel","want − done，寫進 \u003ccode>LOAD\u003c/code> 的是 rel − 1","約 359,000"]},{"id":"x-cap","cells":["上限","rel 超過就截短（B12 在 QEMU 上是 1 秒）","沒有超過"]}]}},{"type":"code","file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","title":"static void timer_driver_set_reload(uint32_t cycles)","start":220,"end":272,"lines":[{"n":247,"t":"    last_load = cycles;","off":false},{"n":248,"t":"","off":false},{"n":249,"t":"    uint32_t val2 = SysTick->VAL;","off":false},{"n":250,"t":"","off":false},{"n":251,"t":"    SysTick->LOAD = cycles - 1U;","off":false,"k":"load","refs":["x-rel"],"state":null},{"n":252,"t":"    SysTick->VAL = 0U;    /* resets counter, clears COUNTFLAG */","off":false,"k":"val","refs":["x-rel"],"state":null}],"focus":{"load":251,"val":252},"note":null},{"type":"p","html":"\u003ccode>LOAD\u003c/code> 寫新的長度，\u003ccode>VAL\u003c/code> 寫 0 讓倒數立刻從新值開始。"},{"type":"fig","fig":{"type":"table","id":"ld","title":"B12 實際寫進 LOAD 的值","cols":["時刻","LOAD（cycle）","約幾個 tick","對應的量"],"rows":[{"cells":["啟動 A 之後","599,284","5","want = 5 × 120000"]},{"cells":["啟動 B 之後","359,027","3","want = 3 × 120000"]},{"cells":["啟動 C 之後","359,027","3","沒有重設"]},{"cells":["main 睡 1 秒（第 1 回）","約 1,200 萬","100","101 tick 被 1 秒上限截短"]}],"caption":"599,284 比 600,000 少一點：少掉的是 done，再加上寫入時減的 1。"}},{"type":"aside","kind":"deep","html":"\u003ccode>timer_core_arm\u003c/code> 開頭還有一個捷徑：如果這次算出的目標 tick 和硬體裡的一樣，就不重寫。重寫會讓倒數歸零重來，太頻繁時中斷可能永遠到不了。另外，剩餘量小到硬體抓不住時，會改用一個最小值。","limit":null,"title":"進階（可跳過）：兩個保護"},{"type":"conclude","html":"硬體倒數值是「目標時刻減掉已經走掉的 cycle」，超過上限就分段；插入 B 後 LOAD 約等於 3 個 tick。","proof":"GDB 讀 app 記下的 \u003ccode>LOAD\u003c/code>：\u003ccode>A=599284 B=359027 C=359027\u003c/code>（\u003ccode>verify/ch11-load.gdb\u003c/code>）"}]}],"minutes":5,"prev":{"n":2,"title":"三個鬧鐘排成一條串列","href":"02-delta-list.html","ready":true},"nextCh":{"n":4,"title":"中斷來了，扣時間、取出到期的","href":"04-announce.html","ready":true},"toc":[{"n":1,"title":"沒事的時候，就不要叫醒 CPU","href":"01-tickless.html"},{"n":2,"title":"三個鬧鐘排成一條串列","href":"02-delta-list.html"},{"n":3,"title":"下一次中斷定在什麼時候","href":"03-next-irq.html"},{"n":4,"title":"中斷來了，扣時間、取出到期的","href":"04-announce.html"},{"n":5,"title":"到期之後：回呼、週期與等待（大完結）","href":"05-callback.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-timeout/zephyr/.config","hash":"454712dc657126ef"},"files":["zephyr/kernel/timeout.c","zephyr/drivers/timer/system_timer_generic.h","zephyr/drivers/timer/cortex_m_systick.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B12 (qemu_cortex_m3 / apps/timeout)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch10：使用者模式與硬體記憶體保護","href":"../10-userspace/index.html"},"next":{"title":"Ch12：電源管理","href":"../12-pm/index.html"},"viz":[{"title":"Ch11 計時器入門：一個鬧鐘怎麼服務很多人","href":"../../codeviz/11-timer/intro.html"},{"title":"Ch11 計時器總覽：三個鬧鐘，一個硬體","href":"../../codeviz/11-timer/overview.html"},{"title":"Ch11 細看：差分串列怎麼插入、到期、取消","href":"../../codeviz/11-timer/delta.html"}]},"lab":null,"series":{"title":"Ch11：時間管理與計時器子系統","subtitle":"核心沒有固定的鬧鐘，那它怎麼知道下一次什麼時候要醒？","count":5},"n":3,"title":"下一次中斷定在什麼時候","predict":{"q":"依序插入 40 ms、20 ms、90 ms 的計時器。硬體計時器要重新設定幾次？","a":"2 次。只有新來的排到最前面時才需要改；90 ms 的排在後面，不用改。"},"goal":"看懂核心怎麼從串列算出 SysTick 要倒數多久。","done":"插入 A、B 時排頭改變，核心呼叫 sys_clock_set_timeout(5)、(3)；插入 C 時排頭沒變，不重設。定時器最後定在 B 到期的那個 tick。","question":null,"recall":"上回說到，timeout_list 只記差值：啟動 A、B、C 之後是 B=3、A=2、C=5。排頭就是最早到期的人。","next":"倒數數完，SysTick 中斷進來。CPU 要怎麼知道過了多久、誰到期了？","verify":"\u003cp>三次啟動之後，硬體只記得一件事：大約 3 格（B）之後叫我。其他人的等待都在串列裡，硬體不知道。\u003c/p>","verifyFig":{"type":"table","id":"vt","title":"啟動三個計時器之後","cols":["位置","內容"],"rows":[{"cells":["timeout_list","B=3, A=2, C=5"]},{"cells":["SysTick LOAD","約 3 個 tick（到 B 到期為止）"],"cls":"ok"}]},"sections":[{"title":"只有排頭改變了才去動硬體","goal":"看懂三次插入裡，哪幾次需要重新設定硬體計時器。","problem":"硬體只需要知道「最早的那一個」。新節點排在後面時，硬體原本定的時間仍然正確，改它是白做工。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/timeout.c","abs":"~/zephyrproject/zephyr/kernel/timeout.c","title":"z_add_timeout 的結尾（節錄）","start":176,"end":238,"lines":[{"n":226,"t":"        if (z_timeout_q_insert(to, dticks) && !any_cpu_announcing()) {","off":false,"k":"cond","refs":["arm-A","arm-B","arm-C"],"state":null},{"n":227,"t":"            if (!has_elapsed) {","off":false},{"n":228,"t":"                /* In case of absolute timeout that is first to expire","off":false},{"n":229,"t":"                 * elapsed need to be read from the system clock.","off":false},{"n":230,"t":"                 */","off":false},{"n":231,"t":"                ticks_elapsed = elapsed();","off":false},{"n":232,"t":"            }","off":false},{"n":233,"t":"            sys_clock_set_timeout(next_timeout(ticks_elapsed), false);","off":false,"k":"set","refs":["arm-H"],"state":null}],"focus":{"cond":226,"set":233},"note":null},{"type":"p","html":"\u003ccode>z_timeout_q_insert\u003c/code> 回傳 true 表示「新節點現在是排頭」。只有這時才往下呼叫。第二個條件 \u003ccode>!any_cpu_announcing()\u003c/code> 是說：如果核心正在處理到期（第 4 回），處理完會一起重設，這裡不用搶著做。"},{"type":"p","html":"依序啟動 A（40 ms）、B（20 ms）、C（90 ms）。看下面那條倒數，什麼時候才跟著變："},{"type":"fig","fig":{"type":"anim","id":"arm","title":"排頭換人，才改硬體的倒數","alt":"啟動 A，排頭是 A，倒數設成 5 格。啟動 B，B 變成排頭，倒數改成 3 格。啟動 C，C 排在後面，倒數不動","width":390,"height":206,"legend":"一格是一個 tick，長度按比例；啟動三個計時器之間只過了不到 1 格，圖中省略。","items":{"tQ":{"shape":"text","x":18,"y":24,"label":"timeout_list（左邊是排頭）","anchor":"start"},"none":{"shape":"text","x":18,"y":58,"label":"空的","anchor":"start","tone":"mute"},"A":{"shape":"bar","x":19,"w":168,"y":58,"h":32,"label":"A=5"},"B":{"shape":"bar","x":19,"w":100,"y":58,"h":32,"label":"B=3"},"C":{"shape":"bar","x":189,"w":168,"y":58,"h":32,"label":"C=5"},"tH":{"shape":"text","x":18,"y":104,"label":"SysTick 的倒數","anchor":"start"},"H":{"shape":"bar","x":19,"w":355,"y":138,"h":32,"label":"最多 100 格（畫不下）","tone":"accent"},"x0":{"shape":"text","x":18,"y":172,"label":"現在","anchor":"start","size":14},"xH":{"shape":"text","x":120,"y":172,"label":"3","size":14},"n":{"shape":"text","x":18,"y":194,"label":"重設次數：0","anchor":"start","size":15}},"edges":{},"hidden":["A","B","C","xH"],"steps":[{"say":"一開始沒有人在等。硬體先定在很遠的地方，沒有要趕的事。","hot":["H"]},{"say":"啟動 A。串列原本是空的，所以 A 就是排頭。","hide":["none"],"show":["A"],"hot":["A"]},{"say":"排頭是新來的，硬體要改。倒數從很遠改成 5 格，對準 A 到期的時刻。","show":["xH"],"set":{"H":{"x":19,"w":168,"label":"5 格"},"xH":{"x":188,"label":"5"},"n":{"label":"重設次數：1"}},"hot":["H","n"]},{"say":"啟動 B。它比 A 早，插到最前面，排頭換成 B。硬體還定在第 5 格，太晚了。","show":["B"],"set":{"A":{"x":121,"w":66,"label":"A=2"},"H":{"tone":"warn"}},"hot":["B","H"]},{"say":"再改一次，倒數縮成 3 格，對準 B 到期的時刻。","set":{"H":{"x":19,"w":100,"label":"3 格","tone":"accent"},"xH":{"x":120,"label":"3"},"n":{"label":"重設次數：2"}},"hot":["H","n"]},{"say":"啟動 C。它排到最後面，排頭還是 B。","show":["C"],"hot":["C"]},{"say":"最早到期的時刻沒有變，原本的倒數仍然正確。硬體不用動，還是 2 次。","hot":["H","n"]}]}},{"type":"p","html":"倒數永遠對準排頭的右端。A 和 B 進來時各換了一次排頭，傳入 \u003ccode>sys_clock_set_timeout\u003c/code> 的是 5 和 3；C 沒有換排頭，這個函式沒有被呼叫。"},{"type":"conclude","html":"只有新節點成為排頭時才重設硬體；插入 A、B 各重設一次，插入 C 不重設。","proof":"GDB：\u003ccode>sys_clock_set_timeout(5)\u003c/code>、\u003ccode>(3)\u003c/code>，啟動 C 之後沒有呼叫（\u003ccode>verify/ch11-list.gdb\u003c/code>）"}]},{"title":"算出硬體還要等幾個 tick","goal":"知道傳給硬體的數字怎麼算，以及串列是空的時候怎麼辦。","problem":"排頭的 dticks 是從 curr_tick 起算的。從那時到現在，硬體可能又走了幾格，要扣掉。另外，沒有任何人在等時，核心仍要偶爾醒來，否則時間紀錄會爆掉。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/timeout.c","abs":"~/zephyrproject/zephyr/kernel/timeout.c","title":"static uint32_t next_timeout(uint32_t ticks_elapsed)","start":126,"end":157,"lines":[{"n":126,"t":"static uint32_t next_timeout(uint32_t ticks_elapsed)","off":false},{"n":127,"t":"{","off":false},{"n":128,"t":"    k_ticks_t next = z_timeout_q_next_expiry();","off":false,"k":"first","refs":["n-1"],"state":null},{"n":129,"t":"    uint32_t dticks;","off":false},{"n":130,"t":"","off":false},{"gap":7},{"n":138,"t":"    if (ticks_elapsed >= SYS_CLOCK_MAX_WAIT) {","off":false},{"n":139,"t":"        return 0;","off":false},{"n":140,"t":"    }","off":false},{"n":141,"t":"","off":false},{"gap":7},{"n":149,"t":"    if (next == K_TICKS_FOREVER || next >= SYS_CLOCK_MAX_WAIT) {","off":false,"k":"cap","refs":["n-3"],"state":null},{"n":150,"t":"        return SYS_CLOCK_MAX_WAIT - ticks_elapsed;","off":false},{"n":151,"t":"    }","off":false},{"n":152,"t":"","off":false},{"gap":1},{"n":154,"t":"    dticks = (uint32_t)next;","off":false},{"n":155,"t":"","off":false},{"n":156,"t":"    return (dticks > ticks_elapsed) ? (dticks - ticks_elapsed) : 0;","off":false,"k":"sub","refs":["n-1"],"state":null},{"n":157,"t":"}","off":false}],"focus":{"first":128,"cap":149,"sub":156},"note":null},{"type":"p","html":"\u003cspan data-ref=\"n-1\">讀排頭的 dticks\u003c/span>，一般情況\u003cspan data-ref=\"n-1\">扣掉已經過的格數\u003c/span>，已經過期就\u003cspan data-ref=\"n-2\">回 0\u003c/span>。\u003cspan data-ref=\"n-3\">串列是空的、或排頭太遠\u003c/span>時，回一個很大的上限值 \u003ccode>SYS_CLOCK_MAX_WAIT\u003c/code>（約 21 億格）。","cite":[{"file":"zephyr/include/zephyr/drivers/timer/system_timer.h","abs":"~/zephyrproject/zephyr/include/zephyr/drivers/timer/system_timer.h","has":"#define SYS_CLOCK_MAX_WAIT","line":37,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"nx","title":"三種情況","cols":["情況","回傳","B12 的例子"],"rows":[{"id":"n-1","cells":["排頭還沒到期","dticks − 已過格數","B：3 − 0 = 3"]},{"id":"n-2","cells":["排頭已過期","0","沒有遇到"]},{"id":"n-3","cells":["沒人在等","SYS_CLOCK_MAX_WAIT − 已過格數","所有節點處理完時：2147483647"],"cls":"hot"}]}},{"type":"conclude","html":"next_timeout 回傳「排頭的 dticks 減掉已經過的格數」，串列空的時候回傳上限值。","proof":"GDB：B 排頭時傳 3；最後一個節點到期後傳 \u003ccode>2147483647\u003c/code>（\u003ccode>verify/ch11-expire.gdb\u003c/code>）"}]},{"title":"把 tick 換成倒數值寫進硬體","goal":"看懂「3 個 tick」最後變成 SysTick 的 LOAD。","problem":"SysTick 只認 cycle，而且上次中斷之後已經走掉一些 cycle。要定的不是「3 × 120000」，而是「到目標時刻還剩多少」。","lead":null,"blocks":[{"type":"code","file":"zephyr/drivers/timer/system_timer_generic.h","abs":"~/zephyrproject/zephyr/drivers/timer/system_timer_generic.h","title":"timer_core_arm（節錄）","start":655,"end":743,"lines":[{"n":682,"t":"    timer_core_ticks_t span = TIMER_CORE_MAX_SPAN_TICKS;","off":false},{"n":683,"t":"","off":false},{"n":684,"t":"    if ((ticks \u003c= span) && (timer_core_last_elapsed \u003c= (span - ticks))) {","off":false},{"n":685,"t":"        span = timer_core_last_elapsed + ticks;","off":false},{"n":686,"t":"    }","off":false},{"n":687,"t":"","off":false},{"n":688,"t":"    timer_core_cycles_t want = timer_core_span_cycles(span);","off":false,"k":"want","refs":["wd-want"],"state":null},{"n":689,"t":"    timer_core_cycles_t done = timer_core_cycles_since(timer_core_last_cycle);","off":false,"k":"done","refs":["wd-done"],"state":null},{"n":690,"t":"","off":false},{"gap":1},{"n":692,"t":"    timer_core_cycles_t rel = (want > done) ? (want - done) : 0;","off":false,"k":"rel","refs":["wd-rel"],"state":null},{"n":693,"t":"","off":false},{"gap":3},{"n":697,"t":"    if ((TIMER_CORE_MAX_ARM_CYCLES \u003c TIMER_CORE_MAX_UNANNOUNCED_CYCLES) &&","off":false},{"n":698,"t":"        (rel > TIMER_CORE_MAX_ARM_CYCLES)) {","off":false},{"n":699,"t":"        rel = TIMER_CORE_MAX_ARM_CYCLES;","off":false,"k":"cap","refs":[],"state":null},{"n":700,"t":"    }","off":false},{"n":701,"t":"","off":false},{"gap":13},{"n":715,"t":"    timer_driver_set_reload(rel);","off":false,"k":"set","refs":["wd-rel"],"state":null}],"focus":{"want":688,"done":689,"rel":692,"cap":699,"set":715},"note":null},{"type":"p","html":"\u003cspan data-ref=\"wd-want\">\u003ccode>want\u003c/code> 是「從上次中斷到目標時刻」的 cycle 數\u003c/span>，\u003cspan data-ref=\"wd-done\">\u003ccode>done\u003c/code> 是上次中斷到現在已經走掉的\u003c/span>，\u003cspan data-ref=\"wd-rel\">相減才是還要倒數的量\u003c/span>。超過硬體或模擬器的上限就截短（B12 在 QEMU 上是 1 秒），分好幾次走完。以啟動 B 為例："},{"type":"fig","fig":{"type":"timeline","id":"wd","title":"倒數只要數「還剩下的」那一段（啟動 B 時）","alt":"want 從上次中斷量到 B 到期，是 360000 個 cycle。其中 done 約 1000 已經走掉，剩下的 rel 約 359000 才是要倒數的量","width":390,"height":190,"legend":"長度不按比例：done 只有約 1,000，圖上特別畫大。","items":{"v0":{"shape":"vline","x":20,"y":96,"h":116},"v1":{"shape":"vline","x":86,"y":96,"h":116,"tone":"accent"},"v2":{"shape":"vline","x":370,"y":96,"h":116},"want":{"shape":"bar","x":21,"y":66,"w":348,"h":34,"label":"want = 3 × 120,000 = 360,000"},"done":{"shape":"bar","x":21,"y":122,"w":64,"h":34,"label":"done","tone":"mute"},"rel":{"shape":"bar","x":87,"y":122,"w":282,"h":34,"label":"rel ≈ 359,000：要倒數的量","tone":"accent"},"t0":{"shape":"text","x":8,"y":24,"label":"上次中斷","anchor":"start","size":14},"t1":{"shape":"text","x":96,"y":24,"label":"現在","size":14,"tone":"accent"},"t2":{"shape":"text","x":382,"y":24,"label":"B 到期","anchor":"end","size":14},"td":{"shape":"text","x":20,"y":172,"label":"約 1,000，已經走掉","anchor":"start","size":14}},"edges":{},"hot":["rel"]}},{"type":"p","html":"如果直接倒數 want，中斷會晚 done 那麼久。這一次 rel 沒有超過上限，不用截短。最後由驅動程式把 rel − 1 寫進 \u003ccode>LOAD\u003c/code>："},{"type":"code","file":"zephyr/drivers/timer/cortex_m_systick.c","abs":"~/zephyrproject/zephyr/drivers/timer/cortex_m_systick.c","title":"static void timer_driver_set_reload(uint32_t cycles)","start":220,"end":272,"lines":[{"n":247,"t":"    last_load = cycles;","off":false},{"n":248,"t":"","off":false},{"n":249,"t":"    uint32_t val2 = SysTick->VAL;","off":false},{"n":250,"t":"","off":false},{"n":251,"t":"    SysTick->LOAD = cycles - 1U;","off":false,"k":"load","refs":["wd-rel"],"state":null},{"n":252,"t":"    SysTick->VAL = 0U;    /* resets counter, clears COUNTFLAG */","off":false,"k":"val","refs":["wd-rel"],"state":null}],"focus":{"load":251,"val":252},"note":null},{"type":"p","html":"\u003ccode>LOAD\u003c/code> 寫新的長度，\u003ccode>VAL\u003c/code> 寫 0 讓倒數立刻從新值開始。"},{"type":"fig","fig":{"type":"table","id":"ld","title":"B12 實際寫進 LOAD 的值","cols":["時刻","LOAD（cycle）","約幾個 tick","對應的量"],"rows":[{"cells":["啟動 A 之後","599,284","5","want = 5 × 120000"]},{"cells":["啟動 B 之後","359,027","3","want = 3 × 120000"]},{"cells":["啟動 C 之後","359,027","3","沒有重設"]},{"cells":["main 睡 1 秒（第 1 回）","約 1,200 萬","100","101 tick 被 1 秒上限截短"]}],"caption":"599,284 比 600,000 少一點：少掉的是 done，再加上寫入時減的 1。"}},{"type":"aside","kind":"deep","html":"\u003ccode>timer_core_arm\u003c/code> 開頭還有一個捷徑：如果這次算出的目標 tick 和硬體裡的一樣，就不重寫。重寫會讓倒數歸零重來，太頻繁時中斷可能永遠到不了。另外，剩餘量小到硬體抓不住時，會改用一個最小值。","limit":null,"title":"進階（可跳過）：兩個保護"},{"type":"conclude","html":"硬體倒數值是「目標時刻減掉已經走掉的 cycle」，超過上限就分段；插入 B 後 LOAD 約等於 3 個 tick。","proof":"GDB 讀 app 記下的 \u003ccode>LOAD\u003c/code>：\u003ccode>A=599284 B=359027 C=359027\u003c/code>（\u003ccode>verify/ch11-load.gdb\u003c/code>）"}]}],"minutes":6,"prev":{"n":2,"title":"三個鬧鐘排成一條串列","href":"02-delta-list.html","ready":true},"nextCh":{"n":4,"title":"中斷來了，扣時間、取出到期的","href":"04-announce.html","ready":true},"toc":[{"n":1,"title":"沒事的時候，就不要叫醒 CPU","href":"01-tickless.html"},{"n":2,"title":"三個鬧鐘排成一條串列","href":"02-delta-list.html"},{"n":3,"title":"下一次中斷定在什麼時候","href":"03-next-irq.html"},{"n":4,"title":"中斷來了，扣時間、取出到期的","href":"04-announce.html"},{"n":5,"title":"到期之後：回呼、週期與等待（大完結）","href":"05-callback.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 15:08","config":{"path":"~/zephyrproject/build-timeout/zephyr/.config","hash":"454712dc657126ef"},"files":["zephyr/kernel/timeout.c","zephyr/drivers/timer/system_timer_generic.h","zephyr/drivers/timer/cortex_m_systick.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B12 (qemu_cortex_m3 / apps/timeout)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

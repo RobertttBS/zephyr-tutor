@@ -3,8 +3,10 @@ const S = require('../../tools/code-story/scripts/story-lib.js');
 const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-smp-app/zephyr/.config' });
 const Z = 'zephyr/';
+// 圖上的文字：T(x, y, 字, 選項)，L 靠左、R 靠右。
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
 module.exports = {
-  P,
+  P, T, L: { anchor: 'start' }, R: { anchor: 'end' },
   r: (id, h) => `<span data-ref="${id}">${h}</span>`,
   APP: 'apps/smp/src/main.c',
   KS: Z + 'include/zephyr/kernel_structs.h',

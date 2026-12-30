@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":6,"title":"一次等好幾件事","predict":{"q":"兩個執行緒都在等位元 0x3，一個要任一個，一個要全部。只 post 0x1，誰會醒？","a":"只有要「任一個」的那個。要「全部」的人還缺 0x2，繼續睡。"},"goal":"看懂 k_event 怎麼用 32 個位元，讓每個等待者各自決定「任一個」或「全部」。","done":"post 0x1 時只有等「任一個」的人醒來；再 post 0x2，等「全部」的人拿到 0x3；帶 reset=true 的 wait 會先清掉舊事件。","question":null,"recall":"condvar 只能通知「有事發生」，發生什麼事要自己記。","next":"通知和保護講完了。接下來要\u003cb>傳資料\u003c/b>。第一個問題：不配置記憶體，怎麼排一串資料？","verify":"\u003cp>B11 的兩行輸出：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"序列埠輸出","cols":["輸出","說明"],"rows":[{"id":"v1","cells":["\u003ccode>event: after_1 any=0x1 all=0x0 after_2 all=0x3 left=0x3\u003c/code>","各自判斷；事件保留"]},{"id":"v2","cells":["\u003ccode>event_reset: got=0x0 left=0x0\u003c/code>","reset 丟掉舊事件"]}]},"sections":[{"title":"用 32 個位元記住發生過哪些事","goal":"知道 k_event 裡存了什麼。","problem":"一個執行緒要等「網路好了」和「感測器好了」兩件事。每件事只需要記「發生了沒」，而且要記得住：先發生、後來才去等，也要看得到。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_event（節錄）","start":2864,"end":2878,"lines":[{"n":2864,"t":"struct k_event {","off":false},{"n":2865,"t":"/**","off":false},{"n":2866,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":2867,"t":" */","off":false},{"n":2868,"t":"    _wait_q_t         wait_q;","off":false,"k":"w","refs":[],"state":null},{"n":2869,"t":"    uint32_t          events;","off":false,"k":"e","refs":["e-e"],"state":null},{"n":2870,"t":"    struct k_spinlock lock;","off":false}],"focus":{"w":2868,"e":2869},"note":null},{"type":"p","html":"\u003cb>event\u003c/b> 物件有一個 \u003cspan data-ref=\"e-e\">32 位元的 \u003ccode>events\u003c/code>\u003c/span>，每個位元代表一件事，由你定義。例如位元 0 是網路（值 \u003ccode>0x1\u003c/code>）、位元 1 是感測器（值 \u003ccode>0x2\u003c/code>），等的人用 \u003ccode>0x3\u003c/code> 表示兩件都有興趣。"},{"type":"fig","fig":{"type":"table","id":"bits","title":"events 的低 4 個位元（post 0x1 之後）","cols":["位元","3","2","1","0"],"rows":[{"id":"e-e","cells":["值","0","0","0","\u003cb>1\u003c/b>"],"cls":"hot"}]}},{"type":"p","html":"\u003cb>位元運算\u003c/b>只需要記兩個：\u003ccode>a | b\u003c/code> 把兩邊的 1 合起來，\u003ccode>a &amp; b\u003c/code> 只留下兩邊都是 1 的位元。"},{"type":"p","html":"和 semaphore 的差別：semaphore 記「次數」，give 兩次可以 take 兩次。event 只記「有或沒有」，同一個位元 post 兩次和一次沒有差別。需要數次數時不能用 event。"},{"type":"aside","kind":"analogy","html":"像一排指示燈：每盞代表一件事，亮了就一直亮，路過的人看一眼就知道。","limit":"指示燈只能用眼睛看；event 還能讓人睡著等某些燈亮，亮的那一刻核心主動叫醒他。","title":null},{"type":"conclude","html":"k_event 是一條等待隊伍加上一個記錄事件的 32 位元整數。","proof":"GDB：第一次 post 前 \u003ccode>events=0x0\u003c/code>（\u003ccode>verify/ch08-cvev.gdb\u003c/code>）"}]},{"title":"讓每個等的人說清楚要什麼","goal":"看懂 wait 怎麼判斷要不要睡。","problem":"兩個執行緒都關心 \u003ccode>0x3\u003c/code>：一個「任一個發生就好」，一個「兩個都要」。事件發生時，核心要替睡著的人判斷，所以睡之前要留下什麼？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t are_wait_conditions_met(uint32_t desired, uint32_t current, …)","start":96,"end":108,"lines":[{"n":96,"t":"static uint32_t are_wait_conditions_met(uint32_t desired, uint32_t current,","off":false},{"n":97,"t":"                    unsigned int wait_condition)","off":false},{"n":98,"t":"{","off":false},{"n":99,"t":"    uint32_t match = current & desired;","off":false,"k":"m","refs":["c-m"],"state":null},{"n":100,"t":"","off":false},{"n":101,"t":"    if ((wait_condition == K_EVENT_WAIT_ALL) && (match != desired)) {","off":false,"k":"all","refs":["c-a"],"state":null},{"n":102,"t":"        /* special case for K_EVENT_WAIT_ALL */","off":false},{"n":103,"t":"        return 0;","off":false},{"n":104,"t":"    }","off":false},{"n":105,"t":"","off":false},{"n":106,"t":"    /* return the matched events for any wait condition */","off":false},{"n":107,"t":"    return match;","off":false},{"n":108,"t":"}","off":false}],"focus":{"m":99,"all":101},"note":null},{"type":"fig","fig":{"type":"table","id":"cond","title":"events = 0x1、desired = 0x3 時","cols":["等法","結果"],"rows":[{"id":"c-m","cells":["任一個（any）","match = 0x1，條件成立"],"cls":"ok"},{"id":"c-a","cells":["全部（all）","match 不等於 0x3，回傳 0"],"cls":"bad"}]}},{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t k_event_wait_internal（節錄）","start":282,"end":350,"lines":[{"n":335,"t":"    thread->events = events;","off":false,"k":"sv","refs":["c-s"],"state":null},{"n":336,"t":"    thread->event_options = options;","off":false,"k":"op","refs":["c-s"],"state":null},{"n":337,"t":"","off":false},{"gap":2},{"n":340,"t":"","off":false},{"n":341,"t":"    if (z_pend_curr(&event->lock, key, &event->wait_q, timeout) == 0) {","off":false}],"focus":{"sv":335,"op":336},"note":null},{"type":"p","html":"條件已經成立就直接回傳。不成立且願意等，就把「想要的位元」和「任一或全部」\u003cspan data-ref=\"c-s\">寫在自己的執行緒結構上\u003c/span>，再睡。"},{"type":"fig","fig":{"type":"table","id":"store","title":"兩個睡著的人（GDB）","cols":["執行緒","events","event_options"],"rows":[{"id":"c-s","cells":["t_mid（any）","0x3","0x0"]},{"id":"c-s2","cells":["t_low（all）","0x3","0x1"]}]}},{"type":"p","html":"判斷用的 \u003ccode>match\u003c/code> 是「我想要的」和「目前有的」交集。any 只要交集不是 0；all 要求交集等於我想要的全部。回傳的就是這個交集，所以呼叫者能知道到底是哪幾件事讓他醒來。回傳 0 代表逾時或沒有等到。"},{"type":"conclude","html":"睡之前把想要的位元和條件種類寫在自己的 thread 上，讓發事件的人代為判斷。","proof":"GDB：\u003ccode>mid wants=0x3 opt=0x0 low wants=0x3 opt=0x1\u003c/code>"}]},{"title":"發事件時逐一檢查每個等的人","goal":"看到一次 post 只叫醒條件成立的人。","problem":"前面的物件叫醒人只看排頭。event 不行：排頭的條件不成立，後面的人可能成立。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t k_event_post_internal（節錄）","start":179,"end":222,"lines":[{"n":191,"t":"    previous_events = event->events & events_mask;","off":false},{"n":192,"t":"    events = (event->events & ~events_mask) |","off":false,"k":"or","refs":["p-1"],"state":null},{"n":193,"t":"         (events & events_mask);","off":false},{"n":194,"t":"","off":false},{"gap":10},{"n":205,"t":"","off":false},{"gap":3},{"n":209,"t":"    data.events = events;","off":false},{"n":210,"t":"    data.clear_events = 0;","off":false},{"n":211,"t":"    z_sched_waitq_walk(&event->wait_q, event_walk_op, EVENT_POST_WALK_OP_FN, &data);","off":false,"k":"wk","refs":["p-2"],"state":null},{"n":212,"t":"","off":false},{"n":213,"t":"    /* stash any events not consumed */","off":false},{"n":214,"t":"    event->events = data.events & ~data.clear_events;","off":false,"k":"kp","refs":["p-3"],"state":null},{"n":215,"t":"","off":false},{"n":216,"t":"    z_reschedule(&event->lock, key);","off":false}],"focus":{"or":192,"wk":211,"kp":214},"note":null},{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static int event_walk_op（節錄）","start":138,"end":177,"lines":[{"n":146,"t":"    match = are_wait_conditions_met(thread->events, event_data->events,","off":false},{"n":147,"t":"                    wait_condition);","off":false},{"n":148,"t":"    if (match != 0) {","off":false},{"gap":7},{"n":156,"t":"        thread->events = match;","off":false,"k":"st","refs":["p-4"],"state":null},{"n":157,"t":"        if (thread->event_options & K_EVENT_OPTION_CLEAR) {","off":false},{"n":158,"t":"            event_data->clear_events |= match;","off":false},{"n":159,"t":"        }","off":false},{"n":160,"t":"        (void)z_try_abort_thread_timeout(thread);","off":false},{"n":161,"t":"","off":false},{"n":162,"t":"#ifndef CONFIG_WAITQ_SCALABLE","off":false},{"gap":5},{"n":168,"t":"        arch_thread_return_value_set(thread, 0);","off":false},{"n":169,"t":"        z_sched_wake_thread_locked(thread);","off":false}],"focus":{"st":156},"note":null},{"type":"p","html":"post 先\u003cspan data-ref=\"p-1\">把新位元併進舊的\u003c/span>，再\u003cspan data-ref=\"p-2\">走完整條隊伍\u003c/span>。每個條件成立的人，\u003cspan data-ref=\"p-4\">收到的位元寫回他的 \u003ccode>thread-&gt;events\u003c/code>\u003c/span>並叫醒。事件本身\u003cspan data-ref=\"p-3\">保留下來\u003c/span>，除非某人要求取走。"},{"type":"fig","fig":{"type":"table","id":"post","title":"兩次 post（B11）","cols":["呼叫","events","any（t_mid）","all（t_low）"],"rows":[{"id":"p-1","cells":["post 0x1","0x1","醒，拿到 0x1","繼續睡"],"cls":"hot"},{"id":"p-2","cells":["post 0x2","0x3","已結束","醒，拿到 0x3"],"cls":"ok"},{"id":"p-3","cells":["之後","0x3（還在）","—","—"]},{"id":"p-4","cells":["寫回的值","—","0x1","0x3"]}]}},{"type":"p","html":"因為走訪時持有排程器的鎖，所有符合條件的人在同一時刻變成 ready，不會出現「先醒的人已經跑起來、後面的還沒檢查」。之後誰先執行，由優先級決定。走訪時間和等待人數成正比，這是「一次叫多個人」必須付的代價。"},{"type":"p","html":"post 可以從中斷處理函式呼叫。另外還有 \u003ccode>k_event_set\u003c/code>（整個覆蓋）和 \u003ccode>k_event_clear\u003c/code>（清掉指定位元），三者都走同一個內部函式，差別在傳入的 \u003ccode>events\u003c/code> 和 \u003ccode>events_mask\u003c/code>。"},{"type":"p","html":"範例的順序值得注意：main 建立兩個等待者後先睡 10 ms，讓它們真的排進隊伍。如果 main 一建立完就 post，位元會先記在 \u003ccode>events\u003c/code>，等待者後來執行 wait 時發現條件已成立，根本不會睡。兩種時序都能拿到事件，這是 event 和 condvar 最大的不同。"},{"type":"conclude","html":"post 走訪所有等待者，只叫醒條件成立的人，事件位元留著。","proof":"輸出 \u003ccode>event: after_1 any=0x1 all=0x0 after_2 all=0x3 left=0x3\u003c/code>"}]},{"title":"小心 reset 參數清掉舊事件","goal":"看到帶 reset 的 wait 會先把記錄歸零。","problem":"事件留著不清，下一輪 wait 會立刻成立。那用 \u003ccode>reset = true\u003c/code> 清掉如何？它清的時機在哪裡？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t k_event_wait_internal（節錄）","start":282,"end":350,"lines":[{"n":300,"t":"    if (options & K_EVENT_OPTION_RESET) {","off":false},{"n":301,"t":"        event->events = 0;","off":false,"k":"z","refs":["z-1"],"state":null}],"focus":{"z":301},"note":null},{"type":"p","html":"清除發生在\u003cspan data-ref=\"z-1\">檢查條件之前\u003c/span>。所以呼叫前已經發生、還沒處理的事件也會一起丟掉。需要「取走收到的那幾個位元」時，API 另有 \u003ccode>k_event_wait_safe\u003c/code>，它只清掉符合的位元。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"__syscall uint32_t k_event_wait_safe(struct k_event *event, uint32_t events,","line":3057,"approx":3057}]},{"type":"fig","fig":{"type":"table","id":"rs","title":"events = 0x3 時呼叫 wait(0x1, reset=true, 10 ms)","cols":["步驟","events","結果"],"rows":[{"id":"z-0","cells":["呼叫前","0x3","—"]},{"id":"z-1","cells":["先清除","0x0","舊事件消失"],"cls":"bad"},{"id":"z-2","cells":["檢查、等待","0x0","逾時，回傳 0"]}]}},{"type":"p","html":"一個常見寫法是：醒來處理完之後，用 \u003ccode>k_event_clear\u003c/code> 清掉自己處理過的位元。如果清除和下一次 post 中間沒有保護，仍可能清掉一個還沒看到的新事件，這也是 \u003ccode>_safe\u003c/code> 版本存在的理由：在同一次上鎖裡回傳並清除。"},{"type":"conclude","html":"reset=true 是「先丟掉舊的，只等之後新的」。","proof":"輸出 \u003ccode>event_reset: got=0x0 left=0x0\u003c/code>"}]}],"minutes":8,"prev":{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html","ready":true},"nextCh":{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/include/zephyr/kernel.h","zephyr/kernel/events.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":6,"title":"一次等好幾件事","predict":{"q":"兩個執行緒都在等位元 0x3，一個要任一個，一個要全部。只 post 0x1，誰會醒？","a":"只有要「任一個」的那個。要「全部」的人還缺 0x2，繼續睡。"},"goal":"看懂 k_event 怎麼用 32 個位元，讓每個等待者各自決定「任一個」或「全部」。","done":"post 0x1 時只有等「任一個」的人醒來；再 post 0x2，等「全部」的人拿到 0x3；帶 reset=true 的 wait 會先清掉舊事件。","question":null,"recall":"condvar 只能通知「有事發生」，發生什麼事要自己記。","next":"通知和保護講完了。接下來要\u003cb>傳資料\u003c/b>。第一個問題：不配置記憶體，怎麼排一串資料？","verify":"\u003cp>B11 的兩行輸出：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"序列埠輸出","cols":["輸出","說明"],"rows":[{"id":"v1","cells":["\u003ccode>event: after_1 any=0x1 all=0x0 after_2 all=0x3 left=0x3\u003c/code>","各自判斷；事件保留"]},{"id":"v2","cells":["\u003ccode>event_reset: got=0x0 left=0x0\u003c/code>","reset 丟掉舊事件"]}]},"sections":[{"title":"用 32 個位元記住發生過哪些事","goal":"知道 k_event 裡存了什麼。","problem":"一個執行緒要等「網路好了」和「感測器好了」兩件事。每件事只需要記「發生了沒」，而且要記得住：先發生、後來才去等，也要看得到。","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_event（節錄）","start":2864,"end":2878,"lines":[{"n":2864,"t":"struct k_event {","off":false},{"n":2865,"t":"/**","off":false},{"n":2866,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":2867,"t":" */","off":false},{"n":2868,"t":"    _wait_q_t         wait_q;","off":false,"k":"w","refs":[],"state":null},{"n":2869,"t":"    uint32_t          events;","off":false,"k":"e","refs":["e-e"],"state":null},{"n":2870,"t":"    struct k_spinlock lock;","off":false}],"focus":{"w":2868,"e":2869},"note":null},{"type":"p","html":"\u003cb>event\u003c/b> 物件有一個 \u003cspan data-ref=\"e-e\">32 位元的 \u003ccode>events\u003c/code>\u003c/span>，每個位元代表一件事，由你定義。例如位元 0 是網路（值 \u003ccode>0x1\u003c/code>）、位元 1 是感測器（值 \u003ccode>0x2\u003c/code>），等的人用 \u003ccode>0x3\u003c/code> 表示兩件都有興趣。"},{"type":"fig","fig":{"type":"table","id":"bits","title":"events 的低 4 個位元（post 0x1 之後）","cols":["位元","3","2","1","0"],"rows":[{"id":"e-e","cells":["值","0","0","0","\u003cb>1\u003c/b>"],"cls":"hot"}]}},{"type":"p","html":"\u003cb>位元運算\u003c/b>只需要記兩個：\u003ccode>a | b\u003c/code> 把兩邊的 1 合起來，\u003ccode>a &amp; b\u003c/code> 只留下兩邊都是 1 的位元。"},{"type":"p","html":"和 semaphore 的差別：semaphore 記「次數」，give 兩次可以 take 兩次。event 只記「有或沒有」，同一個位元 post 兩次和一次沒有差別。需要數次數時不能用 event。"},{"type":"aside","kind":"analogy","html":"像一排指示燈：每盞代表一件事，亮了就一直亮，路過的人看一眼就知道。","limit":"指示燈只能用眼睛看；event 還能讓人睡著等某些燈亮，亮的那一刻核心主動叫醒他。","title":null},{"type":"conclude","html":"k_event 是一條等待隊伍加上一個記錄事件的 32 位元整數。","proof":"GDB：第一次 post 前 \u003ccode>events=0x0\u003c/code>（\u003ccode>verify/ch08-cvev.gdb\u003c/code>）"}]},{"title":"讓每個等的人說清楚要什麼","goal":"看懂 wait 怎麼判斷要不要睡。","problem":"兩個執行緒都關心 \u003ccode>0x3\u003c/code>：一個「任一個發生就好」，一個「兩個都要」。事件發生時，核心要替睡著的人判斷，所以睡之前要留下什麼？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t are_wait_conditions_met(uint32_t desired, uint32_t current, …)","start":96,"end":108,"lines":[{"n":96,"t":"static uint32_t are_wait_conditions_met(uint32_t desired, uint32_t current,","off":false},{"n":97,"t":"                    unsigned int wait_condition)","off":false},{"n":98,"t":"{","off":false},{"n":99,"t":"    uint32_t match = current & desired;","off":false,"k":"m","refs":["cond-m0","cond-any"],"state":null},{"n":100,"t":"","off":false},{"n":101,"t":"    if ((wait_condition == K_EVENT_WAIT_ALL) && (match != desired)) {","off":false,"k":"all","refs":["cond-all"],"state":null},{"n":102,"t":"        /* special case for K_EVENT_WAIT_ALL */","off":false},{"n":103,"t":"        return 0;","off":false},{"n":104,"t":"    }","off":false},{"n":105,"t":"","off":false},{"n":106,"t":"    /* return the matched events for any wait condition */","off":false},{"n":107,"t":"    return match;","off":false},{"n":108,"t":"}","off":false}],"focus":{"m":99,"all":101},"note":null},{"type":"p","html":"接著上一節的例子：網路已經好了，感測器還沒。由上往下看，哪些位元兩邊都是 1："},{"type":"fig","fig":{"type":"tree","id":"cond","title":"先找出兩邊都是 1 的位元，再照各自的規則判斷","width":390,"height":272,"alt":"events 是 0001，想要的是 0011，兩邊都是 1 的只有位元 0，match 是 0001。任一個的等法成立，全部的等法不成立","legend":"只畫低 4 個位元，其餘 28 個都是 0。","items":{"h3":{"shape":"text","size":15,"x":196,"y":18,"label":"3"},"h2":{"shape":"text","size":15,"x":244,"y":18,"label":"2"},"h1":{"shape":"text","size":15,"x":292,"y":18,"label":"1"},"h0":{"shape":"text","size":15,"x":340,"y":18,"label":"0"},"h":{"shape":"text","size":15,"x":8,"y":18,"label":"位元","anchor":"start"},"n1":{"shape":"text","size":15,"x":8,"y":52,"label":"目前有的（events）","anchor":"start"},"a3":{"shape":"box","x":196,"y":52,"w":40,"h":34,"label":"0"},"a2":{"shape":"box","x":244,"y":52,"w":40,"h":34,"label":"0"},"a1":{"shape":"box","x":292,"y":52,"w":40,"h":34,"label":"0"},"a0":{"shape":"box","x":340,"y":52,"w":40,"h":34,"label":"1","tone":"accent"},"n2":{"shape":"text","size":15,"x":8,"y":98,"label":"想要的（desired）","anchor":"start"},"b3":{"shape":"box","x":196,"y":98,"w":40,"h":34,"label":"0"},"b2":{"shape":"box","x":244,"y":98,"w":40,"h":34,"label":"0"},"b1":{"shape":"box","x":292,"y":98,"w":40,"h":34,"label":"1","tone":"accent"},"b0":{"shape":"box","x":340,"y":98,"w":40,"h":34,"label":"1","tone":"accent"},"n3":{"shape":"text","size":15,"x":8,"y":158,"label":"都是 1 的（match）","anchor":"start"},"m3":{"shape":"box","x":196,"y":158,"w":40,"h":34,"label":"0"},"m2":{"shape":"box","x":244,"y":158,"w":40,"h":34,"label":"0"},"m1":{"shape":"box","x":292,"y":158,"w":40,"h":34,"label":"0","tone":"warn"},"m0":{"shape":"box","x":340,"y":158,"w":40,"h":34,"label":"1","tone":"accent"},"any":{"shape":"box","x":98,"y":230,"w":180,"h":60,"label":"任一個（any）","sub":"match 不是 0：成立","tone":"ok"},"all":{"shape":"box","x":292,"y":230,"w":180,"h":60,"label":"全部（all）","sub":"還缺位元 1：不成立","tone":"warn"}},"edges":{"b0-m0":{"from":"b0","to":"m0"}},"hot":["m0"]}},{"type":"p","html":"同樣是缺感測器，只要任一個的人可以走，兩個都要的人得繼續等。"},{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t k_event_wait_internal（節錄）","start":282,"end":350,"lines":[{"n":335,"t":"    thread->events = events;","off":false,"k":"sv","refs":["c-s"],"state":null},{"n":336,"t":"    thread->event_options = options;","off":false,"k":"op","refs":["c-s"],"state":null},{"n":337,"t":"","off":false},{"gap":2},{"n":340,"t":"","off":false},{"n":341,"t":"    if (z_pend_curr(&event->lock, key, &event->wait_q, timeout) == 0) {","off":false}],"focus":{"sv":335,"op":336},"note":null},{"type":"p","html":"條件已經成立就直接回傳。不成立且願意等，就把「想要的位元」和「任一或全部」\u003cspan data-ref=\"c-s\">寫在自己的執行緒結構上\u003c/span>，再睡。"},{"type":"fig","fig":{"type":"table","id":"store","title":"兩個睡著的人（GDB）","cols":["執行緒","events","event_options"],"rows":[{"id":"c-s","cells":["t_mid（any）","0x3","0x0"]},{"id":"c-s2","cells":["t_low（all）","0x3","0x1"]}]}},{"type":"p","html":"判斷用的 \u003ccode>match\u003c/code> 是「我想要的」和「目前有的」交集。any 只要交集不是 0；all 要求交集等於我想要的全部。回傳的就是這個交集，所以呼叫者能知道到底是哪幾件事讓他醒來。回傳 0 代表逾時或沒有等到。"},{"type":"conclude","html":"睡之前把想要的位元和條件種類寫在自己的 thread 上，讓發事件的人代為判斷。","proof":"GDB：\u003ccode>mid wants=0x3 opt=0x0 low wants=0x3 opt=0x1\u003c/code>"}]},{"title":"發事件時逐一檢查每個等的人","goal":"看到一次 post 只叫醒條件成立的人。","problem":"前面的物件叫醒人只看排頭。event 不行：排頭的條件不成立，後面的人可能成立。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t k_event_post_internal（節錄）","start":179,"end":222,"lines":[{"n":191,"t":"    previous_events = event->events & events_mask;","off":false},{"n":192,"t":"    events = (event->events & ~events_mask) |","off":false,"k":"or","refs":["post-b1","post-b0"],"state":null},{"n":193,"t":"         (events & events_mask);","off":false},{"n":194,"t":"","off":false},{"gap":10},{"n":205,"t":"","off":false},{"gap":3},{"n":209,"t":"    data.events = events;","off":false},{"n":210,"t":"    data.clear_events = 0;","off":false},{"n":211,"t":"    z_sched_waitq_walk(&event->wait_q, event_walk_op, EVENT_POST_WALK_OP_FN, &data);","off":false,"k":"wk","refs":["post-q"],"state":null},{"n":212,"t":"","off":false},{"n":213,"t":"    /* stash any events not consumed */","off":false},{"n":214,"t":"    event->events = data.events & ~data.clear_events;","off":false,"k":"kp","refs":["post-ev"],"state":null},{"n":215,"t":"","off":false},{"n":216,"t":"    z_reschedule(&event->lock, key);","off":false}],"focus":{"or":192,"wk":211,"kp":214},"note":null},{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static int event_walk_op（節錄）","start":138,"end":177,"lines":[{"n":146,"t":"    match = are_wait_conditions_met(thread->events, event_data->events,","off":false},{"n":147,"t":"                    wait_condition);","off":false},{"n":148,"t":"    if (match != 0) {","off":false},{"gap":7},{"n":156,"t":"        thread->events = match;","off":false,"k":"st","refs":["post-mid","post-low"],"state":null},{"n":157,"t":"        if (thread->event_options & K_EVENT_OPTION_CLEAR) {","off":false},{"n":158,"t":"            event_data->clear_events |= match;","off":false},{"n":159,"t":"        }","off":false},{"n":160,"t":"        (void)z_try_abort_thread_timeout(thread);","off":false},{"n":161,"t":"","off":false},{"n":162,"t":"#ifndef CONFIG_WAITQ_SCALABLE","off":false},{"gap":5},{"n":168,"t":"        arch_thread_return_value_set(thread, 0);","off":false},{"n":169,"t":"        z_sched_wake_thread_locked(thread);","off":false}],"focus":{"st":156},"note":null},{"type":"p","html":"post 先\u003cspan data-ref=\"post-b0\">把新位元併進舊的\u003c/span>，再\u003cspan data-ref=\"post-q\">走完整條隊伍\u003c/span>。每個條件成立的人，\u003cspan data-ref=\"post-mid\">收到的位元寫回他的 \u003ccode>thread-&gt;events\u003c/code>\u003c/span>並叫醒。事件本身\u003cspan data-ref=\"post-ev\">保留下來\u003c/span>，除非某人要求取走。"},{"type":"p","html":"範例裡 main 發兩次事件。注意每一次都把隊伍問到底，不會叫醒第一個人就停："},{"type":"fig","fig":{"type":"anim","id":"post","title":"每個等的人都問一遍，條件成立的才叫醒","width":390,"height":336,"alt":"t_mid 要任一個，t_low 要全部。第一次 post 0x1 只叫醒 t_mid，第二次 post 0x2 才叫醒 t_low。兩個位元到最後都還亮著","legend":"只畫位元 1 和 0。新的值在問完整條隊伍後才寫回 event->events，圖中先畫出來。程式碼節錄自 2 個函式。","code":{"cite":"zephyr/kernel/events.c","lines":["events = (event->events & ~events_mask) |","\t (events & events_mask);","if (match != 0) {","\tthread->events = match;","\tz_sched_wake_thread_locked(thread);","event->events = data.events & …;"],"src":[null,null,null,null,null,"event->events = data.events & ~data.clear_events;"],"abs":"~/zephyrproject/zephyr/kernel/events.c"},"items":{"main":{"shape":"box","x":64,"y":58,"w":112,"h":50,"label":"main","sub":"還沒發事件"},"ev":{"shape":"box","x":268,"y":58,"w":228,"h":72},"evT":{"shape":"text","size":15,"x":268,"y":10,"label":"事件的位元（events）"},"b1":{"shape":"box","x":212,"y":58,"w":100,"h":50,"label":"0","sub":"位元1 感測器"},"b0":{"shape":"box","x":324,"y":58,"w":100,"h":50,"label":"0","sub":"位元0 網路"},"rq":{"shape":"box","x":195,"y":290,"w":374,"h":72},"rT":{"shape":"text","size":15,"x":12,"y":242,"label":"被叫醒的人","anchor":"start"},"q":{"shape":"box","x":195,"y":172,"w":374,"h":72},"qT":{"shape":"text","size":15,"x":12,"y":124,"label":"睡著的人","anchor":"start"},"mid":{"shape":"box","x":102,"y":172,"w":172,"h":52,"label":"t_mid","sub":"任一個就好","tone":"warn"},"low":{"shape":"box","x":288,"y":172,"w":172,"h":52,"label":"t_low","sub":"兩個都要","tone":"warn"}},"edges":{"ev-mid":{"from":"ev","to":"mid"},"ev-low":{"from":"ev","to":"low"}},"hidden":["ev-mid","ev-low"],"steps":[{"say":"兩個人都在等網路和感測器。t_mid 任一個發生就好，t_low 要兩個都到。現在位元都是 0。","hot":["mid","low"]},{"say":"main 發出 0x1：網路好了，位元 0 變成 1。接著從排頭 t_mid 開始，一個一個問。","line":0,"show":["ev-mid"],"set":{"main":{"sub":"post 0x1"},"b0":{"label":"1","tone":"accent"}},"hot":["b0"]},{"say":"先問 t_mid。他任一個就好，條件成立：把 0x1 寫給他，叫醒。","line":3,"hide":["ev-mid"],"set":{"mid":{"y":290,"tone":"ok","sub":"拿到 0x1"}},"hot":["mid"]},{"say":"不停在這裡，繼續問 t_low。他還缺位元 1，條件不成立，留在原位繼續睡。","line":2,"show":["ev-low"],"hot":["low"]},{"say":"10 ms 後 main 發出 0x2：感測器也好了。之前的位元 0 沒有消失，兩個都是 1。","line":0,"hide":["ev-low"],"set":{"main":{"sub":"post 0x2"},"b1":{"label":"1","tone":"accent"}},"hot":["b1"]},{"say":"這次隊伍裡只剩 t_low。兩個都到齊，條件成立：他拿到 0x3，醒來。","line":3,"set":{"low":{"y":290,"tone":"ok","sub":"拿到 0x3"}},"hot":["low"]},{"say":"人都走了，兩個位元還是 1。下一個來等的人，一來就看得到。","line":5,"set":{"main":{"sub":"post 完成"}},"hot":["b1","b0"]}]}},{"type":"p","html":"一次 post 會叫醒幾個人，由每個人自己的條件決定。第一次只有 t_mid 醒，t_low 等到第二次。"},{"type":"p","html":"因為走訪時持有排程器的鎖，所有符合條件的人在同一時刻變成 ready，不會出現「先醒的人已經跑起來、後面的還沒檢查」。之後誰先執行，由優先級決定。走訪時間和等待人數成正比，這是「一次叫多個人」必須付的代價。"},{"type":"p","html":"post 可以從中斷處理函式呼叫。另外還有 \u003ccode>k_event_set\u003c/code>（整個覆蓋）和 \u003ccode>k_event_clear\u003c/code>（清掉指定位元），三者都走同一個內部函式，差別在傳入的 \u003ccode>events\u003c/code> 和 \u003ccode>events_mask\u003c/code>。"},{"type":"p","html":"範例的順序值得注意：main 建立兩個等待者後先睡 10 ms，讓它們真的排進隊伍。如果 main 一建立完就 post，位元會先記在 \u003ccode>events\u003c/code>，等待者後來執行 wait 時發現條件已成立，根本不會睡。兩種時序都能拿到事件，這是 event 和 condvar 最大的不同。"},{"type":"conclude","html":"post 走訪所有等待者，只叫醒條件成立的人，事件位元留著。","proof":"輸出 \u003ccode>event: after_1 any=0x1 all=0x0 after_2 all=0x3 left=0x3\u003c/code>"}]},{"title":"小心 reset 參數清掉舊事件","goal":"看到帶 reset 的 wait 會先把記錄歸零。","problem":"事件留著不清，下一輪 wait 會立刻成立。那用 \u003ccode>reset = true\u003c/code> 清掉如何？它清的時機在哪裡？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/events.c","abs":"~/zephyrproject/zephyr/kernel/events.c","title":"static uint32_t k_event_wait_internal（節錄）","start":282,"end":350,"lines":[{"n":300,"t":"    if (options & K_EVENT_OPTION_RESET) {","off":false},{"n":301,"t":"        event->events = 0;","off":false,"k":"z","refs":["rs-c","rs-gone"],"state":null}],"focus":{"z":301},"note":null},{"type":"p","html":"清除發生在\u003cspan data-ref=\"rs-c\">檢查條件之前\u003c/span>。所以呼叫前已經發生、還沒處理的事件也會一起丟掉。需要「取走收到的那幾個位元」時，API 另有 \u003ccode>k_event_wait_safe\u003c/code>，它只清掉符合的位元。","cite":[{"file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","has":"__syscall uint32_t k_event_wait_safe(struct k_event *event, uint32_t events,","line":3057,"approx":3057}]},{"type":"p","html":"範例在 \u003ccode>events\u003c/code> 是 \u003ccode>0x3\u003c/code> 時呼叫 \u003ccode>wait(0x1, reset=true)\u003c/code>，只等 10 ms。看紅線的左邊和右邊："},{"type":"fig","fig":{"type":"timeline","id":"rs","title":"清除的那一刻之前，發生過的都不算","width":390,"height":236,"alt":"呼叫 wait 之前 events 是 0x3。wait 一開始就把它清成 0x0，再檢查，條件不成立，等 10 ms 後逾時，回傳 0","legend":"長度不按比例。清除、檢查、等待的順序依原始碼，沒有量時間。","items":{"c":{"shape":"vline","x":150,"y":116,"h":128,"tone":"red"},"ct":{"shape":"text","size":15,"x":150,"y":36,"label":"先清除","tone":"red"},"call":{"shape":"text","size":15,"x":150,"y":14,"label":"呼叫 wait(0x1, reset=true)"},"e":{"shape":"vline","x":336,"y":116,"h":128},"et":{"shape":"text","size":15,"x":336,"y":36,"label":"逾時"},"n1":{"shape":"text","size":15,"x":8,"y":84,"label":"events","anchor":"start"},"old":{"shape":"bar","x":72,"y":84,"w":78,"h":32,"tone":"ok","label":"0x3"},"gone":{"shape":"bar","x":150,"y":84,"w":186,"h":32,"tone":"mute","label":"0x0"},"n2":{"shape":"text","size":15,"x":8,"y":144,"label":"main","anchor":"start"},"wait":{"shape":"bar","x":150,"y":144,"w":186,"h":32,"tone":"warn","label":"檢查不成立，等 10 ms"},"r":{"shape":"text","size":15,"x":382,"y":200,"label":"回傳 0","anchor":"end"},"o":{"shape":"text","size":15,"x":8,"y":200,"label":"之前發生的","anchor":"start"},"o2":{"shape":"text","size":15,"x":8,"y":222,"label":"全部丟掉","anchor":"start"},"k":{"shape":"text","size":15,"x":158,"y":200,"label":"這段時間發生的","anchor":"start"},"k2":{"shape":"text","size":15,"x":158,"y":222,"label":"才會算數","anchor":"start"}},"edges":{},"hot":["gone"]}},{"type":"p","html":"原本的 \u003ccode>0x3\u003c/code> 裡明明有想要的 \u003ccode>0x1\u003c/code>，結果還是等到逾時，回傳 0。因為它在檢查之前就被清掉了。"},{"type":"p","html":"一個常見寫法是：醒來處理完之後，用 \u003ccode>k_event_clear\u003c/code> 清掉自己處理過的位元。如果清除和下一次 post 中間沒有保護，仍可能清掉一個還沒看到的新事件，這也是 \u003ccode>_safe\u003c/code> 版本存在的理由：在同一次上鎖裡回傳並清除。"},{"type":"conclude","html":"reset=true 是「先丟掉舊的，只等之後新的」。","proof":"輸出 \u003ccode>event_reset: got=0x0 left=0x0\u003c/code>"}]}],"minutes":8,"prev":{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html","ready":true},"nextCh":{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 15:08","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/include/zephyr/kernel.h","zephyr/kernel/events.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

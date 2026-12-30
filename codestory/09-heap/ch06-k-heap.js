@@ -1,5 +1,31 @@
 // 第 6 回：要不到就睡覺（大完結）
-const { P, F, r } = require('./common.js');
+const { P, F, r, T, TL, B } = require('./common.js');
+
+const WK = {
+  type: 'anim', id: 'wk', title: '歸還時全部叫醒，各自再試一次',
+  alt: 'main 歸還後 heap_a 和 heap_b 都離開 wait_q，heap_a 先跑並借到，heap_b 失敗後睡回去，下一次歸還才成功',
+  width: 390, height: 262,
+  legend: '上排是 lab_kheap 能借的部分，寬度按比例。名稱下面是優先級，數字小的先跑。順序和空的大小是實測值。程式碼節錄自 2 個函式，… 是省略。',
+  code: { cite: 'zephyr/kernel/kheap.c', lines: ['sys_heap_free(&heap->heap, mem);', 'if (… (z_unpend_all(&heap->wait_q) != 0)) {', '\tz_reschedule(&heap->lock, key);', 'ret = sys_heap_allocator(&heap->heap, align, bytes);', '(void) z_pend_curr(&heap->lock, key, &heap->wait_q, timeout);'],
+    src: [null, 'if (IS_ENABLED(CONFIG_MULTITHREADING) && (z_unpend_all(&heap->wait_q) != 0)) {', null, null, null] },
+  items: {
+    fr: B(335, 34, 70, 44, '空', { sub: '36 B', tone: 'ok' }), us: B(160, 34, 280, 44, 'main 的 150 B'),
+    q: B(66, 176, 118, 152, ''), rq: B(195, 176, 118, 152, ''), cpu: B(324, 176, 118, 152, ''),
+    qt: T(66, 84, 'wait_q（睡著）'), rt: T(195, 84, 'ready queue'), ct: T(324, 84, '執行中'),
+    a: B(66, 140, 100, 44, 'heap_a', { sub: '-2', tone: 'warn' }), b: B(66, 204, 100, 44, 'heap_b', { sub: '-1', tone: 'warn' }), m: B(324, 172, 100, 44, 'main', { sub: '0', tone: 'accent' }),
+  },
+  edges: {}, hidden: [],
+  steps: [
+    { say: 'main 借走 150 B，空的剩 36 B。heap_a 和 heap_b 各要 150 B，都睡在 wait_q。', hot: ['a', 'b'] },
+    { say: 'main 歸還，空的變回 196 B。', line: 0, hide: ['us'], hot: ['fr'], set: { fr: { x: 195, w: 350, sub: '196 B' } } },
+    { say: '接著把兩個都移到 ready queue。它不比較誰放得下，也沒有把記憶體交給誰。', line: 1, hot: ['a', 'b'], set: { a: { x: 195, tone: 'plain' }, b: { x: 195, tone: 'plain' } } },
+    { say: 'heap_a 最優先，搶走 CPU，自己再試一次：成功。空的又只剩 36 B。', line: 3, show: ['us'], hot: ['a', 'us'],
+      set: { m: { x: 195, y: 140, tone: 'plain' }, a: { x: 324, y: 172, tone: 'accent' }, us: { label: 'heap_a 的 150 B' }, fr: { x: 335, w: 70, sub: '36 B' } } },
+    { say: 'heap_a 結束，輪到 heap_b 再試一次。36 B 不夠，失敗。', line: 3, hide: ['a'], hot: ['b', 'fr'], set: { b: { x: 324, y: 172, tone: 'accent' } } },
+    { say: '它要求一直等，所以睡回 wait_q。CPU 回到 main。', line: 4, hot: ['b'], set: { b: { x: 66, tone: 'warn' }, m: { x: 324, y: 172, tone: 'accent' } } },
+    { say: 'main 再把 heap_a 拿到的那塊歸還。heap_b 又被叫醒，這次借到了。', line: 3, hot: ['b', 'us'], set: { b: { x: 324, tone: 'accent' }, m: { x: 195, y: 140, tone: 'plain' }, us: { label: 'heap_b 的 150 B' } } },
+  ],
+};
 
 P.chapter({ series: __dirname + '/series.json', n: 6 })
   .recall('上回說到，<code>sys_heap</code> 借的時候切開、還的時候合併，搜尋步數有上限。但它沒有鎖，要不到也只回傳 <code>NULL</code>。核心給執行緒用的是外面那一層：<code>k_heap</code>。')
@@ -86,8 +112,8 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
   .code({
     file: F.kheap, fn: 'void k_heap_free(struct k_heap *heap, void *mem)',
     focus: {
-      f: { has: 'sys_heap_free(&heap->heap, mem);', refs: ['kw-free'] },
-      u: { has: 'if (IS_ENABLED(CONFIG_MULTITHREADING) && (z_unpend_all(&heap->wait_q) != 0)) {', refs: ['kw-a', 'kw-b'] },
+      f: { has: 'sys_heap_free(&heap->heap, mem);', refs: ['wk-fr'] },
+      u: { has: 'if (IS_ENABLED(CONFIG_MULTITHREADING) && (z_unpend_all(&heap->wait_q) != 0)) {', refs: ['wk-a', 'wk-b'] },
       s: { has: 'z_reschedule(&heap->lock, key);' },
     },
   })
@@ -100,16 +126,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     },
   })
   .p('它不帶任何資料給被叫醒的人，也不判斷誰放得下：<b>全部移回 ready queue</b>，讓排程器依優先級讓他們一個一個重試。')
-  .fig({
-    type: 'table', id: 'kw', title: '範例：main 歸還 150 B（a 優先級 -2，b 優先級 -1，兩個都比 main 優先）',
-    cols: ['順序', '誰', '做什麼', 'free（B）'],
-    rows: [
-      { id: 'kw-free', cells: ['1', 'main', '<code>sys_heap_free</code>，接著 <code>z_unpend_all</code>', '196'] },
-      { id: 'kw-a', cells: ['2', '<code>heap_a</code>', '重試成功，拿到原本那個位址', '36'], cls: 'ok' },
-      { id: 'kw-b', cells: ['3', '<code>heap_b</code>', '重試失敗，再睡一次', '36'], cls: 'bad' },
-      { id: 'kw-c', cells: ['4', 'main', '歸還 a 拿到的那塊，b 再醒一次並成功', '…'] },
-    ],
-  })
+  .p('下圖是範例：<code>heap_a</code> 和 <code>heap_b</code> 都比 <code>main</code> 優先。看 heap_b 被叫醒幾次、哪一次才借到：')
+  .fig(WK)
+  .p('<code>heap_b</code> 第一次醒來撲空，第二次才成功。多醒的那一次，是因為叫醒之前沒有人比較誰放得下。和 slab 的差別如下：')
   .fig({
     type: 'table', id: 'cmp', title: '兩種配置器',
     cols: ['', '<code>k_mem_slab</code>', '<code>k_heap</code>'],

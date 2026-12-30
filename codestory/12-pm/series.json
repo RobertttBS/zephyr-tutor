@@ -104,7 +104,7 @@
         "a": "是 2。核心登記相對時間的 timeout 時多加 1 個 tick，保證至少睡滿要求的時間。"
       },
       "status": "written",
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "沒有其他執行緒要跑時，CPU 執行 idle thread；它每一圈先關中斷，再做後面的判斷。",
         "idle 用下一個 timeout 算出最多能睡幾個 tick；睡 10 ms 得到 2，沒有期限得到 0x7fffffff。",
@@ -140,7 +140,7 @@
         "a": "不可以。鎖是計數器，兩次上鎖要兩次解鎖，歸零才可以用。"
       },
       "status": "written",
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "鎖是每個狀態一個計數器；standby 的計數是 1 時 policy 跳過它，剩 81 個 tick 也只選到 suspend-to-idle。",
         "latency 要求比的是 exit-latency-us；超過限制的狀態在 latency_mask 裡被清掉。",
@@ -158,7 +158,7 @@
         "a": "等收尾做完。CPU 醒了，但中斷還被擋著；idle 打開中斷後 ISR 才執行。"
       },
       "status": "written",
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "PM 把扣掉醒來延遲的 tick 交給計時器驅動，再鎖排程器；這個 build 的 SysTick 驅動不會因此改鬧鐘。",
         "pm_state_set 用 PRIMASK 取代 BASEPRI 擋中斷，所以 SysTick 叫得醒 CPU，ISR 卻還沒執行。",
@@ -177,7 +177,7 @@
         "a": "不會。usage 從 2 變 1，還有人在用。"
       },
       "status": "written",
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "enable 呼叫一次暫停、把 usage 設為 0、立啟用旗標，裝置從此預設是關的。",
         "裝置暫停時，第一個 get 會呼叫恢復，usage 從 0 變 1；裝置已經開著時，get 只加計數。",

@@ -150,7 +150,7 @@
             { "text": "陣列是空的，`len` 是 5", "misconception": "以為 `len` 是由 `say()` 計算的", "why": "`say()` 只逐字呼叫 `uart_poll_out`。會更新 `len` 的是 `ram_uart_poll_out`，這次沒有走到它。" },
             { "text": "陣列有 hello，`len` 是 0", "misconception": "以為每個字元都會在陣列裡留一份", "why": "一次呼叫只跳到一個函式。走到 Stellaris 的函式，就不會再走到寫陣列的那一個。" }
           ],
-          "evidence": ["say(ram, \"hello\");", "con | uart_stellaris_poll_out | UART0", "ram | ram_uart_poll_out | ram_buf"]
+          "evidence": ["say(ram, \"hello\");", "表裡的 poll_out 是 uart_stellaris_poll_out。跳過去，字元寫進 UART0", "這張表的 poll_out 是 ram_uart_poll_out。五個字元存進 ram_buf"]
         },
         {
           "id": "s4-c2",

@@ -1,6 +1,46 @@
 // 第 1 回：semaphore
 const { chapter, r, tbl, APP, H, SEM, KS } = require('./lib.js');
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
+const GIVE = { type: 'anim', id: 'give', title: '沒人等就放桌上，有人等就直接交給他',
+  alt: '桌上有兩個位子。main 給三次，前兩個放上桌，第三個放不下而丟掉。後來名額拿完，t_mid 在排隊，main 再給一個，名額直接交給 t_mid，count 一直是 0',
+  width: 390, height: 316,
+  legend: '前 5 步和範例相同。範例最後呼叫的是 reset，第 6、7 步是「如果改成 give」，順序依原始碼。',
+  items: {
+    sem: { shape: 'box', x: 100, y: 88, w: 184, h: 116 }, semt: T(10, 16, '桌上的名額', LS),
+    s1: { shape: 'box', x: 58, y: 72, w: 72, h: 56, tone: 'mute' }, s2: { shape: 'box', x: 142, y: 72, w: 72, h: 56, tone: 'mute' },
+    cnt: T(100, 126, 'count = 0'),
+    wq: { shape: 'box', x: 292, y: 88, w: 180, h: 116 }, wqt: T(204, 16, 'wait_q：在等的人', LS), none: T(292, 88, '沒有人', SM),
+    main: { shape: 'box', x: 58, y: 262, w: 92, h: 46, label: 'main', sub: 'give' },
+    rq: { shape: 'box', x: 292, y: 254, w: 180, h: 92 }, rqt: T(204, 194, 'ready queue', LS),
+    n1: { shape: 'circle', x: 136, y: 262, r: 19, label: '1', tone: 'accent' }, n2: { shape: 'circle', x: 136, y: 262, r: 19, label: '2', tone: 'accent' },
+    n3: { shape: 'circle', x: 136, y: 262, r: 19, label: '3', tone: 'accent' }, n4: { shape: 'circle', x: 136, y: 262, r: 19, label: '4', tone: 'accent' },
+    lost: T(100, 176, '放不下，丟掉', { size: 14, tone: 'red' }),
+    mid: { shape: 'box', x: 270, y: 88, w: 100, h: 48, label: 't_mid', sub: '睡著', tone: 'warn' },
+  }, edges: {}, hidden: ['n2', 'n3', 'n4', 'lost', 'mid'],
+  steps: [
+    { say: '桌上有 2 個位子（limit），現在是空的。沒有人在等。main 準備給第 1 個名額。', hot: ['cnt'] },
+    { say: '沒有人在等，名額就放上桌，count 變 1。', set: { n1: { x: 58, y: 72 }, cnt: { label: 'count = 1' } }, hot: ['n1', 'cnt'] },
+    { say: '第 2 個也放得下，count 變 2，桌上滿了。', show: ['n2'], set: { n2: { x: 142, y: 72 }, cnt: { label: 'count = 2' } }, hot: ['n2', 'cnt'] },
+    { say: '第 3 個沒有位子，直接丟掉。count 還是 2，main 也不會收到錯誤。', show: ['n3', 'lost'], set: { n3: { y: 210, tone: 'red' } }, hot: ['n3'] },
+    { say: '後來名額都被拿走，count 回到 0。t_mid 也來拿，拿不到，只好排隊。', hide: ['n1', 'n2', 'n3', 'lost', 'none'], show: ['mid', 'n4'], set: { cnt: { label: 'count = 0' } }, hot: ['mid'] },
+    { say: '這時再 give：名額不上桌，直接交給排頭 t_mid。count 一直是 0。', set: { n4: { x: 350, y: 88 } }, hot: ['n4', 'cnt'] },
+    { say: 't_mid 帶著名額回到 ready queue，輪到它就能往下做，不用再搶一次。', show: ['none'], set: { mid: { y: 256, sub: '能跑了', tone: 'ok' }, n4: { y: 256 } }, hot: ['mid'] },
+  ] };
+const RST = { type: 'tree', id: 'rst', title: 'give 只叫醒排頭，reset 叫醒全部',
+  alt: '同樣三個人在排隊。give 只叫醒排頭，給他 0，另外兩個繼續等，count 不變。reset 把三個人都叫醒，每個都拿到 -11，然後 count 歸零',
+  width: 390, height: 338,
+  legend: '三個等待者是舉例，範例裡只有 t_mid 一個。',
+  items: {
+    g: { shape: 'box', x: 195, y: 30, w: 130, h: 40, label: 'k_sem_give' }, gc: T(325, 30, 'count 不變', SM),
+    g1: { shape: 'box', x: 66, y: 124, w: 108, h: 50, label: '排頭', sub: '醒來，拿到 0', tone: 'ok' },
+    g2: { shape: 'box', x: 195, y: 124, w: 108, h: 50, label: '第 2 個', sub: '繼續睡', tone: 'warn' }, g3: { shape: 'box', x: 324, y: 124, w: 108, h: 50, label: '第 3 個', sub: '繼續睡', tone: 'warn' },
+    r: { shape: 'box', x: 195, y: 206, w: 130, h: 40, label: 'k_sem_reset' }, rc: T(325, 206, 'count 歸零', SM),
+    r1: { shape: 'box', x: 66, y: 304, w: 108, h: 50, label: '排頭', sub: '醒來，-11', tone: 'red' }, r2: { shape: 'box', x: 195, y: 304, w: 108, h: 50, label: '第 2 個', sub: '醒來，-11', tone: 'red' }, r3: { shape: 'box', x: 324, y: 304, w: 108, h: 50, label: '第 3 個', sub: '醒來，-11', tone: 'red' },
+  }, edges: { a: { from: 'g', to: 'g1' }, b1: { from: 'r', to: 'r1' }, b2: { from: 'r', to: 'r2' }, b3: { from: 'r', to: 'r3' } }, hot: [] };
+
 chapter(1)
   .section('用一個數字記住還剩幾個名額', {
     goal: '知道一個 semaphore 在記憶體裡有哪些東西。',
@@ -28,17 +68,15 @@ chapter(1)
     problem: '有人呼叫 give。如果這時有執行緒正在排隊，名額應該給誰？如果沒有人排隊，名額要存在哪？存到上限之後再 give 呢？' })
   .code({ file: SEM, fn: 'void z_impl_k_sem_give(struct k_sem *sem)',
     focus: {
-      wake: { has: 'if (z_sched_wake(&sem->wait_q, 0, NULL)) {', refs: ['g-1'] },
-      add:  { has: 'sem->count += (sem->count != sem->limit) ? 1U : 0U;', refs: ['g-2', 'g-3'] },
+      wake: { has: 'if (z_sched_wake(&sem->wait_q, 0, NULL)) {', refs: ['give-mid', 'give-n4'] },
+      add:  { has: 'sem->count += (sem->count != sem->limit) ? 1U : 0U;', refs: ['give-cnt', 'give-n3'] },
       rs:   { has: 'z_reschedule(lock, key);' },
     } })
-  .p(`${r('g-1', '有人在等')}：<code>z_sched_wake</code> 把排頭放回 ready queue，回傳值寫成 0。<code>count</code> 完全不動。`)
-  .p(`${r('g-2', '沒有人在等')}：<code>count</code> 加 1。那一行的 <code>? 1U : 0U</code> 是說「還沒到上限才加 1」，${r('g-3', '到了上限就加 0')}，這次 give 等於沒發生，也沒有錯誤回報。`)
-  .fig(tbl('give', '三次 give，沒有人在等（limit = 2）', ['呼叫', '有人在等嗎', 'count'], [
-    ['g-1', ['（開始）', '沒有', '0']],
-    ['g-2', ['give ①、②', '沒有', '1、2'], 'ok'],
-    ['g-3', ['give ③', '沒有', '2（丟掉）'], 'bad'],
-  ]))
+  .p(`${r('give-mid', '有人在等')}：<code>z_sched_wake</code> 把排頭放回 ready queue，回傳值寫成 0。<code>count</code> 完全不動。`)
+  .p(`${r('give-cnt', '沒有人在等')}：<code>count</code> 加 1。那一行的 <code>? 1U : 0U</code> 是說「還沒到上限才加 1」，${r('give-n3', '到了上限就加 0')}，這次 give 等於沒發生，也沒有錯誤回報。`)
+  .p('把名額當成桌上的號碼牌。看每一張牌最後停在哪裡：')
+  .fig(GIVE)
+  .p('前三張只跟桌面有關。第四張沒有碰到桌面，因為有人在等。')
   .p('最後那幾行決定要不要換人。叫醒了比目前執行緒重要的人，<code>z_reschedule</code> 才會切換；只是加 1 的話，單純解鎖返回。<code>sem_handle_poll_events</code> 是給 <code>k_poll</code> 用的，B11 沒有開啟，固定回傳 false。')
   .aside('<code>k_sem_give</code> 不會睡覺，所以中斷處理函式可以直接呼叫它。<code>k_sem_take</code> 在中斷裡只能用 <code>K_NO_WAIT</code>，函式開頭有一個 assert 檢查這件事；assert 是除錯用的檢查，B11 沒有開啟。', { kind: 'deep' })
   .conclude('有人在等就把名額直接交給排頭；沒人等才讓 count 加 1，而且不超過 limit。', { proof: '輸出 <code>sem: count=2 …</code>：give 3 次只記住 2 個（<code>verify/serial.sh ~/zephyrproject/build-ipc/zephyr/zephyr.elf</code>）' })
@@ -68,15 +106,13 @@ chapter(1)
     problem: '有時要作廢整個 semaphore，例如裝置要重新初始化。這時排隊的人不能讓他一直睡，但也不能讓他以為拿到名額了。' })
   .code({ file: SEM, fn: 'void z_impl_k_sem_reset(struct k_sem *sem)',
     focus: {
-      loop: { has: 'while (z_sched_wake(&sem->wait_q, -EAGAIN, NULL)) {', refs: ['x-w'] },
-      zero: { has: 'sem->count = 0;', refs: ['x-c'] },
+      loop: { has: 'while (z_sched_wake(&sem->wait_q, -EAGAIN, NULL)) {', refs: ['rst-r1', 'rst-r2', 'rst-r3'] },
+      zero: { has: 'sem->count = 0;', refs: ['rst-rc'] },
     } })
-  .p(`和 give 用同一個 <code>z_sched_wake</code>，差別只在回傳值：give 寫 0，reset 寫 ${r('x-w', '<code>-EAGAIN</code>')}。迴圈叫到隊伍空為止，再把 ${r('x-c', 'count 歸零')}。`)
-  .fig(tbl('rst', '等待者醒來看到的回傳值', ['被誰叫醒', '回傳值', 'count'], [
-    ['x-g', ['<code>k_sem_give</code>', '0：拿到名額', '不變'], 'ok'],
-    ['x-w', ['<code>k_sem_reset</code>', '<code>-EAGAIN</code>（-11）：沒拿到', '—'], 'bad'],
-    ['x-c', ['reset 之後', '—', '0']],
-  ]))
+  .p(`和 give 用同一個 <code>z_sched_wake</code>，差別只在回傳值：give 寫 0，reset 寫 ${r('rst-r1', '<code>-EAGAIN</code>')}。迴圈叫到隊伍空為止，再把 ${r('rst-rc', 'count 歸零')}。`)
+  .p('假設有三個人在排隊，比較兩個函式各叫醒幾個人：')
+  .fig(RST)
+  .p('醒來的人看回傳值就知道原因：0 是拿到名額，-11（<code>-EAGAIN</code>）是沒拿到，不能去用資源。')
   .aside('<code>z_sched_wake</code> 內部拿排程器的鎖，取出排頭、取消他的逾時計時、寫好回傳值、放回 ready queue。', { kind: 'deep' })
   .conclude('reset 把等待者逐一叫醒並給他們 -EAGAIN，最後把 count 設成 0。', { proof: '輸出 <code>sem_reset: waiter=-11 count=0</code>；GDB 在呼叫 reset 時看到排頭 <code>state=0x2</code>（正在等）', cite: [KS, 'static ALWAYS_INLINE bool z_sched_wake(', 368] })
 

@@ -1,7 +1,40 @@
 // 第 4 回：睡下去，再照順序醒來
-const { P, series, r, PM, IDLE, SOC } = require('./common.js');
+const { P, T, LEFT, RIGHT, S14, bar, series, r, PM, IDLE, SOC } = require('./common.js');
 const SYSTICK = 'zephyr/drivers/timer/cortex_m_systick.c';
 const CPU = 'zephyr/arch/arm/core/cortex_m/cpu_idle.c';
+
+const GATE = { type: 'anim', id: 'gate', title: '叫得醒 CPU，ISR 卻還進不來', alt: '兩道門。PRIMASK 只擋 ISR 那條路，BASEPRI 兩條路都擋。先關 PRIMASK、再開 BASEPRI，CPU 睡著後叫得醒，ISR 要等 idle 最後打開 BASEPRI 才執行', width: 390, height: 316,
+  legend: '橘色的門關著，綠色的門開著。暫存器的值是 GDB 實測；步驟先後依原始碼。程式碼節錄自 2 個函式。',
+  code: { cite: 'zephyr/arch/arm/core/cortex_m/cpu_idle.c', lines: ['__disable_irq();', '__set_BASEPRI(0);', 'arch_irq_unlock(key);', '__enable_irq();'] },
+  items: {
+    st: { shape: 'box', x: 195, y: 32, w: 240, h: 44, label: 'SysTick', sub: '倒數中' },
+    lw: T(100, 76, '叫醒 CPU ↓', { size: 14 }), rw: T(262, 76, '執行 ISR ↓', { size: 14 }),
+    pm: bar(205, 110, 170, 'PRIMASK = 0，開', 'ok', { h: 28 }),
+    bp: bar(15, 188, 360, 'BASEPRI = 0x20，關', 'warn', { h: 28 }),
+    cpu: { shape: 'box', x: 100, y: 280, w: 170, h: 48, label: 'CPU 醒著', sub: 'PM 準備睡' }, isr: { shape: 'box', x: 290, y: 280, w: 170, h: 48, label: 'sys_clock_isr', sub: '還沒執行', tone: 'mute' },
+    w: { shape: 'circle', x: 100, y: 230, r: 14, label: '!', tone: 'accent' }, i: { shape: 'circle', x: 350, y: 76, r: 14, label: '!', tone: 'accent' },
+  }, edges: {}, hidden: ['w', 'i'],
+  steps: [
+    { say: '起點：idle 用 BASEPRI 擋中斷。這道門橫跨兩條路，ISR 進不來，CPU 也叫不醒。', hot: ['bp'] },
+    { say: '先關 PRIMASK。它只擋右邊的 ISR，不擋左邊叫醒 CPU 的路。', line: 0, hot: ['pm'], set: { pm: { label: 'PRIMASK = 1，關', tone: 'warn' } } },
+    { say: '再打開 BASEPRI。左邊通了；右邊還有 PRIMASK 擋著，中間沒有空檔。', line: 1, hot: ['bp'], set: { bp: { label: 'BASEPRI = 0，開', tone: 'ok' } } },
+    { say: '執行 WFI，CPU 停住，等中斷來叫。', hot: ['cpu'], set: { cpu: { label: 'CPU 停住', sub: 'WFI', tone: 'mute' } } },
+    { say: 'SysTick 到期。左邊的路叫醒 CPU；右邊的 ISR 停在 PRIMASK 前面，掛著等。', show: ['w', 'i'], hot: ['w', 'i'], set: { st: { sub: '到期，中斷掛著' }, cpu: { label: 'CPU 醒了', sub: '還在 pm_state_set', tone: 'plain' } } },
+    { say: '離開前先把 BASEPRI 關回去。', line: 2, hide: ['w'], hot: ['bp'], set: { bp: { label: 'BASEPRI = 0x20，關', tone: 'warn' } } },
+    { say: '再打開 PRIMASK。中斷往前一格，又被 BASEPRI 擋住，所以 PM 可以安心收尾。', line: 3, hot: ['pm', 'i'], set: { pm: { label: 'PRIMASK = 0，開', tone: 'ok' }, i: { y: 156 }, cpu: { sub: 'PM 收尾' } } },
+    { say: '收尾做完，idle 才打開 BASEPRI。中斷進來，sys_clock_isr 執行。', hot: ['bp', 'isr'], set: { bp: { label: 'BASEPRI = 0，開', tone: 'ok' }, i: { y: 230 }, isr: { sub: '執行中', tone: 'accent' }, cpu: { sub: '跳去執行 ISR' } } },
+  ] };
+
+const WHOLE = { type: 'timeline', id: 'whole', title: '從睡下去到 ISR 執行，中斷一直有人擋著', alt: 'CPU 依序執行 idle 挑狀態、停在 WFI、PM 收尾、sys_clock_isr。中斷先由 BASEPRI 擋，睡覺時換 PRIMASK，醒來再換回 BASEPRI，收尾做完才打開。電源狀態在收尾的最後清成 NULL', width: 390, height: 250,
+  legend: '睡 50 ms 的那一次（B 行，6 個 tick）。GDB 停下的先後和暫存器的值是實測，其他依原始碼；長度不按比例。',
+  items: {
+    v1: { shape: 'vline', x: 232, y: 142, h: 200, tone: 'accent' }, h1: T(226, 20, 'SysTick 叫醒', { ...RIGHT, size: 14, tone: 'accent' }),
+    v2: { shape: 'vline', x: 316, y: 142, h: 200, tone: 'ok' }, h2: T(384, 20, 'idle 打開中斷', { ...RIGHT, size: 14, tone: 'ok' }),
+    a0: T(6, 64, 'CPU', S14), a1: bar(66, 64, 90, 'idle、PM', 'plain'), a2: bar(158, 64, 74, 'WFI', 'mute'), a3: bar(234, 64, 80, 'PM 收尾', 'accent'), 'w-isr': bar(318, 64, 66, 'ISR', 'ok'),
+    b0: T(6, 112, 'SysTick', S14), b1: bar(66, 112, 166, '倒數', 'plain'), b2: bar(234, 112, 80, '掛著等', 'warn'), b3: bar(318, 112, 66, '處理', 'ok'),
+    c0: T(6, 160, '誰在擋', S14), c1: bar(66, 160, 82, 'BASEPRI', 'warn'), c2: bar(150, 160, 92, 'PRIMASK', 'warn'), c3: bar(244, 160, 70, 'BASEPRI', 'warn'), c4: bar(318, 160, 66, '沒有', 'ok'),
+    d0: T(6, 208, '電源狀態', S14), d1: bar(66, 208, 44, 'NULL', 'plain'), d2: bar(112, 208, 186, 'runtime-idle', 'mute'), d3: bar(300, 208, 84, 'NULL', 'plain'),
+  }, edges: {} };
 
 P.chapter({ series, n: 4 })
   .recall('上回說到，PM 排除被禁止的狀態，policy 挑出最深的合格者，記在 <code>z_cpus_pm_state</code>。以下用 B 行（睡 50 ms，選到 runtime-idle）走完剩下的路。')
@@ -35,21 +68,19 @@ P.chapter({ series, n: 4 })
   .code({ file: PM, fn: 'bool pm_system_suspend(int32_t kernel_ticks)', from: 'pm_state_notify(true);', to: 'pm_state_set(state, z_cpus_pm_state[id]->substate_id);',
     skip: [['/* pm_system_resume() clears', '*/'], ['/* IRQ-locked PM resume', '*/']],
     title: '通知、立旗標、交給 SoC',
-    focus: { n: { has: 'pm_state_notify(true);' }, f: { has: 'atomic_set_bit(z_post_ops_required, id);', refs: ['b-flag'] },
+    focus: { n: { has: 'pm_state_notify(true);' }, f: { has: 'atomic_set_bit(z_post_ops_required, id);' },
              z: { has: '_kernel.idle = 0;' }, s: { has: 'pm_state_set(state, z_cpus_pm_state[id]->substate_id);' } } })
-  .p(`PM 先通知訂閱者「要睡了」，${r('b-flag', '立一個「醒來要收尾」的旗標')}，把 <code>_kernel.idle</code> 清 0（這樣 ISR 不會再呼叫一次收尾），然後呼叫 <code>pm_state_set</code>。這個函式由 SoC 提供，<b>這裡是教材自製的版本</b>：`)
+  .p(`PM 先通知訂閱者「要睡了」，立一個「醒來要收尾」的旗標，把 <code>_kernel.idle</code> 清 0（這樣 ISR 不會再呼叫一次收尾），然後呼叫 <code>pm_state_set</code>。這個函式由 SoC 提供，<b>這裡是教材自製的版本</b>：`)
   .code({ file: SOC, fn: 'void pm_state_set(enum pm_state state, uint8_t substate_id)', title: '教材自製的 pm_state_set（不代表真實晶片）',
-    focus: { p: { has: 'unsigned int key = arch_pm_state_set_prepare();', refs: ['b-mask'] }, w: { has: '__WFI();', refs: ['b-wake'] }, f: { has: 'arch_pm_state_set_finish(key);' } } })
+    focus: { p: { has: 'unsigned int key = arch_pm_state_set_prepare();', refs: ['gate-pm', 'gate-bp'] }, w: { has: '__WFI();', refs: ['gate-cpu'] }, f: { has: 'arch_pm_state_set_finish(key);' } } })
   .p('真實晶片會在 <code>WFI</code> 前設定時脈、穩壓器和睡眠模式，那些暫存器隨晶片而不同。前後兩個 <code>arch_pm_state_set_*</code> 是 Zephyr 原本的函式，解決上面的兩難：')
   .code({ file: CPU, fn: 'unsigned int arch_pm_state_set_prepare(void)', title: 'arch_pm_state_set_prepare（節錄）', skip: [['* The idle thread already holds', '*/']],
-    focus: { d: { has: '__disable_irq();', refs: ['b-mask'] }, b: { has: '__set_BASEPRI(0);', refs: ['b-mask'] } } })
+    focus: { d: { has: '__disable_irq();', refs: ['gate-pm'] }, b: { has: '__set_BASEPRI(0);', refs: ['gate-bp'] } } })
   .p('Cortex-M3 有兩個擋中斷的開關。<code>PRIMASK</code> 擋住 ISR 執行，但<b>不妨礙 <code>WFI</code> 被叫醒</b>；<code>BASEPRI</code> 擋住的中斷則叫不醒。所以先開 <code>PRIMASK</code>，再把 <code>BASEPRI</code> 放到 0。QEMU 沒有模擬「叫不醒」這一點：實測把 <code>BASEPRI</code> 留在 <code>0x20</code>，SysTick 在 QEMU 上照樣叫醒 CPU（重跑：<code>verify/run.sh ch12-basepri</code>，<code>WFI</code> 之後 <code>basepri=0x20 systick_pending=1</code>）。',
      { cite: [CPU, '* current BASEPRI value before clearing it. BASEPRI inhibits WFI from'] })
-  .fig({ type: 'table', id: 'mask', title: '中斷開關的變化（GDB，B15）',
-    cols: ['時間點', 'BASEPRI', 'PRIMASK', 'ISR 能執行嗎'],
-    rows: [ { id: 'b-flag', cells: ['進入 <code>pm_state_set</code>', '<code>0x20</code>', '0', '不能'] },
-            { id: 'b-mask', cells: ['<code>WFI</code> 前', '<code>0</code>', '1', '不能'], cls: 'hot' },
-            { id: 'b-wake', cells: ['被 SysTick 叫醒', '<code>0</code>', '1', '不能，SysTick 掛號中'], cls: 'ok' } ] })
+  .p('把兩個開關想成兩道門。逐步看哪一道開、哪一道關，以及 SysTick 的中斷停在哪裡：')
+  .fig(GATE)
+  .p('離開 <code>pm_state_set</code> 之前，<code>arch_pm_state_set_finish</code> 用相反的順序換回來：先把 <code>BASEPRI</code> 設回 <code>0x20</code>，再打開 <code>PRIMASK</code>。所以從頭到尾，ISR 前面至少有一道門關著。', { cite: [CPU, 'void arch_pm_state_set_finish(unsigned int key)'] })
   .p('這裡叫得醒 CPU，前提是 SysTick 在睡眠中還在計時。<code>B15</code> 的三個狀態在 QEMU 上都只是 <code>WFI</code>，所以連 standby 也成立。<b>不要套用到真實晶片</b>：有些晶片在低功耗狀態下，系統計時器無法繼續計時，Zephyr 要改用另一顆低功耗計時器（<code>LPM companion</code>）接手。哪個狀態會停掉哪顆計時器，要查該晶片的手冊和它的 <code>pm_state_set</code>。',
      { cite: ['zephyr/drivers/timer/Kconfig.system_timer_lpm', 'system timer cannot keep time while the system is in a low-power state.'] })
   .conclude('pm_state_set 用 PRIMASK 取代 BASEPRI 擋中斷，所以 SysTick 叫得醒 CPU，ISR 卻還沒執行。',
@@ -81,16 +112,11 @@ P.chapter({ series, n: 4 })
     goal: '看到叫醒 CPU 的那個中斷，在系統完全醒來後才執行。',
     problem: 'SysTick 從叫醒 CPU 那一刻就在掛號。現在收尾完了，誰負責放它進來？' })
   .code({ file: IDLE, fn: 'void idle(void *unused1, void *unused2, void *unused3)', from: 'if (system_suspended) {', to: 'arch_irq_unlock(key);', title: 'idle（回到起點）（節錄）',
-    focus: { u: { has: 'arch_irq_unlock(key);', refs: ['w-isr'] } } })
-  .p('<code>pm_system_suspend</code> 解開排程器鎖後回傳 <code>true</code>，idle 用第 1 回存下的 <code>key</code> 打開中斷。掛號中的 SysTick 立刻執行，處理到期的 timeout，喚醒 <code>main</code>。',
+    focus: { u: { has: 'arch_irq_unlock(key);', refs: ['whole-w-isr'] } } })
+  .p('<code>pm_system_suspend</code> 解開排程器鎖後回傳 <code>true</code>，idle 用第 1 回存下的 <code>key</code> 打開中斷。掛號中的 SysTick 立刻執行，處理到期的 timeout，喚醒 <code>main</code>。最後把四節合起來，由左往右看「誰在擋」那一列，中間沒有空檔：',
      { cite: [PM, 'k_sched_unlock();', 300] })
-  .fig({ type: 'table', id: 'whole', title: '一次 runtime-idle 的完整順序（GDB，B15）',
-    cols: ['順序', '誰', '中斷', 'z_cpus_pm_state'],
-    rows: [ { cells: ['1', 'idle 算出 6 個 tick', '擋住', 'NULL'] },
-            { cells: ['2', 'policy 選 runtime-idle', '擋住', '指向 nap'] },
-            { cells: ['3', '<code>WFI</code>，SysTick 叫醒', 'PRIMASK 擋住', '指向 nap'] },
-            { cells: ['4', '<code>pm_system_resume</code>', '擋住', '清成 NULL'] },
-            { id: 'w-isr', cells: ['5', '<code>sys_clock_isr</code>', '<b>打開</b>', 'NULL'], cls: 'ok' } ] })
+  .fig(WHOLE)
+  .p('電源狀態在 PM 收尾的最後一步清成 <code>NULL</code>，比 ISR 早。所以 ISR 看到的系統已經是醒著的。')
   .aside('<p>有些較舊的 SoC 實作在 <code>pm_state_set</code> 裡就打開中斷。它們要選 <code>CONFIG_PM_STATE_SET_IRQ_UNLOCKED</code>，這時 ISR 會走 <code>_arch_isr_direct_pm</code> 那類路徑呼叫 <code>pm_system_resume</code>。說明文字寫這是過渡用的選項。這個 build 沒有打開。</p>',
      { kind: 'deep', title: '進階（可跳過）：舊式的 SoC 實作' })
   .conclude('idle 打開中斷後 sys_clock_isr 才執行，這時電源狀態已經清成 NULL。',

@@ -1,5 +1,46 @@
-const { project, r, APP, THR, SWAP, EXC, FAT } = require('./common.js');
+const { project, r, T, L, R, B, APP, THR, SWAP, EXC, FAT } = require('./common.js');
 const P = project('build-debug-sentinel');
+
+const ST = { type: 'tree', id: 'st', title: '記號站在最低處，一路往下長就先踩到它',
+  alt: '兩塊堆疊並排，由上往下用。左邊沒有記號，用過頭時直接寫到別人的資料。右邊最低 4 byte 是記號，用過頭時先蓋掉記號，再碰到別人的資料',
+  width: 390, height: 338,
+  legend: '越上面位址越高，格子大小不按比例。箭頭是堆疊一路往下長的方向。',
+  items: {
+    h1: T(98, 16, '沒有記號', { size: 16 }), h2: T(292, 16, '有記號', { size: 16 }),
+    f1: B(98, 130, 180, 200), f2: B(292, 130, 180, 200),
+    u1: B(98, 62, 160, 48, '已使用', { tone: 'accent' }), u2: B(292, 62, 160, 48, '已使用', { tone: 'accent' }),
+    r1: T(140, 160, '還沒用到'), r2: T(334, 130, '還沒用到'),
+    s: B(292, 202, 160, 40, '記號 0xF0F0F0F0', { tone: 'warn' }),
+    v1: B(98, 278, 180, 48, '別人的資料', { sub: '第一個被蓋掉', tone: 'red' }), v2: B(292, 278, 180, 48, '別人的資料'),
+    e1: T(98, 322, '沒有留下痕跡'), e2: T(292, 322, '記號變了，查得到'),
+  }, edges: { g1: { from: 'u1', to: 'v1' }, g2: { from: 'u2', to: 's' } }, hot: ['s'] };
+const LATE = { type: 'anim', id: 'late', title: '記號壞了沒人知道，要等換人才查得到',
+  alt: 'greedy 改掉自己堆疊最低的記號，當下沒有反應。它繼續印訊息、呼叫 k_msleep。換人之前核心讀記號，發現不對，把記號寫回去，再觸發例外回報',
+  width: 390, height: 344,
+  legend: '順序依原始碼；「在 k_msleep 的換人路徑才發現」是 GDB 量到的。沒有量時間，紅色橫條的長度不按比例。',
+  code: { cite: 'zephyr/kernel/thread.c', lines: ['if (*stack != STACK_SENTINEL) {', '*stack = STACK_SENTINEL;', 'z_except_reason(K_ERR_STACK_CHK_FAIL);'] },
+  items: {
+    h1: T(104, 18, 'greedy 的堆疊', { size: 16 }), h2: T(300, 18, '現在誰在做事', { size: 16 }),
+    fr: B(104, 134, 192, 204),
+    u: B(104, 66, 172, 48, '已使用'), f: T(104, 134, '還沒用到'),
+    s: B(104, 204, 172, 44, '記號 0xF0F0F0F0', { tone: 'ok' }),
+    g: B(300, 66, 160, 52, 'greedy', { sub: '正常執行', tone: 'accent' }),
+    k: B(300, 204, 160, 52, '核心', { sub: '準備換人' }),
+    l1: T(12, 264, '記號壞掉的時間', L),
+    bar: { shape: 'bar', x: 12, y: 294, w: 40, h: 24, tone: 'red' },
+    a: T(12, 326, '改掉', L), z: T(330, 326, '發現'),
+  },
+  edges: { w: { from: 'g', to: 's' }, r: { from: 'k', to: 's' }, c: { from: 'g', to: 'k' } },
+  hidden: ['w', 'r', 'c', 'k', 'l1', 'bar', 'a', 'z'],
+  steps: [
+    { say: 'greedy 在跑。它堆疊最低的 4 byte 是記號，現在是好的。', hot: ['s'] },
+    { say: 'greedy 改掉自己的記號，模擬寫爆。CPU 只是照做一次寫入，沒有任何反應。', set: { s: { label: '0x12345678', tone: 'red' }, g: { sub: '*low = 0x12345678' } }, show: ['w', 'l1', 'bar', 'a'], hot: ['s'] },
+    { say: 'greedy 繼續往下跑，還印了一行訊息。記號已經壞了，但沒有人去讀它。', set: { g: { sub: '照常印訊息' }, bar: { w: 170 } }, hide: ['w'], hot: ['bar'] },
+    { say: 'greedy 呼叫 k_msleep(1) 要睡覺。睡覺就要換人，所以走進核心的換人函式。', set: { g: { sub: 'k_msleep(1)' }, bar: { w: 260 } }, show: ['k', 'c'], hot: ['k'] },
+    { say: '真正換人之前，核心讀最低 4 byte。和 0xF0F0F0F0 不同，這時才發現寫爆了。', line: 0, set: { k: { sub: '讀記號：不對', tone: 'accent' }, g: { tone: 'plain' }, bar: { w: 318 } }, hide: ['c'], show: ['r', 'z'], hot: ['r', 'z'] },
+    { say: '核心先把記號寫回原值。不然下次檢查，又會為同一件事報一次。', line: 1, set: { s: { label: '記號 0xF0F0F0F0', tone: 'ok' }, k: { sub: '寫回記號' } }, hot: ['s'] },
+    { say: '最後主動觸發例外，回報「堆疊檢查失敗」。greedy 還沒換走就被攔下，不會從 k_msleep 返回。', line: 2, set: { k: { sub: '觸發例外回報' }, g: { sub: '停在這裡' } }, hide: ['r'], hot: ['k', 'g'] },
+  ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('前兩回處理「發生了什麼」。從這一回開始看「出事了怎麼辦」。第一種事故是堆疊寫爆。Zephyr 在 <code>qemu_cortex_m3</code> 上不支援 MPU（限制記憶體存取的硬體），所以這裡靠軟體檢查。這一回的 build 多開 <code>CONFIG_STACK_SENTINEL</code>。')
@@ -9,26 +50,14 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     goal: '知道每個執行緒的堆疊底多了什麼。',
     problem: '<b>堆疊</b>（stack）是每個執行緒放區域變數和返回位址的一塊記憶體，用得越深，位址越<b>低</b>。用過頭時，寫入會越過最低位址，蓋到旁邊的東西，而且當下不會有任何錯誤。要怎麼留下可以事後檢查的痕跡？' })
   .p('先建立直覺。每個執行緒有自己的堆疊，大小在建立時固定。函式每呼叫一層，就往下佔一塊；返回時退回。記憶體裡各個堆疊緊挨著其他資料，中間沒有牆。')
-  .fig({ type: 'flow', id: 'ovf', title: '寫爆之後發生什麼（沒有任何檢查時）',
-    nodes: [
-      { id: 'o1', label: '呼叫太深', sub: '或區域陣列太大', kind: 'code', col: 0, row: 0 },
-      { id: 'o2', label: '寫到堆疊外', sub: '硬體不報錯', kind: 'bad', col: 0, row: 1 },
-      { id: 'o3', label: '別人的資料壞了', sub: '很久以後才出事', kind: 'note', col: 0, row: 2 },
-    ],
-    edges: [{ from: 'o1', to: 'o2', kind: 'pass' }, { from: 'o2', to: 'o3', kind: 'pass', dashed: true }],
-    caption: '難查的原因：出事的地方和原因離很遠。' })
+  .p('寫到堆疊外面時，硬體不報錯，程式照常往下跑。別人的資料壞了，常常很久以後才出事，而且出事的地方和真正的原因離得很遠。')
   .p('硬體幫不上忙：這塊板子的 Zephyr 說明文件把 MPU 列在不支援的功能裡。', { cite: ['zephyr/boards/qemu/cortex_m3/doc/index.rst', 'Memory protection through optional MPU.'] })
   .code({ file: THR, fn: 'static inline void set_stack_sentinel(char *buf_start)',
-    focus: { s: { has: '*((uint32_t *)buf_start) = STACK_SENTINEL;', refs: ['m-s'] } } })
-  .p(`建立執行緒時，把 ${r('m-s', '最低的 4 byte')} 寫成固定值 <code>0xF0F0F0F0</code>。寫爆的堆疊一路往下長，最先碰到的就是這 4 byte。`, { cite: ['zephyr/include/zephyr/kernel_structs.h', '#define STACK_SENTINEL 0xF0F0F0F0'] })
-  .fig({ type: 'memory', id: 'st', title: '一個執行緒的堆疊（左邊是低位址）',
-    regions: [
-      { id: 'm-s', label: '記號', sub: '4 B', w: 3, cls: 'info' },
-      { id: 'm-free', label: '還沒用到', w: 8, cls: 'free' },
-      { id: 'm-used', label: '已使用', sub: '往左長', w: 7, cls: 'data' },
-    ],
-    ptrs: [{ id: 'p-s', label: 'stack_info.start', at: 'm-s' }],
-    caption: '寬度只是示意。' })
+    focus: { s: { has: '*((uint32_t *)buf_start) = STACK_SENTINEL;', refs: ['st-s'] } } })
+  .p(`建立執行緒時，把 ${r('st-s', '最低的 4 byte')} 寫成固定值 <code>0xF0F0F0F0</code>。寫爆的堆疊一路往下長，最先碰到的就是這 4 byte。`, { cite: ['zephyr/include/zephyr/kernel_structs.h', '#define STACK_SENTINEL 0xF0F0F0F0'] })
+  .p('下圖把同一塊堆疊畫兩次。看箭頭一路往下，最先碰到誰。')
+  .fig(ST)
+  .p('記號擋不住寫入。它的作用是留下痕跡：事後去看它，就知道有人用過頭。')
   .p('為什麼選 <code>0xF0F0F0F0</code> 這種值：程式很少剛好寫出它。原始碼沒有保證不會撞到，所以萬一寫入的值恰好相同，檢查會看不出來。')
   .p('堆疊裡還會放另一種固定值，本章叫它<b>塗料</b>：建立執行緒時，把整塊堆疊填滿 <code>0xAA</code>，用來事後量用量（下一回）。記號只有最低 4 byte，用來在執行中抓事故。兩個功能可以分開開。')
   .fig({ type: 'table', id: 'two', title: '兩個放在堆疊裡的值', cols: ['', '記號', '塗料'],
@@ -47,26 +76,23 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .p('範例的 <code>greedy</code> 執行緒直接改掉自己的記號，模擬寫爆。然後呼叫 <code>k_msleep</code> 睡 1 毫秒。')
   .code({ file: APP, fn: 'static void greedy_entry(void *a, void *b, void *c)',
     focus: {
-      w: { has: '*low = 0x12345678;', refs: ['g-1'] },
-      s: { has: 'k_msleep(1);', refs: ['g-2'] },
+      w: { has: '*low = 0x12345678;', refs: ['late-s'] },
+      s: { has: 'k_msleep(1);', refs: ['late-g'] },
     } })
   .p('睡覺要換人。換人的函式在真正切換之前，先檢查<b>即將離開</b>的執行緒：')
   .code({ file: SWAP, fn: 'static inline int z_swap_irqlock(unsigned int key)', near: 90,
-    focus: { c: { has: 'z_check_stack_sentinel();', refs: ['g-3'] } } })
+    focus: { c: { has: 'z_check_stack_sentinel();', refs: ['late-k'] } } })
   .code({ file: THR, fn: 'void z_check_stack_sentinel(void)',
     focus: {
-      r: { has: 'if (*stack != STACK_SENTINEL) {', refs: ['g-3'] },
-      f: { has: '*stack = STACK_SENTINEL;', refs: ['g-4'] },
-      e: { has: 'z_except_reason(K_ERR_STACK_CHK_FAIL);', refs: ['g-4'] },
+      r: { has: 'if (*stack != STACK_SENTINEL) {', refs: ['late-s', 'late-k'] },
+      f: { has: '*stack = STACK_SENTINEL;', refs: ['late-s'] },
+      e: { has: 'z_except_reason(K_ERR_STACK_CHK_FAIL);', refs: ['late-k'] },
     } })
-  .fig({ type: 'chain', id: 'seq', items: [
-    { id: 'g-1', fn: '改掉記號', depth: 0, note: '當下沒有任何反應', cls: 'bad' },
-    { id: 'g-2', fn: 'k_msleep(1)', depth: 0 },
-    { id: 'g-3', fn: 'z_check_stack_sentinel()', depth: 1, note: '讀最低 4 byte', cls: 'hot' },
-    { id: 'g-4', fn: 'z_except_reason(K_ERR_STACK_CHK_FAIL)', depth: 2, note: '先把記號寫回去，才回報' },
-  ] })
+  .p('下圖把兩段程式接起來。看下方的紅色橫條：從記號被改掉，到有人發現，中間隔了多少事。')
+  .fig(LATE)
+  .p('所以錯誤訊息出現的位置，只是「第一次有人去看」的位置，不是寫爆的那一行。')
   .p('讀法：<code>_current</code> 是目前的執行緒；<code>stack_info.start</code> 是它堆疊的最低位址，也就是記號的位置。開頭的 <code>_THREAD_DUMMY</code> 判斷跳過開機初期那個沒有真正堆疊的假執行緒。')
-  .p(`記號先${r('g-4', '寫回原值')}，下一次檢查才不會為同一件事再報一次。<code>z_except_reason</code> 用一條 <code>svc</code> 指令主動觸發例外（CPU 中斷目前的工作，跳去處理程式），讓它走和硬體錯誤一樣的路。`, { cite: ['zephyr/include/zephyr/arch/arm/error.h', '"svc %[id]\\n" \\'] })
+  .p(`記號先${r('late-s', '寫回原值')}，下一次檢查才不會為同一件事再報一次。<code>z_except_reason</code> 用一條 <code>svc</code> 指令主動觸發例外（CPU 中斷目前的工作，跳去處理程式），讓它走和硬體錯誤一樣的路。`, { cite: ['zephyr/include/zephyr/arch/arm/error.h', '"svc %[id]\\n" \\'] })
   .aside('同一個檢查還放在中斷和例外返回時（<code>z_arm_exc_exit</code>），所以一個不主動睡覺、只被計時器打斷的執行緒，也會被檢查到。',
     { kind: 'deep', title: '進階（可跳過）：其他檢查時機' })
   .p('它的限制也要記住：記號只有 4 byte。寫爆時如果<b>跳過</b>這 4 byte（例如一個大陣列只寫了更低的位址），核心不會知道。', { cite: ['zephyr/subsys/debug/Kconfig', 'Store a magic value at the lowest addresses of a thread\'s stack.'] })

@@ -90,7 +90,7 @@
         "q": "三個 UART 用同一份 driver 程式。poll_out 函式要怎麼知道該寫哪一個 UART 的暫存器？",
         "a": "由呼叫者傳進一個指向 struct device 的指標。指標裡的 config 記著這一個 UART 的暫存器位址。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "三個 UART 共用 uart_stellaris.c 這一份程式，差別只在資料：位址各不相同。",
         "struct device 是一張固定格式的索引卡：五個指標、一個初始化函式、一個旗標，本 build 共 28 B。",
@@ -110,7 +110,7 @@
         "q": "console 要用 UART0。它是在開機時用名字字串去找，還是編譯時就知道位址？",
         "a": "編譯時就知道。DEVICE_DT_GET 展開成某個變數的位址，由 linker 填好。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "DT_INST_FOREACH_STATUS_OKAY 讓同一段巨集依啟用節點數展開三次，每次各宣告自己的 config、data 和裝置物件。",
         "一行 DEVICE_DT_INST_DEFINE 生出 state、struct device 和開機清單的一筆 init_entry；後兩者的值在編譯時填好，state 一開始是 0。",
@@ -148,7 +148,7 @@
         "q": "console 要靠 UART 輸出。核心怎麼保證 UART 先初始化？",
         "a": "靠開機清單的排序：同一階段裡，數字小的優先級先執行。UART 是 50，console 是 60。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "z_sys_init_run_level 走完一個階段的清單：裝置項目交給 do_device_init，其他項目直接呼叫函式。",
         "do_device_init 把錯誤碼存進 state->init_res，成功才把 initialized 設成 true；device_is_ready 只讀它。",

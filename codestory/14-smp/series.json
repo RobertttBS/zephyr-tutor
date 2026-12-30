@@ -91,7 +91,7 @@
         "q": "CPU0 和 CPU1 執行同一段程式。它要問「目前的執行緒是誰」時，怎麼知道該讀哪一格？",
         "a": "每個 CPU 有一個自己的暫存器，開機時寫入自己那一格的位址。讀它就知道。"
       },
-      "minutes": 10,
+      "minutes": 11,
       "conclusions": [
         "雙核 build 裡，兩個執行緒可以分別在 cpu 0 和 cpu 1 上執行。",
         "每個 CPU 在 _kernel.cpus[] 有自己的一格，裡面的 current、idle_thread、nested 互不相干。",
@@ -111,7 +111,7 @@
         "q": "兩個 CPU 各把同一個計數加 10 萬次，每次加之前都先關自己的中斷。最後是 200000 嗎？",
         "a": "不是。關中斷只管自己這個 CPU，另一個照樣在加，有些加法會被蓋掉。"
       },
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "關中斷只管自己這個 CPU；另一個 CPU 同時讀寫同一個變數，加法就會互相蓋掉。",
         "多核的 k_spin_lock ＝ 關自己的中斷，再用 CAS 把 locked 從 0 改成 1；搶不到就一直重試。",
@@ -130,7 +130,7 @@
         "q": "執行緒拿著 irq_lock 呼叫 k_msleep。另一個 CPU 上的 irq_lock 能在它睡覺時成功嗎？",
         "a": "不能。在這個版本的原始碼裡，這條換人路徑不放全域鎖。"
       },
-      "minutes": 11,
+      "minutes": 13,
       "conclusions": [
         "多核的 irq_lock 是「關自己的中斷 ＋ 搶全系統唯一的 global_lock」，兩個不相干的使用者也會互相等。",
         "層數記在執行緒上，只有最外層真的搶和放 global_lock。",
@@ -150,7 +150,7 @@
         "q": "waker 在 CPU1 上叫醒 high。waker 比 high 重要，high 要在哪個 CPU 上跑？CPU1 能直接讓另一個 CPU 換人嗎？",
         "a": "要在 CPU0 上跑。CPU1 不能替 CPU0 換人，只能發一個中斷，讓 CPU0 自己挑。"
       },
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "high 醒來後只有 CPU0 能接手，前提是 CPU0 被通知去換人。",
         "high 進了兩個 CPU 共用的 ready queue，狀態從 0x2 變成 0x80，但 CPU0 還完全不知道。",
@@ -170,7 +170,7 @@
         "q": "處理 IPI 的函式會不會直接呼叫「換到 high」？",
         "a": "不會。它幾乎什麼都不做；換人是每個中斷結束前都會做的檢查。"
       },
-      "minutes": 10,
+      "minutes": 11,
       "conclusions": [
         "IPI 就是一個普通中斷：查表後呼叫 z_arm64_sched_ipi_handler，它轉呼叫 z_sched_ipi。",
         "z_sched_ipi 不挑也不換執行緒；IPI 的價值在於它讓 CPU0 走一次中斷返回的流程。",

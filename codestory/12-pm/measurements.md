@@ -42,3 +42,17 @@ build：`B15`（`build-pm-app`，本 repo 的 `apps/pm`，`qemu_cortex_m3`）。
 - 做法：`B15` 用 `-icount shift=6` 執行，GDB 停在 `arch_pm_state_set_prepare` 的 `msr BASEPRI, r3`，把 `r3` 改成 `0x20`，再看 `pm_state_set` 的 `WFI` 前後。
 - `WFI` 前：`basepri=0x20 primask=1 systick_pending=0`。`WFI` 後：`basepri=0x20 primask=1 systick_pending=1`。SysTick 的優先級是 `0x20`（`SHPR3=0x20e00000`），被 `BASEPRI` 擋住，CPU 仍然醒來。
 - 真實 Cortex-M3 不會醒（`cpu_idle.c` 的註解）；沒有在實體板上量過。
+
+## 補圖（2026-12-30）
+
+- 第 1 回 `bud`（timeline，新增）：看完會懂睡 10 ms 為什麼算到 2 個 tick。讀過 `z_add_timeout`、`z_get_next_timeout_expiry`。「已過 4 ms」是舉例，2 是實測。
+- 第 1 回 `paths`（timeline，取代同名表格）：看完會懂回傳 true 時，ISR 之前多了 PM 收尾。讀過 `idle`、`arch_cpu_idle`、`pm_system_suspend`。順序讀自原始碼，沒有量時間。
+- 第 2 回 `res`（anim，取代同名表格）：看完會懂預算變長時，policy 怎麼一個一個改記更深的狀態。讀過 `pm_policy_next_state`。四個預算和結果是實測，迴圈中途的 `out_state` 讀自原始碼。
+- 第 3 回 `cnt`（anim，取代表格 `mask`）：看完會懂兩個人上鎖要兩次解鎖。讀過 `pm_policy_state_lock_get`、`pm_policy_state_lock_put`、`pm_policy_state_is_available`。只上一次鎖的那一步是實測，兩個驅動是舉例，沒有實測。
+- 第 3 回 `lat`（timeline，取代同名表格）：看完會懂延遲上限怎麼排除狀態。讀過 `pm_policy_latency_update_locked`。mask 是實測。
+- 第 4 回 `gate`（anim，取代表格 `mask`）：看完會懂 CPU 醒了、ISR 卻還沒跑的原因。讀過 `arch_pm_state_set_prepare`、`arch_pm_state_set_finish`、`idle`、`pm_state_set`（教材版）。進入前、WFI 後、收尾時的暫存器值是實測；兩道門之間的先後讀自原始碼。`BASEPRI` 叫不醒 CPU 是依原始碼註解，QEMU 沒有模擬。
+- 第 4 回 `whole`（timeline，取代同名表格）：看完會懂整段過程中斷一直有人擋。讀過 `pm_system_suspend`、`pm_system_resume`、`sys_clock_isr`。停下的先後是實測，長度不按比例。
+- 第 5 回 `two`（anim，新增）：看完會懂為什麼計數大於 0 還不夠，要看 state。讀過 `pm_device_runtime_get`。全部讀自原始碼，範例只有一個使用者，沒有實測。
+- 第 5 回 `life`（timeline，取代表格 `put`）：看完會懂裝置開著的時間由第一個 get 到最後一個 put。讀過 `runtime_suspend`、`runtime_usage_put_fast`、`runtime_usage_put`。計數和狀態是實測。
+- 第 6 回 `cancel`（anim，取代同名表格）：看完會懂趕在工作執行前 get，裝置不會關。讀過 `runtime_suspend`、`pm_device_runtime_get`。第 30 ms 才 get 是舉例；get 的中間狀態讀自原始碼。
+- 第 6 回 `wk`（timeline，取代同名 chain）：看完會懂最後 200 ms 由誰執行。讀過 `runtime_suspend_work`。11 個 tick、由 system workqueue 執行、前後狀態是實測；idle 第二次睡的長度沒有量。

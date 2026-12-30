@@ -1,6 +1,43 @@
 // 第 2 回：mutex 的主人
 const { chapter, r, tbl, APP, H, MUT } = require('./lib.js');
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
+const LV = { type: 'timeline', id: 'lv', title: '內層解開，外層還鎖著；兩層都解，鎖才換人',
+  alt: 'main 鎖兩次，lock_count 從 1 變 2。第一次 unlock 回到 1，鎖還是 main 的，t_mid 繼續等。第二次 unlock 才把鎖交給 t_mid，lock_count 是 1',
+  width: 390, height: 262,
+  legend: '橫軸是時間，不按比例。owner 和 lock_count 是 GDB 讀到的值。',
+  items: {
+    v1: { shape: 'vline', x: 98, y: 144, h: 220, tone: 'mute' }, v2: { shape: 'vline', x: 160, y: 144, h: 220, tone: 'mute' }, v3: { shape: 'vline', x: 236, y: 144, h: 220, tone: 'mute' }, v4: { shape: 'vline', x: 312, y: 144, h: 220, tone: 'mute' },
+    t1: T(98, 16, 'lock', SM), t2: T(160, 16, 'lock', SM), t3: T(236, 16, 'unlock', SM), t4: T(312, 16, 'unlock', SM),
+    a: T(8, 56, '外層', LS), out: { shape: 'bar', x: 98, y: 56, w: 214, h: 28, tone: 'accent', label: 'main 的第 1 層' },
+    b: T(8, 96, '內層', LS), inn: { shape: 'bar', x: 160, y: 96, w: 76, h: 28, tone: 'accent', label: '第 2 層' },
+    c: T(8, 142, 'lock_count', LS), c1: { shape: 'bar', x: 98, y: 142, w: 62, h: 28, label: '1' }, c2: { shape: 'bar', x: 160, y: 142, w: 76, h: 28, label: '2' }, c3: { shape: 'bar', x: 236, y: 142, w: 76, h: 28, label: '1' }, c4: { shape: 'bar', x: 312, y: 142, w: 70, h: 28, label: '1' },
+    d: T(8, 188, 'owner', LS), o1: { shape: 'bar', x: 98, y: 188, w: 214, h: 28, tone: 'accent', label: 'main' }, o2: { shape: 'bar', x: 312, y: 188, w: 70, h: 28, tone: 'ok', label: 't_mid' },
+    e: T(8, 234, 't_mid', LS), w: { shape: 'bar', x: 198, y: 234, w: 114, h: 28, tone: 'warn', label: '睡著等' }, got: { shape: 'bar', x: 312, y: 234, w: 70, h: 28, tone: 'ok', label: '拿到鎖' },
+  }, edges: {}, hot: ['c3'] };
+const HAND = { type: 'anim', id: 'hand', title: '人還沒醒，鎖已經是他的',
+  alt: 'main 解開最後一層：先把 t_mid 從 wait_q 取出，再把 owner 改成 t_mid，然後才放進 ready queue。假設 X 這時來搶，看到有主人，只能排隊',
+  width: 390, height: 330,
+  legend: '第 5 步的 X 是假設的，範例裡沒有。先後依原始碼，沒有量時間。',
+  items: {
+    mx: { shape: 'box', x: 195, y: 72, w: 374, h: 88 }, mxt: T(10, 16, 'own_mutex', LS),
+    own: { shape: 'box', x: 110, y: 72, w: 150, h: 50, label: 'main', sub: 'owner', tone: 'accent' }, cnt: { shape: 'box', x: 290, y: 72, w: 130, h: 50, label: '1', sub: 'lock_count' },
+    wq: { shape: 'box', x: 97, y: 194, w: 178, h: 80 }, wqt: T(10, 142, 'wait_q', LS),
+    rq: { shape: 'box', x: 293, y: 194, w: 178, h: 80 }, rqt: T(206, 142, 'ready queue', LS),
+    mid: { shape: 'box', x: 97, y: 194, w: 120, h: 50, label: 't_mid', sub: '睡著', tone: 'warn' },
+    X: { shape: 'box', x: 97, y: 292, w: 120, h: 50, label: 'X', sub: '也要這把鎖', tone: 'plain' },
+  }, edges: { e: { from: 'X', to: 'wq' } }, hidden: ['X', 'e'],
+  steps: [
+    { say: 'main 只剩最後一層，準備解開。t_mid 在 wait_q 裡睡著。', hot: ['own'] },
+    { say: '先取出排頭 t_mid。中斷關著，現在沒有別人能插進來。', set: { mid: { x: 195, y: 292, sub: '還沒醒' } }, hot: ['mid'] },
+    { say: '接著把主人換成 t_mid。它還沒醒，鎖已經是它的。lock_count 維持 1。', set: { own: { label: 't_mid' } }, hot: ['own'] },
+    { say: '最後才把 t_mid 放進 ready queue，等著輪到它跑。', set: { mid: { x: 293, y: 194, sub: '能跑，還沒跑', tone: 'ok' } }, hot: ['mid'] },
+    { say: '假設 X 搶在 t_mid 之前跑來上鎖。它看到鎖有主人，只能去排隊。', show: ['X', 'e'], hot: ['X'] },
+    { say: '輪到 t_mid 跑。k_mutex_lock 回傳 0，鎖早就是它的，直接往下做。', hide: ['e'], set: { X: { y: 194, sub: '睡著', tone: 'warn' }, mid: { sub: '正在跑' } }, hot: ['mid', 'own'] },
+  ] };
+
 chapter(2)
   .recall('上回的 semaphore 只記數量：誰都可以 give，不管他有沒有拿過。')
   .section('記住現在是誰拿著', {
@@ -27,16 +64,13 @@ chapter(2)
   .code({ file: MUT, fn: 'int z_impl_k_mutex_lock(struct k_mutex *mutex, k_timeout_t timeout)',
     from: 'key = k_spin_lock(&mutex_lock);', to: 'mutex->owner = _current;',
     title: '上鎖的快路',
-    focus: { cond: { has: 'if (likely((mutex->lock_count == 0U) || (mutex->owner == _current))) {', refs: ['l-1', 'l-2'] }, inc: { has: 'mutex->lock_count++;', refs: ['l-1', 'l-2'] } } })
+    focus: { cond: { has: 'if (likely((mutex->lock_count == 0U) || (mutex->owner == _current))) {', refs: ['lv-out', 'lv-inn'] }, inc: { has: 'mutex->lock_count++;', refs: ['lv-c1', 'lv-c2'] } } })
   .code({ file: MUT, fn: 'int z_impl_k_mutex_unlock(struct k_mutex *mutex)', from: 'if (mutex->lock_count > 1U) {', to: 'goto k_mutex_unlock_return;',
-    title: '解鎖：還有外層就只減 1', focus: { dec: { has: 'mutex->lock_count--;', refs: ['l-3'] } } })
+    title: '解鎖：還有外層就只減 1', focus: { dec: { has: 'mutex->lock_count--;', refs: ['lv-c3'] } } })
   .p('上鎖的條件是「沒人拿」<b>或</b>「拿的人就是我」。兩種情況都只是層數加 1、寫下主人，立刻回傳 0。解鎖時層數大於 1 就只減 1，鎖還是你的。')
-  .fig(tbl('lv', 'main 鎖兩次、解兩次', ['動作', 'owner', 'lock_count'], [
-    ['l-1', ['第 1 次 lock', 'main', '1']],
-    ['l-2', ['第 2 次 lock', 'main', '2'], 'hot'],
-    ['l-3', ['第 1 次 unlock', 'main', '1']],
-    ['l-4', ['第 2 次 unlock', '交給等待者或 NULL', '交接時是 1']],
-  ], '最後一列在「解開時直接交給排頭」那一節解釋。'))
+  .p('範例裡 main 鎖兩次、解兩次，t_mid 中途來等。先看 lock_count，再看 owner 什麼時候才變：')
+  .fig(LV)
+  .p('第一次 unlock 只收掉內層，t_mid 還是拿不到。最後的 lock_count 又是 1，但那是新主人 t_mid 的 1，「解開時直接交給排頭」那一節會解釋。')
   .p('每一次 lock 都要對應一次 unlock。少解一次，<code>lock_count</code> 停在 1，其他等的人永遠拿不到。這個計數器沒有上限檢查，正常程式的巢狀深度遠低於它的範圍。')
   .conclude('主人重複上鎖只讓 lock_count 加 1；要解同樣多次才真的放開。', { proof: 'GDB：<code>locked twice: lock_count=2</code>；解一次後 <code>owner is main=1 count=1</code>' })
 
@@ -62,18 +96,15 @@ chapter(2)
   .code({ file: MUT, fn: 'int z_impl_k_mutex_unlock(struct k_mutex *mutex)', from: 'LOCK_SCHED_SPINLOCK {', to: 'mutex->lock_count = 0U;',
     skip: [['LOG_DBG("new owner of mutex %p', 'mutex, new_owner, new_owner'], ['/*', '*/', 483]],
     focus: {
-      t: { has: 'new_owner = z_unpend_first_thread_locked(&mutex->wait_q);', refs: ['h-1'] },
-      o: { has: 'mutex->owner = new_owner;', refs: ['h-2'] },
-      r: { has: 'z_sched_ready_locked(new_owner);', refs: ['h-3'] },
-      z: { has: 'mutex->lock_count = 0U;', refs: ['h-4'] },
+      t: { has: 'new_owner = z_unpend_first_thread_locked(&mutex->wait_q);', refs: ['hand-mid'] },
+      o: { has: 'mutex->owner = new_owner;', refs: ['hand-own'] },
+      r: { has: 'z_sched_ready_locked(new_owner);', refs: ['hand-rq'] },
+      z: { has: 'mutex->lock_count = 0U;', refs: ['hand-cnt'] },
     } })
-  .p(`做法是<b>先換主人、再叫醒</b>。${r('h-1', '取出排頭')}後立刻把 ${r('h-2', '<code>owner</code> 寫成他')}，再${r('h-3', '放回 ready queue')}。他醒來時鎖已經是他的，不用再搶。<code>lock_count</code> 沒有歸零，保持 1。`)
-  .fig(tbl('hand', '交接（範例：等待者是 t_mid）', ['步驟', 'owner', '等待者'], [
-    ['h-1', ['取出排頭', 'main', '離開 wait_q']],
-    ['h-2', ['換主人', 't_mid', '還沒跑'], 'hot'],
-    ['h-3', ['放回 ready queue', 't_mid', '可以排程'], 'ok'],
-    ['h-4', ['（沒人排隊時）', 'NULL，count 0', '—']],
-  ]))
+  .p(`做法是<b>先換主人、再叫醒</b>。${r('hand-mid', '取出排頭')}後立刻把 ${r('hand-own', '<code>owner</code> 寫成他')}，再${r('hand-rq', '放回 ready queue')}。他醒來時鎖已經是他的，不用再搶。<code>lock_count</code> 沒有歸零，保持 1。`)
+  .p('範例的等待者是 t_mid。注意 owner 換人的時候，t_mid 醒了沒有：')
+  .fig(HAND)
+  .p('X 再快也搶不到，因為鎖從來沒有空過。如果沒有人排隊，就走 <code>else</code>：owner 是 NULL，<code>lock_count</code> 歸零。')
   .p('注意 <code>lock_count > 1</code> 那條路不需要拿 <code>mutex_lock</code>：層數只有主人自己會改。走到最後一層才需要上鎖，因為接下來要動 wait queue 和 <code>owner</code>。取出排頭和寫好回傳值都在排程器的鎖裡完成，避免他的逾時計時同時把他叫醒。')
   .conclude('解開最後一層時，核心直接把排頭設成新主人再叫醒他，中間沒有無主的空檔。', { proof: 'GDB：unlock 返回時 <code>owner is waiter=1 count=1 head empty=1</code>' })
 

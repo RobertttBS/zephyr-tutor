@@ -1,10 +1,48 @@
 // 第 4 回：不走訪整個 heap，也找得到
-const { P, F, r } = require('./common.js');
+const { P, F, r, T, TL, B } = require('./common.js');
 
-const buckets = (id, vals, hot) => ({
-  type: 'queue', id,
-  slots: vals.map((v, i) => ({ id: `${id}-${i}`, idx: i, label: v, cls: v === '空' ? 'dim' : (hot === i ? 'hot' : 'data') })),
-});
+const RING = {
+  type: 'tree', id: 'ring', title: 'bucket 只存一個編號，其餘的編號寫在空 chunk 裡',
+  alt: 'heap_mem 裡 chunk 6 和 18 空著，bucket 2 指向 chunk 6，chunk 6 和 18 互相指著；bucket 0 指向 chunk 30',
+  width: 390, height: 268,
+  legend: 'A、C 歸還後的實測值。上排是同一個 heap_mem，寬度按比例；空的 chunk 往下移只是示意。FREE_PREV 省略。',
+  items: {
+    m: TL(8, 12, 'heap_mem（管理資料省略）', { size: 13 }),
+    b: B(146, 44, 84, 40, 'B'), d: B(314, 44, 84, 40, 'D'),
+    c6: B(62, 112, 84, 46, 'chunk 6', { sub: 'next 18', tone: 'ok' }), c18: B(230, 112, 84, 46, 'chunk 18', { sub: 'next 6', tone: 'ok' }), c30: B(363, 112, 14, 46, '', { tone: 'ok' }),
+    t30: T(350, 76, 'chunk 30', { size: 13 }),
+    k4: B(43, 222, 70, 46, '空', { sub: 'bucket 4', tone: 'mute' }), k3: B(119, 222, 70, 46, '空', { sub: 'bucket 3', tone: 'mute' }),
+    k2: B(195, 222, 70, 46, '6', { sub: 'bucket 2', tone: 'accent' }), k1: B(271, 222, 70, 46, '空', { sub: 'bucket 1', tone: 'mute' }), k0: B(347, 222, 70, 46, '30', { sub: 'bucket 0', tone: 'accent' }),
+    kt: TL(8, 180, '5 個 bucket', { size: 13 }),
+  },
+  edges: { 'e2': { from: 'k2', to: 'c6' }, 'e0': { from: 'k0', to: 'c30' }, 'n': { from: 'c6', to: 'c18', label: 'next' } },
+  hot: ['n'],
+};
+const X = [100, 164, 228, 292, 356];   // bit 4 … bit 0
+const SRCH = {
+  type: 'anim', id: 'srch', title: '看一組、算一次，就知道借不借得到',
+  alt: '第一次借 60 B：bucket 3 空，清掉 bit 0 到 3 後沒有剩；B 歸還後 bit 4 變成 1，第二次直接拿到 chunk 6',
+  width: 390, height: 262,
+  legend: 'avail 和 chunk 是實測值，c6 是 chunk 6。bucket 3 裡有 chunk 時會先試最多 3 個，圖和程式碼都省略。程式碼也省略了檢查和取下 chunk 的幾行。',
+  code: { cite: 'zephyr/lib/heap/heap.c', lines: ['int bi = bucket_idx(h, sz);', 'struct z_heap_bucket *b = &h->buckets[bi];', 'uint32_t bmask = h->avail_buckets & ~BIT_MASK(bi + 1);', 'if (bmask != 0U) {', '\tint minbucket = __builtin_ctz(bmask);', '\tchunkid_t c = h->buckets[minbucket].next;', '\treturn c;', '}', 'return 0;'] },
+  items: {
+    l0: TL(4, 20, 'bucket'), l1: TL(4, 42, '單位數', { size: 13 }), l2: TL(4, 76, 'avail'), l3: TL(4, 118, 'bmask'), l4: TL(4, 176, '空 chunk', { size: 13 }),
+    ...Object.fromEntries(X.flatMap((x, i) => [[`g${4 - i}`, T(x, 20, String(4 - i), { size: 16 })], [`r${4 - i}`, T(x, 42, ['16～31', '8～15', '4～7', '2～3', '1'][i], { size: 13 })],
+      [`a${4 - i}`, B(x, 76, 40, 30, '00101'[i], { tone: '00101'[i] === '1' ? 'accent' : 'plain' })], [`m${4 - i}`, B(x, 118, 40, 30, '0', { tone: i ? 'mute' : 'plain' })]])),
+    c6: B(228, 176, 60, 46, 'c6', { sub: '6 單位', tone: 'ok' }), c18: B(228, 228, 60, 46, 'c18', { sub: '6 單位', tone: 'ok' }), c30: B(356, 176, 60, 46, 'c30', { sub: '1 單位', tone: 'ok' }),
+  },
+  edges: {}, hidden: ['l3', 'm4', 'm3', 'm2', 'm1', 'm0'],
+  steps: [
+    { say: 'B 還在用。借 60 B 需要 8 單位，屬於 bucket 3。', line: 0, hot: ['g3', 'r3'] },
+    { say: '先看 bucket 3 這一組：空的，沒有 chunk 可以試。', line: 1, hot: ['a3'] },
+    { say: '接著只想知道更大的組有沒有貨，所以把 bit 0～3 清成 0（虛線），結果叫 bmask。', line: 2, show: ['l3', 'm4', 'm3', 'm2', 'm1', 'm0'], hot: ['m3', 'm2', 'm1', 'm0'] },
+    { say: 'bmask 是 0，表示更大的組都沒有貨，直接回傳 0。c6 和 c18 連看都沒看。', line: 8, set: { m4: { tone: 'red' } }, hot: ['m4'] },
+    { say: '後來 B 也歸還，三塊併成 18 單位的 c6，換到 bucket 4。avail 跟著改。', hide: ['l3', 'm4', 'm3', 'm2', 'm1', 'm0', 'c18'], hot: ['c6', 'a4', 'a2'],
+      set: { c6: { x: 100, sub: '18 單位' }, a4: { label: '1', tone: 'accent' }, a2: { label: '0', tone: 'plain' }, m4: { label: '1', tone: 'accent' } } },
+    { say: '再借一次 60 B。bucket 3 還是空的，一樣清掉 bit 0～3。這次 bit 4 留了下來。', line: 2, show: ['l3', 'm4', 'm3', 'm2', 'm1', 'm0'], hot: ['m4'] },
+    { say: '最右邊的 1 在 bit 4，直接拿 bucket 4 的第一個 chunk，就是 c6。', line: 4, hot: ['g4', 'c6'] },
+  ],
+};
 
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，<code>sys_heap</code> 把陣列切成一個個帶表頭的 chunk，從任何一個 chunk 都能找到左右鄰居。現在的問題是：要借空間時，怎麼找到夠大的空 chunk。')
@@ -35,6 +73,9 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     caption: '整個 heap 只有 31 單位，所以 5 組就夠了。',
   })
   .p('每個 bucket 只存一個編號：這條串列的第一個 chunk。串列本身是雙向的環，指標就放在上一回看到的 <code>FREE_PREV</code>、<code>FREE_NEXT</code> 兩格。新的 chunk 插在 <code>next</code> 的前面，也就是環的尾端。', { cite: [F.heapc, '/* Insert before (!) the "next" pointer */'] })
+  .p('下圖是範例還掉 A、C 之後的樣子。從 bucket 2 出發，順著箭頭走：')
+  .fig(RING)
+  .p('bucket 只給了第一個編號 6。chunk 6 裡寫著下一個是 18，chunk 18 又寫回 6，繞成一圈。chunk 本身都還在原來的位址。')
   .conclude('空 chunk 依大小的 2 次方分到不同 bucket，每個 bucket 是一條由空 chunk 自己組成的環。',
     { proof: 'GDB：初始化後 <code>buckets=0,0,0,0,6</code>；還掉 A、C 後是 <code>30,0,6,0,0</code>，chunk 6 的 <code>next=18</code>（<code>verify/ch09-frag.gdb</code> step 0、4）' })
 
@@ -79,26 +120,18 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     from: 'int bi = bucket_idx(h, sz);', to: 'return 0;',
     skip: [['/* First try a bounded count', '*/'], ['/* Otherwise pick the smallest', '*/']],
     focus: {
-      first: { has: 'int i = CONFIG_SYS_HEAP_ALLOC_LOOPS;', refs: ['w-1'] },
-      rot: { has: 'b->next = next_free_chunk(h, c);', refs: ['w-1'] },
-      mask: { has: 'uint32_t bmask = h->avail_buckets & ~BIT_MASK(bi + 1);', refs: ['w-2'] },
-      ctz: { has: 'int minbucket = __builtin_ctz(bmask);', refs: ['w-3'] },
-      fail: { has: 'return 0;', refs: ['w-4'] },
+      first: { has: 'int i = CONFIG_SYS_HEAP_ALLOC_LOOPS;', refs: ['srch-a3'] },
+      rot: { has: 'b->next = next_free_chunk(h, c);', refs: ['srch-a3'] },
+      mask: { has: 'uint32_t bmask = h->avail_buckets & ~BIT_MASK(bi + 1);', refs: ['srch-m3', 'srch-m2', 'srch-m1', 'srch-m0'] },
+      ctz: { has: 'int minbucket = __builtin_ctz(bmask);', refs: ['srch-m4'] },
+      fail: { has: 'return 0;', refs: ['srch-m4'] },
     },
   })
-  .p(`第一段：在大小剛好的那組裡最多試 <code>CONFIG_SYS_HEAP_ALLOC_LOOPS</code> 次（本章是 3）。不合的就把 <code>next</code> 往後移一格，下次從別的開始。第二段：${r('w-2', '用 <code>~BIT_MASK(bi + 1)</code> 把第 bi 位和以下全部清掉')}，剩下的位元都是「保證夠大」的組；${r('w-3', '<code>__builtin_ctz</code> 數尾端的 0')}，得到其中最小的一組。`)
+  .p(`第一段：在大小剛好的那組裡最多試 <code>CONFIG_SYS_HEAP_ALLOC_LOOPS</code> 次（本章是 3）。不合的就把 <code>next</code> 往後移一格，下次從別的開始。第二段：${r('srch-m3', '用 <code>~BIT_MASK(bi + 1)</code> 把第 bi 位和以下全部清掉')}，剩下的位元都是「保證夠大」的組；${r('srch-m4', '<code>__builtin_ctz</code> 數尾端的 0')}，得到其中最小的一組。`)
   .p('兩段都有固定上限：最多 3 次比較，加上一次位元運算。這就是「有限時間」的意思，跟碎片有多少無關。', { cite: [F.sysh, 'All operations'] })
-  .fig({
-    type: 'table', id: 'w', title: '範例：A、C 還掉後借 60 B（sz = 8，bi = 3，avail = 0x05）',
-    cols: ['步驟', '計算', '結果'],
-    rows: [
-      { id: 'w-1', cells: ['看 bucket 3', '<code>b-&gt;next = 0</code>', '空的，跳過'] },
-      { id: 'w-2', cells: ['清掉 bit0～bit3', '<code>0x05 &amp; ~0x0F</code>', '<code>0</code>'], cls: 'hot' },
-      { id: 'w-3', cells: ['找最小的大組', '沒有位元可找', '不執行'], cls: 'dim' },
-      { id: 'w-4', cells: ['回傳', '<code>return 0</code>', '<code>sys_heap_alloc</code> 回傳 NULL'], cls: 'bad' },
-    ],
-    caption: '中間沒有走訪任何 chunk。bucket 2 裡的兩個 6 單位空 chunk 連看都不用看。',
-  })
+  .p('下圖是範例的兩次借 60 B。第一次 A、C 已經歸還、B 還在用；第二次 B 也歸還了。看它每次動了幾格：')
+  .fig(SRCH)
+  .p('第一次的計算是 <code>0x05 &amp; ~0x0F = 0</code>，所以 <code>sys_heap_alloc</code> 回傳 NULL。第二次是 <code>0x11 &amp; ~0x0F = 0x10</code>，<code>ctz</code> 得 4。兩次都沒有走訪 chunk。')
   .p('對照第一次借 40 B：<code>avail = 0x10</code>、<code>sz = 6</code>、<code>bi = 2</code>。bucket 2 空著，清掉 bit0～bit2 後剩 <code>0x10</code>，<code>ctz</code> 得 4，拿走那個大塊。大塊比需要的大，剩下的部分下一回處理。')
   .aside('第一段只試幾個，有可能漏掉同一組裡其實夠大的 chunk，改拿更大的塊；如果沒有更大的組，即使那個夠大的 chunk 存在也會回報失敗。把 <code>CONFIG_SYS_HEAP_ALLOC_LOOPS</code> 調大可以減少這種情況，代價是最壞時間變長。', { kind: 'deep', title: '進階（可跳過）：只試 3 次的代價' })
   .conclude('alloc_chunk 先在剛好的 bucket 有限次試找，再用 bitmask 直接跳到最小的「保證夠大」組；都沒有就失敗。',

@@ -1,11 +1,37 @@
 // 第 2 回：挑最深、又來得及回來的狀態
-const { P, series, r, PM, POL, DTS } = require('./common.js');
+const { P, T, LEFT, RIGHT, S14, bar, series, r, PM, POL, DTS } = require('./common.js');
 const ST = 'zephyr/include/zephyr/pm/state.h';
 const TBL = { type: 'table', id: 'st', title: '範例的 3 個狀態（教材自製的數字）',
   cols: ['節點', '狀態名稱', '最短停留', '醒來延遲', '門檻'],
   rows: [ { id: 's-nap', cells: ['<code>nap</code>', 'runtime-idle', '30000 µs', '0 µs', '<b>3 tick</b>'] },
           { id: 's-doze', cells: ['<code>doze</code>', 'suspend-to-idle', '100000 µs', '10000 µs', '<b>11 tick</b>'] },
           { id: 's-deep', cells: ['<code>deep</code>', 'standby', '500000 µs', '20000 µs', '<b>52 tick</b>'] } ] };
+
+const RES = { type: 'anim', id: 'res', title: '預算越長，選得越深', alt: '三個狀態的門檻是 3、11、52 個 tick。預算是 2 時一個都不夠；6 選到 nap；31 選到 doze；81 選到 deep', width: 390, height: 268,
+  legend: '長度按比例，單位是 tick。每一條的橘色尾巴是醒來延遲（nap 是 0，沒有尾巴）。四個預算和結果是 GDB 實測值。',
+  code: { cite: 'zephyr/subsys/pm/policy/policy_default.c', lines: ['if (ticks < min_residency_ticks) {', 'break;', 'out_state = state;', 'return out_state;'] },
+  items: {
+    n: T(92, 22, 'idle 的預算：剩 2 個 tick', { ...LEFT, tone: 'accent' }), nb: T(8, 48, '預算', S14),
+    b: bar(92, 48, 6.6, '', 'accent'), v: { shape: 'vline', x: 98.6, y: 139, h: 158, tone: 'accent' },
+    n1: T(8, 82, 'nap', LEFT), g1: T(8, 101, '門檻 3', S14), nap: bar(92, 91, 9.9, '', 'plain'),
+    n2: T(8, 132, 'doze', LEFT), g2: T(8, 151, '門檻 11', S14), doze: bar(92, 141, 33, '', 'plain'), dx: bar(125, 141, 3.3, '', 'warn'),
+    n3: T(8, 182, 'deep', LEFT), g3: T(8, 201, '門檻 52', S14), deep: bar(92, 191, 165, '', 'plain'), px: bar(257, 191, 6.6, '', 'warn'),
+    r1: T(386, 91, '？', RIGHT), r2: T(386, 141, '？', RIGHT), r3: T(386, 191, '？', RIGHT),
+    out: { shape: 'box', x: 195, y: 244, w: 340, h: 34, label: 'out_state：還沒有' },
+  }, edges: {}, hidden: [],
+  steps: [
+    { say: '每一條是一個狀態的門檻：先停留，再加醒來。整條都在藍線左邊，時間才夠。', hot: ['nap', 'doze', 'deep'] },
+    { say: '睡 10 ms 那次剩 2 個 tick。第一個 nap 就要 3，不夠，跳出。一個都沒選到。', line: 1, hot: ['r1'],
+      set: { r1: { label: '不夠' }, nap: { tone: 'mute' }, doze: { tone: 'mute' }, deep: { tone: 'mute' }, r2: { label: '沒看' }, r3: { label: '沒看' }, out: { label: '回傳 NULL → k_cpu_idle' } } },
+    { say: '睡 50 ms 那次剩 6 個 tick。nap 夠，記下來。doze 要 11，不夠，跳出。', line: 2, hot: ['b', 'nap'],
+      set: { n: { label: 'idle 的預算：剩 6 個 tick' }, b: { w: 19.8 }, v: { x: 111.8 }, r1: { label: '過' }, nap: { tone: 'ok' }, r2: { label: '不夠' }, out: { label: '回傳 nap（runtime-idle）', tone: 'ok' } } },
+    { say: '睡 300 ms 那次剩 31 個 tick。第 1 圈 nap 一樣夠，先記下 nap，繼續看更深的。', line: 2, hot: ['b', 'nap'],
+      set: { n: { label: 'idle 的預算：剩 31 個 tick' }, b: { w: 102.3 }, v: { x: 194.3 }, r2: { label: '？' }, r3: { label: '？' }, doze: { tone: 'plain' }, deep: { tone: 'plain' }, out: { label: 'out_state = nap', tone: 'plain' } } },
+    { say: '第 2 圈 doze 也夠，蓋掉 nap。第 3 圈 deep 超過藍線，跳出，所以回傳 doze。', line: 2, hot: ['doze', 'out'],
+      set: { r2: { label: '過' }, doze: { tone: 'ok' }, r3: { label: '不夠' }, deep: { tone: 'mute' }, out: { label: '回傳 doze（suspend-to-idle）', tone: 'ok' } } },
+    { say: '睡 800 ms 那次剩 81 個 tick。三條都在藍線左邊，最後記下的是最深的 deep。', line: 3, hot: ['b', 'deep'],
+      set: { n: { label: 'idle 的預算：剩 81 個 tick' }, b: { w: 267.3 }, v: { x: 359.3 }, r3: { label: '過' }, deep: { tone: 'ok' }, out: { label: '回傳 deep（standby）' } } },
+  ] };
 
 P.chapter({ series, n: 2 })
   .recall('上回說到，idle thread 關中斷，算出離下一個 timeout 還有幾個 tick，交給 <code>pm_system_suspend</code>。現在輪到 PM 挑狀態。')
@@ -38,17 +64,13 @@ P.chapter({ series, n: 2 })
              conv: { has: 'min_residency_ticks = k_us_to_ticks_ceil32(min_residency_us);' },
              brk: { has: 'if (ticks < min_residency_ticks) {' },
              av: { has: 'if (!pm_policy_state_is_available(state->state, state->substate_id)) {' },
-             out: { has: 'out_state = state;' } } })
+             out: { has: 'out_state = state;', refs: ['res-out'] } } })
   .p('迴圈由淺到深走。每個狀態把停留時間加醒來延遲，換成 tick（無條件進位），這就是<b>門檻</b>。剩下的 tick 比門檻少，就 <code>break</code>：更深的門檻只會更高，不用看了。通過的狀態先記在 <code>out_state</code>，下一圈有更深的就蓋掉它。<code>is_available</code> 那行是「有沒有人不准用」，留到下一回。')
   .fig(TBL)
-  .fig({ type: 'table', id: 'res', title: '剩下的 tick 決定結果（GDB，B15）',
-    cols: ['剩下', '3 tick 門檻', '11 tick 門檻', '52 tick 門檻', '結果'],
-    rows: [ { id: 'r2', cells: ['2', '不夠', '', '', '沒有狀態'] },
-            { id: 'r6', cells: ['6', '過', '不夠', '', 'runtime-idle'], cls: 'ok' },
-            { id: 'r31', cells: ['31', '過', '過', '不夠', 'suspend-to-idle'], cls: 'ok' },
-            { id: 'r81', cells: ['81', '過', '過', '過', 'standby'], cls: 'ok' } ] })
+  .p('按「下一步」，把藍色的預算線往右推，看哪幾條完整落在它左邊：')
+  .fig(RES)
   .aside('<p>這段 <code>break</code> 依賴清單由淺到深。把深的狀態寫在前面，剩下時間較短時會在第一個就跳出，淺狀態永遠看不到。</p>', { kind: 'warn', title: '順序寫反會怎樣' })
-  .p('拿範例睡 300 ms 的那一次（輸出是 C 開頭的那一行）走一遍：剩 31 個 tick。第 1 圈比 <code>nap</code>，31 不小於 3，<code>out_state = nap</code>。第 2 圈比 <code>doze</code>，31 不小於 11，<code>out_state</code> 改成 <code>doze</code>。第 3 圈比 <code>deep</code>，31 小於 52，跳出。回傳 <code>doze</code>。這裡的 100 ms 加 10 ms 是 110 ms，每個 tick 10 ms，所以是 11 個 tick。')
+  .p('剩 2、6、31、81 個 tick，分別得到：沒有狀態、runtime-idle、suspend-to-idle、standby。拿範例睡 300 ms 的那一次（輸出是 C 開頭的那一行）對照程式碼：剩 31 個 tick。第 1 圈比 <code>nap</code>，31 不小於 3，<code>out_state = nap</code>。第 2 圈比 <code>doze</code>，31 不小於 11，<code>out_state</code> 改成 <code>doze</code>。第 3 圈比 <code>deep</code>，31 小於 52，跳出。回傳 <code>doze</code>。這裡的 100 ms 加 10 ms 是 110 ms，每個 tick 10 ms，所以是 11 個 tick。')
   .conclude('門檻是最短停留加醒來延遲；policy 由淺到深走訪，回傳最後一個通過的狀態。',
     { proof: 'GDB：<code>ticks=6</code> 後 <code>state=1</code>、<code>ticks=31</code> 後 <code>state=2</code>、<code>ticks=81</code> 後 <code>state=3</code>（<code>verify/ch12-policy.gdb</code>）。<code>enum pm_state</code> 的 1、2、3 是 runtime-idle、suspend-to-idle、standby' })
 

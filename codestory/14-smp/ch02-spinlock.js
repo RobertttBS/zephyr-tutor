@@ -1,5 +1,46 @@
 // 第 2 回：關中斷擋不住另一個 CPU
-const { P, r, APP, SPIN, KS } = require('./lib');
+const { P, T, L, R, r, APP, SPIN, KS } = require('./lib');
+
+const LOST = { type: 'anim', id: 'lost', title: '兩邊都關了中斷，還是少算一次',
+  alt: 'counter 是 7。CPU0 讀到 7，CPU1 也讀到 7。CPU0 寫回 8，CPU1 也寫回 8。加了兩次只多 1',
+  width: 390, height: 264,
+  legend: '數字是舉例。圖把加 1 和寫回畫成同一步。',
+  code: { cite: 'apps/smp/src/main.c', lines: ['unsigned int key = arch_irq_lock();', 'counter++;', 'arch_irq_unlock(key);'] },
+  items: {
+    cnt: { shape: 'box', x: 195, y: 40, w: 150, h: 56, label: '7', sub: 'counter（共用）' },
+    c0: { shape: 'box', x: 100, y: 192, w: 176, h: 128 }, c0t: T(24, 146, 'CPU0', { ...L, size: 16 }),
+    c1: { shape: 'box', x: 290, y: 192, w: 176, h: 128 }, c1t: T(366, 146, 'CPU1', { ...R, size: 16 }),
+    r0: { shape: 'box', x: 100, y: 188, w: 120, h: 50, label: '空', sub: '暫存器' },
+    r1: { shape: 'box', x: 290, y: 188, w: 120, h: 50, label: '空', sub: '暫存器' },
+    m0: T(100, 236, '自己的中斷：關'), m1: T(290, 236, '自己的中斷：關'),
+  },
+  edges: { rd0: { from: 'cnt', to: 'r0', label: '讀' }, rd1: { from: 'cnt', to: 'r1', label: '讀' },
+    wr0: { from: 'r0', to: 'cnt', label: '寫回' }, wr1: { from: 'r1', to: 'cnt', label: '寫回' } },
+  hidden: ['rd0', 'rd1', 'wr0', 'wr1'],
+  steps: [
+    { say: 'counter 是 7，兩個 CPU 都要把它加 1。兩邊都先關了自己的中斷。', line: 0, hot: ['m0', 'm1'] },
+    { say: 'CPU0 先把 7 讀進自己的暫存器。', line: 1, show: ['rd0'], set: { r0: { label: '7' } }, hot: ['r0'] },
+    { say: 'CPU1 不是被叫來插隊的，它本來就在跑。CPU0 還沒寫回，所以它讀到的也是 7。', line: 1, hide: ['rd0'], show: ['rd1'], set: { r1: { label: '7' } }, hot: ['r1'] },
+    { say: 'CPU0 加 1，把 8 寫回去。CPU1 手上的 7 已經過期，但它不知道。', line: 1, hide: ['rd1'], show: ['wr0'], set: { r0: { label: '8' }, cnt: { label: '8' }, r1: { tone: 'warn' } }, hot: ['cnt'] },
+    { say: 'CPU1 用過期的 7 加 1，也寫回 8，蓋掉 CPU0 的結果。加了兩次只多 1，應該是 9。', line: 1, hide: ['wr0'], show: ['wr1'], set: { r1: { label: '8' }, cnt: { tone: 'red' } }, hot: ['cnt'] } ] };
+
+const SPINNING = { type: 'timeline', id: 'spin', title: '一個 CPU 在鎖裡多久，另一個就空轉多久',
+  alt: 'CPU0 拿到鎖做 counter++ 的期間，CPU1 關著中斷一直重讀 locked。CPU0 把 locked 改回 0，CPU1 才拿到鎖做自己的 counter++',
+  width: 390, height: 262,
+  legend: '順序依原始碼，沒有量時間，長度不按比例。',
+  items: {
+    on: { shape: 'vline', x: 84, y: 128, h: 196 }, ont: T(84, 18, 'CPU0 搶到'),
+    un: { shape: 'vline', x: 236, y: 128, h: 196, tone: 'accent' }, unt: T(236, 18, 'CPU0 解鎖', { tone: 'accent' }),
+    l0: T(8, 62, 'CPU0', L), l1: T(8, 122, 'CPU1', L), li: T(8, 170, 'CPU1', L), li2: T(8, 188, '的中斷', L), ll: T(8, 228, 'locked', L),
+    h0: { shape: 'bar', x: 84, y: 62, w: 152, h: 32, label: 'counter++（持有鎖）', tone: 'ok' },
+    f0: { shape: 'bar', x: 236, y: 62, w: 148, h: 32, label: '做別的事' },
+    s1: { shape: 'bar', x: 110, y: 122, w: 126, h: 32, label: '一直重讀 locked', tone: 'warn' },
+    h1: { shape: 'bar', x: 236, y: 122, w: 110, h: 32, label: 'counter++', tone: 'ok' },
+    i1: { shape: 'bar', x: 110, y: 178, w: 236, h: 28, label: '關著，什麼中斷都不收', tone: 'warn' },
+    k0: { shape: 'bar', x: 84, y: 228, w: 152, h: 28, label: '1（CPU0 的）' },
+    k2: { shape: 'bar', x: 346, y: 228, w: 38, h: 28, label: '0' },
+    k1: { shape: 'bar', x: 236, y: 228, w: 110, h: 28, label: '1（CPU1 的）' },
+  }, edges: {}, hot: ['s1'] };
 
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，兩個 CPU 各有自己的 <code>_kernel.cpus[]</code> 格子，但記憶體和核心物件是共用的。Ch7 看過單核的 <code>k_spin_lock</code> 只剩「關中斷」三條指令。這一回看多核時它多出了什麼。')
@@ -13,25 +54,17 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     file: APP, fn: 'static void add_worker(void *p1, void *p2, void *p3)',
     to: 'arch_irq_unlock(key);',
     focus: {
-      wait: { has: 'while (atomic_get(&arrived) < 2) {', refs: ['l-start'] },
-      lk: { has: 'unsigned int key = arch_irq_lock();', refs: ['l-mask'] },
-      inc: { has: 'counter++;', refs: ['l-rmw'] },
+      wait: { has: 'while (atomic_get(&arrived) < 2) {' },
+      lk: { has: 'unsigned int key = arch_irq_lock();', refs: ['lost-m0', 'lost-m1'] },
+      inc: { has: 'counter++;', refs: ['lost-cnt'] },
     },
     title: 'apps/smp：加法的迴圈（節錄第一種鎖法）',
   })
-  .p(`開頭的${r('l-start', '等待')}是為了讓兩邊真的同時開始，否則先跑完的那個就沒有對手。${r('l-mask', '<code>arch_irq_lock</code>')} 在 AArch64 是設定 <code>DAIF</code> 裡的中斷遮罩位元，這個位元<b>每個 CPU 各一份</b>。`,
+  .p(`開頭的等待是為了讓兩邊真的同時開始，否則先跑完的那個就沒有對手。${r('lost-m0', '<code>arch_irq_lock</code>')} 在 AArch64 是設定 <code>DAIF</code> 裡的中斷遮罩位元，這個位元<b>每個 CPU 各一份</b>。`,
     { cite: ['zephyr/include/zephyr/arch/arm64/lib_helpers.h', '__asm__ volatile ("msr DAIFSet, %0"', 150] })
-  .fig({
-    type: 'table', id: 'lost', title: '一次加法被蓋掉的時間軸（示意）',
-    cols: ['時間', 'CPU0', 'CPU1', 'counter'],
-    rows: [
-      { id: 'l-start', cells: ['1', '讀到 7', '', '7'] },
-      { id: 'l-mask', cells: ['2', '（自己的中斷已關）', '讀到 7（自己的中斷也關著）', '7'] },
-      { id: 'l-rmw', cells: ['3', '寫回 8', '', '8'], cls: 'hot' },
-      { cells: ['4', '', '寫回 8', '<b>8</b>（應該是 9）'], cls: 'bad' },
-    ],
-    caption: '兩個 CPU 都遵守了自己的中斷遮罩，仍然少算一次。數字是示意。',
-  })
+  .p('下圖把一次 <code>counter++</code> 拆成讀和寫回。注意 CPU1 是在哪一刻讀的：')
+  .fig(LOST)
+  .p('兩個 CPU 都遵守了自己的中斷遮罩，仍然少算一次。出錯的地方是 CPU0 讀出和寫回之間，另一個 CPU 也讀了同一個值。')
   .conclude('關中斷只管自己這個 CPU；另一個 CPU 同時讀寫同一個變數，加法就會互相蓋掉。',
     { proof: '<code>B17</code> 輸出 <code>local_irq: lost=1</code>（兩邊共加 200000 次，結果少於 200000）' })
 
@@ -83,17 +116,11 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .section('看清楚等待的 CPU 在做什麼', {
     goal: '確認拿不到鎖的 CPU 是關著中斷原地打轉，不會換去做別的事。',
     problem: '這個 CPU 能不能先去跑別的執行緒，等鎖放開再回來？如果不能，持有鎖的時間就直接變成另一個 CPU 的浪費時間。' })
-  .p('用 GDB 做一個可控的實驗（<code>verify/ch14-spin.gdb64</code>）：讓一個 CPU 停在鎖裡面的 <code>counter++</code>，然後只讓<b>另一個</b> CPU 走指令。走了 400 條、再走 200 條取樣，結果如下：')
-  .fig({
-    type: 'struct', id: 'w', structs: [
-      { name: '拿著鎖的 CPU（被 GDB 暫停）', fields: [
-        { id: 'h-l', name: 'counter_lock.locked', val: '1' }, { id: 'h-i', name: '中斷遮罩 I', val: '1（關著）' }] },
-      { name: '另一個 CPU（走了 600 條指令）', fields: [
-        { id: 'w-pc', name: '位置', val: 'arch_spin_relax 迴圈', cls: 'hot' }, { id: 'w-i', name: '中斷遮罩 I', val: '1（關著）' },
-        { id: 'w-c', name: 'counter', val: '沒有變' }] },
-    ],
-    caption: '等的那一邊一直在呼叫 arch_spin_relax 和重讀 locked，沒有進到臨界區。',
-  })
+  .p('用 GDB 做一個可控的實驗（<code>verify/ch14-spin.gdb64</code>）：讓一個 CPU 停在鎖裡面的 <code>counter++</code>，然後只讓<b>另一個</b> CPU 走指令。走了 400 條、再走 200 條取樣。結果是：')
+  .p('拿著鎖的那一邊，<code>locked</code> 是 1，中斷遮罩 I 是 1（關著）。另一邊走了 600 條指令，位置都在 <code>arch_spin_relax</code> 迴圈，中斷遮罩 I 也是 1，<code>counter</code> 沒有變。等的那一邊一直在呼叫 <code>arch_spin_relax</code> 和重讀 <code>locked</code>，沒有進到臨界區。')
+  .p('把時間拉長一點，讓拿鎖的人做完並解鎖，會是這樣。看 CPU1 一直重讀 <code>locked</code> 的那段有多長：')
+  .fig(SPINNING)
+  .p(`CPU0 ${r('spin-un', '解鎖')}之前，CPU1 沒有換去做別的事，也${r('spin-i1', '收不到中斷')}。CPU0 拿鎖越久，CPU1 浪費越多。`)
   .p('<code>arch_spin_relax</code> 在 AArch64 不是讓 CPU 睡覺。它檢查有沒有別的 CPU 要求這個 CPU 交出浮點暫存器（<code>CONFIG_FPU_SHARING</code>），有就先處理，避免兩邊互相等。因為中斷關著，這種要求不能靠中斷送達，只能在迴圈裡自己查。',
     { cite: [['zephyr/arch/arm64/core/smp.c', '* Make sure there is no pending FPU flush request for this CPU while'], ['zephyr/arch/arm64/core/smp.c', 'void arch_spin_relax(void)']] })
   .aside('這個做法的推論：鎖裡面的程式要短。持有 spinlock 時不能睡覺或換人，原始碼的說明是「Holding a spinlock when a context switch occurs is illegal」。', { kind: 'note', title: '寫程式時的規則' })

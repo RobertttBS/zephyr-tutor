@@ -1,6 +1,59 @@
 // 第 3 回：舊的 irq_lock 變成全系統一把鎖
-const { P, r, APP, IRQH, SMP, KSWAP, KSMP } = require('./lib');
+const { P, T, L, R, r, APP, IRQH, SMP, KSWAP, KSMP } = require('./lib');
 const RST = 'zephyr/doc/kernel/services/smp/smp.rst';
+
+const SLEEP = { type: 'timeline', id: 'sleep', title: '人睡著了，鎖還鎖著，另一個 CPU 只能空等',
+  alt: 'sleeper 在 CPU0 拿到 global_lock 後睡覺，CPU0 換成別人，但 global_lock 一直是 1。CPU1 上的 other 關著中斷空轉，直到 sleeper 醒來解鎖',
+  width: 390, height: 262,
+  legend: '先後順序和 global_lock 的值是量到的（見驗收），長度不按比例。',
+  items: {
+    a: { shape: 'vline', x: 138, y: 124, h: 184 }, at: T(138, 18, 'k_msleep(50)'),
+    b: { shape: 'vline', x: 240, y: 124, h: 184 }, bt: T(240, 18, '睡醒'),
+    c: { shape: 'vline', x: 306, y: 124, h: 184, tone: 'accent' }, ct: T(306, 236, 'irq_unlock', { tone: 'accent' }),
+    l0: T(8, 62, 'CPU0', L), l1: T(8, 126, 'CPU1', L), lg: T(8, 180, 'global', L), lg2: T(8, 198, '_lock', L),
+    s0: { shape: 'bar', x: 62, y: 62, w: 76, h: 32, label: 'sleeper', tone: 'accent' },
+    m0: { shape: 'bar', x: 138, y: 62, w: 102, h: 32, label: '換成別人跑' },
+    s1: { shape: 'bar', x: 240, y: 62, w: 66, h: 32, label: 'sleeper', tone: 'accent' },
+    o0: { shape: 'bar', x: 90, y: 126, w: 216, h: 32, label: 'other 空轉，中斷關著', tone: 'warn' },
+    o1: { shape: 'bar', x: 306, y: 126, w: 78, h: 32, label: '拿到鎖', tone: 'ok' },
+    g0: { shape: 'bar', x: 62, y: 188, w: 244, h: 28, label: '1（sleeper 的，一直沒放）' },
+    g1: { shape: 'bar', x: 306, y: 188, w: 78, h: 28, label: '1（other）' },
+  }, edges: {}, hot: ['g0'] };
+
+const REL = { type: 'anim', id: 'rel', title: 'CPU1 換個人，就把 CPU0 正在用的鎖清掉了',
+  alt: 'holder 在 CPU0 拿著 global_lock。changer 在 CPU1 改優先級，換成 intruder。換人的程式看 intruder 沒拿鎖，就把 global_lock 清成 0。intruder 再上鎖成功，兩個人同時在臨界區',
+  width: 390, height: 298,
+  legend: '執行緒是 apps/smp/src/release.c 的三個。程式碼節錄自 2 個函式。',
+  code: { cite: 'zephyr/kernel/smp/smp.c', lines: ['while (!atomic_cas(&global_lock, 0, 1)) {', 'if (!thread->base.global_lock_count) {', '(void)atomic_clear(&global_lock);'] },
+  items: {
+    gl: { shape: 'box', x: 195, y: 40, w: 150, h: 56, label: '1', sub: 'global_lock', tone: 'ok' },
+    c0: { shape: 'box', x: 100, y: 206, w: 176, h: 148 }, c0t: T(24, 150, 'CPU0', { ...L, size: 16 }),
+    c1: { shape: 'box', x: 290, y: 206, w: 176, h: 148 }, c1t: T(366, 150, 'CPU1', { ...R, size: 16 }),
+    h: { shape: 'box', x: 100, y: 196, w: 140, h: 52, label: 'holder', sub: '在臨界區裡', tone: 'accent' },
+    ch: { shape: 'box', x: 290, y: 196, w: 140, h: 52, label: 'changer', sub: '優先級 5' },
+    it: { shape: 'box', x: 290, y: 196, w: 140, h: 52, label: 'intruder', sub: '層數 0' },
+    h2: T(100, 254, '拿著 irq_lock 忙'), n: T(290, 254, '沒有拿 irq_lock'),
+  },
+  edges: { own: { from: 'h', to: 'gl', label: '拿著' }, clr: { from: 'c1', to: 'gl', label: '清成 0' }, cas: { from: 'it', to: 'gl', label: '搶到' } },
+  hidden: ['it', 'clr', 'cas'],
+  steps: [
+    { say: 'holder 在 CPU0 拿著全域鎖，正在臨界區裡忙。changer 在 CPU1，沒有拿鎖。', line: 0, hot: ['h'] },
+    { say: 'changer 把自己的優先級從 5 改成 7。CPU1 重新挑人，挑到優先級 6 的 intruder。', hide: ['ch'], show: ['it'], hot: ['it'] },
+    { say: '換人的程式只問一件事：換上來的 intruder 有沒有拿鎖？它的層數是 0，沒有。', line: 1, hot: ['it'] },
+    { say: '於是把 global_lock 清成 0。它沒有問鎖是誰的。holder 還在臨界區裡，也沒有人通知它。', line: 2, hide: ['own'], show: ['clr'], set: { gl: { label: '0', tone: 'red' }, h2: { label: '以為鎖還在自己手上' } }, hot: ['gl'] },
+    { say: 'intruder 呼叫 irq_lock，看到 0，一次就搶到。', line: 0, hide: ['clr'], show: ['cas'], set: { gl: { label: '1' }, n: { label: '拿著 irq_lock' }, it: { sub: '在臨界區裡' } }, hot: ['gl'] },
+    { say: '現在兩個執行緒同時在臨界區裡。global_lock 看起來是正常的 1，卻沒有擋住 intruder。', set: { it: { tone: 'red' }, h: { tone: 'red' } }, hot: ['h', 'it'] } ] };
+
+const HANG = { type: 'tree', id: 'hang', title: '三樣東西互相等，繞成一圈就全部停住',
+  alt: 'sleeper 等計時器中斷叫醒它。計時器中斷等 CPU1 打開中斷。CPU1 等 sleeper 放開 global_lock。三個互相等',
+  width: 390, height: 300,
+  legend: '箭頭是「在等誰」。狀態是卡住那一刻用 GDB 看到的。',
+  items: {
+    s: { shape: 'box', x: 195, y: 40, w: 230, h: 60, label: 'sleeper 睡著', sub: '手上還拿著 global_lock', tone: 'warn' },
+    t: { shape: 'box', x: 83, y: 236, w: 150, h: 60, label: '計時器中斷', sub: '已到期，CPU1 不收', tone: 'red' },
+    c: { shape: 'box', x: 307, y: 236, w: 150, h: 60, label: 'other 在 CPU1', sub: '關著中斷空轉', tone: 'warn' },
+  },
+  edges: { st: { from: 's', to: 't', label: '等它叫醒' }, tc: { from: 't', to: 'c', label: '等開中斷' }, cs: { from: 'c', to: 's', label: '等它放鎖' } } };
 
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，多核的 <code>k_spin_lock</code> 是「關自己的中斷，再搶鎖裡的 <code>locked</code>」。每份資料可以有自己的鎖。可是舊介面 <code>irq_lock()</code> 沒有參數，呼叫的人以為「關了中斷，全世界就只剩我」。')
@@ -110,6 +163,9 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     file: APP, fn: 'static void other_entry(void *p1, void *p2, void *p3)',
     focus: { l: { has: 'unsigned int key = irq_lock();' } },
   })
+  .p('把兩個 CPU 和 <code>global_lock</code> 上下對齊。看 <code>sleeper</code> 睡著的那一段，最下面那條有沒有變：')
+  .fig(SLEEP)
+  .p(`CPU0 換了人，${r('sleep-g0', '<code>global_lock</code>')} 還是 1。${r('sleep-o0', '<code>other</code>')} 等的不是 CPU0，是一個正在睡覺的執行緒。`)
   .aside('這和「換人時會放開」的文件敘述不同。<code>irq.h</code> 對 <code>irq_lock</code> 的註解另外寫著「Holding the interrupt lock when a context switch occurs is illegal」。照註解寫程式就不會遇到這一節的情況：<b>拿著 <code>irq_lock</code> 時不要呼叫任何可能睡覺的函式</b>。第 4 節是另一種情況，持有者照規矩寫也擋不住。',
     { kind: 'warn', title: '文件和這個版本的原始碼不一致' })
   .conclude('在這個版本，拿著 irq_lock 呼叫 k_msleep，這次換人不放 global_lock；B17 的另一個 CPU 原地等到它解鎖。',
@@ -122,7 +178,7 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .p('核心裡會走到這條路的常見入口是 <code>k_thread_priority_set</code>（改優先級）。改完需要重新排程時，它呼叫 <code>z_reschedule_unlocked</code>：')
   .code({
     file: 'zephyr/kernel/include/ksched.h', fn: 'static inline void z_reschedule_unlocked(void)',
-    focus: { r: { has: 'z_reschedule_irqlock(arch_irq_lock());', refs: ['r-b'] } },
+    focus: { r: { has: 'z_reschedule_irqlock(arch_irq_lock());', refs: ['rel-n'] } },
     note: '它用的是 <code>arch_irq_lock</code>，只關自己的中斷，沒有去拿 <code>global_lock</code>。',
   })
   .p('拿著 <code>irq_lock</code> 的執行緒自己呼叫時，中斷本來就關著，所以不會換人。但是 <code>z_reschedule_irqlock</code> 不換人時會呼叫 <code>irq_unlock</code>，層數因此少 1。如果它只上了一層鎖，層數就回到 0，<code>global_lock</code> 被清成 0。它還沒執行到自己的解鎖那一行，鎖就先沒了。用 GDB 讓拿著鎖的 <code>holder</code> 呼叫一次，<code>global_lock</code> 從 1 變成 0，在 CPU0 執行的仍是 <code>holder</code>（重跑：<code>verify/ch14-run.sh ch14-selfprio</code>）。' +
@@ -139,16 +195,9 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     file: 'apps/smp/src/release.c', fn: 'static void changer_entry(void *p1, void *p2, void *p3)',
     focus: { s: { has: 'k_thread_priority_set(k_current_get(), 7);' } },
   })
-  .fig({
-    type: 'table', id: 'rel', title: 'holder 還在臨界區時',
-    cols: ['步驟', 'CPU0', 'CPU1', 'global_lock'],
-    rows: [
-      { cells: ['1', '<code>holder</code> 上鎖', '<code>changer</code> 等待', '1'] },
-      { id: 'r-b', cells: ['2', '<code>holder</code> 還在忙', '<code>changer</code> 改優先級，換成 <code>intruder</code>', '<b>0</b>'], cls: 'bad' },
-      { cells: ['3', '<code>holder</code> 還在忙', '<code>intruder</code> 的 <code>irq_lock</code> 成功', '1，接著解鎖回 0'], cls: 'bad' },
-    ],
-    caption: '兩個執行緒同時在 irq_lock 的臨界區裡。',
-  })
+  .p('下圖一步一步看 <code>holder</code> 還在忙的時候，CPU1 換人做了什麼。注意 <code>global_lock</code> 什麼時候變成 0，那時誰還在用它：')
+  .fig(REL)
+  .p('兩個執行緒同時在 <code>irq_lock</code> 的臨界區裡。清鎖的程式只看換上來的人，沒有看鎖是誰拿的。')
   .conclude('別的執行緒走放鎖那條路換人時，會清掉持有者的 global_lock；這個版本的 irq_lock 不能保證多核互斥。',
     { proof: '<code>B17</code> 序列埠 <code>global_release: other_got_lock_inside=1</code>（<code>verify/ch14-app.expected</code>）' })
 
@@ -156,19 +205,10 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .section('避開會讓整個系統停住的寫法', {
     goal: '知道拿著全域鎖睡覺最壞會怎樣，以及改用什麼。',
     problem: '第 3 節只是「別的 CPU 多等一下」。但另一個 CPU 是關著中斷在等的，它連計時器中斷都收不到。如果叫醒 <code>sleeper</code> 需要的正好是那個中斷呢？' })
-  .p('這真的會發生。把範例裡兩個執行緒改成一般的可搶占優先級 5（它們就會被<b>時間切片</b>：核心為正在跑的執行緒排一個 20 ms 的計時器），重複執行很多次，偶爾會整台停住。停住時用 GDB 看到：')
-  .fig({
-    type: 'table', id: 'hang', title: '卡住那一刻的狀態',
-    cols: ['位置', '觀察到的值', '意思'],
-    rows: [
-      { id: 'h-0', cells: ['CPU0', '停在 <code>arch_cpu_idle</code>', '<code>sleeper</code> 睡著，沒人可跑'] },
-      { id: 'h-1', cells: ['CPU1', '停在 <code>z_smp_global_lock</code>，中斷關著', '一直等 <code>global_lock</code>'], cls: 'hot' },
-      { id: 'h-2', cells: ['計時佇列排頭', '<code>slice_timeout</code>，後面才是 <code>sleeper</code> 的 timeout', '最早到期的是 CPU1 的時間切片'] },
-      { id: 'h-3', cells: ['CPU1 的計時器', '已到期（<code>CNTV_CTL_EL0=0x5</code>）', '中斷在等，但 CPU1 不收'], cls: 'bad' },
-      { id: 'h-4', cells: ['CPU0 的計時器', '到期時間設在很遠的未來', '沒有東西會叫醒 CPU0'], cls: 'bad' },
-    ],
-    caption: 'sleeper 等計時器，計時器中斷卡在 CPU1，CPU1 等 sleeper 放鎖。三者互相等。',
-  })
+  .p('這真的會發生。把範例裡兩個執行緒改成一般的可搶占優先級 5（它們就會被<b>時間切片</b>：核心為正在跑的執行緒排一個 20 ms 的計時器），重複執行很多次，偶爾會整台停住。停住時用 GDB 看到，三樣東西互相在等。沿著箭頭走一圈，看能不能走出去：')
+  .fig(HANG)
+  .p(`走不出去。CPU0 停在 <code>arch_cpu_idle</code>，因為 <code>sleeper</code> 睡著，沒人可跑。CPU1 停在 <code>z_smp_global_lock</code>，${r('hang-c', '關著中斷等鎖')}。計時佇列的排頭是 <code>slice_timeout</code>（CPU1 的時間切片），後面才是 <code>sleeper</code> 的 timeout。${r('hang-t', 'CPU1 的計時器')}已經到期（<code>CNTV_CTL_EL0=0x5</code>），但 CPU1 不收這個中斷。`)
+  .p('CPU0 幫不上忙：它自己的計時器到期時間設在很遠的未來，沒有東西會叫醒 CPU0。')
   .p('本教材的範例把這兩個執行緒改成<b>合作式優先級</b>（<code>K_PRIO_COOP</code>，數值是負的，不會被時間切片），就能穩定示範「鎖沒放開」而不卡死。這只是示範用的繞法。真正的程式應該改用 <code>k_spinlock</code>（臨界區裡不能睡覺），需要睡覺時用 <code>k_mutex</code>。')
   .fig({
     type: 'table', id: 'pick', title: '多核時選哪一個',
@@ -180,7 +220,7 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     ],
   })
   .conclude('拿著全域鎖睡覺不只讓別人多等，還可能讓叫醒它的中斷永遠進不來；新程式用 k_spinlock 或 k_mutex。',
-    { proof: '把 <code>sleeper</code>、<code>other</code> 設成優先級 5，4 個 QEMU 平行重複執行，出現永遠不結束的一次；GDB 讀到上表的值（<code>codestory/14-smp/measurements.md</code>）', cite: [RST, 'be using the spinlock API wherever possible.'] })
+    { proof: '把 <code>sleeper</code>、<code>other</code> 設成優先級 5，4 個 QEMU 平行重複執行，出現永遠不結束的一次；GDB 讀到上面的值（<code>codestory/14-smp/measurements.md</code>）', cite: [RST, 'be using the spinlock API wherever possible.'] })
 
   .verify('<p>用 <code>B17</code> 對照本回的完成狀態（<code>verify/ch14-global.gdb64</code>）：</p>' +
     '<ol><li>睡覺前：<code>global_lock=1</code>、<code>sleeper</code> 的層數 1。</li>' +

@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":4,"title":"放鎖之後，優先級退回多少","predict":{"q":"low（原本 8）拿著鎖 a 和 b。high（4）在等 a，mid（6）在等 b。low 放掉 a 之後，優先級是多少？","a":"6。b 還有 mid 在等，所以只能退到 6，不能直接退回 8。"},"goal":"知道解鎖和逾時時，核心怎麼重新計算主人的優先級。","done":"low 拿兩把鎖：兩邊有人等時是 4，放掉 a 之後是 6，放掉 b 之後回到 8。high 等到逾時，low 也會從 4 退回 8。","question":null,"recall":"上回 high 睡著前把 low 從 8 提高到 4。這個提高是借來的，要知道什麼時候還。","next":"鎖講完了。接下來換一個問題：拿著鎖時發現\u003cb>條件還不成立\u003c/b>，要怎麼放開鎖去睡，又不漏掉通知？","verify":"\u003cp>兩個情節的結果：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"B11 的輸出","cols":["情節","low 的優先級變化"],"rows":[{"id":"v1","cells":["兩把鎖依序解開","4 → 6 → 8"]},{"id":"v2","cells":["唯一的等待者逾時","4 → 8"]}]},"sections":[{"title":"記下原本的優先級和手上所有的鎖","goal":"知道 low 上鎖時留下了哪兩筆紀錄。","problem":"要退回原本的值，得先記住原本是多少。而且 low 可能同時拿好幾把鎖，每一把都可能有人在等。只記一個數字夠嗎？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_lock（節錄）","start":202,"end":399,"lines":[{"n":226,"t":"        if (mutex->lock_count == 1U) {","off":false},{"n":227,"t":"            /* Capture the thread's true pre-inheritance priority","off":false},{"n":228,"t":"             * the first time it acquires any mutex.","off":false},{"n":229,"t":"             */","off":false},{"n":230,"t":"            if (sys_slist_is_empty(&_current->held_mutexes)) {","off":false},{"n":231,"t":"                _current->orig_prio = _current->base.prio;","off":false,"k":"o","refs":["r-o"],"state":null},{"n":232,"t":"            }","off":false},{"n":233,"t":"            sys_slist_append(&_current->held_mutexes, &mutex->held_node);","off":false,"k":"a","refs":["r-a","r-b"],"state":null}],"focus":{"o":231,"a":233},"note":null},{"type":"p","html":"\u003cspan data-ref=\"r-o\">\u003ccode>orig_prio\u003c/code>\u003c/span> 只在手上\u003cb>沒有任何鎖\u003c/b>時記一次，所以拿第二把鎖時不會把借來的高優先級誤當成原本的值。每拿一把鎖，就把它的 \u003ccode>held_node\u003c/code> 掛到執行緒的 \u003ccode>held_mutexes\u003c/code> 串列上。"},{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例：low 拿兩把鎖，分兩次放","start":167,"end":177,"lines":[{"n":167,"t":"static void two_low_entry(void *p1, void *p2, void *p3)","off":false},{"n":168,"t":"{","off":false},{"n":169,"t":"    k_mutex_lock(&mutex_a, K_FOREVER);","off":false},{"n":170,"t":"    k_mutex_lock(&mutex_b, K_FOREVER);","off":false},{"n":171,"t":"    work_ms(50);","off":false},{"n":172,"t":"    prio_both = k_thread_priority_get(k_current_get());","off":false},{"n":173,"t":"    k_mutex_unlock(&mutex_a);","off":false},{"n":174,"t":"    prio_after_a = k_thread_priority_get(k_current_get());","off":false},{"n":175,"t":"    k_mutex_unlock(&mutex_b);","off":false},{"n":176,"t":"    prio_after_b = k_thread_priority_get(k_current_get());","off":false},{"n":177,"t":"}","off":false}],"focus":{},"note":null},{"type":"fig","fig":{"type":"table","id":"rec","title":"low 拿到兩把鎖之後","cols":["欄位","值"],"rows":[{"id":"r-o","cells":["\u003ccode>orig_prio\u003c/code>","8"],"cls":"hot"},{"id":"r-a","cells":["\u003ccode>held_mutexes\u003c/code> 第 1 個","\u003ccode>mutex_a\u003c/code>"]},{"id":"r-b","cells":["\u003ccode>held_mutexes\u003c/code> 第 2 個","\u003ccode>mutex_b\u003c/code>"]}]}},{"type":"p","html":"接著 mid（6）來等 b，之後 high（4）來等 a。照上一回的規則，low 先被提高到 6，再提高到 4。"},{"type":"p","html":"為什麼不在每把鎖上記「我借了多少」，放開時扣回去？因為借出的值會互相重疊：先借到 6，又借到 4，中間任何一個等待者都可能逾時離開。扣來扣去很容易算錯，不如每次\u003cb>從原本的值重新算一次\u003c/b>，結果永遠只由「現在誰還在等」決定。"},{"type":"aside","kind":"analogy","html":"像值班表：你本來是一般人員，手上每多一件別人在等的急件，就暫時用那件急件的緊急程度做事。交掉一件之後，看手上剩下的件裡最急的是哪一件。","limit":"人可以自己決定先做哪件；low 只能照著執行到各個 unlock 那一行，順序由程式寫死。","title":null},{"type":"conclude","html":"每個執行緒記住原本的優先級，以及一串目前拿著的鎖。","proof":"GDB：\u003ccode>prio=4 orig=8 held a,b=1,1 head a is high=1 head b is mid=1\u003c/code>（\u003ccode>verify/ch08-restore.gdb\u003c/code>）"}]},{"title":"放掉一把鎖後重新算一次","goal":"看到 low 放掉 a 後退到 6，放掉 b 後退到 8。","problem":"low 放掉 a 時，不能直接退回 8，因為 mid 還在等 b。要怎麼算出「現在應該是多少」？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_unlock（節錄）","start":411,"end":513,"lines":[{"n":456,"t":"    sys_slist_find_and_remove(&_current->held_mutexes, &mutex->held_node);","off":false,"k":"rm","refs":["d-0"],"state":null},{"n":457,"t":"","off":false},{"gap":5},{"n":463,"t":"    if (_current->base.prio != _current->orig_prio) {","off":false,"k":"diff","refs":[],"state":null},{"n":464,"t":"        int32_t new_prio = held_mutexes_highest_waiter_prio(","off":false,"k":"calc","refs":["d-1"],"state":null},{"n":465,"t":"                    _current, _current->orig_prio);","off":false},{"n":466,"t":"","off":false},{"n":467,"t":"        adjust_owner_prio(mutex, new_prio);","off":false,"k":"set","refs":["d-2"],"state":null}],"focus":{"rm":456,"diff":463,"calc":464,"set":467},"note":null},{"type":"p","html":"順序是：\u003cspan data-ref=\"d-0\">先把放掉的鎖從串列拿掉\u003c/span>，再\u003cspan data-ref=\"d-1\">掃剩下的鎖\u003c/span>，最後\u003cspan data-ref=\"d-2\">套用結果\u003c/span>。優先級沒被借過（等於 \u003ccode>orig_prio\u003c/code>）就什麼都不用算。"},{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"static int32_t held_mutexes_highest_waiter_prio(struct k_thread *thread, …)","start":177,"end":199,"lines":[{"n":177,"t":"static int32_t held_mutexes_highest_waiter_prio(struct k_thread *thread,","off":false},{"n":178,"t":"                         int32_t floor_prio)","off":false},{"n":179,"t":"{","off":false},{"n":180,"t":"    sys_snode_t *node;","off":false},{"n":181,"t":"    int32_t prio = floor_prio;","off":false,"k":"st","refs":["d-0"],"state":null},{"n":182,"t":"","off":false},{"n":183,"t":"    LOCK_SCHED_SPINLOCK {","off":false},{"n":184,"t":"        SYS_SLIST_FOR_EACH_NODE(&thread->held_mutexes, node) {","off":false},{"n":185,"t":"            struct k_mutex *m =","off":false},{"n":186,"t":"                CONTAINER_OF(node, struct k_mutex, held_node);","off":false},{"n":187,"t":"            struct k_thread *waiter = z_waitq_head_locked(&m->wait_q);","off":false,"k":"hd","refs":["d-1"],"state":null},{"n":188,"t":"","off":false},{"n":189,"t":"            if (waiter != NULL) {","off":false},{"n":190,"t":"                int32_t wprio = z_get_new_prio_with_ceiling(waiter->base.prio);","off":false},{"n":191,"t":"","off":false},{"n":192,"t":"                if (z_is_prio_higher(wprio, prio)) {","off":false},{"n":193,"t":"                    prio = wprio;","off":false,"k":"best","refs":["d-2"],"state":null},{"n":194,"t":"                }","off":false},{"n":195,"t":"            }","off":false},{"n":196,"t":"        }","off":false},{"n":197,"t":"    }","off":false},{"n":198,"t":"    return prio;","off":false},{"n":199,"t":"}","off":false}],"focus":{"st":181,"hd":187,"best":193},"note":null},{"type":"p","html":"從 \u003cspan data-ref=\"d-0\">原本的值\u003c/span> 當底，走訪每一把還拿著的鎖，看\u003cspan data-ref=\"d-1\">排頭等待者\u003c/span>。wait queue 依優先級排序，排頭就是那把鎖最重要的等待者。取\u003cspan data-ref=\"d-2\">全部之中最重要的\u003c/span>。"},{"type":"fig","fig":{"type":"table","id":"calc","title":"兩次解鎖的計算","cols":["時刻","還拿著","掃到的排頭","結果"],"rows":[{"id":"d-0","cells":["底值","—","—","8"]},{"id":"d-1","cells":["解 a 後","b","mid（6）","\u003cb>6\u003c/b>"],"cls":"hot"},{"id":"d-2","cells":["解 b 後","無","—","\u003cb>8\u003c/b>"],"cls":"ok"}]}},{"type":"p","html":"算出新值後，\u003ccode>adjust_owner_prio\u003c/code> 和提高時是同一個函式：它把 low 從 ready queue 拿出來、改值、放回。名字裡的 owner 指的是「這把鎖目前記錄的主人」，此時 \u003ccode>mutex->owner\u003c/code> 還是 low，要到下一步才換人。這一回的兩次解鎖，第一次退到 6、第二次退到 8，都走這段程式。"},{"type":"p","html":"順序還有一個細節：優先級是在\u003cb>交出鎖之前\u003c/b>調整的。因為中斷此時關著，即使 low 變得比別人不重要，也要等整個 unlock 做完，最後的 \u003ccode>z_reschedule\u003c/code> 才會換人。"},{"type":"conclude","html":"解鎖時以原本的優先級為底，取剩下每把鎖排頭中最重要的值。","proof":"輸出 \u003ccode>pi_two: both=4 after_a=6 after_b=8\u003c/code>"}]},{"title":"等的人放棄時，也要收回借出的優先級","goal":"看到 high 逾時之後，low 從 4 退回 8。","problem":"high 只肯等 20 ms。時間到了 low 還沒放鎖，high 走了。low 身上借來的 4 已經沒有理由存在，誰負責收回？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_lock（節錄）","start":202,"end":399,"lines":[{"n":357,"t":"    LOG_DBG(\"%p timeout on mutex %p\", _current, mutex);","off":false},{"n":358,"t":"","off":false},{"n":359,"t":"    key = k_spin_lock(&mutex_lock);","off":false},{"n":360,"t":"","off":false},{"gap":4},{"n":365,"t":"    _current->mutex_pended_on = NULL;","off":false,"k":"clr","refs":["t-1"],"state":null},{"n":366,"t":"","off":false},{"gap":4},{"n":371,"t":"    if (likely(mutex->owner != NULL)) {","off":false},{"gap":4},{"n":376,"t":"        int32_t new_prio = held_mutexes_highest_waiter_prio(","off":false,"k":"calc","refs":["t-2"],"state":null},{"n":377,"t":"                        mutex->owner,","off":false},{"n":378,"t":"                        mutex->owner->orig_prio);","off":false},{"n":379,"t":"","off":false},{"n":380,"t":"        LOG_DBG(\"adjusting prio down on mutex %p\", mutex);","off":false},{"n":381,"t":"","off":false},{"n":382,"t":"        resched = adjust_owner_prio(mutex, new_prio) || resched;","off":false,"k":"adj","refs":["t-3"],"state":null},{"n":383,"t":"    }","off":false},{"n":384,"t":"","off":false},{"n":385,"t":"    if (resched) {","off":false},{"n":386,"t":"        z_reschedule(&mutex_lock, key);","off":false},{"n":387,"t":"    } else {","off":false},{"n":388,"t":"        k_spin_unlock(&mutex_lock, key);","off":false},{"n":389,"t":"    }","off":false},{"n":390,"t":"","off":false},{"n":391,"t":"    SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mutex, lock, mutex, timeout, -EAGAIN);","off":false},{"n":392,"t":"","off":false},{"n":393,"t":"    return -EAGAIN;","off":false}],"focus":{"clr":365,"calc":376,"adj":382},"note":null},{"type":"p","html":"這段在 \u003ccode>z_pend_curr\u003c/code> 回傳非 0 之後執行，也就是\u003cb>由逾時的那個執行緒自己\u003c/b>收尾。它\u003cspan data-ref=\"t-1\">清掉自己的等待紀錄\u003c/span>，用同一個函式\u003cspan data-ref=\"t-2\">重新計算主人的值\u003c/span>，再\u003cspan data-ref=\"t-3\">套用\u003c/span>，最後回傳 \u003ccode>-EAGAIN\u003c/code>。"},{"type":"fig","fig":{"type":"table","id":"to","title":"high 只等 20 ms","cols":["時刻","low 的 prio","說明"],"rows":[{"id":"t-1","cells":["high 睡著後","4","借用中"]},{"id":"t-2","cells":["high 被計時器叫醒","4","還沒人收回"],"cls":"hot"},{"id":"t-3","cells":["high 執行收尾後","8","鎖的隊伍是空的"],"cls":"ok"}]}},{"type":"aside","kind":"note","html":"因為收尾在 high 被叫醒、真正跑起來之後才做，low 會多借用一小段時間。原始碼開頭的「Known limitations」還列了另一點：多層等待鏈逾時時，只調整直接的主人，更深層的主人要等它放鎖才退回。","limit":null,"title":"已知限制"},{"type":"p","html":"寫程式時也要注意：帶逾時的 \u003ccode>k_mutex_lock\u003c/code> 一定要檢查回傳值。回傳 \u003ccode>-EAGAIN\u003c/code> 代表你沒有拿到鎖，不能碰受保護的資料，也不能呼叫 unlock。"},{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例：只等 20 ms","start":214,"end":217,"lines":[{"n":214,"t":"static void to_high_entry(void *p1, void *p2, void *p3)","off":false},{"n":215,"t":"{","off":false},{"n":216,"t":"    to_ret = k_mutex_lock(&mutex_a, K_MSEC(20));","off":false},{"n":217,"t":"}","off":false}],"focus":{},"note":null},{"type":"conclude","html":"等待者逾時後，自己重新計算主人的優先級。","proof":"輸出 \u003ccode>pi_timeout: ret=-11 low_prio=4 then 8\u003c/code>；GDB：\u003ccode>timeout woke: low prio=4\u003c/code> → \u003ccode>timeout returned: low prio=8\u003c/code>"}]},{"title":"認識兩個收不乾淨的情況","goal":"知道優先級繼承在哪些情況下會暫時不準。","problem":"前面兩條路徑（解鎖、逾時）都會重新計算。但逾時的收尾要等被叫醒的人實際跑起來，而且只處理一層。這會造成什麼現象？","lead":null,"blocks":[{"type":"p","html":"核心原始碼的檔頭把它列為已知限制。第一，\u003cb>逾時後的降級是延後的\u003c/b>：計時器中斷只把等待者叫醒，主人的優先級要等那個執行緒跑到收尾程式才改。第二，\u003cb>降級不沿著鏈傳遞\u003c/b>：A 等 B 手上的鎖、B 又在等 C 手上的鎖時，A 逾時只重新計算 B，C 會維持偏高，直到它自己放鎖。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"Deferred priority drop on timeout","line":35,"approx":32}]},{"type":"fig","fig":{"type":"table","id":"lim","title":"兩個限制的影響","cols":["情況","暫時的現象","何時恢復"],"caption":"兩者都只是「偏高太久」，不會讓主人被降得太低。","rows":[{"id":"q-1","cells":["逾時降級延後","主人多借用一小段時間","逾時的執行緒跑起來後"]},{"id":"q-2","cells":["多層鏈逾時","更深層的主人維持偏高","它解鎖時"]}]}},{"type":"p","html":"原始碼註解說明為什麼不在計時器中斷裡處理：單核時中斷處理函式去拿 \u003ccode>mutex_lock\u003c/code> 並不安全。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"level. The owner may run at a slightly higher priority than it should for","line":37,"approx":35}]},{"type":"conclude","html":"逾時的降級由等待者自己延後完成，而且只調整直接的主人。","proof":"GDB：\u003ccode>timeout woke: low prio=4 head is empty=1\u003c/code>，等待者已經離開隊伍，low 仍是 4。多層鏈的情況未確認：可仿照範例加第三個執行緒和第二把鎖來量"}]}],"minutes":8,"prev":{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html","ready":true},"nextCh":{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/kernel/mutex.c","apps/ipc/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":4,"title":"放鎖之後，優先級退回多少","predict":{"q":"low（原本 8）拿著鎖 a 和 b。high（4）在等 a，mid（6）在等 b。low 放掉 a 之後，優先級是多少？","a":"6。b 還有 mid 在等，所以只能退到 6，不能直接退回 8。"},"goal":"知道解鎖和逾時時，核心怎麼重新計算主人的優先級。","done":"low 拿兩把鎖：兩邊有人等時是 4，放掉 a 之後是 6，放掉 b 之後回到 8。high 等到逾時，low 也會從 4 退回 8。","question":null,"recall":"上回 high 睡著前把 low 從 8 提高到 4。這個提高是借來的，要知道什麼時候還。","next":"鎖講完了。接下來換一個問題：拿著鎖時發現\u003cb>條件還不成立\u003c/b>，要怎麼放開鎖去睡，又不漏掉通知？","verify":"\u003cp>兩個情節的結果：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"B11 的輸出","cols":["情節","low 的優先級變化"],"rows":[{"id":"v1","cells":["兩把鎖依序解開","4 → 6 → 8"]},{"id":"v2","cells":["唯一的等待者逾時","4 → 8"]}]},"sections":[{"title":"記下原本的優先級和手上所有的鎖","goal":"知道 low 上鎖時留下了哪兩筆紀錄。","problem":"要退回原本的值，得先記住原本是多少。而且 low 可能同時拿好幾把鎖，每一把都可能有人在等。只記一個數字夠嗎？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_lock（節錄）","start":202,"end":399,"lines":[{"n":226,"t":"        if (mutex->lock_count == 1U) {","off":false},{"n":227,"t":"            /* Capture the thread's true pre-inheritance priority","off":false},{"n":228,"t":"             * the first time it acquires any mutex.","off":false},{"n":229,"t":"             */","off":false},{"n":230,"t":"            if (sys_slist_is_empty(&_current->held_mutexes)) {","off":false},{"n":231,"t":"                _current->orig_prio = _current->base.prio;","off":false,"k":"o","refs":["rec-orig"],"state":null},{"n":232,"t":"            }","off":false},{"n":233,"t":"            sys_slist_append(&_current->held_mutexes, &mutex->held_node);","off":false,"k":"a","refs":["rec-a","rec-b"],"state":null}],"focus":{"o":231,"a":233},"note":null},{"type":"p","html":"\u003cspan data-ref=\"rec-orig\">\u003ccode>orig_prio\u003c/code>\u003c/span> 只在手上\u003cb>沒有任何鎖\u003c/b>時記一次，所以拿第二把鎖時不會把借來的高優先級誤當成原本的值。每拿一把鎖，就把它的 \u003ccode>held_node\u003c/code> 掛到執行緒的 \u003ccode>held_mutexes\u003c/code> 串列上。"},{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例：low 拿兩把鎖，分兩次放","start":167,"end":177,"lines":[{"n":167,"t":"static void two_low_entry(void *p1, void *p2, void *p3)","off":false},{"n":168,"t":"{","off":false},{"n":169,"t":"    k_mutex_lock(&mutex_a, K_FOREVER);","off":false},{"n":170,"t":"    k_mutex_lock(&mutex_b, K_FOREVER);","off":false},{"n":171,"t":"    work_ms(50);","off":false},{"n":172,"t":"    prio_both = k_thread_priority_get(k_current_get());","off":false},{"n":173,"t":"    k_mutex_unlock(&mutex_a);","off":false},{"n":174,"t":"    prio_after_a = k_thread_priority_get(k_current_get());","off":false},{"n":175,"t":"    k_mutex_unlock(&mutex_b);","off":false},{"n":176,"t":"    prio_after_b = k_thread_priority_get(k_current_get());","off":false},{"n":177,"t":"}","off":false}],"focus":{},"note":null},{"type":"p","html":"low 拿到 a、再拿到 b 之後，身上的紀錄長這樣："},{"type":"fig","fig":{"type":"tree","id":"rec","title":"一個數字記原本多重要，一條串列記手上有哪些鎖","alt":"t_low 裡有兩筆紀錄。orig_prio 是 8。held_mutexes 指向 mutex_a，mutex_a 的 held_node 指向 mutex_b，後面沒有了","width":390,"height":238,"legend":"這時還沒有人來等。串列順序就是上鎖的順序，8 和串列頭尾是 GDB 讀到的值。","items":{"t":{"shape":"box","x":195,"y":70,"w":374,"h":88},"tt":{"shape":"text","x":10,"y":14,"label":"t_low（執行緒的紀錄）","anchor":"start","size":14},"held":{"shape":"box","x":96,"y":70,"w":150,"h":50,"label":"held_mutexes","sub":"手上的鎖，從這開始"},"orig":{"shape":"box","x":294,"y":70,"w":150,"h":50,"label":"8","sub":"orig_prio","tone":"accent"},"a":{"shape":"box","x":96,"y":196,"w":116,"h":50,"label":"mutex_a","sub":"先拿到"},"b":{"shape":"box","x":312,"y":196,"w":116,"h":50,"label":"mutex_b","sub":"後拿到"}},"edges":{"h":{"from":"held","to":"a"},"n":{"from":"a","to":"b","label":"held_node"}},"hot":["orig"]}},{"type":"p","html":"核心從 \u003ccode>held_mutexes\u003c/code> 出發，就能找到 low 手上每一把鎖。下一節重新計算時會用到。"},{"type":"p","html":"接著 mid（6）來等 b，之後 high（4）來等 a。照上一回的規則，low 先被提高到 6，再提高到 4。"},{"type":"p","html":"為什麼不在每把鎖上記「我借了多少」，放開時扣回去？因為借出的值會互相重疊：先借到 6，又借到 4，中間任何一個等待者都可能逾時離開。扣來扣去很容易算錯，不如每次\u003cb>從原本的值重新算一次\u003c/b>，結果永遠只由「現在誰還在等」決定。"},{"type":"aside","kind":"analogy","html":"像值班表：你本來是一般人員，手上每多一件別人在等的急件，就暫時用那件急件的緊急程度做事。交掉一件之後，看手上剩下的件裡最急的是哪一件。","limit":"人可以自己決定先做哪件；low 只能照著執行到各個 unlock 那一行，順序由程式寫死。","title":null},{"type":"conclude","html":"每個執行緒記住原本的優先級，以及一串目前拿著的鎖。","proof":"GDB：\u003ccode>prio=4 orig=8 held a,b=1,1 head a is high=1 head b is mid=1\u003c/code>（\u003ccode>verify/ch08-restore.gdb\u003c/code>）"}]},{"title":"放掉一把鎖後重新算一次","goal":"看到 low 放掉 a 後退到 6，放掉 b 後退到 8。","problem":"low 放掉 a 時，不能直接退回 8，因為 mid 還在等 b。要怎麼算出「現在應該是多少」？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_unlock（節錄）","start":411,"end":513,"lines":[{"n":456,"t":"    sys_slist_find_and_remove(&_current->held_mutexes, &mutex->held_node);","off":false,"k":"rm","refs":["calc-a"],"state":null},{"n":457,"t":"","off":false},{"gap":5},{"n":463,"t":"    if (_current->base.prio != _current->orig_prio) {","off":false,"k":"diff","refs":[],"state":null},{"n":464,"t":"        int32_t new_prio = held_mutexes_highest_waiter_prio(","off":false,"k":"calc","refs":["calc-base","calc-scan"],"state":null},{"n":465,"t":"                    _current, _current->orig_prio);","off":false},{"n":466,"t":"","off":false},{"n":467,"t":"        adjust_owner_prio(mutex, new_prio);","off":false,"k":"set","refs":["calc-res"],"state":null}],"focus":{"rm":456,"diff":463,"calc":464,"set":467},"note":null},{"type":"p","html":"順序是：\u003cspan data-ref=\"calc-a\">先把放掉的鎖從串列拿掉\u003c/span>，再\u003cspan data-ref=\"calc-wb\">掃剩下的鎖\u003c/span>，最後\u003cspan data-ref=\"calc-res\">套用結果\u003c/span>。優先級沒被借過（等於 \u003ccode>orig_prio\u003c/code>）就什麼都不用算。"},{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"static int32_t held_mutexes_highest_waiter_prio(struct k_thread *thread, …)","start":177,"end":199,"lines":[{"n":177,"t":"static int32_t held_mutexes_highest_waiter_prio(struct k_thread *thread,","off":false},{"n":178,"t":"                         int32_t floor_prio)","off":false},{"n":179,"t":"{","off":false},{"n":180,"t":"    sys_snode_t *node;","off":false},{"n":181,"t":"    int32_t prio = floor_prio;","off":false,"k":"st","refs":["calc-base"],"state":null},{"n":182,"t":"","off":false},{"n":183,"t":"    LOCK_SCHED_SPINLOCK {","off":false},{"n":184,"t":"        SYS_SLIST_FOR_EACH_NODE(&thread->held_mutexes, node) {","off":false},{"n":185,"t":"            struct k_mutex *m =","off":false},{"n":186,"t":"                CONTAINER_OF(node, struct k_mutex, held_node);","off":false},{"n":187,"t":"            struct k_thread *waiter = z_waitq_head_locked(&m->wait_q);","off":false,"k":"hd","refs":["calc-wb","calc-scan"],"state":null},{"n":188,"t":"","off":false},{"n":189,"t":"            if (waiter != NULL) {","off":false},{"n":190,"t":"                int32_t wprio = z_get_new_prio_with_ceiling(waiter->base.prio);","off":false},{"n":191,"t":"","off":false},{"n":192,"t":"                if (z_is_prio_higher(wprio, prio)) {","off":false},{"n":193,"t":"                    prio = wprio;","off":false,"k":"best","refs":["calc-scan"],"state":null},{"n":194,"t":"                }","off":false},{"n":195,"t":"            }","off":false},{"n":196,"t":"        }","off":false},{"n":197,"t":"    }","off":false},{"n":198,"t":"    return prio;","off":false},{"n":199,"t":"}","off":false}],"focus":{"st":181,"hd":187,"best":193},"note":null},{"type":"p","html":"從 \u003cspan data-ref=\"calc-base\">原本的值\u003c/span> 當底，走訪每一把還拿著的鎖，看\u003cspan data-ref=\"calc-wb\">排頭等待者\u003c/span>。wait queue 依優先級排序，排頭就是那把鎖最重要的等待者。取\u003cspan data-ref=\"calc-res\">全部之中最重要的\u003c/span>。"},{"type":"p","html":"範例裡 low 先放 a，再放 b。看最下面三格，同一個算法做兩次："},{"type":"fig","fig":{"type":"anim","id":"calc","title":"每放一把鎖，就從 8 開始重新算一次","alt":"low 拿著 a 和 b，high 在等 a，mid 在等 b，low 是 4。放掉 a 後，從 8 算起，b 的排頭是 6，所以退到 6。放掉 b 後沒有排頭可看，退回 8","width":390,"height":312,"legend":"4、6、8 是範例的輸出，每次計算裡的先後依原始碼。數字越小越重要。","items":{"h":{"shape":"box","x":195,"y":100,"w":374,"h":148},"ht":{"shape":"text","x":10,"y":14,"label":"low 手上的鎖，和正在等的人","anchor":"start","size":14},"a":{"shape":"box","x":105,"y":58,"w":140,"h":40,"label":"mutex_a"},"b":{"shape":"box","x":285,"y":58,"w":140,"h":40,"label":"mutex_b"},"wa":{"shape":"box","x":105,"y":142,"w":140,"h":48,"label":"high（4）","sub":"a 的排頭","tone":"warn"},"wb":{"shape":"box","x":285,"y":142,"w":140,"h":48,"label":"mid（6）","sub":"b 的排頭","tone":"warn"},"ct":{"shape":"text","x":10,"y":206,"label":"重新算：底值和排頭比，數字小的贏","anchor":"start","size":14},"base":{"shape":"box","x":68,"y":262,"w":112,"h":54,"label":"8","sub":"底值 orig_prio"},"scan":{"shape":"box","x":195,"y":262,"w":112,"h":54,"label":"？","sub":"剩下的排頭"},"res":{"shape":"box","x":322,"y":262,"w":112,"h":54,"label":"4","sub":"low 現在","tone":"accent"}},"edges":{"ea":{"from":"wa","to":"a","label":"等"},"eb":{"from":"wb","to":"b","label":"等"}},"hidden":["base","scan","ct"],"steps":[{"say":"low 手上有兩把鎖。因為 high 在等 a，low 現在借到 4。","hot":["res"]},{"say":"low 要放掉 a。先把 a 從串列拿掉，high 就不再列入計算。","hide":["ea"],"set":{"a":{"tone":"mute"},"wa":{"tone":"mute","sub":"不算了"}},"hot":["a"]},{"say":"從原本的 8 算起，先假設 low 回到原本的重要程度。","show":["base","ct"],"hot":["base"]},{"say":"再看剩下的鎖：b 的排頭是 mid，它是 6。","show":["scan"],"set":{"scan":{"label":"6"}},"hot":["wb","scan"]},{"say":"6 比 8 重要，所以 low 是 6。只退一半，因為 mid 還在等 b。","set":{"res":{"label":"6"}},"hot":["res"]},{"say":"a 交給 high，high 先跑完、離開。輪回 low 時，它手上只剩 b。","hide":["a","wa"],"hot":["b"]},{"say":"low 接著放掉 b。b 也從串列拿掉，手上沒有鎖了。","hide":["eb"],"set":{"b":{"tone":"mute"},"wb":{"tone":"mute","sub":"不算了"},"scan":{"label":"？"}},"hot":["b"]},{"say":"沒有剩下的鎖，也就沒有排頭可比。只剩底值，low 回到 8。","set":{"scan":{"label":"沒有"},"res":{"label":"8"}},"hot":["base","res"]}]}},{"type":"p","html":"算出新值後，\u003ccode>adjust_owner_prio\u003c/code> 和提高時是同一個函式：它把 low 從 ready queue 拿出來、改值、放回。名字裡的 owner 指的是「這把鎖目前記錄的主人」，此時 \u003ccode>mutex->owner\u003c/code> 還是 low，要到下一步才換人。這一回的兩次解鎖，第一次退到 6、第二次退到 8，都走這段程式。"},{"type":"p","html":"順序還有一個細節：優先級是在\u003cb>交出鎖之前\u003c/b>調整的。因為中斷此時關著，即使 low 變得比別人不重要，也要等整個 unlock 做完，最後的 \u003ccode>z_reschedule\u003c/code> 才會換人。"},{"type":"conclude","html":"解鎖時以原本的優先級為底，取剩下每把鎖排頭中最重要的值。","proof":"輸出 \u003ccode>pi_two: both=4 after_a=6 after_b=8\u003c/code>"}]},{"title":"等的人放棄時，也要收回借出的優先級","goal":"看到 high 逾時之後，low 從 4 退回 8。","problem":"high 只肯等 20 ms。時間到了 low 還沒放鎖，high 走了。low 身上借來的 4 已經沒有理由存在，誰負責收回？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_lock（節錄）","start":202,"end":399,"lines":[{"n":357,"t":"    LOG_DBG(\"%p timeout on mutex %p\", _current, mutex);","off":false},{"n":358,"t":"","off":false},{"n":359,"t":"    key = k_spin_lock(&mutex_lock);","off":false},{"n":360,"t":"","off":false},{"gap":4},{"n":365,"t":"    _current->mutex_pended_on = NULL;","off":false,"k":"clr","refs":["to-hc"],"state":null},{"n":366,"t":"","off":false},{"gap":4},{"n":371,"t":"    if (likely(mutex->owner != NULL)) {","off":false},{"gap":4},{"n":376,"t":"        int32_t new_prio = held_mutexes_highest_waiter_prio(","off":false,"k":"calc","refs":["to-hc"],"state":null},{"n":377,"t":"                        mutex->owner,","off":false},{"n":378,"t":"                        mutex->owner->orig_prio);","off":false},{"n":379,"t":"","off":false},{"n":380,"t":"        LOG_DBG(\"adjusting prio down on mutex %p\", mutex);","off":false},{"n":381,"t":"","off":false},{"n":382,"t":"        resched = adjust_owner_prio(mutex, new_prio) || resched;","off":false,"k":"adj","refs":["to-p3"],"state":null},{"n":383,"t":"    }","off":false},{"n":384,"t":"","off":false},{"n":385,"t":"    if (resched) {","off":false},{"n":386,"t":"        z_reschedule(&mutex_lock, key);","off":false},{"n":387,"t":"    } else {","off":false},{"n":388,"t":"        k_spin_unlock(&mutex_lock, key);","off":false},{"n":389,"t":"    }","off":false},{"n":390,"t":"","off":false},{"n":391,"t":"    SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mutex, lock, mutex, timeout, -EAGAIN);","off":false},{"n":392,"t":"","off":false},{"n":393,"t":"    return -EAGAIN;","off":false}],"focus":{"clr":365,"calc":376,"adj":382},"note":null},{"type":"p","html":"這段在 \u003ccode>z_pend_curr\u003c/code> 回傳非 0 之後執行，也就是\u003cb>由逾時的那個執行緒自己\u003c/b>收尾。它\u003cspan data-ref=\"to-hc\">清掉自己的等待紀錄\u003c/span>，用同一個函式\u003cspan data-ref=\"to-hc\">重新計算主人的值\u003c/span>，再\u003cspan data-ref=\"to-p3\">套用\u003c/span>，最後回傳 \u003ccode>-EAGAIN\u003c/code>。"},{"type":"p","html":"時間到的那一刻，low 的優先級還沒有變。找一找它晚了多久才退回去："},{"type":"fig","fig":{"type":"timeline","id":"to","title":"high 走了，low 還多借用了一小段","alt":"high 等鎖時 low 借到 4。20 毫秒到，計時器把 high 叫醒，但 high 還沒跑，low 還是 4。輪到 high 跑，它做收尾，low 才退回 8","width":390,"height":246,"legend":"橫軸是時間，不按比例。4 和 8 是 GDB 讀到的值，先後依原始碼；② 到 ③ 有多長沒有量。main 省略。","items":{"v1":{"shape":"vline","x":96,"y":114,"h":166,"tone":"mute"},"v2":{"shape":"vline","x":220,"y":114,"h":166,"tone":"mute"},"v3":{"shape":"vline","x":302,"y":114,"h":166,"tone":"mute"},"t1":{"shape":"text","x":96,"y":18,"label":"① 睡著","size":14},"t2":{"shape":"text","x":206,"y":18,"label":"② 時間到","size":14},"t3":{"shape":"text","x":314,"y":18,"label":"③ 輪到 high","size":14},"a":{"shape":"text","x":8,"y":58,"label":"high","anchor":"start","size":14},"hw":{"shape":"bar","x":96,"y":58,"w":124,"h":30,"tone":"warn","label":"等鎖 20 ms"},"hr":{"shape":"bar","x":220,"y":58,"w":82,"h":30,"label":"沒輪到"},"hc":{"shape":"bar","x":302,"y":58,"w":46,"h":30,"tone":"accent","label":"收尾"},"b":{"shape":"text","x":8,"y":110,"label":"low","anchor":"start","size":14},"l1":{"shape":"bar","x":96,"y":110,"w":206,"h":30,"tone":"accent","label":"跑，還拿著鎖"},"l2":{"shape":"bar","x":348,"y":110,"w":34,"h":30,"tone":"accent","label":"跑"},"c":{"shape":"text","x":8,"y":188,"label":"low 優先級","anchor":"start","size":14},"p1":{"shape":"bar","x":96,"y":188,"w":124,"h":30,"label":"4：high 在等"},"p2":{"shape":"bar","x":220,"y":188,"w":104,"h":30,"tone":"red","label":"4：沒人等了"},"p3":{"shape":"bar","x":324,"y":188,"w":58,"h":30,"tone":"ok","label":"8"},"n":{"shape":"text","x":272,"y":226,"label":"多借用的一段","size":14,"tone":"red"}},"edges":{},"hot":["p2"]}},{"type":"p","html":"② 到 ③ 之間，high 已經醒了，但 low 正在跑，而且現在和它一樣是 4。一樣重要的人不能搶，high 要等 low 的時間片用完（\u003ca href=\"../05-sched/06-time-slice.html\">Ch5 第 6 回\u003c/a>）才輪得到。","cite":[{"file":"zephyr/kernel/timeslicing.c","abs":"~/zephyrproject/zephyr/kernel/timeslicing.c","has":"move_current_to_end_of_prio_q();","line":199,"approx":199}]},{"type":"aside","kind":"note","html":"因為收尾在 high 被叫醒、真正跑起來之後才做，low 會多借用一小段時間。原始碼開頭的「Known limitations」還列了另一點：多層等待鏈逾時時，只調整直接的主人，更深層的主人要等它放鎖才退回。","limit":null,"title":"已知限制"},{"type":"p","html":"寫程式時也要注意：帶逾時的 \u003ccode>k_mutex_lock\u003c/code> 一定要檢查回傳值。回傳 \u003ccode>-EAGAIN\u003c/code> 代表你沒有拿到鎖，不能碰受保護的資料，也不能呼叫 unlock。"},{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例：只等 20 ms","start":214,"end":217,"lines":[{"n":214,"t":"static void to_high_entry(void *p1, void *p2, void *p3)","off":false},{"n":215,"t":"{","off":false},{"n":216,"t":"    to_ret = k_mutex_lock(&mutex_a, K_MSEC(20));","off":false},{"n":217,"t":"}","off":false}],"focus":{},"note":null},{"type":"conclude","html":"等待者逾時後，自己重新計算主人的優先級。","proof":"輸出 \u003ccode>pi_timeout: ret=-11 low_prio=4 then 8\u003c/code>；GDB：\u003ccode>timeout woke: low prio=4\u003c/code> → \u003ccode>timeout returned: low prio=8\u003c/code>"}]},{"title":"認識兩個收不乾淨的情況","goal":"知道優先級繼承在哪些情況下會暫時不準。","problem":"前面兩條路徑（解鎖、逾時）都會重新計算。但逾時的收尾要等被叫醒的人實際跑起來，而且只處理一層。這會造成什麼現象？","lead":null,"blocks":[{"type":"p","html":"核心原始碼的檔頭把它列為已知限制。第一，\u003cb>逾時後的降級是延後的\u003c/b>：計時器中斷只把等待者叫醒，主人的優先級要等那個執行緒跑到收尾程式才改。第二，\u003cb>降級不沿著鏈傳遞\u003c/b>：A 等 B 手上的鎖、B 又在等 C 手上的鎖時，A 逾時只重新計算 B，C 會維持偏高，直到它自己放鎖。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"Deferred priority drop on timeout","line":35,"approx":32}]},{"type":"fig","fig":{"type":"table","id":"lim","title":"兩個限制的影響","cols":["情況","暫時的現象","何時恢復"],"caption":"兩者都只是「偏高太久」，不會讓主人被降得太低。","rows":[{"id":"q-1","cells":["逾時降級延後","主人多借用一小段時間","逾時的執行緒跑起來後"]},{"id":"q-2","cells":["多層鏈逾時","更深層的主人維持偏高","它解鎖時"]}]}},{"type":"p","html":"原始碼註解說明為什麼不在計時器中斷裡處理：單核時中斷處理函式去拿 \u003ccode>mutex_lock\u003c/code> 並不安全。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"level. The owner may run at a slightly higher priority than it should for","line":37,"approx":35}]},{"type":"conclude","html":"逾時的降級由等待者自己延後完成，而且只調整直接的主人。","proof":"GDB：\u003ccode>timeout woke: low prio=4 head is empty=1\u003c/code>，等待者已經離開隊伍，low 仍是 4。多層鏈的情況未確認：可仿照範例加第三個執行緒和第二把鎖來量"}]}],"minutes":8,"prev":{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html","ready":true},"nextCh":{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 15:08","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/kernel/mutex.c","apps/ipc/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

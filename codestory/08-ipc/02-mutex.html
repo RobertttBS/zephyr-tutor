@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":2,"title":"mutex 比 semaphore 多記一件事：主人","predict":{"q":"執行緒 A 拿著 mutex，執行緒 B 呼叫 k_mutex_unlock。mutex 會被解開嗎？","a":"不會。B 拿到錯誤碼 -EPERM（-1），mutex 仍然是 A 的。semaphore 沒有主人，所以沒有這種檢查。"},"goal":"知道 mutex 怎麼記住「現在是誰拿著」，以及同一人重複上鎖時怎麼辦。","done":"owner 記主人，lock_count 記主人鎖了幾層；別人 unlock 回傳 -EPERM；最後一層解開時，直接把 mutex 交給排頭。","question":null,"recall":"上回的 semaphore 只記數量：誰都可以 give，不管他有沒有拿過。","next":"mutex 知道主人是誰，就能做一件 semaphore 做不到的事：當重要的人在等時，\u003cb>讓主人暫時變重要\u003c/b>。下一回先看不這麼做會出什麼事。","verify":"\u003cp>GDB 追同一次執行（\u003ccode>verify/ch08-sem.gdb\u003c/code>）：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"own_mutex 的變化","cols":["時間點","owner","lock_count"],"rows":[{"id":"v1","cells":["main 鎖兩次後","main","2"]},{"id":"v2","cells":["main 解一次後","main","1"]},{"id":"v3","cells":["main 解兩次後","t_mid","1"],"cls":"ok"}]},"sections":[{"title":"記住現在是誰拿著","goal":"知道 mutex 比 semaphore 多了哪兩個欄位。","problem":"要保護一段「一次只能一個人做」的程式。如果別人也能幫你解鎖，保護就沒意義了。要檢查「是不是本人」，鎖得記住什麼？","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_mutex（節錄）","start":3777,"end":3800,"lines":[{"n":3777,"t":"struct k_mutex {","off":false},{"n":3778,"t":"/**","off":false},{"n":3779,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":3780,"t":" */","off":false},{"n":3781,"t":"    /** Mutex wait queue */","off":false},{"n":3782,"t":"    _wait_q_t wait_q;","off":false,"k":"w","refs":["m-w"],"state":null},{"n":3783,"t":"    /** Mutex owner */","off":false},{"n":3784,"t":"    struct k_thread *owner;","off":false,"k":"o","refs":["m-o"],"state":null},{"n":3785,"t":"","off":false},{"n":3786,"t":"    /** Current lock count */","off":false},{"n":3787,"t":"    uint32_t lock_count;","off":false,"k":"c","refs":["m-c"],"state":null},{"n":3788,"t":"","off":false},{"n":3789,"t":"#if Z_MUTEX_PI_ENABLED","off":false},{"n":3790,"t":"    /** Node for linking this mutex into the owner thread's held_mutexes list */","off":false},{"n":3791,"t":"    sys_snode_t held_node;","off":false,"k":"h","refs":["m-h"],"state":null}],"focus":{"w":3782,"o":3784,"c":3787,"h":3791},"note":null},{"type":"p","html":"\u003cb>mutex\u003c/b>（mutual exclusion，互斥）是一把有主人的鎖。\u003cspan data-ref=\"m-o\">\u003ccode>owner\u003c/code>\u003c/span> 記主人，\u003cspan data-ref=\"m-c\">\u003ccode>lock_count\u003c/code>\u003c/span> 記主人鎖了幾層。\u003cspan data-ref=\"m-h\">\u003ccode>held_node\u003c/code>\u003c/span> 是第 4 回才會用到的串列節點。"},{"type":"fig","fig":{"type":"struct","id":"mx","name":"struct k_mutex（B11：20 B）","fields":[{"id":"m-w","name":"wait_q","type":"_wait_q_t","note":"等這把鎖的人"},{"id":"m-o","name":"owner","type":"struct k_thread *","note":"NULL 表示沒人拿","cls":"hot"},{"id":"m-c","name":"lock_count","type":"uint32_t","note":"重複上鎖的層數"},{"id":"m-h","name":"held_node","type":"sys_snode_t","note":"掛在主人的「我拿著哪些鎖」串列上","cls":"dim"}]}},{"type":"p","html":"所有 mutex 共用一把核心內部的 spinlock，名字就叫 \u003ccode>mutex_lock\u003c/code>。原始碼註解說明理由：處理優先級時要讀寫別的 mutex 的欄位。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"static struct k_spinlock mutex_lock;","line":75,"approx":75}]},{"type":"aside","kind":"analogy","html":"像只有一把的廁所鑰匙：拿到鑰匙的人進去，出來後交給下一位。","limit":"真的鑰匙可以被別人撿走歸還；mutex 只接受主人本人解鎖。鑰匙也不會讓拿著它的人走得更快，mutex 會（第 3 回）。","title":null},{"type":"p","html":"和 semaphore 比一比：兩者都有一條等待隊伍，差別在「自己的資料」。semaphore 記的是「還剩幾個」，mutex 記的是「在誰手上」。有了後者，核心才能檢查解鎖的人、讓同一人重複上鎖，以及知道等待者其實是在等哪一個執行緒。"},{"type":"p","html":"因此 mutex 只能在執行緒裡用。中斷處理函式不是任何執行緒，沒有辦法當主人，原始碼在上鎖和解鎖開頭都用 assert 檢查這件事。assert 是除錯用的檢查，B11 沒有開啟，所以這裡不會替你擋下。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"__ASSERT(!arch_is_in_isr(), \"mutexes cannot be used inside ISRs\");","line":209,"approx":209}]},{"type":"conclude","html":"mutex 是 wait_q 加上 owner 和 lock_count，B11 上共 20 B。","proof":"GDB：\u003ccode>sizeof(k_mutex)=20\u003c/code>（\u003ccode>verify/ch08-sem.gdb\u003c/code>）"}]},{"title":"讓主人可以重複上鎖","goal":"看懂 lock 和 unlock 怎麼數層數。","problem":"函式 A 上鎖後呼叫函式 B，B 也要同一把鎖。如果 B 只看到「已經有人拿了」就去睡，它等的正是自己，永遠醒不來。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"上鎖的快路（節錄）","start":202,"end":399,"lines":[{"n":213,"t":"    key = k_spin_lock(&mutex_lock);","off":false},{"n":214,"t":"","off":false},{"n":215,"t":"    if (likely((mutex->lock_count == 0U) || (mutex->owner == _current))) {","off":false,"k":"cond","refs":["l-1","l-2"],"state":null},{"n":216,"t":"","off":false},{"n":217,"t":"        mutex->lock_count++;","off":false,"k":"inc","refs":["l-1","l-2"],"state":null},{"n":218,"t":"        mutex->owner = _current;","off":false}],"focus":{"cond":215,"inc":217},"note":null},{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"解鎖：還有外層就只減 1（節錄）","start":411,"end":513,"lines":[{"n":447,"t":"    if (mutex->lock_count > 1U) {","off":false},{"n":448,"t":"        mutex->lock_count--;","off":false,"k":"dec","refs":["l-3"],"state":null},{"n":449,"t":"        goto k_mutex_unlock_return;","off":false}],"focus":{"dec":448},"note":null},{"type":"p","html":"上鎖的條件是「沒人拿」\u003cb>或\u003c/b>「拿的人就是我」。兩種情況都只是層數加 1、寫下主人，立刻回傳 0。解鎖時層數大於 1 就只減 1，鎖還是你的。"},{"type":"fig","fig":{"type":"table","id":"lv","title":"main 鎖兩次、解兩次","cols":["動作","owner","lock_count"],"caption":"最後一列在「解開時直接交給排頭」那一節解釋。","rows":[{"id":"l-1","cells":["第 1 次 lock","main","1"]},{"id":"l-2","cells":["第 2 次 lock","main","2"],"cls":"hot"},{"id":"l-3","cells":["第 1 次 unlock","main","1"]},{"id":"l-4","cells":["第 2 次 unlock","交給等待者或 NULL","交接時是 1"]}]}},{"type":"p","html":"每一次 lock 都要對應一次 unlock。少解一次，\u003ccode>lock_count\u003c/code> 停在 1，其他等的人永遠拿不到。這個計數器沒有上限檢查，正常程式的巢狀深度遠低於它的範圍。"},{"type":"conclude","html":"主人重複上鎖只讓 lock_count 加 1；要解同樣多次才真的放開。","proof":"GDB：\u003ccode>locked twice: lock_count=2\u003c/code>；解一次後 \u003ccode>owner is main=1 count=1\u003c/code>"}]},{"title":"擋掉不是主人的解鎖","goal":"看到別人呼叫 unlock 會得到什麼。","problem":"另一個執行緒呼叫 \u003ccode>k_mutex_unlock\u003c/code> 去解一把不屬於它的鎖。核心要怎麼回應？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_unlock（節錄）","start":411,"end":513,"lines":[{"n":419,"t":"    CHECKIF(mutex->owner == NULL) {","off":false},{"n":420,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mutex, unlock, mutex, -EINVAL);","off":false},{"n":421,"t":"","off":false},{"n":422,"t":"        return -EINVAL;","off":false,"k":"n","refs":["c-1"],"state":null},{"n":423,"t":"    }","off":false},{"n":424,"t":"    /*","off":false},{"n":425,"t":"     * The current thread does not own the mutex.","off":false},{"n":426,"t":"     */","off":false},{"n":427,"t":"    CHECKIF(mutex->owner != _current) {","off":false,"k":"p","refs":["c-2"],"state":null},{"n":428,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mutex, unlock, mutex, -EPERM);","off":false},{"n":429,"t":"","off":false},{"n":430,"t":"        return -EPERM;","off":false}],"focus":{"n":422,"p":427},"note":null},{"type":"p","html":"\u003ccode>CHECKIF\u003c/code> 是 Zephyr 的檢查巨集，B11 的設定下它就是一般的 \u003ccode>if\u003c/code>。兩種情況都直接回傳錯誤碼，什麼都不改。","cite":[{"file":"zephyr/include/zephyr/sys/check.h","abs":"~/zephyrproject/zephyr/include/zephyr/sys/check.h","has":"#define CHECKIF(expr)","line":47,"approx":30}]},{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例：不是主人的執行緒先試著解鎖，再排隊","start":69,"end":74,"lines":[{"n":69,"t":"static void other_entry(void *p1, void *p2, void *p3)","off":false},{"n":70,"t":"{","off":false},{"n":71,"t":"    other_unlock_ret = k_mutex_unlock(&own_mutex);","off":false,"k":"u","refs":["c-2"],"state":null},{"n":72,"t":"    k_mutex_lock(&own_mutex, K_FOREVER);","off":false},{"n":73,"t":"    k_mutex_unlock(&own_mutex);","off":false},{"n":74,"t":"}","off":false}],"focus":{"u":71},"note":null},{"type":"fig","fig":{"type":"table","id":"perm","title":"unlock 的檢查","cols":["情況","回傳"],"rows":[{"id":"c-1","cells":["鎖沒有主人","\u003ccode>-EINVAL\u003c/code>"]},{"id":"c-2","cells":["主人是別人","\u003ccode>-EPERM\u003c/code>（-1）"],"cls":"bad"},{"id":"c-3","cells":["主人是自己","0"],"cls":"ok"}]}},{"type":"p","html":"這裡回傳錯誤碼，而不是讓系統停下來，所以呼叫端\u003cb>要自己看回傳值\u003c/b>。忽略它的話，程式會以為鎖已經放開，實際上沒有。範例的 \u003ccode>other_entry\u003c/code> 試完之後接著呼叫 \u003ccode>k_mutex_lock\u003c/code>，因為鎖還在 main 手上，它就排進 \u003ccode>wait_q\u003c/code> 睡著，下一節看它怎麼被叫醒。"},{"type":"conclude","html":"不是主人的 unlock 回傳 -EPERM，鎖維持原狀。","proof":"輸出 \u003ccode>mutex: … other_unlock=-1 still_mine=1 …\u003c/code>"}]},{"title":"解開時直接交給排頭","goal":"知道最後一層解開時，鎖怎麼換主人。","problem":"鎖解開時有人在排隊。如果只把 owner 清成 NULL 再叫醒他，他還沒跑到之前，第三個人可能先把鎖搶走。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_unlock（節錄）","start":411,"end":513,"lines":[{"n":475,"t":"    LOCK_SCHED_SPINLOCK {","off":false},{"n":476,"t":"        new_owner = z_unpend_first_thread_locked(&mutex->wait_q);","off":false,"k":"t","refs":["h-1"],"state":null},{"n":477,"t":"        mutex->owner = new_owner;","off":false,"k":"o","refs":["h-2"],"state":null},{"n":478,"t":"","off":false},{"gap":2},{"n":481,"t":"","off":false},{"n":482,"t":"        if (unlikely(new_owner != NULL)) {","off":false},{"gap":5},{"n":488,"t":"#if Z_MUTEX_PI_ENABLED","off":false},{"n":489,"t":"            if (sys_slist_is_empty(&new_owner->held_mutexes)) {","off":false},{"n":490,"t":"                new_owner->orig_prio = new_owner->base.prio;","off":false},{"n":491,"t":"            }","off":false},{"n":492,"t":"            sys_slist_append(&new_owner->held_mutexes, &mutex->held_node);","off":false},{"n":493,"t":"            new_owner->mutex_pended_on = NULL;","off":false},{"n":494,"t":"#endif","off":false},{"n":495,"t":"            arch_thread_return_value_set(new_owner, 0);","off":false},{"n":496,"t":"            z_sched_ready_locked(new_owner);","off":false,"k":"r","refs":["h-3"],"state":null},{"n":497,"t":"        } else {","off":false},{"n":498,"t":"            mutex->lock_count = 0U;","off":false,"k":"z","refs":["h-4"],"state":null}],"focus":{"t":476,"o":477,"r":496,"z":498},"note":null},{"type":"p","html":"做法是\u003cb>先換主人、再叫醒\u003c/b>。\u003cspan data-ref=\"h-1\">取出排頭\u003c/span>後立刻把 \u003cspan data-ref=\"h-2\">\u003ccode>owner\u003c/code> 寫成他\u003c/span>，再\u003cspan data-ref=\"h-3\">放回 ready queue\u003c/span>。他醒來時鎖已經是他的，不用再搶。\u003ccode>lock_count\u003c/code> 沒有歸零，保持 1。"},{"type":"fig","fig":{"type":"table","id":"hand","title":"交接（範例：等待者是 t_mid）","cols":["步驟","owner","等待者"],"rows":[{"id":"h-1","cells":["取出排頭","main","離開 wait_q"]},{"id":"h-2","cells":["換主人","t_mid","還沒跑"],"cls":"hot"},{"id":"h-3","cells":["放回 ready queue","t_mid","可以排程"],"cls":"ok"},{"id":"h-4","cells":["（沒人排隊時）","NULL，count 0","—"]}]}},{"type":"p","html":"注意 \u003ccode>lock_count > 1\u003c/code> 那條路不需要拿 \u003ccode>mutex_lock\u003c/code>：層數只有主人自己會改。走到最後一層才需要上鎖，因為接下來要動 wait queue 和 \u003ccode>owner\u003c/code>。取出排頭和寫好回傳值都在排程器的鎖裡完成，避免他的逾時計時同時把他叫醒。"},{"type":"conclude","html":"解開最後一層時，核心直接把排頭設成新主人再叫醒他，中間沒有無主的空檔。","proof":"GDB：unlock 返回時 \u003ccode>owner is waiter=1 count=1 head empty=1\u003c/code>"}]},{"title":"選對工具：數量還是主人","goal":"知道什麼情況用 semaphore，什麼情況用 mutex。","problem":"兩者都能讓「第二個人等一下」。寫程式時面對一個需要保護或等待的情況，要用哪一個？","lead":null,"blocks":[{"type":"p","html":"問自己兩個問題。第一個：\u003cb>一次只能一個人用嗎？\u003c/b>可以好幾個人同時用，就用 semaphore 數名額，例如上一回的 2 個 DMA 通道。只能一個人用，再問第二個：\u003cb>放開的人一定是拿的人嗎？\u003c/b>是的話，這是在保護一段程式，用 mutex。不是的話，這是一方通知另一方，用 semaphore，例如中斷處理函式 give、工作執行緒 take。"},{"type":"fig","fig":{"type":"table","id":"pick","title":"semaphore 和 mutex","cols":["問題","k_sem","k_mutex"],"rows":[{"id":"p-1","cells":["記什麼","剩幾個名額","主人和層數"]},{"id":"p-2","cells":["誰能放","任何人","只有主人"]},{"id":"p-3","cells":["中斷裡能放嗎","能","不能"]},{"id":"p-4","cells":["同一人拿兩次","扣掉兩個名額","層數變 2"]},{"id":"p-5","cells":["會提高拿著的人的優先級嗎","不會","會（第 3 回）"],"cls":"hot"}]}},{"type":"p","html":"如果用初始值 1、上限 1 的 semaphore 當鎖，上面的第 2、4、5 列都沒有保護：別人可以替你解開、自己拿兩次會卡死、重要的人可能被不相干的人拖住。"},{"type":"conclude","html":"保護一段程式用 mutex；通知事件或管理數量用 semaphore。","proof":"對照第 1、2 回的輸出：semaphore 由 main 直接 give，mutex 由非主人 unlock 得到 \u003ccode>-1\u003c/code>"}]}],"minutes":9,"prev":{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html","ready":true},"nextCh":{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/include/zephyr/kernel.h","zephyr/kernel/mutex.c","apps/ipc/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch7：核心同步與鎖機制","href":"../07-sync/index.html"},"next":{"title":"Ch9：記憶體配置器與物件池","href":"../09-heap/index.html"},"viz":[{"title":"Ch8 k_msgq 入門：固定格子、繞著圈放","href":"../../codeviz/08-ipc/msgq-intro.html"},{"title":"Ch8 k_msgq 總覽：3 格緩衝區繞著圈放","href":"../../codeviz/08-ipc/msgq-overview.html"},{"title":"Ch8 細看：low 拿兩把鎖時，優先級怎麼升高、怎麼退回","href":"../../codeviz/08-ipc/pi-detail.html"},{"title":"Ch8 優先級繼承入門：誰在拿鎖、誰在等","href":"../../codeviz/08-ipc/pi-intro.html"},{"title":"Ch8 優先級繼承總覽：重要的人在等，拿鎖的人暫時升高","href":"../../codeviz/08-ipc/pi-overview.html"}]},"lab":null,"series":{"title":"Ch8：執行緒間通訊與資料傳遞","subtitle":"semaphore、mutex、message queue 這些看起來不同的東西，怎麼蓋在同一套等待機制上？","count":10},"n":2,"title":"mutex 比 semaphore 多記一件事：主人","predict":{"q":"執行緒 A 拿著 mutex，執行緒 B 呼叫 k_mutex_unlock。mutex 會被解開嗎？","a":"不會。B 拿到錯誤碼 -EPERM（-1），mutex 仍然是 A 的。semaphore 沒有主人，所以沒有這種檢查。"},"goal":"知道 mutex 怎麼記住「現在是誰拿著」，以及同一人重複上鎖時怎麼辦。","done":"owner 記主人，lock_count 記主人鎖了幾層；別人 unlock 回傳 -EPERM；最後一層解開時，直接把 mutex 交給排頭。","question":null,"recall":"上回的 semaphore 只記數量：誰都可以 give，不管他有沒有拿過。","next":"mutex 知道主人是誰，就能做一件 semaphore 做不到的事：當重要的人在等時，\u003cb>讓主人暫時變重要\u003c/b>。下一回先看不這麼做會出什麼事。","verify":"\u003cp>GDB 追同一次執行（\u003ccode>verify/ch08-sem.gdb\u003c/code>）：\u003c/p>","verifyFig":{"type":"table","id":"v","title":"own_mutex 的變化","cols":["時間點","owner","lock_count"],"rows":[{"id":"v1","cells":["main 鎖兩次後","main","2"]},{"id":"v2","cells":["main 解一次後","main","1"]},{"id":"v3","cells":["main 解兩次後","t_mid","1"],"cls":"ok"}]},"sections":[{"title":"記住現在是誰拿著","goal":"知道 mutex 比 semaphore 多了哪兩個欄位。","problem":"要保護一段「一次只能一個人做」的程式。如果別人也能幫你解鎖，保護就沒意義了。要檢查「是不是本人」，鎖得記住什麼？","lead":null,"blocks":[{"type":"code","file":"zephyr/include/zephyr/kernel.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel.h","title":"struct k_mutex（節錄）","start":3777,"end":3800,"lines":[{"n":3777,"t":"struct k_mutex {","off":false},{"n":3778,"t":"/**","off":false},{"n":3779,"t":" * @cond INTERNAL_HIDDEN","off":false},{"n":3780,"t":" */","off":false},{"n":3781,"t":"    /** Mutex wait queue */","off":false},{"n":3782,"t":"    _wait_q_t wait_q;","off":false,"k":"w","refs":["m-w"],"state":null},{"n":3783,"t":"    /** Mutex owner */","off":false},{"n":3784,"t":"    struct k_thread *owner;","off":false,"k":"o","refs":["m-o"],"state":null},{"n":3785,"t":"","off":false},{"n":3786,"t":"    /** Current lock count */","off":false},{"n":3787,"t":"    uint32_t lock_count;","off":false,"k":"c","refs":["m-c"],"state":null},{"n":3788,"t":"","off":false},{"n":3789,"t":"#if Z_MUTEX_PI_ENABLED","off":false},{"n":3790,"t":"    /** Node for linking this mutex into the owner thread's held_mutexes list */","off":false},{"n":3791,"t":"    sys_snode_t held_node;","off":false,"k":"h","refs":["m-h"],"state":null}],"focus":{"w":3782,"o":3784,"c":3787,"h":3791},"note":null},{"type":"p","html":"\u003cb>mutex\u003c/b>（mutual exclusion，互斥）是一把有主人的鎖。\u003cspan data-ref=\"m-o\">\u003ccode>owner\u003c/code>\u003c/span> 記主人，\u003cspan data-ref=\"m-c\">\u003ccode>lock_count\u003c/code>\u003c/span> 記主人鎖了幾層。\u003cspan data-ref=\"m-h\">\u003ccode>held_node\u003c/code>\u003c/span> 是第 4 回才會用到的串列節點。"},{"type":"fig","fig":{"type":"struct","id":"mx","name":"struct k_mutex（B11：20 B）","fields":[{"id":"m-w","name":"wait_q","type":"_wait_q_t","note":"等這把鎖的人"},{"id":"m-o","name":"owner","type":"struct k_thread *","note":"NULL 表示沒人拿","cls":"hot"},{"id":"m-c","name":"lock_count","type":"uint32_t","note":"重複上鎖的層數"},{"id":"m-h","name":"held_node","type":"sys_snode_t","note":"掛在主人的「我拿著哪些鎖」串列上","cls":"dim"}]}},{"type":"p","html":"所有 mutex 共用一把核心內部的 spinlock，名字就叫 \u003ccode>mutex_lock\u003c/code>。原始碼註解說明理由：處理優先級時要讀寫別的 mutex 的欄位。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"static struct k_spinlock mutex_lock;","line":75,"approx":75}]},{"type":"aside","kind":"analogy","html":"像只有一把的廁所鑰匙：拿到鑰匙的人進去，出來後交給下一位。","limit":"真的鑰匙可以被別人撿走歸還；mutex 只接受主人本人解鎖。鑰匙也不會讓拿著它的人走得更快，mutex 會（第 3 回）。","title":null},{"type":"p","html":"和 semaphore 比一比：兩者都有一條等待隊伍，差別在「自己的資料」。semaphore 記的是「還剩幾個」，mutex 記的是「在誰手上」。有了後者，核心才能檢查解鎖的人、讓同一人重複上鎖，以及知道等待者其實是在等哪一個執行緒。"},{"type":"p","html":"因此 mutex 只能在執行緒裡用。中斷處理函式不是任何執行緒，沒有辦法當主人，原始碼在上鎖和解鎖開頭都用 assert 檢查這件事。assert 是除錯用的檢查，B11 沒有開啟，所以這裡不會替你擋下。","cite":[{"file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","has":"__ASSERT(!arch_is_in_isr(), \"mutexes cannot be used inside ISRs\");","line":209,"approx":209}]},{"type":"conclude","html":"mutex 是 wait_q 加上 owner 和 lock_count，B11 上共 20 B。","proof":"GDB：\u003ccode>sizeof(k_mutex)=20\u003c/code>（\u003ccode>verify/ch08-sem.gdb\u003c/code>）"}]},{"title":"讓主人可以重複上鎖","goal":"看懂 lock 和 unlock 怎麼數層數。","problem":"函式 A 上鎖後呼叫函式 B，B 也要同一把鎖。如果 B 只看到「已經有人拿了」就去睡，它等的正是自己，永遠醒不來。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"上鎖的快路（節錄）","start":202,"end":399,"lines":[{"n":213,"t":"    key = k_spin_lock(&mutex_lock);","off":false},{"n":214,"t":"","off":false},{"n":215,"t":"    if (likely((mutex->lock_count == 0U) || (mutex->owner == _current))) {","off":false,"k":"cond","refs":["lv-out","lv-inn"],"state":null},{"n":216,"t":"","off":false},{"n":217,"t":"        mutex->lock_count++;","off":false,"k":"inc","refs":["lv-c1","lv-c2"],"state":null},{"n":218,"t":"        mutex->owner = _current;","off":false}],"focus":{"cond":215,"inc":217},"note":null},{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"解鎖：還有外層就只減 1（節錄）","start":411,"end":513,"lines":[{"n":447,"t":"    if (mutex->lock_count > 1U) {","off":false},{"n":448,"t":"        mutex->lock_count--;","off":false,"k":"dec","refs":["lv-c3"],"state":null},{"n":449,"t":"        goto k_mutex_unlock_return;","off":false}],"focus":{"dec":448},"note":null},{"type":"p","html":"上鎖的條件是「沒人拿」\u003cb>或\u003c/b>「拿的人就是我」。兩種情況都只是層數加 1、寫下主人，立刻回傳 0。解鎖時層數大於 1 就只減 1，鎖還是你的。"},{"type":"p","html":"範例裡 main 鎖兩次、解兩次，t_mid 中途來等。先看 lock_count，再看 owner 什麼時候才變："},{"type":"fig","fig":{"type":"timeline","id":"lv","title":"內層解開，外層還鎖著；兩層都解，鎖才換人","alt":"main 鎖兩次，lock_count 從 1 變 2。第一次 unlock 回到 1，鎖還是 main 的，t_mid 繼續等。第二次 unlock 才把鎖交給 t_mid，lock_count 是 1","width":390,"height":262,"legend":"橫軸是時間，不按比例。owner 和 lock_count 是 GDB 讀到的值。","items":{"v1":{"shape":"vline","x":98,"y":144,"h":220,"tone":"mute"},"v2":{"shape":"vline","x":160,"y":144,"h":220,"tone":"mute"},"v3":{"shape":"vline","x":236,"y":144,"h":220,"tone":"mute"},"v4":{"shape":"vline","x":312,"y":144,"h":220,"tone":"mute"},"t1":{"shape":"text","x":98,"y":16,"label":"lock","size":14},"t2":{"shape":"text","x":160,"y":16,"label":"lock","size":14},"t3":{"shape":"text","x":236,"y":16,"label":"unlock","size":14},"t4":{"shape":"text","x":312,"y":16,"label":"unlock","size":14},"a":{"shape":"text","x":8,"y":56,"label":"外層","anchor":"start","size":14},"out":{"shape":"bar","x":98,"y":56,"w":214,"h":28,"tone":"accent","label":"main 的第 1 層"},"b":{"shape":"text","x":8,"y":96,"label":"內層","anchor":"start","size":14},"inn":{"shape":"bar","x":160,"y":96,"w":76,"h":28,"tone":"accent","label":"第 2 層"},"c":{"shape":"text","x":8,"y":142,"label":"lock_count","anchor":"start","size":14},"c1":{"shape":"bar","x":98,"y":142,"w":62,"h":28,"label":"1"},"c2":{"shape":"bar","x":160,"y":142,"w":76,"h":28,"label":"2"},"c3":{"shape":"bar","x":236,"y":142,"w":76,"h":28,"label":"1"},"c4":{"shape":"bar","x":312,"y":142,"w":70,"h":28,"label":"1"},"d":{"shape":"text","x":8,"y":188,"label":"owner","anchor":"start","size":14},"o1":{"shape":"bar","x":98,"y":188,"w":214,"h":28,"tone":"accent","label":"main"},"o2":{"shape":"bar","x":312,"y":188,"w":70,"h":28,"tone":"ok","label":"t_mid"},"e":{"shape":"text","x":8,"y":234,"label":"t_mid","anchor":"start","size":14},"w":{"shape":"bar","x":198,"y":234,"w":114,"h":28,"tone":"warn","label":"睡著等"},"got":{"shape":"bar","x":312,"y":234,"w":70,"h":28,"tone":"ok","label":"拿到鎖"}},"edges":{},"hot":["c3"]}},{"type":"p","html":"第一次 unlock 只收掉內層，t_mid 還是拿不到。最後的 lock_count 又是 1，但那是新主人 t_mid 的 1，「解開時直接交給排頭」那一節會解釋。"},{"type":"p","html":"每一次 lock 都要對應一次 unlock。少解一次，\u003ccode>lock_count\u003c/code> 停在 1，其他等的人永遠拿不到。這個計數器沒有上限檢查，正常程式的巢狀深度遠低於它的範圍。"},{"type":"conclude","html":"主人重複上鎖只讓 lock_count 加 1；要解同樣多次才真的放開。","proof":"GDB：\u003ccode>locked twice: lock_count=2\u003c/code>；解一次後 \u003ccode>owner is main=1 count=1\u003c/code>"}]},{"title":"擋掉不是主人的解鎖","goal":"看到別人呼叫 unlock 會得到什麼。","problem":"另一個執行緒呼叫 \u003ccode>k_mutex_unlock\u003c/code> 去解一把不屬於它的鎖。核心要怎麼回應？","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_unlock（節錄）","start":411,"end":513,"lines":[{"n":419,"t":"    CHECKIF(mutex->owner == NULL) {","off":false},{"n":420,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mutex, unlock, mutex, -EINVAL);","off":false},{"n":421,"t":"","off":false},{"n":422,"t":"        return -EINVAL;","off":false,"k":"n","refs":["c-1"],"state":null},{"n":423,"t":"    }","off":false},{"n":424,"t":"    /*","off":false},{"n":425,"t":"     * The current thread does not own the mutex.","off":false},{"n":426,"t":"     */","off":false},{"n":427,"t":"    CHECKIF(mutex->owner != _current) {","off":false,"k":"p","refs":["c-2"],"state":null},{"n":428,"t":"        SYS_PORT_TRACING_OBJ_FUNC_EXIT(k_mutex, unlock, mutex, -EPERM);","off":false},{"n":429,"t":"","off":false},{"n":430,"t":"        return -EPERM;","off":false}],"focus":{"n":422,"p":427},"note":null},{"type":"p","html":"\u003ccode>CHECKIF\u003c/code> 是 Zephyr 的檢查巨集，B11 的設定下它就是一般的 \u003ccode>if\u003c/code>。兩種情況都直接回傳錯誤碼，什麼都不改。","cite":[{"file":"zephyr/include/zephyr/sys/check.h","abs":"~/zephyrproject/zephyr/include/zephyr/sys/check.h","has":"#define CHECKIF(expr)","line":47,"approx":30}]},{"type":"code","file":"apps/ipc/src/main.c","abs":"~/orca/projects/zephyr_tutor/apps/ipc/src/main.c","title":"範例：不是主人的執行緒先試著解鎖，再排隊","start":69,"end":74,"lines":[{"n":69,"t":"static void other_entry(void *p1, void *p2, void *p3)","off":false},{"n":70,"t":"{","off":false},{"n":71,"t":"    other_unlock_ret = k_mutex_unlock(&own_mutex);","off":false,"k":"u","refs":["c-2"],"state":null},{"n":72,"t":"    k_mutex_lock(&own_mutex, K_FOREVER);","off":false},{"n":73,"t":"    k_mutex_unlock(&own_mutex);","off":false},{"n":74,"t":"}","off":false}],"focus":{"u":71},"note":null},{"type":"fig","fig":{"type":"table","id":"perm","title":"unlock 的檢查","cols":["情況","回傳"],"rows":[{"id":"c-1","cells":["鎖沒有主人","\u003ccode>-EINVAL\u003c/code>"]},{"id":"c-2","cells":["主人是別人","\u003ccode>-EPERM\u003c/code>（-1）"],"cls":"bad"},{"id":"c-3","cells":["主人是自己","0"],"cls":"ok"}]}},{"type":"p","html":"這裡回傳錯誤碼，而不是讓系統停下來，所以呼叫端\u003cb>要自己看回傳值\u003c/b>。忽略它的話，程式會以為鎖已經放開，實際上沒有。範例的 \u003ccode>other_entry\u003c/code> 試完之後接著呼叫 \u003ccode>k_mutex_lock\u003c/code>，因為鎖還在 main 手上，它就排進 \u003ccode>wait_q\u003c/code> 睡著，下一節看它怎麼被叫醒。"},{"type":"conclude","html":"不是主人的 unlock 回傳 -EPERM，鎖維持原狀。","proof":"輸出 \u003ccode>mutex: … other_unlock=-1 still_mine=1 …\u003c/code>"}]},{"title":"解開時直接交給排頭","goal":"知道最後一層解開時，鎖怎麼換主人。","problem":"鎖解開時有人在排隊。如果只把 owner 清成 NULL 再叫醒他，他還沒跑到之前，第三個人可能先把鎖搶走。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/mutex.c","abs":"~/zephyrproject/zephyr/kernel/mutex.c","title":"int z_impl_k_mutex_unlock（節錄）","start":411,"end":513,"lines":[{"n":475,"t":"    LOCK_SCHED_SPINLOCK {","off":false},{"n":476,"t":"        new_owner = z_unpend_first_thread_locked(&mutex->wait_q);","off":false,"k":"t","refs":["hand-mid"],"state":null},{"n":477,"t":"        mutex->owner = new_owner;","off":false,"k":"o","refs":["hand-own"],"state":null},{"n":478,"t":"","off":false},{"gap":2},{"n":481,"t":"","off":false},{"n":482,"t":"        if (unlikely(new_owner != NULL)) {","off":false},{"gap":5},{"n":488,"t":"#if Z_MUTEX_PI_ENABLED","off":false},{"n":489,"t":"            if (sys_slist_is_empty(&new_owner->held_mutexes)) {","off":false},{"n":490,"t":"                new_owner->orig_prio = new_owner->base.prio;","off":false},{"n":491,"t":"            }","off":false},{"n":492,"t":"            sys_slist_append(&new_owner->held_mutexes, &mutex->held_node);","off":false},{"n":493,"t":"            new_owner->mutex_pended_on = NULL;","off":false},{"n":494,"t":"#endif","off":false},{"n":495,"t":"            arch_thread_return_value_set(new_owner, 0);","off":false},{"n":496,"t":"            z_sched_ready_locked(new_owner);","off":false,"k":"r","refs":["hand-rq"],"state":null},{"n":497,"t":"        } else {","off":false},{"n":498,"t":"            mutex->lock_count = 0U;","off":false,"k":"z","refs":["hand-cnt"],"state":null}],"focus":{"t":476,"o":477,"r":496,"z":498},"note":null},{"type":"p","html":"做法是\u003cb>先換主人、再叫醒\u003c/b>。\u003cspan data-ref=\"hand-mid\">取出排頭\u003c/span>後立刻把 \u003cspan data-ref=\"hand-own\">\u003ccode>owner\u003c/code> 寫成他\u003c/span>，再\u003cspan data-ref=\"hand-rq\">放回 ready queue\u003c/span>。他醒來時鎖已經是他的，不用再搶。\u003ccode>lock_count\u003c/code> 沒有歸零，保持 1。"},{"type":"p","html":"範例的等待者是 t_mid。注意 owner 換人的時候，t_mid 醒了沒有："},{"type":"fig","fig":{"type":"anim","id":"hand","title":"人還沒醒，鎖已經是他的","alt":"main 解開最後一層：先把 t_mid 從 wait_q 取出，再把 owner 改成 t_mid，然後才放進 ready queue。假設 X 這時來搶，看到有主人，只能排隊","width":390,"height":330,"legend":"第 5 步的 X 是假設的，範例裡沒有。先後依原始碼，沒有量時間。","items":{"mx":{"shape":"box","x":195,"y":72,"w":374,"h":88},"mxt":{"shape":"text","x":10,"y":16,"label":"own_mutex","anchor":"start","size":14},"own":{"shape":"box","x":110,"y":72,"w":150,"h":50,"label":"main","sub":"owner","tone":"accent"},"cnt":{"shape":"box","x":290,"y":72,"w":130,"h":50,"label":"1","sub":"lock_count"},"wq":{"shape":"box","x":97,"y":194,"w":178,"h":80},"wqt":{"shape":"text","x":10,"y":142,"label":"wait_q","anchor":"start","size":14},"rq":{"shape":"box","x":293,"y":194,"w":178,"h":80},"rqt":{"shape":"text","x":206,"y":142,"label":"ready queue","anchor":"start","size":14},"mid":{"shape":"box","x":97,"y":194,"w":120,"h":50,"label":"t_mid","sub":"睡著","tone":"warn"},"X":{"shape":"box","x":97,"y":292,"w":120,"h":50,"label":"X","sub":"也要這把鎖","tone":"plain"}},"edges":{"e":{"from":"X","to":"wq"}},"hidden":["X","e"],"steps":[{"say":"main 只剩最後一層，準備解開。t_mid 在 wait_q 裡睡著。","hot":["own"]},{"say":"先取出排頭 t_mid。中斷關著，現在沒有別人能插進來。","set":{"mid":{"x":195,"y":292,"sub":"還沒醒"}},"hot":["mid"]},{"say":"接著把主人換成 t_mid。它還沒醒，鎖已經是它的。lock_count 維持 1。","set":{"own":{"label":"t_mid"}},"hot":["own"]},{"say":"最後才把 t_mid 放進 ready queue，等著輪到它跑。","set":{"mid":{"x":293,"y":194,"sub":"能跑，還沒跑","tone":"ok"}},"hot":["mid"]},{"say":"假設 X 搶在 t_mid 之前跑來上鎖。它看到鎖有主人，只能去排隊。","show":["X","e"],"hot":["X"]},{"say":"輪到 t_mid 跑。k_mutex_lock 回傳 0，鎖早就是它的，直接往下做。","hide":["e"],"set":{"X":{"y":194,"sub":"睡著","tone":"warn"},"mid":{"sub":"正在跑"}},"hot":["mid","own"]}]}},{"type":"p","html":"X 再快也搶不到，因為鎖從來沒有空過。如果沒有人排隊，就走 \u003ccode>else\u003c/code>：owner 是 NULL，\u003ccode>lock_count\u003c/code> 歸零。"},{"type":"p","html":"注意 \u003ccode>lock_count > 1\u003c/code> 那條路不需要拿 \u003ccode>mutex_lock\u003c/code>：層數只有主人自己會改。走到最後一層才需要上鎖，因為接下來要動 wait queue 和 \u003ccode>owner\u003c/code>。取出排頭和寫好回傳值都在排程器的鎖裡完成，避免他的逾時計時同時把他叫醒。"},{"type":"conclude","html":"解開最後一層時，核心直接把排頭設成新主人再叫醒他，中間沒有無主的空檔。","proof":"GDB：unlock 返回時 \u003ccode>owner is waiter=1 count=1 head empty=1\u003c/code>"}]},{"title":"選對工具：數量還是主人","goal":"知道什麼情況用 semaphore，什麼情況用 mutex。","problem":"兩者都能讓「第二個人等一下」。寫程式時面對一個需要保護或等待的情況，要用哪一個？","lead":null,"blocks":[{"type":"p","html":"問自己兩個問題。第一個：\u003cb>一次只能一個人用嗎？\u003c/b>可以好幾個人同時用，就用 semaphore 數名額，例如上一回的 2 個 DMA 通道。只能一個人用，再問第二個：\u003cb>放開的人一定是拿的人嗎？\u003c/b>是的話，這是在保護一段程式，用 mutex。不是的話，這是一方通知另一方，用 semaphore，例如中斷處理函式 give、工作執行緒 take。"},{"type":"fig","fig":{"type":"table","id":"pick","title":"semaphore 和 mutex","cols":["問題","k_sem","k_mutex"],"rows":[{"id":"p-1","cells":["記什麼","剩幾個名額","主人和層數"]},{"id":"p-2","cells":["誰能放","任何人","只有主人"]},{"id":"p-3","cells":["中斷裡能放嗎","能","不能"]},{"id":"p-4","cells":["同一人拿兩次","扣掉兩個名額","層數變 2"]},{"id":"p-5","cells":["會提高拿著的人的優先級嗎","不會","會（第 3 回）"],"cls":"hot"}]}},{"type":"p","html":"如果用初始值 1、上限 1 的 semaphore 當鎖，上面的第 2、4、5 列都沒有保護：別人可以替你解開、自己拿兩次會卡死、重要的人可能被不相干的人拖住。"},{"type":"conclude","html":"保護一段程式用 mutex；通知事件或管理數量用 semaphore。","proof":"對照第 1、2 回的輸出：semaphore 由 main 直接 give，mutex 由非主人 unlock 得到 \u003ccode>-1\u003c/code>"}]}],"minutes":9,"prev":{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html","ready":true},"nextCh":{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html","ready":true},"toc":[{"n":1,"title":"semaphore 的名額記在哪裡","href":"01-sem.html"},{"n":2,"title":"mutex 比 semaphore 多記一件事：主人","href":"02-mutex.html"},{"n":3,"title":"讓拿著鎖的人暫時變重要","href":"03-priority-boost.html"},{"n":4,"title":"放鎖之後，優先級退回多少","href":"04-priority-restore.html"},{"n":5,"title":"放開鎖去睡，醒來再拿回來","href":"05-condvar.html"},{"n":6,"title":"一次等好幾件事","href":"06-event.html"},{"n":7,"title":"把資料本身串成隊伍","href":"07-fifo-lifo.html"},{"n":8,"title":"固定大小的訊息，繞著圈放","href":"08-msgq.html"},{"n":9,"title":"位元組流：可以分批寫、分批讀","href":"09-pipe.html"},{"n":10,"title":"先對上人，再搬資料（大完結）","href":"10-mbox.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 15:08","config":{"path":"~/zephyrproject/build-ipc/zephyr/.config","hash":"84dd05b2c1d927a0"},"files":["zephyr/include/zephyr/kernel.h","zephyr/kernel/mutex.c","apps/ipc/src/main.c"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B11 (qemu_cortex_m3 / apps/ipc)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

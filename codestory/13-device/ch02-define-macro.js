@@ -8,6 +8,33 @@ const H = 'zephyr/include/zephyr/device.h';
 const D = 'zephyr/drivers/serial/uart_stellaris.c';
 const C = 'zephyr/drivers/console/uart_console.c';
 
+// 補圖：座標圖的資料（gen）
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 15, label, ...o });
+const B = (x, y, w, h, label, sub, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...(sub ? { sub } : {}), ...o });
+const L = { anchor: 'start' };
+const GEN = { type: 'anim', id: 'gen', title: '每展開一次，就多出一整組變數',
+  alt: '展開 n = 0：driver 宣告 config 和 data，巨集生出 state、struct device 和清單項目。struct device 指向 config、data、state 和共用的 api。n = 1 和 n = 2 再各生一組，指向同一張 api', width: 390, height: 372,
+  legend: '最上面的框是正在展開的巨集，下面每個框是一個變數。整個過程在編譯和連結時完成，不是開機時。名字字串省略沒畫。',
+  items: {
+    mac: B(195, 30, 300, 46, 'uart_stellaris.c', '還沒展開任何節點'),
+    ent: B(56, 150, 104, 46, 'init_entry', '開機清單'), dev: B(201, 150, 130, 46, 'struct device'),
+    cfg: B(344, 92, 88, 46, 'config', 'driver 宣告'), dat: B(344, 150, 88, 46, 'data', 'driver 宣告'), st: B(344, 208, 88, 46, 'state', '先是 0'),
+    lab: T(10, 104, 'n = 0，UART0', L),
+    api: B(201, 256, 130, 46, 'api', '函式表，一張'),
+    g1: B(100, 338, 176, 50, 'n = 1，UART1', '自己的五個變數'), g2: B(290, 338, 176, 50, 'n = 2，UART2', '自己的五個變數'),
+  },
+  edges: { 'ent-dev': { from: 'ent', to: 'dev' }, 'dev-cfg': { from: 'dev', to: 'cfg' }, 'dev-dat': { from: 'dev', to: 'dat' }, 'dev-st': { from: 'dev', to: 'st' }, 'dev-api': { from: 'dev', to: 'api' }, 'g1-api': { from: 'g1', to: 'api' }, 'g2-api': { from: 'g2', to: 'api' } },
+  hidden: ['ent', 'dev', 'cfg', 'dat', 'st', 'lab', 'g1', 'g2'],
+  steps: [
+    { say: '一開始只有 driver 寫好的函式表 api。它在巨集外面，所以只有一張。', hot: ['api'] },
+    { say: '展開 n = 0，也就是 UART0。driver 自己先宣告 config 和 data。', set: { mac: { label: 'UART_STELLARIS_INIT(0)', sub: '展開第一個節點', tone: 'accent' } }, show: ['lab', 'cfg', 'dat'], hot: ['cfg', 'dat'] },
+    { say: '接著輪到 DEVICE_DT_INST_DEFINE。它先生出 state，用來放初始化結果。', set: { mac: { label: 'DEVICE_DT_INST_DEFINE(0, …)', sub: 'UART_STELLARIS_INIT(0) 的最後一行' } }, show: ['st'], hot: ['st'] },
+    { say: '再生出 struct device，把前面四樣東西的位址填進去。', show: ['dev'], hot: ['dev-cfg', 'dev-dat', 'dev-st', 'dev-api'] },
+    { say: '最後生出開機清單的一筆 init_entry。它記著要初始化哪個裝置。', show: ['ent'], hot: ['ent', 'ent-dev'] },
+    { say: '換 n = 1，整段再展開一次。UART1 也有自己的五個變數，但指向同一張 api。', set: { mac: { label: 'UART_STELLARIS_INIT(1)', sub: '展開第二個節點' } }, show: ['g1'], hot: ['g1', 'g1-api'] },
+    { say: 'n = 2 也一樣。driver 只寫一次，得到三組變數，共用一張 api。', set: { mac: { label: 'UART_STELLARIS_INIT(2)', sub: '展開第三個節點' } }, show: ['g2'], hot: ['g2', 'g2-api'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回看到，每個 UART 有一筆 <code>struct device</code>，指向自己的 config、data、state 和共用的 api。這些表是誰寫的？driver 只寫了一次巨集。')
   .section('讓每個啟用的節點各展開一次', {
@@ -49,32 +76,25 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
   .code({
     file: H, fn: '#define DEVICE_DT_DEINIT_DEFINE(node_id, init_fn, deinit_fn, pm, data, config, \\', end: '__VA_ARGS__)',
     focus: {
-      st: { has: 'Z_DEVICE_STATE_DEFINE(Z_DEVICE_DT_DEV_ID(node_id));', refs: ['e-s'] },
-      df: { has: 'Z_DEVICE_DEFINE(node_id, Z_DEVICE_DT_DEV_ID(node_id),', refs: ['e-d', 'e-i'] },
+      st: { has: 'Z_DEVICE_STATE_DEFINE(Z_DEVICE_DT_DEV_ID(node_id));', refs: ['gen-st'] },
+      df: { has: 'Z_DEVICE_DEFINE(node_id, Z_DEVICE_DT_DEV_ID(node_id),', refs: ['gen-dev', 'gen-ent'] },
     },
   })
   .code({
     file: H, fn: '#define Z_DEVICE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags, pm,   \\', end: '(Z_DEVICE_EXPORT(node_id);))))',
     focus: {
-      base: { has: 'Z_DEVICE_BASE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags,  \\', refs: ['e-d'] },
-      ent:  { has: 'Z_DEVICE_INIT_ENTRY_DEFINE(node_id, dev_id, level, prio);', refs: ['e-i'] },
+      base: { has: 'Z_DEVICE_BASE_DEFINE(node_id, dev_id, name, init_fn, deinit_fn, flags,  \\', refs: ['gen-dev'] },
+      ent:  { has: 'Z_DEVICE_INIT_ENTRY_DEFINE(node_id, dev_id, level, prio);', refs: ['gen-ent'] },
     },
   })
   .p('<code>IF_ENABLED(開關, (…))</code> 表示開關開了才留下括號裡的內容；本 build 這幾個開關都沒開。剩下的兩件事是：生出裝置物件，再生出開機清單的一筆。')
-  .fig({
-    type: 'table', id: 'e', title: '一次巨集呼叫生出的東西',
-    cols: ['生出', '裝什麼'],
-    rows: [
-      { id: 'e-s', cells: ['state', '初始化結果'] },
-      { id: 'e-d', cells: ['struct device', '那張表'], cls: 'hot' },
-      { id: 'e-i', cells: ['init_entry', '開機清單的一筆'] },
-    ],
-    caption: '三樣都由同一行 DEVICE_DT_INST_DEFINE 生出。',
-  })
+  .p('下圖把整段展開走一遍。看哪些東西每個 UART 各有一份，哪個只有一份：')
+  .fig(GEN)
+  .p('state、<code>struct device</code> 和清單項目，三樣都由同一行 <code>DEVICE_DT_INST_DEFINE</code> 生出。driver 自己只宣告 config 和 data。')
   .p('<code>struct device</code> 的欄位由 <code>Z_DEVICE_INIT</code> 一一填入。這裡的 <code>.name = name_</code> 是 C 的「指定欄位初始化」：用欄位名字給值。')
   .code({
     file: H, fn: '#define Z_DEVICE_INIT(name_, init_fn_, deinit_fn_, flags_, pm_, data_, config_, api_,   \\', end: '.flags = (flags_),', title: 'Z_DEVICE_INIT（節錄）',
-    focus: { c: { has: '.config = (config_),', refs: ['e-d'] }, s: { has: '.state = (state_),', refs: ['e-s'] } },
+    focus: { c: { has: '.config = (config_),', refs: ['gen-dev'] }, s: { has: '.state = (state_),', refs: ['gen-st'] } },
   })
   .conclude('一行 DEVICE_DT_INST_DEFINE 生出 state、struct device 和開機清單的一筆 init_entry；後兩者的值在編譯時填好，state 一開始是 0。',
     { proof: '<code>nm zephyr.elf</code> 看到 <code>__device_dts_ord_18</code>（28 B）和 <code>__init___device_dts_ord_18</code>（8 B）；開機清單第一筆 <code>init_fn=0x0 dev=0x2124</code>（<code>verify/ch13-struct.gdb</code>）' })
