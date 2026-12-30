@@ -2,6 +2,9 @@
 
 ## Current state
 
+- 2026-12-30：製作教材用的 skills 收進 `.claude/skills/`，雲端 session 也能用。納入 `anim-figure`、`threejs-video`、`gemini-tts-zh`、`manim-composer`、`manimce-best-practices`、`research-visuals`；`code-story`、`code-walkthrough` 用 symlink 連到 `tools/`；不納入 `video-director-zh`。用法在 `.claude/skills/README.md`，理由在 `pm/DECISIONS.md`。
+  - 教材、`tools/` 和網站程式沒變，沒有部署。`LICENSE` 多一句第三方 skill 的授權說明，所以下次部署前，`tools/check-live.js` 會報 `LICENSE.txt` 和線上不同。
+  - 未驗證：在真的 Linux 雲端環境執行；manim 渲染；Gemini 付費呼叫；Antigravity 會不會跟隨 symlink。
 - 2026-12-30：網站 UI 改版 U1–U4 已上線（使用者核准）。`feat/ui-review` 已合併到 `main`（`46506d2`）、push 並部署，Version ID `478a9202-b912-4138-ab50-41641fa16df8`（回滾用上一版 `67da9402-66cd-4ced-9878-bd28b5899e33`）。做法在 `pm/specs/ui-review-2026-12-30.md`，調整在 `pm/DECISIONS.md`，證據在 `pm/STATUS.md`。
   - 改了什麼：小結給一個主要的下一步；首頁顯示每章的問題和總進度；圖解頁說明不再被切、最後一步有出口；章節首頁先看地圖和目錄；手機頂列一行；淡化文字達 WCAG AA。
   - 143 頁教材已重建，只有樣板不同，教材資料和題庫沒變。舊 worktree 的 `abs` 路徑也已消失。
@@ -408,6 +411,13 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- DONE: 2026-12-30 教材製作 skills 收進 `.claude/skills/`。
+- TODO: 開一個雲端 session，確認新的 skills 載入得到，並跑 `anim-figure` 和 `threejs-video` 各一次。
+  Priority: 2
+- TODO: 評估從 `linux-tutor` 移植 `anim` 區塊到 `tools/code-story`，讓動畫能放進回的頁面。會改樣板，要重建全部頁面。
+  Priority: 3
+- TODO: 更正 `tools/code-story/SKILL.md` 的 `msedge`，以及兩份 `SKILL.md` 的「use explain」。
+  Priority: 3
 - DONE: 2026-12-30 網站 UI 改版 U1–U4 並部署（`46506d2`，Version ID `478a9202-b912-4138-ab50-41641fa16df8`）。
 - TODO（等使用者）: 用真的手機看改版後的首頁、一回課文和一個圖解頁。
   Priority: 2
@@ -526,6 +536,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-30：教材製作 skills 已收進 `.claude/skills/`，做圖、動畫、影片或配音前先看那裡的 `README.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-30：UI 改版 U1–U4 已上線（`478a9202`），「以後再做」的項目在 `pm/DECISIONS.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-30：測試補強在 `main`。說「完成」前跑 `tools/check.sh`，部署前加 `--release`，部署後跑 `node tools/check-live.js`。最優先的下一步不變：使用者用真的 Google 帳號加入一次排名。
 - 2026-12-29：Cloudflare 用量優化已上線（`67da9402`），數字見 `Current state`。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名，確認換頁後名次正確。

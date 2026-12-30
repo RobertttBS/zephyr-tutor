@@ -48,3 +48,20 @@
 | 上課中的「複習第 N 節」 | 帶到那一節的開頭 | 上課時頁面上的題目是收起來的，原本按了沒反應 |
 | Ch1 讀完後的下一步是 Ch2 | 不改 | 首頁已說明初學者可以先跳過 Ch2；小結沿用頁尾的順序，避免兩處不同 |
 | 鍵盤按到最後一步，焦點離開停用的按鈕 | 不改 | 左右鍵、Home、End、Tab 都還能用 |
+
+## 2026-12-30：教材製作 skills 收進 repo（PM agent 拍板）
+
+來源是 my-skills `ed15a11`。my-skills 是私有的，本 repo 是公開的，收進來就等於公開。用法、依賴和改過的檔案在 `.claude/skills/README.md`。要改回來，就刪掉對應的資料夾。
+
+| 項目 | 決定 | 理由 |
+|---|---|---|
+| `anim-figure` | 納入，改 2 個檔案 | 最適合講順序和指標變化；改成 repo 內的路徑，並支援雲端 root |
+| `threejs-video` | 納入，改 1 個檔案，不含 `node_modules` | 可做片頭和 3D 片段；支援 `CHROME` 和雲端 root |
+| `gemini-tts-zh` | 納入 | 雲端可用環境變數，檔案裡沒有金鑰 |
+| `manim-composer` | 納入 | 規劃教學影片分鏡 |
+| `manimce-best-practices` | 納入，不含 `examples/attention/` 和 `examples/lorenz_attractor.py` | 這兩項轉自 3b1b/videos（CC BY-NC-SA 4.0），不能在公開 repo 標成 MIT |
+| `research-visuals` | 納入 | HTML/SVG 做法有用；技術圖不用 AI 生圖 |
+| `gemini-frontend-design` | 不動 | 和來源相同 |
+| `video-director-zh` | 不納入 | 做的是 StepTutor 考古題宣傳影片，不是教材；內容有內部頻道路徑和配音交接方式 |
+| `tools/code-story`、`tools/code-walkthrough` | 保留專案版，不對齊 | my-skills 版沒有 `apps/` 路徑、utf8、`CONFIG_*` 判斷和跨章連結，覆蓋會退步 |
+| `.claude/skills/` 的 `code-story`、`code-walkthrough` | 加 symlink 連到 `tools/` | 雲端沒有個人版 skill，不加就載入不到 |

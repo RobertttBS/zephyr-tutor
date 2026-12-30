@@ -30,6 +30,9 @@
 5. 一章的 code-story 符合 `SPEC.md` §5 的完成條件時：載入 `code-walkthrough`，依照 `SPEC.md` §3 的規則，做該章「CW 候選」的 intro 頁、overview 頁和 detail 頁。每做完一頁，執行 `build.js`，更新 `.ai/RECORD.md`，然後在本機 commit。
 6. 一章的 code-walkthrough 也都做完時：在 `.ai/RECORD.md` 把這一章標成已完成，在 `README.md` 的表格加上這一章的連結，並把下一章加進 `Open TODOs`。
 
+### 要做圖片、動畫、影片或配音時
+- 先看 `.claude/skills/README.md`，依表選 skill，並照它的「注意」欄做。衝突時以本專案規則為準。
+
 ### 改到讀者看得到的東西時
 - 新增或修改面板、選擇題、版型或互動之後，先照 `.claude/skills/pm-review/SKILL.md` 把關並修完，才能說完成或請使用者試用。
 
