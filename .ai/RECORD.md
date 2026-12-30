@@ -2,14 +2,17 @@
 
 ## Current state
 
-- 2026-12-30：全書補圖做完，在 `feat/figures`，還沒合併、沒有部署。使用者要求「直接補全部章節」。
+- 2026-12-31：全書補圖（`feat/figures`）已在 Mac 驗收並合併到 `main`、push（更新 GitHub Pages）。還沒部署到 Cloudflare，要先問使用者。使用者要求「直接補全部章節」。
   - 新增 181 張：動畫（`anim`）84、樹狀圖（`tree`）48、時間軸（`timeline`）49。88 回每回至少一張新圖。做法和跨章分工在 `tools/figure-brief.md`，每張圖的依據在各章 `measurements.md` 的「補圖」段。
   - 工具從 `linux-tutor`（`8d2f312`）搬來：`tools/code-story/scripts/anim-lib.js`、`assets/anim-player.{js,css}` 逐字相同；`story-lib.js`、`check.js`、模板只加圖型支援，保留這邊原有的修改。`tools/shot.js` 改了原始碼位置和暫存名稱。
   - 家教：圖會轉成文字；語音家教可以換步、標出圖上的部分，讀者自己操作後 10 秒內不搶。規則在 `tutor/SPEC.md`「圖和動畫」。本機服務的 `remote` 升到 6，更新後要重新啟動 `node tutor/server.js`。
   - 審查：每章由沒參與製作的 agent 做新手和事實兩種審查，19 個 P1 和 122 個 P2 都已修。順便修正既有正文和題庫的幾處錯誤（紅黑樹的步數、`k_msgq` 取出的順序、heap 表頭大小的原因、Ch11 的 1.4 秒、Ch15 圖解頁的 `#CD:` 行）。
   - 已驗證（雲端）：282 項單元測試全過、0 跳過；`tutor/check.js`；15 章 `check.js` 0 fail；`tools/build-site.js`；用 jsdom 開全部 103 頁，把 84 個動畫逐步按完，沒有錯誤。圖用 librsvg 算出來逐張看過。
-  - 未驗證：真的瀏覽器、手機寬度、深色模式的頁面版面、`tutor/e2e/site.js`（加了動畫的檢查）、`tools/shot.js`、真的語音課。沒有新的 GDB 量測；依原始碼推得的順序在圖說或 `measurements.md` 標明。
-  - 這些頁面在雲端建置，沒有 Mac 的 `.config`；`.config` 雜湊、行號和 `apps/` 路徑沿用 `main` 的值。合併前在 Mac 用 `tools/build-all.sh` 重建一次，資料應該只有產生時間不同。
+  - 沒有新的 GDB 量測；依原始碼推得的順序在圖說或 `measurements.md` 標明。
+  - 已驗證（Mac，2026-12-31）：`tools/build-all.sh` 重建 143 頁，和雲端版只差產生時間。`tools/check.sh --release` 全過（282 項、0 跳過，e2e 用 wrangler）。`tools/shot.js audit` 在 390 和 1200 寬各 103 頁，0 個問題；它只看動畫第 1 步，所以另用暫存腳本看完 84 個動畫的其餘 460 步，也是 0 個問題。
+  - 已驗證（真的 Chrome）：Ch5 第 6 回、Ch8 第 3 回、Ch14 第 3 回，1440、1024、390 寬和深淺色，上一步、下一步、播放、暫停、重播都正確。`--mock` 家教能換步；讀者操作過就不搶，改給「跳到家教講的第 n 步」。
+  - 驗收時修了 2 處：`tutor/e2e/site.js` 走動畫時改成每條平行線用自己的視窗（背景分頁不跑 `requestAnimationFrame`，檢查會卡住）；Ch13 第 5 回的驗收指令折行（手機整頁溢出 4px，原本就有）。
+  - 未驗證：真的手機、Safari、真的語音課。
 - 2026-12-30：製作教材用的 skills 收進 `.claude/skills/`，雲端 session 也能用。納入 `anim-figure`、`threejs-video`、`gemini-tts-zh`、`manim-composer`、`manimce-best-practices`、`research-visuals`；`code-story`、`code-walkthrough` 用 symlink 連到 `tools/`；不納入 `video-director-zh`。用法在 `.claude/skills/README.md`，理由在 `pm/DECISIONS.md`。
   - 教材、`tools/` 和網站程式沒變，沒有部署。`LICENSE` 多一句第三方 skill 的授權說明，所以下次部署前，`tools/check-live.js` 會報 `LICENSE.txt` 和線上不同。
   - 未驗證：在真的 Linux 雲端環境執行；manim 渲染；Gemini 付費呼叫；Antigravity 會不會跟隨 symlink。
@@ -419,13 +422,13 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- [ ] `feat/figures`：在 Mac 用 `tools/build-all.sh` 重建；`tools/check.sh --release`；`node tools/shot.js audit codestory/*/*.html --width 390` 和 `--width 1200`；照 pm-review 走一次。
+- [ ] 問使用者要不要把全書補圖部署到 Cloudflare；同意後部署，再跑 `tools/check-live.js`。
+- [x] 2026-12-31 `feat/figures` 在 Mac 驗收並合併到 `main`。
 - [ ] Ch13 第 3 回第 2 節和題庫寫「RAM 斷電就清空」，第 3 節和圖 `cp` 寫「內容不保證」，後者較準；要連題目一起改。
 - DONE: 2026-12-30 教材製作 skills 收進 `.claude/skills/`。
 - TODO: 開一個雲端 session，確認新的 skills 載入得到，並跑 `anim-figure` 和 `threejs-video` 各一次。
   Priority: 2
-- TODO: 評估從 `linux-tutor` 移植 `anim` 區塊到 `tools/code-story`，讓動畫能放進回的頁面。會改樣板，要重建全部頁面。
-  Priority: 3
+- DONE: 2026-12-30 從 `linux-tutor` 移植 `anim` 到 `tools/code-story`（隨全書補圖完成）。
 - TODO: 更正 `tools/code-story/SKILL.md` 的 `msedge`，以及兩份 `SKILL.md` 的「use explain」。
   Priority: 3
 - DONE: 2026-12-30 網站 UI 改版 U1–U4 並部署（`46506d2`，Version ID `478a9202-b912-4138-ab50-41641fa16df8`）。
@@ -546,7 +549,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
-- 2026-12-30：`feat/figures` 等 Mac 重建、跑 `tools/check.sh --release` 和看版面，全過後合併到 `main`；部署要先問使用者。
+- 2026-12-31：全書補圖已合併到 `main` 並 push。最優先的下一步：問使用者要不要部署到 Cloudflare。
 - 2026-12-30：教材製作 skills 已收進 `.claude/skills/`，做圖、動畫、影片或配音前先看那裡的 `README.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-30：UI 改版 U1–U4 已上線（`478a9202`），「以後再做」的項目在 `pm/DECISIONS.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-30：測試補強在 `main`。說「完成」前跑 `tools/check.sh`，部署前加 `--release`，部署後跑 `node tools/check-live.js`。最優先的下一步不變：使用者用真的 Google 帳號加入一次排名。
