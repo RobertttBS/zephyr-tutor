@@ -144,7 +144,7 @@ async function audit(b, pages, o, log = () => {}) {
     for (const f of want) {
       const all = f.steps.length, box = JSON.stringify(`#fig-${f.id} .af-fig`);
       for (let i = 1; i <= all; i++) {
-        const got = await b.js(`(()=>{const h=document.querySelector(${box});if(!h||!h.afApi||!h.querySelector('.af-svg').checkVisibility({visibilityProperty:true,opacityProperty:true})||[...h.querySelectorAll('.af-stage,.af-svg')].some(e=>{const r=e.getBoundingClientRect();return !r.width||!r.height}))return '沒有顯示';if(${i}>1)h.querySelector('.af-next').click();return h.querySelector('.af-count').textContent})()`);
+        const got = await b.js(`(()=>{const h=document.querySelector(${box});if(!h||!h.afApi)return '沒有顯示';if(${i}>1)h.querySelector('.af-next').click();if(!h.querySelector('.af-svg').checkVisibility({visibilityProperty:true,opacityProperty:true})||[...h.querySelectorAll('.af-stage,.af-svg')].some(e=>{const r=e.getBoundingClientRect();return !r.width||!r.height}))return '沒有顯示';return h.querySelector('.af-count').textContent})()`);
         if (got !== `${i} / ${all}`) { seen.set(`應該是 ${i} / ${all}，實際是 ${got}`, `動畫 ${f.id} 第 ${i} 步`); break; }
         await look(`動畫 ${f.id} 第 ${i} 步`); walked++;
       }
