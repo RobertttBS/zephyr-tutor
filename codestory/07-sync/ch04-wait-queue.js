@@ -18,7 +18,7 @@ const LS = { anchor: 'start', size: 14 };
 const WQ = { type: 'anim', id: 'wq', title: '比較重要的往前插，一樣重要的排後面',
   alt: 'low 先到，排頭和排尾都是它。high 比較重要，插到 low 前面。假想的 X 和 low 一樣重要，接在尾端。叫醒時直接取排頭 high',
   width: 390, height: 270,
-  legend: '括號裡是優先級，數字小的重要；X 是假想的第三個人。串列其實是雙向的，圖中只畫往後的指標。程式碼省略了迴圈和部分參數。',
+  legend: '括號裡是優先級，數字小的重要；X 是假想的第三個人。實線箭頭是指標（串列是雙向的，只畫往後的），虛線箭頭是正在比較。程式碼省略了迴圈和部分參數。',
   code: { cite: 'zephyr/kernel/include/priority_q.h', lines: ['if (z_sched_prio_cmp(thread, t) > 0) {', '    sys_dlist_insert(…);  // 插在 t 前面', '    return;', '}', 'sys_dlist_append(pq, …);  // 接在尾端'],
     src: [null, 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', 'return;', null, 'sys_dlist_append(pq, &thread->base.qnode_dlist);'] },
   items: {

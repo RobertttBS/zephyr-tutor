@@ -21,15 +21,18 @@ Evidence（2026-12-04）: dry-run `west -v build -n -p always …` 印出 pristi
 
 這次沒有新的執行期量測。圖上的位址和值都是正文原有的值，並用 `readelf` 重讀 `build/` 的產物核對過。
 
-- 第 1 回 `rerun`（anim，取代流程圖 `gate`）：看完會懂改 `main.c` 和改 `prj.conf` 各要從哪一步重做，以及重跑設定的是 Ninja。讀過 `build.py` 的 `do_run`、`_run_build`，`zcmake.py` 的 `run_build`，`kconfig.cmake` 的 `CMAKE_CONFIGURE_DEPENDS`，`kconfiglib.py` 的 `write_autoconf`。`build/build.ninja` 的 `RERUN_CMAKE` 規則把 `prj.conf`、DTS 檔、Kconfig 檔和 `zephyr/.config` 列為輸入；`ninja -t deps` 顯示 105 個 `.obj` 全部依賴 `autoconf.h`。先後順序是讀原始碼和 `build.ninja` 得到的，沒有實際改檔重跑。
+- 第 1 回 `rerun`（anim，取代流程圖 `gate`）：看完會懂改 `main.c` 和改 `prj.conf` 各要從哪一步重做，以及重跑設定的是 Ninja。讀過 `build.py` 的 `do_run`、`_run_build`，`zcmake.py` 的 `run_build`，`kconfig.cmake` 的 `CMAKE_CONFIGURE_DEPENDS`，`kconfiglib.py` 的 `write_autoconf`。`build/build.ninja` 的 `RERUN_CMAKE` 規則把 `prj.conf`、DTS 檔、Kconfig 檔和 `zephyr/.config` 列為輸入；`ninja -t deps` 顯示 105 個 `.obj` 全部依賴 `autoconf.h`。先後順序是讀原始碼和 `build.ninja` 得到的，審查時用另一個 build 目錄改檔重跑過（見下）。
 - 第 2 回 `fold`（anim，取代 `props`）：看完會懂 `&uart0` 改的是原來那個節點，同名屬性只有一份。讀過 `dtlib.py` 的 `_parse_dt`、`_parse_node`、`_get_prop`、`_ref2node`、`_parse_assignment`；行號來自 `zephyr.dts.pre`。順序依原始碼，沒有逐步追蹤。
 - 第 2 回 `cells`（tree，取代 `reg`）：看完會懂 `reg` 和 `interrupts` 的數字由誰決定意思。讀過 `edtlib.py` 的 `_init_regs`、`_init_interrupts`、`_interrupt_parent`，以及 `armv7-m.dtsi`、`arm,v7m-nvic.yaml`。
 - 第 3 回 `shift`（tree，取代表格 `alias`）：看完會懂 instance 編號會重排，標籤不會。讀過 `edtlib.py` 的 `_init_luts`、`gen_defines.py` 的 `write_idents_and_existence`；關掉 uart0 的結果是 2026-12-04 的 overlay 實驗。
 - 第 3 回 `paste`（anim，取代 `exp`）：看完會懂 `DT_INST_REG_ADDR(0)` 是「黏名字、查值」做兩次。讀過 `devicetree.h` 的 `DT_INST_REG_ADDR`、`DT_INST_REG_ADDR_BY_IDX`、`DT_REG_ADDR_BY_IDX(_RAW)`、`DT_DRV_INST`、`DT_INST`、`DT_DASH`、`DT_CAT4`、`DT_U32_C`。步驟依巨集展開規則推得，只有最後結果 `1073790976U` 量過。
 - 第 4 回 `layers`（tree，取代 `ov`）：看完會懂每個符號各自取最後寫的值。讀過 `kconfig.py` 的 `main`、`kconfiglib.py` 的 `_load_config`；值來自 a.conf、b.conf 兩個實驗。
-- 第 4 回 `keep`（anim，新增）：看完會懂 menuconfig 的改動什麼時候留下、什麼時候不見。讀過 `kconfig.cmake` 的 checksum 段落（`CREATE_NEW_DOTCONFIG`、`input_configs`、寫回 checksum 檔）。順序依原始碼，沒有實際跑過這一串；2048 是舉例。
+- 第 4 回 `keep`（anim，新增）：看完會懂 menuconfig 的改動什麼時候留下、什麼時候不見。讀過 `kconfig.cmake` 的 checksum 段落（`CREATE_NEW_DOTCONFIG`、`input_configs`、寫回 checksum 檔）。順序依原始碼，審查時跑過（見下）；2048 是舉例。
 - 第 5 回 `cond`（tree，取代表格 `calc`）：看完會懂外層的 `if SERIAL` 也是條件。讀過 `kconfiglib.py` 的 `_propagate_deps`、`tri_value`，以及 `drivers/serial/Kconfig`、`Kconfig.stellaris`。
-- 第 5 回 `pull`（anim，取代流程圖 `sel`）：看完會懂值怎麼沿著依賴和 `select` 傳下去，以及 `SERIAL=n` 之後誰跟著變成 n。讀過 `_add_props_to_sym`、`tri_value`、`check_assigned_sym_values`、`drivers/console/Kconfig`。y 的值和來源對過 `.config-trace.json`；`SERIAL=n` 的結果來自 b.conf 實驗的警告，其中 `UART_STELLARIS=n` 是讀原始碼推得。
+- 第 5 回 `pull`（anim，取代流程圖 `sel`）：看完會懂值怎麼沿著依賴和 `select` 傳下去，以及 `SERIAL=n` 之後誰跟著變成 n。讀過 `_add_props_to_sym`、`tri_value`、`check_assigned_sym_values`、`drivers/console/Kconfig`。y 的值和來源對過 `.config-trace.json`；`SERIAL=n` 的結果來自 b.conf 實驗的警告；`UART_STELLARIS=n` 在審查時確認（`.config` 裡沒有這一行）。
 - 第 6 回 `fill`（anim，取代表格 `route`）：看完會懂重定位是「先放 0、留記號、連結器再填」。核對 `readelf -r uart_console.c.obj`（`.rel.text.console_out`、`R_ARM_ABS32 __device_dts_ord_18`）和 `zephyr.elf` 在 `0x97c`、`0x2124`、`0x22c0` 的內容。連結器內部的先後沒有量過。
 - 第 6 回 `hop`（tree，新增）：看完會懂從 `dev` 到暫存器要跟兩個指標。讀過 `uart_stellaris.c` 的 `uart_stellaris_poll_out`；`0x2128` 的內容是 `0x22c0`。
 - 第 6 回 `life`（tree，取代同名表格）：看完會懂哪幾步在電腦上做完、哪幾步在板子上做。
+- 審查：P1 0 個、P2 6 個，已修。
+- 審查時的實跑（2026-12-30，審查用機器，gnuarmemb 工具鏈，hello_world 的複本，另開 build 目錄；用 `cmake` 和 `ninja` 代替 `west build`，用直接改 `.config` 代替 menuconfig）：改 `main.c` 後 `ninja` 做 7 步，其中編譯的只有 `main.c` 和自動產生的 `isr_tables.c`；改 `.config` 成 2048 後 CMake 重跑、讀 `.config` 自己，checksum 不變、2048 留下；改 `app.overlay` 後從 defconfig 和 `prj.conf` 重新合併，checksum 變了、值回到 1024；改 `prj.conf` 的值後 `Re-running CMake`，所有 `.obj` 重編；只在 `prj.conf` 加註解時 CMake 也重跑，但沒有重編任何 C 檔。b.conf（`SERIAL=n`）印出和正文相同的警告。
+- 未確認：`west build` 本身沒有在審查用機器上跑（沒有裝 west），「west 跳過 CMake」依 `build.py` 的 `do_run`。

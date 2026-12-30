@@ -103,7 +103,7 @@ chapter(4)
       adj: { has: 'resched = adjust_owner_prio(mutex, new_prio) || resched;', refs: ['to-p3'] },
     } })
   .p(`這段在 <code>z_pend_curr</code> 回傳非 0 之後執行，也就是<b>由逾時的那個執行緒自己</b>收尾。它${r('to-hc', '清掉自己的等待紀錄')}，用同一個函式${r('to-hc', '重新計算主人的值')}，再${r('to-p3', '套用')}，最後回傳 <code>-EAGAIN</code>。`)
-  .p('時間到的那一刻，low 的優先級還沒有變。找一找它晚了多久才退回去：')
+  .p('時間到的那一刻，low 的優先級還沒有變。找一找，要等到哪一刻它才退回 8：')
   .fig(TO)
   .p('② 到 ③ 之間，high 已經醒了，但 low 正在跑，而且現在和它一樣是 4。一樣重要的人不能搶，high 要等 low 的時間片用完（Ch5 第 6 回）才輪得到。', { cite: ['zephyr/kernel/timeslicing.c', 'move_current_to_end_of_prio_q();', 199] })
   .aside('因為收尾在 high 被叫醒、真正跑起來之後才做，low 會多借用一小段時間。原始碼開頭的「Known limitations」還列了另一點：多層等待鏈逾時時，只調整直接的主人，更深層的主人要等它放鎖才退回。', { title: '已知限制' })

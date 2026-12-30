@@ -34,7 +34,7 @@ const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label 
 const SP = {type:'anim',id:'sp',title:'PendSV 站在 MSP 上，PSP 只是一個可以改的數字',
  alt:'main 用 PSP。進入 PendSV 時硬體把 8 個暫存器推到 main 的堆疊，再改用 MSP。PendSV 存下舊 PSP，換成 idle 的 PSP，bx lr 從 idle 的堆疊彈出',
  width:390,height:372,
- legend:'藍框是 CPU 現在用的堆疊指標。越上面位址越高，堆疊往下長，大小不按比例。程式碼節錄自 PendSV，中間省略很多行。最後兩步的細節在第 6 回。',
+ legend:'藍框是 CPU 現在用的堆疊指標。越上面位址越高，堆疊往下長，大小不按比例。程式碼節錄自 PendSV，中間省略很多行；最後兩步的細節在第 6 回。',
  code:{cite:'zephyr/arch/arm/core/cortex_m/swap_helper.S',lines:['mrs ip, PSP','stmia r0, {r4-r11, ip}','ldmia r0, {r4-r11, ip}','msr PSP, ip','bx lr']},
  items:{
   c1:B(66,116,120,168),c2:B(195,116,120,168),c3:B(324,116,120,168),

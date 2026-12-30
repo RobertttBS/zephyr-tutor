@@ -17,7 +17,7 @@ const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
 const RUN = { type: 'timeline', id: 'run', title: '被叫醒只是「能跑了」，還要等 main 讓出 CPU',
   alt: 'main 連續 give 兩次，high 和 low 先後變成能跑，但 CPU 還是 main 的。main 呼叫 k_msleep 之後，high 先跑，再來是 low',
   width: 390, height: 222,
-  legend: '橫軸是時間，不按比例。白色是在 wait queue 等，橘色是能跑但還沒輪到，藍色是正在跑。跑的順序來自輸出 order=HL，沒有量時間。',
+  legend: '橫軸是時間，不按比例。「等待」是排在 lab_sem 的 wait queue 裡。跑的順序來自輸出 order=HL，沒有量時間。',
   items: {
     v1: { shape: 'vline', x: 104, y: 122, h: 176, tone: 'mute' }, v2: { shape: 'vline', x: 190, y: 122, h: 176, tone: 'mute' }, v3: { shape: 'vline', x: 276, y: 122, h: 176, tone: 'mute' },
     t1: T(96, 18, '第 1 次 give', SM), t2: T(194, 18, '第 2 次 give', SM), t3: T(284, 18, 'k_msleep', SM),
@@ -28,13 +28,13 @@ const RUN = { type: 'timeline', id: 'run', title: '被叫醒只是「能跑了�
 const TO_FIG = { type: 'anim', id: 'to', title: '兩條路都回到 ready queue，只有 give 會改回傳值',
   alt: 'high 和 main 睡著前回傳值都先寫成 -11。give 取出 high，把值改成 0，再放回 ready queue。main 等到逾時，計時器中斷把它放回 ready queue，但沒有人改值，所以還是 -11',
   width: 390, height: 354,
-  legend: '兩次等待是先後發生的，為了比較才畫在一起。圖中省略 low 和當時正在跑的執行緒。',
+  legend: '兩次等待是先後發生的，為了比較才畫在一起。圖中省略 low 和當時正在跑的執行緒。離開隊伍和放回 ready queue 的先後依原始碼。',
   items: {
     wq: { shape: 'box', x: 195, y: 62, w: 374, h: 108 }, wqt: T(18, 24, 'lab_sem.wait_q', LS),
     rq: { shape: 'box', x: 195, y: 268, w: 374, h: 100 }, rqt: T(18, 234, 'ready queue', LS),
     high: { shape: 'box', x: 100, y: 74, w: 130, h: 50, label: 'high', sub: '回傳值 -11' },
     main: { shape: 'box', x: 290, y: 74, w: 130, h: 50, label: 'main', sub: '回傳值 -11' },
-    by1: T(100, 200, 'main 的 give', SM), by2: T(290, 200, 'SysTick：20 ms 到了', SM),
+    by1: T(100, 200, 'main 的 give', SM), by2: T(290, 200, 'SysTick：時間到了', SM),
     r1: T(100, 338, 'high 拿到 0', { tone: 'ok' }), r2: T(290, 338, 'main 拿到 -11', { tone: 'warn' }),
   },
   edges: {},
@@ -43,8 +43,8 @@ const TO_FIG = { type: 'anim', id: 'to', title: '兩條路都回到 ready queue�
     { say: 'high 正在等。睡著之前，回傳值已經先寫成 -11，意思是「失敗」。', hot: ['high'] },
     { say: 'main 呼叫 give：取出排頭 high，把 -11 改成 0。', set: { high: { y: 154, sub: '回傳值 0', tone: 'ok' } }, show: ['by1'], hot: ['high'] },
     { say: '再把 high 放回 ready queue。輪到它跑時，k_sem_take 就回傳 0。', set: { high: { y: 278 } }, hide: ['by1'], show: ['r1'], hot: ['r1'] },
-    { say: '之後換 main 自己等，最多 20 ms。它一樣先寫好 -11，另外登記一個逾時。', show: ['main'], hide: ['high'], hot: ['main'] },
-    { say: '20 ms 到了，沒有人 give。計時器中斷把 main 移出隊伍，沒有碰回傳值。', set: { main: { y: 154, tone: 'warn' } }, show: ['by2'], hot: ['main'] },
+    { say: '之後換 main 自己等，逾時設 20 ms。它一樣先寫好 -11，另外登記一個逾時。', show: ['main'], hide: ['high'], hot: ['main'] },
+    { say: '時間到了，還是沒有人 give。計時器中斷把 main 移出隊伍，沒有碰回傳值。', set: { main: { y: 154, tone: 'warn' } }, show: ['by2'], hot: ['main'] },
     { say: 'main 也回到 ready queue。沒有人改過 -11，所以 k_sem_take 回傳 -11。', set: { main: { y: 278 } }, hide: ['by2'], show: ['r2'], hot: ['r2'] },
   ] };
 

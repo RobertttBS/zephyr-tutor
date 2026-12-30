@@ -37,15 +37,14 @@ const GAP = { type: 'timeline', id: 'gap', title: 'mutex 先放開了，但通�
   }, edges: {}, hot: ['s1'] };
 const EARLY = { type: 'timeline', id: 'early', title: '太早通知：semaphore 記得住，condvar 記不住',
   alt: '上半：先 give，count 變 1，之後 take 立刻成功。下半：先 signal，隊伍是空的，什麼都沒留下，之後 main 等滿 20 毫秒，拿到 -11',
-  width: 390, height: 270,
+  width: 390, height: 210,
   legend: '橫軸是時間，不按比例。上半是第 1 回的規則，下半是範例的輸出。',
   items: {
-    v1: { shape: 'vline', x: 90, y: 140, h: 220, tone: 'mute' }, v2: { shape: 'vline', x: 210, y: 140, h: 220, tone: 'mute' },
+    v1: { shape: 'vline', x: 90, y: 114, h: 168, tone: 'mute' }, v2: { shape: 'vline', x: 210, y: 114, h: 168, tone: 'mute' },
     t1: T(90, 16, '先通知', SM), t2: T(210, 16, '後來才等', SM),
     h1: T(8, 48, 'semaphore', LS), g: { shape: 'bar', x: 90, y: 78, w: 120, h: 30, tone: 'ok', label: 'count = 1' }, k: { shape: 'bar', x: 210, y: 78, w: 100, h: 30, tone: 'ok', label: '立刻拿到' }, l1: T(8, 78, 'give', LS),
     h2: T(8, 146, 'condvar', LS), sg: { shape: 'bar', x: 90, y: 176, w: 120, h: 30, tone: 'mute', label: '什麼都沒留' }, l2: T(8, 176, 'signal', LS),
     wt: { shape: 'bar', x: 210, y: 176, w: 110, h: 30, tone: 'warn', label: '等滿 20 ms' }, ret: { shape: 'bar', x: 320, y: 176, w: 60, h: 30, tone: 'red', label: '-11' },
-    n: T(220, 226, '返回前，鎖會重新拿到', LS),
   }, edges: {}, hot: ['sg'] };
 
 chapter(5)

@@ -22,7 +22,7 @@ const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o
 const RAM = { type: 'anim', id: 'ram', title: '全域變數的值，是開機時才填進 RAM 的',
   alt: 'RAM 一開始是不確定的值；先把 .bss 填 0，再把 .data 的初始值從 Flash 複製過來',
   width: 390, height: 256,
-  legend: 'start 和 total 是舉例的變數。畫的是實體晶片；在 QEMU 上 RAM 一開始是 0，不是問號。紅色是不能用的值，綠色是正確的值。',
+  legend: 'start 和 total 是舉例的變數，程式碼只留相關的三行。畫的是實體晶片；在 QEMU 上 RAM 一開始是 0，不是問號。紅色是不能用的值，綠色是正確的值。',
   code: { cite: 'zephyr/arch/arm/core/cortex_m/prep_c.c', lines: ['arch_bss_zero();', 'arch_data_copy();', 'z_cstart();'] },
   items: {
     F: { shape: 'box', x: 95, y: 126, w: 174, h: 184 }, R: { shape: 'box', x: 295, y: 126, w: 174, h: 184 },
@@ -47,12 +47,12 @@ const MSP = { type: 'tree', id: 'msp', title: 'MSP 搬到中斷堆疊，z_main_s
   width: 390, height: 268, legend: '虛線箭頭是搬之前。上面是高位址，高度不按比例。PSP 已經往下用掉一小段，圖上省略。',
   items: {
     M: { shape: 'box', x: 90, y: 178, w: 150, h: 130, tone: 'mute' }, I: { shape: 'box', x: 290, y: 178, w: 170, h: 130 },
-    nM: T(90, 256, 'z_main_stack'), nI: T(290, 256, 'z_interrupt_stacks'), e: T(90, 178, '沒人用了'),
+    nM: T(90, 256, 'z_main_stack'), nI: T(290, 256, 'z_interrupt_stacks'), e: T(90, 178, '沒人用了'), af: T(256, 82, '搬之後'),
     MSP: { shape: 'box', x: 160, y: 30, w: 100, h: 40, label: 'MSP', sub: '給中斷用' },
     PSP: { shape: 'box', x: 330, y: 30, w: 100, h: 40, label: 'PSP', sub: '正在用', tone: 'accent' },
     prog: { shape: 'box', x: 290, y: 142, w: 150, h: 44, label: '開機程式的資料', tone: 'accent' },
   },
-  edges: { old: { from: 'MSP', to: 'M', label: '搬之前', dashed: true }, 'MSP-I': { from: 'MSP', to: 'I', label: '搬之後' }, 'PSP-I': { from: 'PSP', to: 'I' } }, hot: ['MSP-I'] };
+  edges: { old: { from: 'MSP', to: 'M', label: '搬之前', dashed: true }, 'MSP-I': { from: 'MSP', to: 'I' }, 'PSP-I': { from: 'PSP', to: 'I' } }, hot: ['MSP-I'] };
 
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，CPU 從向量表拿到 MSP 和 <code>z_arm_reset</code>，用 BASEPRI=0x20 架好擋中斷的門檻，' +

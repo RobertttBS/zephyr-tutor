@@ -21,7 +21,7 @@ const MID = { type: 'timeline', id: 'mid', title: 'handler 在 k_work_submit 返
 const bar = (x, y, w, tone, label) => ({ shape: 'bar', x, y, w, h: 28, tone, ...(label ? { label } : {}) });
 const WHEN = { type: 'anim', id: 'when', title: 'ISR 只負責交出去，等它結束、換人之後才開始做',
   alt: 'idle 被計時器 ISR 打斷。ISR 把 lab_work 放進 pending 後結束，PendSV 把 idle 換成 sysworkq，sysworkq 取出 lab_work 執行 handler', width: 390, height: 256,
-  legend: 'B10 的一次送出。「掛號」是設 pending 位元（第 4 回）。橫軸是時間，不按比例；順序由 GDB 的停點確認，沒有量時間。',
+  legend: 'B10 的一次送出。最下面一列是工作佇列的 pending 串列；「掛號」是記下 PendSV 要跑（第 4 回），兩件事不同。橫軸是時間，不按比例；順序由 GDB 的停點確認，沒有量時間。',
   items: {
     now: { shape: 'vline', x: 116, y: 134, h: 220 }, nowT: T(116, 14, '現在', SM),
     m1: T(4, 48, '計時器 ISR', { ...L, ...SM }), m2: T(4, 94, 'PendSV', { ...L, ...SM }), m3: T(4, 140, 'sysworkq', { ...L, ...SM }), m4: T(4, 186, 'idle', { ...L, ...SM }), m5: T(4, 232, 'pending', { ...L, ...SM }),

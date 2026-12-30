@@ -71,3 +71,4 @@ build：`B11`（`build-ipc`，本 repo 的 `apps/ipc`）。重跑：`PORT=24800 
 - 第 5 回 `life`（anim，取代同名表）：睡著時放開鎖，main 才改得了旗標；醒來先拿回鎖，再檢查。讀過 `z_impl_k_condvar_wait`、`z_impl_k_condvar_broadcast`、`cv_waiter`、`ipc_condvar_demo`。先後依範例和原始碼。
 - 第 5 回 `gap`（timeline，取代同名表）：mutex 先放開，condvar_lock 撐到換人，所以通知的人進不來。讀過 `z_impl_k_condvar_wait`、`z_pend_curr`、`resched`。先後依原始碼，沒有量。
 - 第 5 回 `early`（timeline，取代同名表）：沒人等時，give 留下 count，signal 什麼都不留。讀過 `z_impl_k_condvar_signal`、`z_impl_k_sem_give`。condvar 那半是範例輸出，semaphore 那半依原始碼。
+- 審查（第 1–5 回）：P1 0 個、P2 8 個，已修。未確認：`to` 的 ② 到 ③ 實際多長、semaphore 改呼叫 give 的第 6、7 步，都只依原始碼。

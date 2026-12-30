@@ -7,7 +7,7 @@ const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
 const GIVE = { type: 'anim', id: 'give', title: '沒人等就放桌上，有人等就直接交給他',
   alt: '桌上有兩個位子。main 給三次，前兩個放上桌，第三個放不下而丟掉。後來名額拿完，t_mid 在排隊，main 再給一個，名額直接交給 t_mid，count 一直是 0',
   width: 390, height: 316,
-  legend: '前 5 步和範例相同。範例最後呼叫的是 reset，第 6、7 步是「如果改成 give」，順序依原始碼。',
+  legend: '前 5 步和範例相同。範例最後呼叫的是 reset，第 6、7 步是「如果改成 give」，順序依原始碼。main 沒有畫進 ready queue。',
   items: {
     sem: { shape: 'box', x: 100, y: 88, w: 184, h: 116 }, semt: T(10, 16, '桌上的名額', LS),
     s1: { shape: 'box', x: 58, y: 72, w: 72, h: 56, tone: 'mute' }, s2: { shape: 'box', x: 142, y: 72, w: 72, h: 56, tone: 'mute' },

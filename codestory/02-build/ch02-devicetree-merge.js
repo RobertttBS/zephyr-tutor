@@ -68,7 +68,7 @@ const CELLS = (() => {
   return { type: 'tree', id: 'cells', title: '數字的意思，寫在別的節點上',
     alt: 'UART0 的 reg 兩格由父節點 /soc 說明是位址和大小；interrupts 兩格由中斷控制器 NVIC 說明是 irq 和 priority',
     width: 390, height: 254,
-    legend: '實線箭頭是「誰決定這一格的意思」。虛線是 /soc 的 interrupt-parent，指出中斷控制器是誰。每一格是 4 個位元組。',
+    legend: '藍色是 reg，橘色是 interrupts；實線箭頭是「誰決定這一格的意思」。虛線是 /soc 的 interrupt-parent，指出中斷控制器是誰。每一格是 4 個位元組。',
     items: {
       soc: { shape: 'box', x: 84, y: 34, w: 152, h: 52, label: '父節點 /soc', sub: '位址 1 格、大小 1 格', tone: 'accent' },
       nvic: { shape: 'box', x: 316, y: 34, w: 132, h: 52, label: '中斷控制器', sub: 'irq、priority', tone: 'warn' },
@@ -80,7 +80,7 @@ const CELLS = (() => {
       uT: T(195, 232, 'UART0 自己只寫了這 4 個數字'),
     },
     edges: { 'soc-a': { from: 'soc', to: 'a' }, 'soc-s': { from: 'soc', to: 's' }, 'nvic-i': { from: 'nvic', to: 'i' }, 'nvic-p': { from: 'nvic', to: 'p' },
-      'soc-nvic': { from: 'soc', to: 'nvic', label: '中斷找它', dashed: true } },
+      'soc-nvic': { from: 'soc', to: 'nvic', label: '指向', dashed: true } },
     hot: [] };
 })();
 

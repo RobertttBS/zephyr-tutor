@@ -44,7 +44,7 @@ const RR = { type: 'anim', id: 'rr', title: '沒有人讓出 CPU，時間片到�
     { say: '20 ms 到了。SysTick 中斷插進來，先記下「時間片用完了」。', line: 0, hot: ['fl', 'now'],
       set: { now: { x: 174 }, a1: { w: 96, label: '跑' }, bw: { w: 96, label: '等' }, fl: { label: 'slice_expired = 1' } } },
     { say: '同一次中斷的最後，把 spin_a 從排頭移到隊尾。spin_b 變成排頭。', line: 1, hot: ['sa', 'sb'], set: { sa: { x: 206 }, sb: { x: 76 } } },
-    { say: '接著重選，排頭是 spin_b，cache 換成它。計時器替它重新設 2 個 tick，記號清成 0。', line: 1, hot: ['ca', 'fl'], set: { ca: { label: 'cache = spin_b' }, fl: { label: 'slice_expired = 0' } } },
+    { say: '接著重選，排頭是 spin_b。替它重新計時 2 個 tick，記號清成 0，再把 cache 換成它。', line: 1, hot: ['ca', 'fl'], set: { ca: { label: 'cache = spin_b' }, fl: { label: 'slice_expired = 0' } } },
     { say: '中斷返回時真的換人。spin_b 跑滿 20 ms，換 spin_a 在後面等。', show: ['b1', 'aw'], hot: ['b1'], set: { now: { x: 270 }, sb: { tone: 'accent' }, sa: { tone: 'warn' } } },
     { say: '又到期了，同樣的事再做一次：spin_b 移到隊尾，spin_a 回到排頭。', line: 1, hot: ['sa', 'sb', 'ca'], set: { sa: { x: 76 }, sb: { x: 206 }, ca: { label: 'cache = spin_a' } } },
     { say: 'spin_a 再跑 20 ms。只要兩個都還想跑，就一直這樣輪流。', show: ['a2', 'bz'], hot: ['a2'], set: { now: { x: 366 }, sa: { tone: 'accent' }, sb: { tone: 'warn' } } },
@@ -56,11 +56,11 @@ const RUN = { type: 'timeline', id: 'run', title: 'main 結束之後，誰接誰
   items: {
     lm: T(4, 24, 'main', S14), lb: T(4, 66, 'thread_b', S14), la: T(4, 108, 'thread_a', S14), li: T(4, 150, 'idle', S14), lq: T(4, 212, '最好的格號', S14),
     m1: bar(80, 126, 24, 'accent', '跑'), m2: bar(126, 386, 24, 'mute', '已結束'),
-    b1: bar(80, 126, 66, 'warn', '排隊'), b2: bar(126, 152, 66, 'accent'), b3: bar(152, 312, 66, 'mute', '等 semaphore'), b4: bar(312, 328, 66, 'warn'), b5: bar(328, 386, 66, 'accent', '跑'),
-    a0: bar(80, 104, 108, 'mute'), a1: bar(104, 152, 108, 'warn', '排隊'), a2: bar(152, 232, 108, 'accent', '跑 100 ms'), a3: bar(232, 312, 108, 'mute', '睡 500 ms'), a4: bar(312, 328, 108, 'accent'), a5: bar(328, 386, 108, 'mute', '等'),
-    i1: bar(232, 312, 150, 'accent', '跑'),
-    g1: bar(88, 126, 212, 'plain', '16'), g2: bar(126, 232, 212, 'plain', '23'), g3: bar(232, 312, 212, 'plain', '31'), g4: bar(312, 386, 212, 'plain', '23'),
-    x1: T(108, 240, 'main', { size: 14 }), x2: T(180, 240, 'b、a', { size: 14 }), x3: T(272, 240, '空', { size: 14 }), x4: T(350, 240, 'a、b', { size: 14 }),
+    b1: bar(80, 126, 66, 'warn', '排隊'), b2: bar(126, 156, 66, 'accent', '跑'), b3: bar(156, 316, 66, 'mute', '等 semaphore'), b4: bar(316, 342, 66, 'warn', '排'), b5: bar(342, 386, 66, 'accent', '跑'),
+    a0: bar(80, 104, 108, 'mute'), a1: bar(104, 156, 108, 'warn', '排隊'), a2: bar(156, 234, 108, 'accent', '跑 100 ms'), a3: bar(234, 310, 108, 'mute', '睡 500 ms'), a4: bar(310, 342, 108, 'accent', '跑'), a5: bar(342, 386, 108, 'mute', '等'),
+    i1: bar(234, 310, 150, 'accent', '跑'),
+    g1: bar(80, 126, 212, 'plain', '16'), g2: bar(126, 234, 212, 'plain', '23'), g3: bar(234, 310, 212, 'plain', '31'), g4: bar(310, 386, 212, 'plain', '23'),
+    x1: T(103, 240, 'main', { size: 14 }), x2: T(180, 240, 'b、a', { size: 14 }), x3: T(272, 240, '空', { size: 14 }), x4: T(350, 240, 'a、b', { size: 14 }),
   }, edges: {} };
 
 P.chapter({ series: __dirname + '/series.json', n: 6 })

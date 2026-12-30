@@ -8,7 +8,7 @@ const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
 const INV = { type: 'timeline', id: 'inv', title: 'mid 沒碰鎖，卻讓 high 多等 100 ms',
   alt: 'low 先拿著鎖跑 20 毫秒。high 來要鎖，睡著。mid 接著跑 100 毫秒，這段時間 low 拿著鎖卻排不到 CPU。mid 跑完，low 再跑 30 毫秒才放鎖，high 一共等了 130 毫秒',
   width: 390, height: 252,
-  legend: '長度按比例。130 ms 是 QEMU 帶 -icount 時的實測，low 先跑的 20 ms 是用 50 − 30 推出來的。main 只跑一下，圖中省略。',
+  legend: '長度按比例，只有 high 最後那一小格是示意，實際更短。130 ms 是 QEMU 帶 -icount 時的實測，low 先跑的 20 ms 是用 50 − 30 推出來的。main 只跑一下，圖中省略。',
   items: {
     v1: { shape: 'vline', x: 104, y: 124, h: 184, tone: 'mute' }, v2: { shape: 'vline', x: 304, y: 124, h: 184, tone: 'mute' }, v3: { shape: 'vline', x: 364, y: 124, h: 184, tone: 'mute' },
     t1: T(104, 18, 'high 要鎖', SM), t2: T(284, 18, 'mid 做完', SM), t3: T(384, 18, '放鎖', { size: 14, anchor: 'end' }),
@@ -44,7 +44,7 @@ const BOOST = { type: 'anim', id: 'boost', title: '把 low 搬到 mid 前面，�
 const PIT = { type: 'timeline', id: 'pit', title: '換成 mutex：mid 排到後面，high 只等 30 ms',
   alt: 'low 先跑 20 毫秒。high 要鎖時，low 升到 4，接著再跑 30 毫秒就放鎖。high 只等 30 毫秒。mid 之後才跑 100 毫秒。最下面一條是用 semaphore 時 high 等的 130 毫秒',
   width: 390, height: 258,
-  legend: '和前面 semaphore 那張同一把尺，長度按比例。30 ms 和 130 ms 是 QEMU 帶 -icount 時的實測，main 省略。',
+  legend: '和前面 semaphore 那張同一把尺；high 拿到鎖後那一小格是示意，實際更短。30 ms 和 130 ms 是 QEMU 帶 -icount 時的實測，main 省略。',
   items: {
     v1: { shape: 'vline', x: 104, y: 101, h: 138, tone: 'mute' }, v2: { shape: 'vline', x: 164, y: 101, h: 138, tone: 'mute' },
     t1: T(84, 18, 'high 要鎖', SM), t2: T(164, 18, '放鎖', SM),

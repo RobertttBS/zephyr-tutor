@@ -56,7 +56,7 @@ const WALK = (() => {
     hidden: ['e-q2', 'e-q3', 'e-q5', 'e-q6', 's-q5', 's-q6'],
     steps: [
       { say: '先呼叫 EARLY。這一級是空的，起點和終點是同一格，條件一開始就不成立，一圈都不跑。', line: 1, hot: ['entry', 'stop'] },
-      { say: '再呼叫 PRE_KERNEL_1。終點換成 levels[2]，也就是下一級的第一格。', line: 0, hide: ['s-q0'], show: ['s-q5'], hot: ['stop', 's-q5'],
+      { say: '再呼叫 PRE_KERNEL_1。entry 從 levels[1] 開始；終點換成 levels[2]，也就是下一級的第一格。', line: 1, hide: ['s-q0'], show: ['s-q5'], hot: ['stop', 's-q5'],
         set: { call: { label: 'z_sys_init_run_level(PRE_KERNEL_1)' }, entry: { sub: 'levels[1]' }, stop: { y: 292, sub: 'levels[2]' } } },
       { say: 'UART0 這格的 dev 不是 NULL，它是裝置，所以呼叫 do_device_init。', line: 3, set: { q0: { tone: 'accent' } }, hot: ['q0'] },
       { say: 'entry 一次往下一格。UART1、UART2 也是裝置，做法一樣。', line: 3, hide: ['e-q0'], show: ['e-q2'], hot: ['q1', 'q2'],

@@ -97,7 +97,7 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
      { cite: [CPU, '#define _SCS_ICSR_UNPENDSV  (1 << 27)'] })
   .p(`同樣是中斷插隊時掛的號，為什麼一筆要擦掉、一筆要留下？看下圖兩次插隊時 ${r('clr-c1', '<code>current</code>')} 是誰：`)
   .fig(CLR)
-  .p('寫 PENDSVCLR 的時候，<code>current</code> 已經是 idle，① 要的換人這次已經在做，所以擦掉。② 的中斷看到新的 <code>current</code>（idle）而掛號，這筆會保留，PendSV 結束後再跑一次。' +
+  .p('寫 PENDSVCLR 的時候，<code>current</code> 已經是 idle，① 要的換人這次已經在做，所以擦掉。② 的中斷看到新的 <code>current</code>（idle）而掛號，這筆會保留，PendSV 結束後再跑一次，換成新選出的執行緒。' +
      '<code>B1</code> 這次換人沒有中斷插隊：停在 <code>bx lr</code> 時 ICSR=<code>0x80e</code>，PENDSVSET=0。')
   .fig({
     type: 'struct', id: 'sel', name: '前 3 步之後的狀態',

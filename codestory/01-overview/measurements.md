@@ -41,3 +41,4 @@ Verification: `build.js codestory/01-overview` 5 頁 0 fail 0 warn；`code-walkt
 - 第 4 回 `boot`（anim，取代 `sched`）：看完會懂 thread_b 怎麼從 0x00、0x04 走到 0x80，再輪到 CPU。讀過 `z_init_static_threads`、`bg_thread_main`、`thread_schedule_new`、`z_impl_k_wakeup`、`should_queue_thread`。三個狀態值量過；鎖住、解鎖、main 結束後換人的順序由原始碼推出，沒有量時間。
 - 第 5 回 `gone`（timeline，取代同名表格）：看完會懂程式碼可能停在編譯、拉進 .o、丟棄這三關。依正文的 `nm`、`.map` 結果。
 - 第 5 回 `path`（timeline，取代同名 flow）：看完會懂造物件的事都在 `main()` 之前。依前四回的結論，沒有新的說法。
+- 審查：P1 0 個、P2 9 個，已修（`turn` 旁白和標示、`self` 重排成一張卡、4 張圖說補上沒量過的部分、`arr` 區段編號、題庫一句）。仍未確認：`turn` 第 4 步以後、`copy` 第 6、7 步、`self` 下半、`catch` 的 `k_sem_init` 那一列、`boot` 鎖住到換人的順序，都只讀過原始碼，沒有實跑。

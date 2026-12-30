@@ -7,7 +7,7 @@ const SM = { size: 14 }, LS = { anchor: 'start', size: 14 };
 const LV = { type: 'timeline', id: 'lv', title: '內層解開，外層還鎖著；兩層都解，鎖才換人',
   alt: 'main 鎖兩次，lock_count 從 1 變 2。第一次 unlock 回到 1，鎖還是 main 的，t_mid 繼續等。第二次 unlock 才把鎖交給 t_mid，lock_count 是 1',
   width: 390, height: 262,
-  legend: '橫軸是時間，不按比例。owner 和 lock_count 是 GDB 讀到的值。',
+  legend: '橫軸是時間，不按比例。owner 和 lock_count 是 GDB 讀到的值，只有第一格的 1 是依原始碼。',
   items: {
     v1: { shape: 'vline', x: 98, y: 144, h: 220, tone: 'mute' }, v2: { shape: 'vline', x: 160, y: 144, h: 220, tone: 'mute' }, v3: { shape: 'vline', x: 236, y: 144, h: 220, tone: 'mute' }, v4: { shape: 'vline', x: 312, y: 144, h: 220, tone: 'mute' },
     t1: T(98, 16, 'lock', SM), t2: T(160, 16, 'lock', SM), t3: T(236, 16, 'unlock', SM), t4: T(312, 16, 'unlock', SM),
@@ -20,7 +20,7 @@ const LV = { type: 'timeline', id: 'lv', title: '內層解開，外層還鎖著�
 const HAND = { type: 'anim', id: 'hand', title: '人還沒醒，鎖已經是他的',
   alt: 'main 解開最後一層：先把 t_mid 從 wait_q 取出，再把 owner 改成 t_mid，然後才放進 ready queue。假設 X 這時來搶，看到有主人，只能排隊',
   width: 390, height: 330,
-  legend: '第 5 步的 X 是假設的，範例裡沒有。先後依原始碼，沒有量時間。',
+  legend: '第 5、6 步的 X 是假設的，範例裡沒有。先後依原始碼，沒有量時間。main 沒有畫進 ready queue。',
   items: {
     mx: { shape: 'box', x: 195, y: 72, w: 374, h: 88 }, mxt: T(10, 16, 'own_mutex', LS),
     own: { shape: 'box', x: 110, y: 72, w: 150, h: 50, label: 'main', sub: 'owner', tone: 'accent' }, cnt: { shape: 'box', x: 290, y: 72, w: 130, h: 50, label: '1', sub: 'lock_count' },
@@ -35,7 +35,8 @@ const HAND = { type: 'anim', id: 'hand', title: '人還沒醒，鎖已經是他�
     { say: '接著把主人換成 t_mid。它還沒醒，鎖已經是它的。lock_count 維持 1。', set: { own: { label: 't_mid' } }, hot: ['own'] },
     { say: '最後才把 t_mid 放進 ready queue，等著輪到它跑。', set: { mid: { x: 293, y: 194, sub: '能跑，還沒跑', tone: 'ok' } }, hot: ['mid'] },
     { say: '假設 X 搶在 t_mid 之前跑來上鎖。它看到鎖有主人，只能去排隊。', show: ['X', 'e'], hot: ['X'] },
-    { say: '輪到 t_mid 跑。k_mutex_lock 回傳 0，鎖早就是它的，直接往下做。', hide: ['e'], set: { X: { y: 194, sub: '睡著', tone: 'warn' }, mid: { sub: '正在跑' } }, hot: ['mid', 'own'] },
+    { say: 'X 睡進 wait_q。主人還是 t_mid，沒有被搶走。', hide: ['e'], set: { X: { y: 194, sub: '睡著', tone: 'warn' } }, hot: ['X'] },
+    { say: '輪到 t_mid 跑。k_mutex_lock 回傳 0，鎖早就是它的，直接往下做。', set: { mid: { sub: '正在跑' } }, hot: ['mid'] },
   ] };
 
 chapter(2)
@@ -99,7 +100,7 @@ chapter(2)
       t: { has: 'new_owner = z_unpend_first_thread_locked(&mutex->wait_q);', refs: ['hand-mid'] },
       o: { has: 'mutex->owner = new_owner;', refs: ['hand-own'] },
       r: { has: 'z_sched_ready_locked(new_owner);', refs: ['hand-rq'] },
-      z: { has: 'mutex->lock_count = 0U;', refs: ['hand-cnt'] },
+      z: { has: 'mutex->lock_count = 0U;' },
     } })
   .p(`做法是<b>先換主人、再叫醒</b>。${r('hand-mid', '取出排頭')}後立刻把 ${r('hand-own', '<code>owner</code> 寫成他')}，再${r('hand-rq', '放回 ready queue')}。他醒來時鎖已經是他的，不用再搶。<code>lock_count</code> 沒有歸零，保持 1。`)
   .p('範例的等待者是 t_mid。注意 owner 換人的時候，t_mid 醒了沒有：')

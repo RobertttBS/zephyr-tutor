@@ -48,3 +48,5 @@ Verification: code-walkthrough build.js：3 頁 ok；overview、ctz、intro 各�
 - 第 6 回 `edge`（timeline，新增）：為什麼實際是 2 到 3 個 tick。讀過 `slice_reset`、`z_add_timeout`、`sys_clock_announce_locked`。到期的位置依原始碼算出，沒有量；「半個 tick」是舉例。
 - 第 6 回 `rr`（anim，取代 memory `rot`）：到期時先動隊伍、再改 cache，中斷返回才換人。讀過 `slice_timeout`、`z_time_slice`、`move_current_to_end_of_prio_q`、`z_priq_mq_yield`、`update_cache`、`slice_reset`、`z_arm_exc_exit`。`B10` 兩個都跑得到是實測；20、40、60 ms 依原始碼推出，沒有量。原本 `rot` 的 `B7` 前後順序移到圖後正文。
 - 第 6 回 `run`（timeline，新增）：main、thread_b、thread_a、idle 誰接誰，對照最好的格號。讀過 `samples/synchronization/src/main.c`、`z_impl_k_sem_take`、`z_impl_k_sem_give`、`add_to_waitq_locked`、`unready_thread`。main → thread_b → thread_a → idle 是實測；thread_a 睡醒之後的順序依原始碼。長度不按比例。
+
+審查：P1 0 個、P2 5 個，已修；另改 1 處正文（第 3 回：紅黑樹的步數上限）。QEMU 沒有重跑，圖上寫「依原始碼」的順序仍未實測。

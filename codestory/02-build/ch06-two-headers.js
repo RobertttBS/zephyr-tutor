@@ -193,7 +193,7 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
   .p(`<code>dev</code> 是 <code>0x2124</code>，${r('e-cfg', '<code>dev-&gt;config</code>')} 是第 3 回那 8 個位元組 <code>uart_stellaris_dev_cfg_0</code>（<code>0x22c0</code>），<code>config-&gt;uart</code> 就是 <code>0x4000c000</code>。` +
      `<code>struct _uart</code> 的第一個欄位是資料暫存器 <code>dr</code>，偏移 0，所以 ${r('e-dr', '寫 <code>dr</code>')} 就是寫 <code>0x4000c000</code>。這個位址後面不是記憶體，是 UART0 的硬體：CPU 往這裡寫一個數，UART0 就把它當成一個字元送出去。從 <code>dev</code> 出發，要跟著兩個指標走：`)
   .fig(HOP)
-  .p('兩次讀取、一次寫入，中間沒有搜尋。編譯後只有 7 條指令，圖上的 ①②③ 就是其中的 <code>1d90</code>、<code>1d92</code>、<code>1d9a</code>：')
+  .p('讀兩次就找到硬體，沒有搜尋。編譯後只有 7 條指令，圖上的 ①②③ 就是其中的 <code>1d90</code>、<code>1d92</code>、<code>1d9a</code>；②和③之間有三條在等 UART0 把前面的字送完，圖上沒有畫：')
   .fig({
     type: 'table', id: 'asm',
     cols: ['位址', '指令', '在做什麼', 'GDB 讀到'],

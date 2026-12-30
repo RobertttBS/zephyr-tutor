@@ -11,20 +11,21 @@ const GCC = 'zephyr/include/zephyr/toolchain/gcc.h';
 const MAIN = 'zephyr/samples/synchronization/src/main.c';
 
 const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
-const SELF = { type: 'tree', id: 'self', title: '指回自己，就代表沒有人在排隊', alt: '上半：空的等待佇列，head 和 tail 都指回 wait_q 自己。下半：thread_a 在等，head 和 tail 都改指 thread_a', width: 390, height: 330,
-  legend: 'wait_q 是 semaphore 的第一個欄位，所以它的位址就是 thread_a_sem 的位址。thread_a 指回 wait_q 的箭頭省略。',
+const card = (n, y) => ({
+  ['c' + n]: { shape: 'box', x: 195, y, w: 300, h: 124 },
+  ['q' + n]: { shape: 'box', x: 195, y: y - 36, w: 280, h: 36, label: 'wait_q（0x20000040）', tone: 'accent' },
+  ['h' + n]: { shape: 'box', x: 120, y: y + 34, w: 130, h: 40, label: 'head' }, ['l' + n]: { shape: 'box', x: 270, y: y + 34, w: 130, h: 40, label: 'tail' } });
+const SELF = { type: 'tree', id: 'self', title: '指回自己，就代表沒有人在排隊', alt: '上半：空的等待佇列，裡面的 head 和 tail 都指回 wait_q 自己。下半：thread_a 在等，head 和 tail 都改指外面的 thread_a', width: 390, height: 422,
+  legend: '藍色那格是 wait_q 的名字和位址，不是欄位；欄位只有 head 和 tail。thread_a 指回 wait_q 的箭頭省略。下半依原始碼畫，沒有量。',
   items: {
-    t1: T(8, 18, '沒有人等（K_SEM_DEFINE 給的初值）', L),
-    q1: { shape: 'box', x: 290, y: 87, w: 180, h: 56, label: 'wait_q 自己', sub: '0x20000040', tone: 'accent' },
-    h1: { shape: 'box', x: 66, y: 60, w: 100, h: 36, label: 'head' }, l1: { shape: 'box', x: 66, y: 114, w: 100, h: 36, label: 'tail' },
-    t2: T(8, 180, '有一個執行緒在等', L),
-    q2: { shape: 'box', x: 290, y: 249, w: 180, h: 56, label: 'thread_a', sub: '在等', tone: 'warn' },
-    h2: { shape: 'box', x: 66, y: 222, w: 100, h: 36, label: 'head' }, l2: { shape: 'box', x: 66, y: 276, w: 100, h: 36, label: 'tail' },
+    t1: T(8, 18, '沒有人等（K_SEM_DEFINE 給的初值）', L), ...card(1, 98),
+    t2: T(8, 194, '有一個執行緒在等', L), ...card(2, 274),
+    who: { shape: 'box', x: 195, y: 390, w: 180, h: 48, label: 'thread_a', sub: '在等', tone: 'warn' },
   },
-  edges: { 'h1-q1': { from: 'h1', to: 'q1' }, 'l1-q1': { from: 'l1', to: 'q1' }, 'h2-q2': { from: 'h2', to: 'q2' }, 'l2-q2': { from: 'l2', to: 'q2' } }, hot: ['q1'] };
+  edges: { 'h1-q1': { from: 'h1', to: 'q1' }, 'l1-q1': { from: 'l1', to: 'q1' }, 'h2-who': { from: 'h2', to: 'who' }, 'l2-who': { from: 'l2', to: 'who' } } };
 const g=(p,y)=>({[p+1]:{shape:'vline',x:102,y,h:46,tone:'mute'},[p+2]:{shape:'vline',x:195,y,h:46,tone:'mute'},[p+3]:{shape:'vline',x:288,y,h:46,tone:'mute'}});
 const CATCH = { type: 'timeline', id: 'catch', title: '寫錯的初值，越早被擋下越好', alt: '同一個錯：初值 2、上限 1。用 K_SEM_DEFINE 在編譯時就停下。用 k_sem_init 要一路走到執行才回傳錯誤', width: 390, height: 210,
-  legend: '同一個錯：初值 2、上限 1。長度不按比例。',
+  legend: '同一個錯：初值 2、上限 1。長度不按比例。k_sem_init 那一列依原始碼，沒有實跑。',
   items: {
     s1: T(55, 18, '① 編譯'), s2: T(148, 18, '② 連結'), s3: T(241, 18, '③ 燒錄'), s4: T(336, 18, '④ 執行'),
     ...g('g', 88), ...g('h', 176),
@@ -74,7 +75,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
      { cite: [KS, '#define Z_WAIT_Q_INIT(wait_q) { SYS_DLIST_STATIC_INIT(&(wait_q)->waitq) }'] })
   .p('為什麼「指向自己」就是空的？先看下圖：上半沒有人等，下半有一個人在等，比較箭頭指到哪裡。')
   .fig(SELF)
-  .p('沒有人排隊時，箭頭繞一圈又回到 <code>wait_q</code>，所以核心看到它指向自己，就知道是空的。這個位址加上兩個 1，就是整個 semaphore 的初值：')
+  .p('沒有人排隊時，兩個箭頭都回到 <code>wait_q</code> 自己，所以核心看到它指向自己，就知道是空的。有人排隊，箭頭才會指到外面。這個位址加上兩個 1，就是整個 semaphore 的初值：')
   .fig({
     type: 'struct', id: 'sem', name: 'thread_a_sem 連結後的初值（K_SEM_DEFINE(thread_a_sem, 1, 1)）',
     fields: [
@@ -171,7 +172,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
      '<br>中間那層 <code>STRUCT_SECTION_ITERABLE_ALTERNATE</code> 存在，是為了讓「型別」和「區段名」可以不同：例如把另一種大小相同的結構也放進 <code>k_sem</code> 的區段。<code>K_SEM_DEFINE</code> 兩者都填 <code>k_sem</code>。',
      { kind: 'deep' })
   .conclude('K_SEM_DEFINE 最後把 thread_a_sem 放進 main.c.obj 裡一個專屬的 16 B 區段 ._k_sem.static.thread_a_sem_，thread_b_sem 也各有一個。',
-    { proof: '<code>arm-zephyr-eabi-objdump -h app/libapp.a</code>：<code>._k_sem.static.thread_b_sem_</code> 大小 <code>0x10</code>（第 18 個區段）、<code>._k_sem.static.thread_a_sem_</code> 大小 <code>0x10</code>（第 19 個），對齊 <code>2**2</code>' })
+    { proof: '<code>arm-zephyr-eabi-objdump -h app/libapp.a</code>：<code>._k_sem.static.thread_b_sem_</code> 大小 <code>0x10</code>（區段編號 18）、<code>._k_sem.static.thread_a_sem_</code> 大小 <code>0x10</code>（編號 19），對齊 <code>2**2</code>' })
 
   .verify('<p>對照本回的 done：</p><ol>' +
     '<li><b>帶初值的全域變數</b>：<code>gcc -E</code> 展開 <code>main.c</code>，<code>K_SEM_DEFINE(thread_a_sem, 1, 1)</code> 變成 <code>struct k_sem thread_a_sem __attribute__((section(…))) = { .wait_q = …, .count = (1), .limit = (1) };</code>。</li>' +

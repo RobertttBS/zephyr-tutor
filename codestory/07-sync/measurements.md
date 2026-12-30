@@ -33,4 +33,6 @@ build：`B10`（`build-lab`，本 repo 的 `apps/lab`）。全部可以重跑：
 - 第 5 回 `hand`（timeline，取代表 `enter`）：看懂自己先解鎖會露出空檔，把鎖交給 `z_pend_curr` 就不會。讀過 `z_impl_k_sem_take`、`z_pend_curr`；上半是假設的錯誤寫法，順序依原始碼。
 - 第 5 回 `exc`（anim，取代表 `exc`）：看懂中斷打開時，high 已經在隊伍裡。讀過 `z_pend_curr`、`pend_locked`、`arch_swap`；第一個例外是 15、第二個是 14、當時的狀態和排頭是 GDB 值，SysTick 是手動掛起的，它沒有 give。
 - 第 6 回 `run`（timeline，新增）：看懂被叫醒只是能跑，要等 main 讓出 CPU 才輪到。讀過 `reschedule`、`need_swap`、`lab_wait_queue`；先後來自 `order=HL` 和第一次 give 時 `cache is main=1`，沒有量時間。
-- 第 6 回 `to`（anim，取代表 `to`）：看懂兩條路都回到 ready queue，只有 give 會把 -11 改成 0。讀過 `z_sched_wake`、`z_unpend_first_thread_locked`、`z_thread_timeout`、`z_sched_wake_thread_locked`、`arch_swap`；回傳值是 GDB 值，兩次等待先後發生，畫在一起只是為了比較。
+- 第 6 回 `to`（anim，取代表 `to`）：看懂兩條路都回到 ready queue，只有 give 會把 -11 改成 0。讀過 `z_sched_wake`、`z_unpend_first_thread_locked`、`z_thread_timeout`、`z_sched_wake_thread_locked`、`arch_swap`；回傳值是 GDB 值，兩次等待先後發生，畫在一起只是為了比較，離開隊伍和放回 ready queue 的先後依原始碼。
+
+審查：P1 1 個、P2 5 個，已修。仍未確認：無新增，沒有實測的部分見上面各行和「只依原始碼、沒有實測的部分」。

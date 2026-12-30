@@ -14,7 +14,7 @@ const KCF = 'zephyr/cmake/modules/kconfig.cmake';
 
 // ── 圖 ──
 const RERUN = { type: 'anim', id: 'rerun', title: '改了哪個檔，要從哪一步重做',
-  alt: '第一次 build 先由 CMake 設定再由 Ninja 編譯；改 main.c 只重編一個檔；改 prj.conf 時 Ninja 先叫 CMake 重跑設定',
+  alt: '第一次 build 先由 CMake 設定再由 Ninja 編譯；改 main.c 時你的檔案只重編這一個；改 prj.conf 時 Ninja 先叫 CMake 重跑設定',
   width: 390, height: 330,
   legend: '藍色是正在執行，綠色是最新的，橘色是過期、要重做，虛線框是還不存在，或這次跳過。這裡的 west build 沒有加 -p always 或其他參數。順序依原始碼和 build.ninja，沒有量時間。',
   items: {
@@ -41,13 +41,13 @@ const RERUN = { type: 'anim', id: 'rerun', title: '改了哪個檔，要從哪�
       hide: ['west-cm', 'cm-bn'], show: ['west-nj', 'bn-nj', 'nj-elf'], set: { cm: { tone: 'plain' }, nj: { tone: 'accent' }, elf: { tone: 'ok', sub: '最新' } } },
     { say: '你改了 main.c，再執行 west build。build 目錄已經設定過，west 跳過 CMake，直接叫 Ninja。', hot: ['mc', 'west'],
       hide: ['bn-nj', 'nj-elf'], set: { west: { tone: 'accent' }, cm: { tone: 'mute' }, nj: { tone: 'plain' }, mc: { tone: 'warn' }, elf: { tone: 'warn', sub: '過期' } } },
-    { say: 'Ninja 比對檔案時間，只有 main.c 比較新：重編這一個檔，再重新連結。', hot: ['nj', 'elf'],
+    { say: 'Ninja 比對檔案時間，只有 main.c 比較新：你的檔案只重編這一個，再重新連結。', hot: ['nj', 'elf'],
       show: ['nj-elf'], set: { west: { tone: 'plain' }, nj: { tone: 'accent' }, mc: { tone: 'plain' }, elf: { tone: 'ok', sub: '最新' } } },
     { say: '這次換成改 prj.conf。west 一樣跳過 CMake，直接叫 Ninja。', hot: ['prj', 'west'],
       hide: ['nj-elf'], set: { west: { tone: 'accent' }, nj: { tone: 'plain' }, prj: { tone: 'warn' }, bn: { tone: 'warn', sub: '過期' }, elf: { tone: 'warn', sub: '過期' } } },
     { say: 'prj.conf 是設定的輸入，build.ninja 裡記著這件事。所以 Ninja 自己先叫 CMake 重跑設定。', hot: ['cm', 'nj-cm'],
       hide: ['west-nj'], show: ['nj-cm', 'cm-bn'], set: { west: { tone: 'plain' }, cm: { tone: 'accent' }, prj: { tone: 'plain' }, bn: { tone: 'ok', sub: '建置的步驟' } } },
-    { say: '設定值真的變了，autoconf.h 就會變。B1 的每個 .o 都用到它，所以全部重編，再連結。', hot: ['nj', 'elf'],
+    { say: '設定值真的變了，autoconf.h（給 C 看的設定值）就會變。B1 的每個 .o 都用到它，所以全部重編，再連結。', hot: ['nj', 'elf'],
       hide: ['nj-cm', 'cm-bn'], show: ['nj-elf'], set: { cm: { tone: 'plain' }, nj: { tone: 'accent' }, elf: { tone: 'ok', sub: '最新' } } },
   ] };
 
@@ -133,7 +133,7 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   })
   .p('設定和建置是兩件事，所以「改了一個檔」不一定要從頭做。下圖連續執行三次 <code>west build</code>，看每次是誰在動：')
   .fig(RERUN)
-  .p('第三次最容易讓人意外：west 跳過了設定，設定卻還是重跑了，因為叫 CMake 的是 Ninja。<code>CMakeLists.txt</code>、DTS 檔、Kconfig 檔或片段改過時都是這樣。只要沒有加 <code>--cmake-only</code>，走哪條路最後都會到 <code>_run_build</code>。')
+  .p('第三次最容易讓人意外：west 跳過了設定，設定卻還是重跑了，因為叫 CMake 的是 Ninja。<code>CMakeLists.txt</code>、DTS 檔、Kconfig 檔或片段改過時都是這樣。（第二次的連結途中，Zephyr 還會自動產生並編譯一個 <code>isr_tables.c</code>，Ch6 再講，圖上沒有畫。）只要沒有加 <code>--cmake-only</code>，走哪條路最後都會到 <code>_run_build</code>。')
   .aside('<code>B1</code> 的建置指令有 <code>-p always</code>，所以 build 目錄已經存在時，west 會先執行 <code>cmake -P zephyr/cmake/pristine.cmake</code> 把它清空，再走「第一次」那條路。乾淨重建的判斷還有 <code>build.pristine=auto</code> 這個設定：換了板子或來源目錄時自動清空，<code>B1</code> 沒用到。',
      { kind: 'deep' })
   .conclude('west 用 run_cmake 決定要不要重跑 CMake 設定，再執行 cmake --build（加 --cmake-only 才不建置）；build 目錄已存在時，B1 的 -p always 讓它依序跑 pristine、設定、建置三條指令。',

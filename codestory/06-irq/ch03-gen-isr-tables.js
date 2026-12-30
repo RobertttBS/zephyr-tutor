@@ -11,7 +11,7 @@ const L = { anchor: 'start' }, SM = { size: 14 };
 const row = (y) => ({ y });
 const SAME = { type: 'tree', id: 'same', title: '只換表的內容，每樣東西的位址都不動',
   alt: '兩個 ELF 的位址排在一起。向量表、isr4、isr1、_isr_wrapper、ISR 表的位址完全相同，只有兩張表的內容不同', width: 390, height: 334,
-  legend: '位址是 B8 的 nm 讀值；中間省略很多函式，高度不按比例。藍色是內容換過的格子。',
+  legend: '位址是 B8 的 nm 讀值；向量表只畫外部中斷那一段（_irq_vector_table）。中間省略很多函式，高度不按比例。藍色是內容換過的格子。',
   items: {
     t0: T(166, 18, 'zephyr_pre0.elf', SM), t1: T(312, 18, 'zephyr.elf', SM),
     a1: T(4, 64, '0x40', { ...L, ...SM }), a2: T(4, 124, '0x124', { ...L, ...SM }), a3: T(4, 172, '0x218', { ...L, ...SM }), a4: T(4, 220, '0x10dc', { ...L, ...SM }), a5: T(4, 286, '0x2000003c', { ...L, ...SM }),

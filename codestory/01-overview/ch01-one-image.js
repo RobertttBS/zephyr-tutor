@@ -9,7 +9,7 @@ const SYS = 'build-sync/zephyr/include/generated/zephyr/syscalls/kernel.h';
 
 const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
 const CALLC = { type: 'tree', id: 'callc', title: '同一個實作，一條路直接到，一條路要過關', alt: '左邊是 B7：hello_loop 用一條 bl 直接跳到 z_impl_k_sem_take。右邊是開了使用者模式：使用者執行緒先用 svc 進核心，核心檢查參數，才到同一個 z_impl_k_sem_take', width: 390, height: 280,
-  legend: 'B7 走左邊。右邊是對照：要開 CONFIG_USERSPACE，而且由使用者執行緒來呼叫，才會走這條路（Ch10）。',
+  legend: 'B7 走左邊。右邊是對照，B7 沒有編譯：要開 CONFIG_USERSPACE，而且由使用者執行緒來呼叫，才會走這條路（Ch10）。',
   items: {
     h1: T(98, 18, 'B7', { tone: 'accent' }), h2: T(292, 18, '開了使用者模式'),
     bl: { shape: 'box', x: 98, y: 60, w: 160, h: 44, label: 'hello_loop', tone: 'accent' },
@@ -33,10 +33,10 @@ const TURN = { type: 'anim', id: 'turn', title: '我還你、你還我，兩個�
   steps: [
     { say: '起點：thread_a_sem 的計數是 1，thread_b_sem 是 0。兩個執行緒都還沒開始。', hot: ['ca', 'cb'] },
     { say: 'thread_b 先跑，去拿 thread_b_sem。計數是 0，拿不到，它停下來等。', line: 0, set: { b: { sub: '等待', tone: 'warn' } }, show: ['b-sb'], hot: ['b', 'b-sb'] },
-    { say: '換 thread_a，去拿 thread_a_sem。計數是 1，拿到了，計數減成 0，它繼續跑。', line: 0, set: { a: { sub: '正在跑', tone: 'accent' }, ca: { label: '計數 0' } }, show: ['a-sa'], hot: ['ca', 'a-sa'] },
-    { say: 'thread_a 印完字，還 thread_b_sem。有人在等，所以直接叫醒 thread_b。', line: 1, set: { b: { sub: '可以跑', tone: 'ok' } }, hide: ['a-sa', 'b-sb'], show: ['a-sb'], hot: ['b', 'a-sb'] },
+    { say: '換 thread_a，去拿 thread_a_sem。計數是 1，拿到了，計數減成 0，它繼續跑。', line: 0, set: { a: { sub: '正在跑', tone: 'accent' }, ca: { label: '計數 0' } }, show: ['a-sa'], hot: ['a', 'ca', 'a-sa'] },
+    { say: 'thread_a 印完字，還 thread_b_sem。有人在等，所以直接叫醒 thread_b，計數不加。', line: 1, set: { b: { sub: '可以跑', tone: 'ok' } }, hide: ['a-sa', 'b-sb'], show: ['a-sb'], hot: ['b', 'a-sb'] },
     { say: 'thread_a 回到迴圈開頭，再拿 thread_a_sem。計數是 0，這次換它等。', line: 0, set: { a: { sub: '等待', tone: 'warn' } }, hide: ['a-sb'], show: ['a-sa'], hot: ['a', 'a-sa'] },
-    { say: '輪到 thread_b。它印完字，還 thread_a_sem，叫醒 thread_a。', line: 1, set: { b: { sub: '正在跑', tone: 'accent' }, a: { sub: '可以跑', tone: 'ok' } }, hide: ['a-sa'], show: ['b-sa'], hot: ['a', 'b-sa'] },
+    { say: '輪到 thread_b。它印完字，還 thread_a_sem，叫醒 thread_a。', line: 1, set: { b: { sub: '正在跑', tone: 'accent' }, a: { sub: '可以跑', tone: 'ok' } }, hide: ['a-sa'], show: ['b-sa'], hot: ['a', 'b', 'b-sa'] },
     { say: 'thread_b 再拿 thread_b_sem，又要等，換 thread_a 跑。之後一直這樣輪流。', line: 0, set: { b: { sub: '等待', tone: 'warn' }, a: { sub: '正在跑', tone: 'accent' } }, hide: ['b-sa'], show: ['b-sb'], hot: ['a', 'b'] },
   ] };
 

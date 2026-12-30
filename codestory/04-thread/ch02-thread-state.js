@@ -28,10 +28,10 @@ const V = (x, y, h, tone) => ({ shape: 'vline', x, y, h, ...(tone ? { tone } : {
 
 const NM=['DUMMY','PENDING','SLEEPING','DEAD','SUSPENDED','ABORTING','SUSPENDING','QUEUED'];
 const xs={0:320,1:255,2:128,3:192,4:64};
-const TWO = {type:'anim',id:'two',title:'兩道鎖都解開，才會排進隊伍',
+const TWO = {type:'anim',id:'two',title:'兩個阻擋位元都清掉，才會排進隊伍',
  alt:'執行緒同時有 SLEEPING 和 SUSPENDED。睡覺時間到只清掉 SLEEPING，仍不能跑。解除暫停清掉 SUSPENDED 後，阻擋位元全是 0，才設 QUEUED 進隊伍',
  width:390,height:276,
- legend:'依原始碼推得，B1 沒有發生。順序依原始碼，沒有量時間。thread_state 的其他位元一直是 0，圖中省略。',
+ legend:'依原始碼推得，B1 沒有發生，也沒有量時間。程式碼節錄自 4 個函式，第 2、4 步改位元的那兩行沒有列出。thread_state 的其他位元一直是 0，圖中省略。',
  code:{cite:'zephyr/kernel/include/kthread.h',lines:['thread->base.thread_state |= _THREAD_SLEEPING;','thread->base.thread_state &= ~_THREAD_SLEEPING;','thread->base.thread_state &= ~_THREAD_SUSPENDED;','thread->base.thread_state |= _THREAD_QUEUED;']},
  items:{
   g1:B(134,84,252,112),g2:B(327,84,110,112),
@@ -54,7 +54,7 @@ const TWO = {type:'anim',id:'two',title:'兩道鎖都解開，才會排進隊伍
 const WHO = {type:'timeline',id:'who',title:'thread_state 不會告訴你誰正在跑',
  alt:'開機時 current 指向 _thread_dummy，之後是 main，最後是 idle。main 的狀態是 0x04、0x00、0x80、0x08，它在 0x08 時還跑了一小段。idle 的狀態是 0x04 然後一直是 0x00，正在跑時也沒有變',
  width:390,height:276,
- legend:'綠色是能跑，橘色是被擋住，藍色是正在用 CPU。長度不按比例。各個值是實測，先後順序依原始碼。',
+ legend:'綠色是能跑，橘色是被擋住，藍色是正在用 CPU。長度不按比例，先後順序依原始碼。值是實測；idle 開始跑之後沒有再量，依原始碼不會變。',
  items:{
   s1:V(220,118,164),s2:V(330,118,164),
   t1:T(220,20,'main 開始跑'),t2:T(330,20,'換人'),
@@ -222,7 +222,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
       wake:  { has: 'z_mark_thread_as_not_sleeping(thread);', refs: ['who-i1'] },
     },
   })
-  .p(`和 main 一樣，建立後是 SLEEPING，接著 ${r('who-i0', '清掉 SLEEPING')}。差別在於：這裡<b>沒有呼叫 <code>z_ready_thread</code></b>，所以 idle 永遠不會有 QUEUED 位元，從這裡開始，它的 <code>thread_state</code> 一直是 0。`)
+  .p(`和 main 一樣，建立後是 SLEEPING，接著 ${r('who-i1', '清掉 SLEEPING')}。差別在於：這裡<b>沒有呼叫 <code>z_ready_thread</code></b>，所以 idle 永遠不會有 QUEUED 位元，從這裡開始，它的 <code>thread_state</code> 一直是 0。`)
   .p('那 idle 怎麼被選上？<code>z_init_cpu</code> 把它記在 <code>_kernel.cpus[0].idle_thread</code>；選下一個執行緒的 <code>next_up</code> 最後一行是：佇列裡有就用佇列的，沒有就回傳 <code>idle_thread</code>。',
      { cite: [[INIT, '_kernel.cpus[id].idle_thread = &z_idle_threads[id];'], [SCH, 'return (thread != NULL) ? thread : _current_cpu->idle_thread;']] })
   .p(`優先級也不同：main 是 0，idle 是 15（<code>K_IDLE_PRIO</code>）。把兩者的狀態和「誰正在跑」對齊來看，注意${r('who-s2', '換人')}前後：`)

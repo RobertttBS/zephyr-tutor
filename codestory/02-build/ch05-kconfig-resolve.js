@@ -43,7 +43,7 @@ const PULL = (() => {
   return { type: 'anim', id: 'pull', title: '一個符號變了，會一路傳下去',
     alt: 'SERIAL 和 DT_HAS 是 y，UART_STELLARIS 因此是 y，再 select SERIAL_HAS_DRIVER，UART_CONSOLE 才成立。關掉 SERIAL 後三個依序變成 n',
     width: 390, height: 340,
-    legend: '綠色是 y，灰色虛線是 n，沒上色的是還沒算。沒標字的箭頭是依賴。順序是依賴的方向；kconfiglib 其實是問到誰才算誰。',
+    legend: '綠色是 y，灰色虛線是 n，沒上色的是還沒算；沒標字的箭頭是依賴。UART_CONSOLE 外層還有 if CONSOLE，一直是 y，沒有畫。順序是依賴的方向；kconfiglib 其實是問到誰才算誰。',
     items: {
       ser: B(62, 34, 112, 'SERIAL', 'y（defconfig）', 'ok'), dt: B(294, 34, 176, 'DT_HAS_…_UART', 'y（來自 DTS）', 'ok'),
       stl: B(268, 126, 176, 'UART_STELLARIS', '？', 'plain'), has: B(268, 218, 196, 'SERIAL_HAS_DRIVER', '？', 'plain'),
@@ -55,7 +55,7 @@ const PULL = (() => {
       { say: '先看已經有值的兩個：SERIAL 是板子 defconfig 寫的，DT_HAS 是讀 DTS 得到的，都是 y。', hot: ['ser', 'dt'] },
       { say: 'UART_STELLARIS 沒有人指派。兩個條件都是 y，所以 default y 生效。', hot: ['stl', 'ser-stl', 'dt-stl'], set: { stl: { tone: 'ok', sub: 'y（default）' } } },
       { say: '它 select 了 SERIAL_HAS_DRIVER。這個符號自己沒有預設值，是被拉成 y 的。', hot: ['has', 'stl-has'], set: { has: { tone: 'ok', sub: 'y（被 select）' } } },
-      { say: 'UART_CONSOLE 的兩個依賴都成立了，defconfig 寫的 y 才算數。', hot: ['con', 'has-con', 'ser-con'], set: { con: { tone: 'ok', sub: 'y（defconfig）' } } },
+      { say: '圖上 UART_CONSOLE 的兩個依賴都成立了，defconfig 寫的 y 才算數。', hot: ['con', 'has-con', 'ser-con'], set: { con: { tone: 'ok', sub: 'y（defconfig）' } } },
       { say: '現在做上一回的實驗：後面加一份片段，把 SERIAL 改成 n。', hot: ['ser'], set: { ser: { tone: 'mute', sub: 'n（片段）' } } },
       { say: 'UART_STELLARIS 的條件不成立，default y 不再生效，變成 n。', hot: ['stl', 'ser-stl'], set: { stl: { tone: 'mute', sub: 'n' } } },
       { say: 'select 的條件跟著不成立，沒有人拉 SERIAL_HAS_DRIVER，它也變成 n。', hot: ['has', 'stl-has'], set: { has: { tone: 'mute', sub: 'n' } } },

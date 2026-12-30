@@ -41,17 +41,17 @@ const OVF = {type:'anim',id:'ovf',title:'main 用太多堆疊，出錯的卻是 
   a1:T(268,28,'0x20001058',L),a2:T(268,198,'0x20000c58',L),
   nm:T(268,112,'main 的堆疊',L),ni:T(268,284,'idle 的堆疊',L),
   tls:c(48,30,'main 的 TLS'),f1:c(86,32,'main 用掉的',{tone:'accent'}),f2:c(124,32,'還沒用到',{tone:'mute'}),f3:c(164,36,'還沒用到',{tone:'mute'}),
-  it:c(228,32,'idle 的 TLS',{tone:'ok'}),ifr:c(274,44,'idle 的初始 frame',{sub:'pc = 0x15c',tone:'ok'}),ie:c(330,44,'空的',{tone:'mute'}),
+  it:c(228,32,'idle 的 TLS，16 B',{tone:'ok'}),ifr:c(274,44,'idle 的初始 frame',{sub:'32 B，pc = 0x15c',tone:'ok'}),ie:c(330,44,'空的',{tone:'mute'}),
   sp:T(54,102,'SP →',{...R,tone:'accent',size:16}),
   st:T(60,390,'正在跑：main',{...L,tone:'accent',size:16}),er:T(200,390,'沒有人報錯',{...L,size:16}),
  },edges:{},hidden:[],
  steps:[
   {say:'main 在跑。堆疊由上往下用，SP 指著用到哪裡。idle 的初始 frame 在隔壁等第一次換人。',hot:['sp']},
-  {say:'main 呼叫一層又一層的函式。每多一層，SP 就往下移。這時剛好用到底部，還沒有問題。',set:{f2:{label:'第 2 層函式',tone:'accent'},f3:{label:'第 3 層函式',tone:'accent'},sp:{y:182}},hot:['sp','f3']},
+  {say:'main 呼叫一層又一層的函式。每多一層，SP 就往下移。這時剛好用到底部，還沒有問題。',set:{f2:{label:'第 2 層函式',tone:'accent'},f3:{label:'第 3 層函式',tone:'accent'},sp:{y:182}},hot:['sp','f2','f3']},
   {say:'再呼叫一層就越過底部，寫到隔壁 idle 的 TLS。CPU 照樣執行，沒有報錯。',set:{it:{label:'被 main 蓋掉',tone:'red'},sp:{y:244}},hot:['it','er']},
   {say:'繼續往下寫，idle 的初始 frame 也被蓋掉，連 pc 那一格都壞了。還是沒有報錯。',set:{ifr:{label:'被 main 蓋掉',sub:'pc 壞了',tone:'red'},sp:{y:296}},hot:['ifr','er']},
   {say:'函式一層層返回，SP 退回去。main 看起來很正常，但寫壞的兩格不會自己復原。',set:{f2:{label:'還沒用到',tone:'mute'},f3:{label:'還沒用到',tone:'mute'},sp:{y:102}},hot:['sp','it','ifr']},
-  {say:'main 結束，換到 idle。CPU 從 idle 的 frame 拿 pc，拿到的是壞的值。',set:{sp:{y:252},st:{label:'正在跑：idle'}},hot:['st','ifr']},
+  {say:'main 結束，換到 idle。CPU 從 idle 的 frame 拿走 8 個值，SP 移到 frame 頂端。其中的 pc 是壞的。',set:{sp:{y:252},st:{label:'正在跑：idle'}},hot:['st','ifr']},
   {say:'CPU 從錯的位址開始執行，不久就出錯。訊息寫的是 idle，真正寫壞它的 main 已經結束了。',set:{er:{label:'報錯的是 idle',tone:'red'}},hot:['er']},
  ]};
 

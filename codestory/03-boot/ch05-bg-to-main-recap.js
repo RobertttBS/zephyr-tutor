@@ -65,8 +65,8 @@ const STK = (() => {
     items: {
       ...H(0, '復位', '第 1 回'), ...H(1, '切 PSP', '第 1 回'), ...H(2, '改 MSP', '第 2 回'), ...H(3, '進 main', '第 4 回'), ...H(4, 'main 結束', '第 5 回'),
       n1: R(66, '_current'), c0: B(0, 2, 66, '還沒有'), c2: B(2, 1, 66, 'dummy'), c3: B(3, 1, 66, 'main', 'accent'), c4: B(4, 1, 66, 'idle', 'accent'),
-      n2: R(108, '程式用的'), p0: B(0, 1, 108, 'main 的'), p1: B(1, 2, 108, '中斷堆疊（借用）'), p3: B(3, 1, 108, 'main 的', 'accent'), p4: B(4, 1, 108, 'idle 的', 'accent'),
-      n3: R(150, 'MSP 指著'), m0: B(0, 2, 150, 'main 堆疊'), m2: B(2, 3, 150, '中斷堆疊（只給中斷用）'),
+      n2: R(108, '程式堆疊'), p0: B(0, 1, 108, 'main 的'), p1: B(1, 2, 108, '中斷堆疊（借用）'), p3: B(3, 1, 108, 'main 的', 'accent'), p4: B(4, 1, 108, 'idle 的', 'accent'),
+      n3: R(150, 'MSP 指著'), m0: B(0, 2, 150, 'main 堆疊'), m2: B(2, 3, 150, '中斷堆疊（等中斷用）'),
       n4: R(192, '一般中斷'), i0: B(0, 3, 192, '進不來', 'warn'), i3: B(3, 2, 192, '放行', 'ok'),
     }, edges: {}, hot: [] };
 })();
@@ -112,7 +112,7 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
      '而且它們<b>在中斷堆疊上執行</b>；POST_KERNEL 給需要核心服務的裝置用，在核心 main 執行緒的 context 裡執行。' +
      '「在中斷堆疊上執行」正是第 1、2 回 GDB 看到的：PSP 指在 <code>z_interrupt_stacks</code> 裡。',
      { cite: [['zephyr/doc/kernel/drivers/index.rst', 'interrupt stack.', 453], ['zephyr/doc/kernel/drivers/index.rst', 'Init functions at this level run in context of the kernel main task.']] })
-  .p(`把所有等級排在同一條時間線上。看 ${r('when-sw', '切進 main')} 這條線的左右兩邊，最下面兩列有什麼不同：`)
+  .p(`「核心服務」是核心提供的功能，例如讓執行緒睡一段時間。把所有等級排在同一條時間線上。看 ${r('when-sw', '切進 main')} 這條線的左右兩邊，最下面兩列有什麼不同：`)
   .fig(WHEN)
   .p(`所以選等級時，先問這個初始化要不要用核心服務。要用，就放在線的右邊，也就是 ${r('when-b4', 'POST_KERNEL')} 或 ${r('when-b5', 'APPLICATION')}。`)
   .conclude('bg_thread_main 先設定 z_sys_post_kernel、跑 post-init hooks（B1 為空），再跑 POST_KERNEL 等級；B1 在這一級只有 malloc_prepare。',

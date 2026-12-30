@@ -45,7 +45,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
       ul:    { has: 'k_spin_unlock(lock, key);', refs: ['why-k'] },
     },
   })
-  .p(`跟上一回的 <code>irq_lock</code> 相比，多了一個參數：${r('why-l', '是哪一把鎖')}。鎖住的內容沒有變，還是「看 count、減 1」這一小段；${r('why-k', 'key')} 也還在。一次 <code>k_spin_lock</code> 其實關了兩道門，下圖看每一道門擋的是誰：`)
+  .p(`跟上一回的 <code>irq_lock</code> 相比，多了一個參數：${r('why-l', '是哪一把鎖')}。鎖住的內容沒有變，還是「看 count、減 1」這一小段；${r('why-k', 'key')} 也還在。<code>k_spin_lock</code> 設計成兩道門，下圖看每一道門擋的是誰，單核又用得到哪一道：`)
   .fig(WHY)
   .p('下面那一排擋的是其他 CPU：靠鎖裡面的記號，看到就原地等。B10 只有一個 CPU，沒有人會走這一排，所以只需要關中斷。這一回要確認的是：單核時，編譯器真的把下面那一排拿掉了嗎？')
   .conclude('spinlock 同時擋兩種人：用關中斷擋自己這個 CPU 上的插隊，用鎖裡的記號擋其他 CPU；單核只需要前者。',

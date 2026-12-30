@@ -15,7 +15,7 @@ const APP = 'zephyr/samples/synchronization/src/main.c';
 
 const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
 const LEFT = { anchor: 'start' }, S14 = { anchor: 'start', size: 14 };
-const COOP = { type: 'timeline', id: 'coop', title: 'H 更重要：可搶佔的馬上讓，合作式的不讓',
+const COOP = { type: 'timeline', id: 'coop', title: 'H 更重要：可搶佔的馬上讓，cooperative 的不讓',
   alt: '兩條時間軸。上面正在跑的執行緒優先級 7，中斷叫醒 H 之後立刻換 H 跑。下面正在跑的執行緒優先級 -1，中斷結束後回到它，等它自己讓出，H 才上場',
   width: 390, height: 306,
   legend: '藍色在跑，橘色能跑但在等。優先級的數字是舉例。順序依原始碼，沒有量時間，長度不按比例。',
@@ -35,15 +35,15 @@ const COOP = { type: 'timeline', id: 'coop', title: 'H 更重要：可搶佔的�
     b4: { shape: 'bar', x: 192, y: 212, w: 110, tone: 'warn', label: 'H 只能等' },
     b3: { shape: 'bar', x: 192, y: 284, w: 110, tone: 'accent', label: '回到它，接著跑' },
     b5: { shape: 'bar', x: 302, y: 212, w: 80, tone: 'accent', label: 'H 才跑' },
-    y: T(306, 284, '自己讓出', S14),
+    y: T(309, 284, '自己讓出', S14), y2: T(309, 56, 'H 做完', S14),
     wk: T(200, 92, '中斷裡叫醒 H', S14), wk2: T(200, 248, '中斷裡叫醒 H', S14),
   }, edges: {} };
 const LOCK = { type: 'anim', id: 'lock', title: '上鎖只改左邊那個位元組，就跳過了 0x7f 這條線',
   alt: 'main 的 sched_locked 從 0x00 減成 0xff，preempt 從 0x0000 變成 0xff00，超過 0x7f，不能被搶。上兩次鎖要解兩次，最後回到 0x0000', width: 390, height: 240,
-  legend: '橫軸只分左右，不按比例。上鎖一層的值是 GDB 實測；第二層依原始碼推算。',
+  legend: '橫軸只分左右，不按比例。上鎖一層的值是 GDB 實測；第二層依原始碼推算。程式碼節錄自 2 個函式。',
   code: { cite: 'zephyr/kernel/scheduler.c', lines: ['--_current->base.sched_locked;', '++_current->base.sched_locked;'] },
   items: {
-    tl: T(105, 18, 'sched_locked', { size: 14 }), tp: T(285, 18, 'prio', { size: 14 }),
+    tl: T(105, 13, 'sched_locked（高位元組）', { size: 14 }), tp: T(285, 13, 'prio（低位元組）', { size: 14 }),
     lk: { shape: 'box', x: 105, y: 54, w: 170, h: 46, label: '0x00' }, pr: { shape: 'box', x: 285, y: 54, w: 170, h: 46, label: '0x00' },
     eq: T(195, 104, '合起來讀：preempt = 0x0000', { tone: 'accent' }),
     ln: { shape: 'vline', x: 195, y: 180, h: 108, tone: 'accent' },

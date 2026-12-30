@@ -31,7 +31,7 @@ const RES = { type: 'timeline', id: 'res', title: '同一個計時器，一種�
 const UN = { type: 'anim', id: 'un', title: '被擋下的換人，在解鎖的那一刻補上',
   alt: 'main 上鎖後啟動更重要的 coop。coop 進了 ready queue 但沒有被選上。main 解鎖，重新選人，CPU 換給 coop。coop 跑完，才回到 main，k_sched_unlock 這時才返回',
   width: 390, height: 246,
-  legend: '箭頭是「CPU 現在跑誰」。程式碼節錄自 2 個函式。第 4、5 步的順序依原始碼，沒有另外停下來量。',
+  legend: '箭頭是「CPU 現在跑誰」。程式碼節錄自 2 個函式：第 1 行是 k_sched_lock，後 2 行是 k_sched_unlock。第 4、5 步的順序依原始碼，沒有另外停下來量。',
   code: { cite: 'zephyr/kernel/scheduler.c', lines: ['--_current->base.sched_locked;', '++_current->base.sched_locked;', 'z_sched_lock_reschedule(key);'] },
   items: {
     rq: { shape: 'box', x: 195, y: 166, w: 374, h: 104 }, rqt: T(18, 130, 'ready queue', LS),

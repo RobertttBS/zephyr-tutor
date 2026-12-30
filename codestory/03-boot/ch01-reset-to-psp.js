@@ -39,7 +39,7 @@ const SWAP = { type: 'anim', id: 'swap', title: '程式先換到 PSP，MSP 才�
     { say: '把 PSP 指到 z_interrupt_stacks 頂端。只是先指好，程式還在用 MSP。', line: 0, set: { PSP: { sub: '0x20000b58', tone: 'plain' } }, show: ['PSP-I'], hot: ['PSP', 'PSP-I'] },
     { say: 'CONTROL=2：程式改用 PSP，在 z_interrupt_stacks 上跑。MSP 暫時沒人用。', line: 1, hot: ['prog', 'ctl'],
       set: { prog: { x: 290 }, PSP: { tone: 'accent' }, MSP: { tone: 'plain' }, ctl: { label: 'CONTROL = 2：sp 就是 PSP' } } },
-    { say: '跳進 C。之後的資料從 z_interrupt_stacks 頂端往下放。下一回改 MSP，就不會動到它。', line: 3, hot: ['prog'], set: { prog: { label: 'z_prep_c', y: 134, h: 60 } } },
+    { say: '跳進 C。之後的資料從 z_interrupt_stacks 頂端往下放。現在改寫 MSP，也不會影響正在跑的程式。', line: 3, hot: ['prog'], set: { prog: { label: 'z_prep_c', y: 134, h: 60 } } },
   ] };
 
 // 第 4 節：兩支指標的交接預告
@@ -51,7 +51,7 @@ const PLAN = (() => {
       h1: T(86, 16, '① 復位'), h2: T(171, 16, '② 切 PSP'), h3: T(256, 16, '③ 改 MSP'), h4: T(341, 16, '④ 進 main'),
       g1: T(86, 36, '第 1 回', { size: 13 }), g2: T(171, 36, '第 1 回', { size: 13 }), g3: T(256, 36, '第 2 回', { size: 13 }), g4: T(341, 36, '第 4 回', { size: 13 }),
       nM: T(6, 72, 'MSP', { anchor: 'start' }), nP: T(6, 120, 'PSP', { anchor: 'start' }), nR: T(6, 172, '在跑', { anchor: 'start' }),
-      m1: B(0, 1, 72, 'main 堆疊', 'accent'), m2: B(1, 1, 72, 'main 堆疊', 'plain'), m3: B(2, 2, 72, '中斷堆疊（只給中斷用）', 'plain'),
+      m1: B(0, 1, 72, 'main 堆疊', 'accent'), m2: B(1, 1, 72, 'main 堆疊', 'plain'), m3: B(2, 2, 72, '中斷堆疊（等中斷用）', 'plain'),
       p1: B(0, 1, 120, '還沒設', 'mute'), p2: B(1, 2, 120, '中斷堆疊（借用）', 'accent'), p4: B(3, 1, 120, 'main 堆疊', 'accent'),
       r1: T(86, 172, 'reset.S', { size: 13 }), r2: T(171, 172, 'z_prep_c', { size: 13 }), r3: T(256, 172, 'z_cstart', { size: 13 }), r4: T(341, 172, 'main 執行緒', { size: 13 }),
     }, edges: {}, hot: ['p2'] };

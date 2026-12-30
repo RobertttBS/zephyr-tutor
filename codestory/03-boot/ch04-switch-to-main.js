@@ -29,7 +29,7 @@ const THS = (() => {
   const F = (y, label, sub) => ({ shape: 'box', x: 86, y, w: 148, h: 44, label, sub });
   const K = (y, label, sub, tone) => ({ shape: 'box', x: 296, y, w: 172, h: 50, label, sub, tone });
   return { type: 'tree', id: 'ths', title: '切換前，核心手上有三個「執行緒」', alt: 'current 指向 dummy；ready_q 的 cache 和串列指向 main；idle 只有 idle_thread 指著',
-    width: 390, height: 268, legend: '綠色的在 ready queue 裡。右邊的 0x 值是 thread_state，在 arch_switch_to_main_thread 用 GDB 讀的。',
+    width: 390, height: 268, legend: '綠色的在 ready queue 裡，虛線的是替身，不會被排程。右邊的 0x 值是 thread_state，在 arch_switch_to_main_thread 用 GDB 讀的。',
     items: {
       hl: T(86, 16, '_kernel 的欄位'), hr: T(296, 16, '執行緒'),
       cur: F(52, 'current', 'cpus[0]'), cache: F(112, 'cache', 'ready_q'), rq: F(164, '優先級 0 的串列', 'ready_q.runq'), idl: F(232, 'idle_thread', 'cpus[0]'),
@@ -42,7 +42,7 @@ const THS = (() => {
 const FIRST = { type: 'anim', id: 'first', title: '第一次切進執行緒：堆疊先換好，中斷才放行',
   alt: '依序換掉 _current、PSP、中斷開關和正在跑的程式；開機程式留在中斷堆疊上的資料不再使用',
   width: 390, height: 326,
-  legend: '藍色是正在用的，虛線是不會再用的。main 的 PSP 比頂端低 16 B，那裡是 TLS，圖上省略。順序依原始碼；組語去掉引號，stack_ptr 原文是 %1。',
+  legend: '藍色是正在用的，虛線是不會再用的。main 的 PSP 比頂端低 16 B，那裡是 TLS，圖上省略。順序依原始碼，第 4 步蓋掉舊資料是推論、沒有量測；組語去掉引號、改寫註解，stack_ptr 原文是 %1。',
   code: { cite: 'zephyr/arch/arm/core/cortex_m/thread.c', lines: ['z_current_thread_set(main_thread);', 'msr PSP, stack_ptr', 'blx r3  /* arch_irq_unlock_outlined */', 'bx  r4  /* z_thread_entry */'],
     src: [null, '"msr   PSP, %1\\n" /* __set_PSP(stack_ptr) */', '"blx   r3\\n"', '"bx    r4\\n"'] },
   items: {
@@ -58,8 +58,8 @@ const FIRST = { type: 'anim', id: 'first', title: '第一次切進執行緒：�
   edges: { 'PSP-I': { from: 'PSP', to: 'I' }, 'PSP-M': { from: 'PSP', to: 'M' }, 'MSP-I': { from: 'MSP', to: 'I' } }, hidden: ['PSP-M', 'mt'],
   steps: [
     { say: '起點：開機程式用 PSP，借中斷堆疊在跑。MSP 登記在同一塊的頂端，中斷擋著。', hot: ['boot'] },
-    { say: '第一步只改核心的紀錄：_current 從替身換成 main。CPU 還在跑開機程式。', line: 0, set: { cur: { label: 'main' } }, hot: ['cur'] },
-    { say: 'PSP 搬到 z_main_stack。開機程式留在中斷堆疊的資料，從此不會再用。', line: 1, set: { PSP: { x: 95 }, boot: { tone: 'mute' } }, hide: ['PSP-I'], show: ['PSP-M'], hot: ['PSP', 'PSP-M'] },
+    { say: '先只改核心的紀錄：_current 從替身換成 main。CPU 還在跑開機程式。', line: 0, set: { cur: { label: 'main' } }, hot: ['cur'] },
+    { say: '再把 PSP 搬到 z_main_stack。開機程式留在中斷堆疊的資料，從此不會再用。', line: 1, set: { PSP: { x: 95 }, boot: { tone: 'mute' } }, hide: ['PSP-I'], show: ['PSP-M'], hot: ['PSP', 'PSP-M'] },
     { say: '堆疊分開了，才放行中斷。這時中斷進來，用 MSP 往下寫，只會蓋掉沒人要的資料。', line: 2, set: { irq: { label: '放行', sub: 'BASEPRI=0', tone: 'ok' } }, hot: ['irq'] },
     { say: '跳進 z_thread_entry。從這裡開始是 main 執行緒，開機程式不會再回來。', line: 3, set: { run: { label: 'main 執行緒' } }, show: ['mt'], hot: ['run', 'mt'] },
   ] };
@@ -295,9 +295,9 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
      '<b>第 1 回架的門檻，這一刻才拿掉；從現在起，一般中斷進得來。</b>',
      { cite: [[ATH, '__enable_fault_irq(); /* alters FAULTMASK */'], ['zephyr/include/zephyr/arch/arm/asm_inline_gcc.h', '__set_BASEPRI(key);']] })
   .p(`第四，r0 = r4（<code>_main</code>）、r1–r3 = 0。接著 <code>ldr r4, =z_thread_entry</code> 把 r4 換成 <code>z_thread_entry</code> 的位址，<code>bx r4</code> 跳進 <code>z_thread_entry</code>。用 <code>bx</code> 不用 <code>bl</code>，因為不打算返回。`)
-  .p('把這四步播放一次。每一步只換一樣，看中斷是在哪一步才放行：')
+  .p('播放一次。第 1 格是起點，後面四格每次只換一樣，看中斷是在哪一步才放行：')
   .fig(FIRST)
-  .p('中斷最後才放行：那時 <code>_current</code> 和 PSP 都已經是 main 的，中斷進來也不會看到換到一半的狀態。第 1 回的交叉也在這裡解開：MSP 專門給中斷，PSP 給執行緒，<code>z_interrupt_stacks</code> 不再被一般程式借用。')
+  .p('中斷等堆疊換好才放行：那時 <code>_current</code> 和 PSP 都已經是 main 的，中斷進來也不會看到換到一半的狀態。第 1 回的交叉也在這裡解開：MSP 專門給中斷，PSP 給執行緒，<code>z_interrupt_stacks</code> 不再被一般程式借用。')
   .aside('停在 <code>z_thread_entry</code> 第一行：<code>info registers psp msp basepri primask control</code> → ' +
      '<code>psp 0x20001048</code>、<code>msp 0x20000b58</code>、<code>basepri 0x0</code>、<code>primask 0x0</code>、<code>control 0x2</code>；' +
      '<code>p/x _kernel.cpus[0].current</code> → <code>0x200000d0</code>（<code>z_main_thread</code>）；<code>$r0</code> → <code>0xd05</code>（<code>bg_thread_main</code>）。' +

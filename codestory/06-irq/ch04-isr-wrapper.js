@@ -26,7 +26,7 @@ const LOOK = { type: 'anim', id: 'look', title: '入口只拿到 55，靠它一�
     a39: B(294, 212, 160, 48, '0xca55e77e', { sub: 'arg' }),
     i39: B(294, 270, 160, 48, '0x125', { sub: 'isr' }),
     c40: B(294, 313, 160, 26, '40–42', { tone: 'mute' }),
-    isr: B(76, 342, 136, 44, 'isr4', { sub: '在 0x124', tone: 'plain' }),
+    isr: B(76, 342, 136, 44, 'isr4', { sub: '函式，在 0x124', tone: 'plain' }),
   },
   edges: { find: { from: 'num', to: 't39' }, ga: { from: 'a39', to: 'r0' }, gi: { from: 'i39', to: 'r1' }, go: { from: 'r1', to: 'isr' }, sub: { from: 'ipsr', to: 'num', label: '− 16' } },
   hidden: ['num', 'find', 'ga', 'gi', 'go', 'sub'],
@@ -36,25 +36,26 @@ const LOOK = { type: 'anim', id: 'look', title: '入口只拿到 55，靠它一�
     { say: '拿 39 當索引，找到表的第 39 格。', line: 2, show: ['find'], hot: ['t39'] },
     { say: '先把那一格的 arg 放進 r0。函式的第一個參數就放在這裡。', line: 3, show: ['ga'], set: { r0: { label: '0xca55e77e', tone: 'ok' } }, hot: ['r0', 'a39'] },
     { say: '再把 isr 放進 r1。它是 isr4 的位址加 1。', line: 3, show: ['gi'], set: { r1: { label: '0x125', tone: 'ok' } }, hot: ['r1', 'i39'] },
-    { say: '跳到 r1 指的函式：isr4 開始跑，收到的參數就是 0xca55e77e。', line: 3, show: ['go'], set: { isr: { tone: 'accent', sub: '正在跑' } }, hot: ['isr'] },
+    { say: '跳到 r1 指的函式：isr4 開始跑，收到的參數就是 0xca55e77e。', line: 3, show: ['go'], set: { isr: { tone: 'accent', sub: '函式，正在跑' } }, hot: ['isr'] },
   ] };
-const NEST = { type: 'timeline', id: 'nest', title: '先記下要換人，等所有 ISR 都做完才換',
-  alt: '執行緒 A 被 IRQ 39 打斷，isr4 又被 SysTick 打斷。SysTick 收尾時設 PendSV，isr4 做完後 PendSV 才跑，換成執行緒 H', width: 390, height: 276,
-  legend: '假想的例子：SysTick 裡叫醒了比 A 重要的 H。橫軸是時間，不按比例；順序依原始碼和中斷優先級，沒有量時間。',
+const NEST = { type: 'timeline', id: 'nest', title: '換成誰，等 PendSV 進來才決定',
+  alt: 'SysTick 插隊打斷 isr4 並叫醒 H，cache 變成 H，這時設 PendSV。回到 isr4 後又叫醒更重要的 G，cache 變成 G。PendSV 進來時讀到 G，所以換成 G', width: 390, height: 282,
+  legend: '假想的例子：重要程度 G > H > A。cache 是 _kernel.ready_q.cache，也就是下一個該跑的人。橫軸是時間，不按比例；順序依原始碼和中斷優先級，沒有量時間。',
   items: {
-    set: { shape: 'vline', x: 216, y: 142, h: 176, tone: 'warn' }, setT: T(216, 34, '這時設 PendSV', { tone: 'warn', ...SM }),
-    end: { shape: 'vline', x: 268, y: 152, h: 156 }, endT: T(274, 252, 'ISR 都做完了', { ...SM }),
-    n1: T(4, 78, 'SysTick', { ...L, ...SM }), n2: T(4, 118, 'IRQ 39', { ...L, ...SM }), n3: T(4, 158, 'PendSV', { ...L, ...SM }), n4: T(4, 198, '執行緒', { ...L, ...SM }),
-    st: { shape: 'bar', x: 166, y: 78, w: 50, h: 26, tone: 'plain', label: '叫醒 H' },
-    i1: { shape: 'bar', x: 116, y: 118, w: 50, h: 26, tone: 'plain', label: 'isr4' }, i2: { shape: 'bar', x: 216, y: 118, w: 52, h: 26, tone: 'plain', label: 'isr4' },
-    pv: { shape: 'bar', x: 268, y: 158, w: 48, h: 26, tone: 'accent', label: '換人' },
-    a: { shape: 'bar', x: 72, y: 198, w: 44, h: 26, tone: 'plain', label: 'A' }, h: { shape: 'bar', x: 316, y: 198, w: 64, h: 26, tone: 'ok', label: 'H' },
-  }, edges: {}, hot: ['pv'] };
+    set: { shape: 'vline', x: 202, y: 142, h: 176, tone: 'warn' }, setT: T(202, 34, '這時設 PendSV', { tone: 'warn', ...SM }),
+    n1: T(4, 78, 'SysTick', { ...L, ...SM }), n2: T(4, 118, 'IRQ 39', { ...L, ...SM }), n3: T(4, 158, 'PendSV', { ...L, ...SM }), n4: T(4, 206, 'cache', { ...L, ...SM }), n5: T(4, 254, '執行緒', { ...L, ...SM }),
+    st: { shape: 'bar', x: 144, y: 78, w: 58, h: 26, tone: 'plain', label: '叫醒 H' },
+    i1: { shape: 'bar', x: 102, y: 118, w: 42, h: 26, tone: 'plain', label: 'isr4' }, i2: { shape: 'bar', x: 202, y: 118, w: 60, h: 26, tone: 'plain', label: '叫醒 G' },
+    pv: { shape: 'bar', x: 262, y: 158, w: 56, h: 26, tone: 'accent', label: '換人' },
+    cA: { shape: 'bar', x: 66, y: 206, w: 106, h: 26, tone: 'mute', label: 'A' }, cH: { shape: 'bar', x: 172, y: 206, w: 60, h: 26, tone: 'warn', label: 'H' }, cG: { shape: 'bar', x: 232, y: 206, w: 150, h: 26, tone: 'ok', label: 'G' },
+    a: { shape: 'bar', x: 66, y: 254, w: 36, h: 26, tone: 'mute', label: 'A' }, g: { shape: 'bar', x: 318, y: 254, w: 64, h: 26, tone: 'ok', label: 'G' },
+  }, edges: { rd: { from: 'cG', to: 'pv' } }, hot: ['pv', 'cG'] };
 
 const TEST = 'zephyr/tests/arch/common/gen_isr_table/src/main.c';
 const IU = 'zephyr/subsys/testsuite/include/zephyr/interrupt_util.h';
 const WR = 'zephyr/arch/arm/core/cortex_m/isr_wrapper.c';
 const EX = 'zephyr/arch/arm/core/cortex_m/exc_exit.c';
+const SWH = 'zephyr/arch/arm/core/cortex_m/swap_helper.S';
 
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，<code>gen_isr_tables.py</code> 讀 <code>zephyr_pre0.elf</code> 的 <code>.intList</code>，產生 <code>isr_tables.c</code>；最後一次連結時位址不變。' +
@@ -158,9 +159,11 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .p(`Ch5 講過，每次有執行緒變成能跑，排程器都會把「下一個該跑的人」寫進 ${r('x-cache', '<code>_kernel.ready_q.cache</code>')}。這裡只比一件事：它是不是${r('x-cur', '目前的執行緒')}。不同，就把 ${r('x-icsr', '<code>ICSR</code> 的 PENDSVSET 位元')}設 1；PendSV 的中斷優先級最低，所以它會等目前和所有疊在下面的 ISR 都返回後才執行，在那裡換人。` +
      '<code>_isr_wrapper</code> 用 <code>b.w</code> 跳過來，不是 <code>bl</code>：<code>z_arm_exc_exit</code> 結束時的 <code>bx lr</code> 直接用 EXC_RETURN 返回執行緒。',
      { cite: [WR, 'z_arm_exc_exit();'] })
-  .p('為什麼不當場換？下圖假想 <code>isr4</code> 做到一半又被 SysTick 插隊，而且 SysTick 裡叫醒了更重要的執行緒 H。看 H 為什麼要等到最右邊才上場：')
+  .p('為什麼要等 ISR 都返回才換，Ch4 第 4 回演過了。這裡看另一件事：設 PendSV 只記下「要換人」，沒有記下換成誰。下圖假想 <code>isr4</code> 做到一半被 SysTick 插隊，兩個 ISR 各叫醒一個執行緒。看 <code>cache</code> 那一列，再看最後上場的是誰：')
   .fig(NEST)
-  .p('SysTick 收尾時就已經知道要換成 H，但那時 <code>isr4</code> 還沒做完，直接換會把它丟在半路。設 PendSV 只是先記下來，等 ISR 都做完才輪到它。<code>B8</code> 的 IRQ 39 沒有叫醒任何人，收尾時看到的是：')
+  .p('設 PendSV 時，<code>cache</code> 還是 H；等 PendSV 真的進來，已經變成 G。PendSV 進來那一刻才讀 <code>cache</code>，所以直接換成 G，H 繼續排隊。不管中間叫醒幾個執行緒，都只換這一次。',
+     { cite: [SWH, 'fetch the thread to run from the ready queue cache'] })
+  .p('<code>B8</code> 的 IRQ 39 沒有叫醒任何人，收尾時看到的是：')
   .fig({
     type: 'struct', id: 'exit', name: '進入 z_arm_exc_exit 時（GDB，IRQ 39）',
     fields: [

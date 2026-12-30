@@ -27,13 +27,13 @@ const LOOK15 = { type: 'anim', id: 'look15', title: 'CPU 用號碼當索引，�
     { say: 'CPU 正在跑原本的程式。右邊的向量表早就在記憶體裡，每種例外有自己的一格。', hot: ['run'] },
     { say: '計時器到期，送來例外 15。硬體只給號碼，沒有給函式名稱。', show: ['num'], hot: ['num'] },
     { say: 'CPU 拿號碼當索引：表從 0 開始，一格 4 B，所以第 15 格在 0x3c。', show: ['addr'], hot: ['addr', 'c15'] },
-    { say: '那一格寫著 0x1d71，也就是 sys_clock_isr。', hot: ['c15', 'isr'] },
+    { say: '那一格寫著 0x1d71，是 sys_clock_isr 的位址加 1。', hot: ['c15', 'isr'] },
     { say: 'CPU 跳過去，開始跑 sys_clock_isr。原本的程式先停在半路。', show: ['jump'], hot: ['isr'], set: { run: { tone: 'warn', sub: '停在半路' }, isr: { tone: 'accent', sub: 'CPU 正在跑' } } },
     { say: '處理完，CPU 回到剛才停下的地方繼續。整個查表過程沒有用到任何軟體。', hide: ['jump', 'num', 'addr'], hot: ['run'], set: { run: { tone: 'accent', sub: 'CPU 正在跑' }, isr: { tone: 'plain', sub: '在 0x1d70' } } },
   ] };
 const PATHS = { type: 'tree', id: 'paths', title: '39、40 先到同一個入口，再靠第二張表分開',
   alt: '向量表第 55、56 格都指向 _isr_wrapper，它查 _sw_isr_table 第 39、40 格，分別呼叫 isr4 和 isr3。第 57、58 格直接指向 isr2 和 isr1', width: 390, height: 352,
-  legend: '只畫 B8 有登記的 4 號。其他沒登記的號碼也走左邊那條路，查到的是 z_irq_spurious。',
+  legend: '只畫 B8 編譯時登記的 4 號。沒登記的號碼也走左邊那條路，查到的是 z_irq_spurious。',
   items: {
     n39: T(58, 16, 'IRQ 39', SM), n40: T(146, 16, 'IRQ 40', SM), n41: T(244, 16, 'IRQ 41', SM), n42: T(332, 16, 'IRQ 42', SM),
     vec: B(195, 56, 378, 60, ''),

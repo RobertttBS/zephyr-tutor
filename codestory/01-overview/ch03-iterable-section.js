@@ -15,8 +15,8 @@ const ARR = { type: 'tree', id: 'arr', title: '不管檔案裡誰先誰後，連
   legend: '每個 semaphore 都是 16 B，中間沒有空隙。頭尾兩個符號只是位址，不佔記憶體。',
   items: {
     to: T(80, 18, '連結前'), to2: T(80, 40, 'main.c.obj'), tr: T(312, 18, '連結後'), tr2: T(312, 40, 'RAM'),
-    ob: { shape: 'box', x: 80, y: 120, w: 144, h: 52, label: 'thread_b_sem', sub: '第 18 個區段' },
-    oa: { shape: 'box', x: 80, y: 210, w: 144, h: 52, label: 'thread_a_sem', sub: '第 19 個區段', tone: 'accent' },
+    ob: { shape: 'box', x: 80, y: 120, w: 144, h: 52, label: 'thread_b_sem', sub: '區段編號 18' },
+    oa: { shape: 'box', x: 80, y: 210, w: 144, h: 52, label: 'thread_a_sem', sub: '區段編號 19', tone: 'accent' },
     start: T(312, 78, '_k_sem_list_start ↓', { size: 14 }),
     a: { shape: 'box', x: 312, y: 130, w: 132, h: 70, label: 'thread_a_sem', sub: '0x20000040', tone: 'accent' },
     b: { shape: 'box', x: 312, y: 202, w: 132, h: 70, label: 'thread_b_sem', sub: '0x20000050' },
@@ -25,7 +25,7 @@ const ARR = { type: 'tree', id: 'arr', title: '不管檔案裡誰先誰後，連
   edges: { 'oa-a': { from: 'oa', to: 'a' }, 'ob-b': { from: 'ob', to: 'b' } }, hot: ['a'] };
 const row=(p,y,n1,n2)=>({[p+'f']:{shape:'box',x:250,y,w:272,h:56,tone:'mute'},[p+'n']:T(6,y-12,n1,L),[p+'m']:T(6,y+10,n2,{...L,size:14}),[p+'h']:T(176,y,'—'),[p+'c']:T(286,y,'—'),[p+'l']:T(354,y,'—')});
 const COPY = { type: 'anim', id: 'copy', title: '初值住在 flash，每次開機抄一份到 RAM', alt: '編譯器填 1 和 1，連結器補上位址，整份存進 flash。開機時抄到 RAM。之後只改 RAM，斷電後 RAM 消失，再開機又從 flash 抄一次', width: 390, height: 336,
-  legend: '畫的是 thread_a_sem 的 4 個欄位；head 和 tail 的值相同，合成一格。「?」是還沒有初值：QEMU 上讀到 0，真實晶片不保證。',
+  legend: '畫的是 thread_a_sem 的 4 個欄位；head 和 tail 的值相同，合成一格。「?」是還沒有初值：QEMU 上讀到 0，真實晶片不保證。第 6、7 步依原始碼，沒有實跑。',
   items: {
     k1: T(176, 18, 'head、tail'), k2: T(286, 18, 'count'), k3: T(354, 18, 'limit'),
     ...row('o', 66, '.o 檔', '電腦上'), ...row('r', 172, 'flash', '0x2e44'), ...row('m', 290, 'RAM', '0x20000040'),

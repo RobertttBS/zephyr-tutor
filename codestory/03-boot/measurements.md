@@ -84,3 +84,4 @@ Update 2026-12-04（4）: Ch3 第 2 回 §2.4 補齊脈絡：在開頭明確點�
 - 第 5 回 `when`（timeline，新增）：看懂 POST_KERNEL 和 APPLICATION 為什麼在切進 main 之後。讀過 `z_cstart`、`bg_thread_main`、`doc/kernel/drivers/index.rst`。
 - 第 5 回 `end`（anim，取代同名表格）：看懂 `main()` 返回後怎麼換成 idle。讀過 `bg_thread_main`、`z_thread_entry`、`z_thread_abort`、`z_thread_halt`、`halt_thread`、`next_up`。原表的 GDB 讀值移到同一節的 GDB 實測。
 - 第 5 回 `stk`（timeline，取代同名表格）：看懂切進 main 前後，`_current`、程式用的堆疊、MSP、一般中斷各是什麼。讀過的函式同第 1、2、4 回。
+- 審查：P1 1 個、P2 8 個，已修。仍未確認：`first` 第 4 步「中斷會蓋掉開機程式的舊資料」是推論，沒有量測（圖說已註明）。

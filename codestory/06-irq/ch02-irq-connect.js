@@ -9,8 +9,8 @@ const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
 const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
 const L = { anchor: 'start' }, SM = { size: 14 };
 const HALVES = { type: 'anim', id: 'halves', title: '同一行 IRQ_CONNECT，一半在編譯時生效，一半等執行到才生效',
-  alt: '編譯時留下 39 號對應 isr4 的紀錄，連結後表格填好。開機到 main 時 NVIC 還是預設值。測試執行到 IRQ_CONNECT 才寫優先級，下一行 irq_enable 才打開中斷', width: 390, height: 250,
-  legend: '數值是 B8 用 objdump 和 GDB 讀到的。程式碼裡的 IRQ_LINE(…) 和 IRQ_FLAGS 直接寫成算好的 39 和 0。「連結」內部怎麼填表，是下一回的主題。',
+  alt: '編譯時留下 39 號對應 isr4 的紀錄，連結後表格填好，紀錄丟掉。開機到 main 時 NVIC 還是預設值。測試執行到 IRQ_CONNECT 才寫優先級，下一行 irq_enable 才打開中斷', width: 390, height: 250,
+  legend: '數值是 B8 用 objdump 和 GDB 讀到的；第 5 步那一刻沒有停下來量，先後依原始碼。0x40 怎麼算在本回最後一節。程式碼裡的 IRQ_LINE(…) 和 IRQ_FLAGS 直接寫成算好的 39 和 0。「連結」內部怎麼填表，是下一回的主題。',
   code: { cite: 'zephyr/tests/arch/common/gen_isr_table/src/main.c',
     lines: ['IRQ_CONNECT(39, 1, isr4, ISR4_ARG, 0);', 'irq_enable(39);'],
     src: ['IRQ_CONNECT(IRQ_LINE(ISR4_OFFSET), 1, isr4, ISR4_ARG, IRQ_FLAGS);', 'irq_enable(IRQ_LINE(ISR4_OFFSET));'] },
@@ -28,7 +28,7 @@ const HALVES = { type: 'anim', id: 'halves', title: '同一行 IRQ_CONNECT，一
     { say: '你在測試函式中間寫了這兩行。現在還沒編譯，左右兩邊都還沒有東西。', hot: ['rec', 'prio'] },
     { say: '編譯：不用執行，編譯器就留下一筆紀錄，寫著 39 號、isr4 和它的參數。', line: 0, set: { p1: { tone: 'accent' }, rec: { label: '39 → isr4', sub: '參數 0xca55e77e', tone: 'ok' } }, hot: ['rec'] },
     { say: '連結：工具照紀錄把表的第 39 格填好。到這裡，程式一次都沒跑過。', show: ['fill'], set: { p1: { tone: 'mute' }, p2: { tone: 'accent' }, tab: { label: '第 39 格填好', sub: '_sw_isr_table[39]', tone: 'ok' } }, hot: ['tab'] },
-    { say: '開機跑到 main：表早就填好了，但 NVIC 還是預設值，39 號是關的。', set: { p2: { tone: 'mute' }, p3: { tone: 'accent' }, prio: { sub: '0x20（預設值）', tone: 'warn' }, en: { label: '39 號關著', sub: 'ISER1 第 7 位 = 0', tone: 'warn' } }, hot: ['prio', 'en'] },
+    { say: '開機跑到 main：表早就填好，紀錄用完也丟了。但 NVIC 還是開機時設的預設值，39 號是關的。', hide: ['fill'], set: { p2: { tone: 'mute' }, p3: { tone: 'accent' }, rec: { label: '紀錄丟掉了', sub: '最後的檔案裡沒有', tone: 'mute' }, prio: { sub: '0x20（預設值）', tone: 'warn' }, en: { label: '39 號關著', sub: 'ISER1 第 7 位 = 0', tone: 'warn' } }, hot: ['prio', 'en'] },
     { say: '測試真的跑到這一行，剩下的一半才生效：把優先級寫進 NVIC。', line: 0, set: { p3: { tone: 'mute' }, p4: { tone: 'accent' }, prio: { sub: '0x40', tone: 'ok' } }, hot: ['prio'] },
     { say: '下一行打開 39 號。現在中斷進得來，表裡也找得到 isr4。', line: 1, set: { en: { label: '39 號開著', sub: 'ISER1 第 7 位 = 1', tone: 'ok' } }, hot: ['en'] },
   ] };

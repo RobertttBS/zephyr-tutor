@@ -54,3 +54,5 @@ Impact: 第 2–6 回直接引用以上數值；腳本在 scratchpad 的 g1.gdb�
 - 第 5 回 `whole`（tree，取代 memory 版 `whole`）：看懂被換下的狀態全部放在哪裡、誰寫的。讀過 `z_arm_pendsv`、`arch_swap`、`struct _callee_saved`、`struct _thread_arch`。值是實測。
 - 第 6 回 `clr`（timeline，取代 table 版 `clr`）：看懂哪一筆掛號要擦、哪一筆要留。讀過 `z_arm_pendsv`、`z_arm_exc_exit`。兩次插隊來自原始碼註解，沒有量。
 - 第 6 回 `rv`（anim，取代 table 版 `rv`）：看懂函式停在一半、回傳值由別人改好。讀過 `arch_swap`、`arch_thread_return_value_set`、`z_impl_k_sem_give`、`z_sched_wake`、`apps/lab/src/main.c`。-11 和 0 是實測，其餘順序依原始碼；wait_high 的 frame 裡的 pc 沒有量。
+
+審查：P1 0 個、P2 8 個，已修。未確認（圖例或正文已寫明）：isr、two、clr 三張的情境和 ovf 第 2–5 步沒有實跑；idle 開始跑之後的 thread_state 沒有量；wait_high 的 frame 裡的 pc 沒有量。

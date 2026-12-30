@@ -45,8 +45,10 @@ Verification: 2026-12-05 兩者 build 成功；`B8` QEMU 輸出 `SUITE PASS ... 
 - 第 3 回 `same`（tree，取代同名 table）：兩次連結只換表的內容，位址不動。讀 `arch/common/isr_tables.c`、最上層 `CMakeLists.txt`。位址是 nm 實測值。
 - 第 3 回 `arr`（anim，取代同名 table）：`flags` 決定放哪張表，號碼決定第幾格。讀 `__parse_intlist`、`read_intlist`（`gen_isr_tables_parser_carrays.py`）。處理順序依原始碼和 `.intList` 的 objdump。
 - 第 4 回 `look`（anim，取代同名 memory）：55 → 39 → 第 39 格 → r0、r1 → `isr4`。讀 `_isr_wrapper`；r0 先、r1 後依 objdump，值有單步量過。
-- 第 4 回 `nest`（timeline，新增）：ISR 還疊著時只能先設 PendSV，等 ISR 都做完才換人。讀 `z_arm_exc_exit`。假想的例子，順序依原始碼和中斷優先級，沒有量。
+- 第 4 回 `nest`（timeline，新增）：設 PendSV 時沒有記下換成誰，PendSV 進來才讀 `ready_q.cache`。為什麼要等 ISR 返回由 Ch4 第 4 回 `isr` 講，這裡不重複。讀 `z_arm_exc_exit`、`z_arm_pendsv`（`swap_helper.S`）。假想的例子，順序依原始碼和中斷優先級，沒有量。
 - 第 5 回 `cost`（timeline，新增）：direct ISR 省掉查表，最後的檢查由回傳值決定。讀 `_isr_wrapper`、`ARCH_ISR_DIRECT_DECLARE`、`arch_isr_direct_footer`。長度是示意，沒有量時間。
 - 第 5 回 `block`（anim，新增）：ISR 去等待，睡著的會是被打斷的執行緒。讀 `z_pend_curr`、`pend_locked`、`z_impl_k_sem_take`。第 3、4 步是假想，沒有實驗。
 - 第 6 回 `mid`（timeline，新增）：handler 在 `k_work_submit` 返回之前就跑完。讀 `z_work_submit_to_queue`、`reschedule`、`work_queue_main`。順序由 B9 的 GDB 停點確認，沒有量時間。
 - 第 6 回 `when`（anim，取代同名 table）：從 ISR 送出時，工作要等 ISR 結束、換人之後才開始做。讀 `queue_submit_locked`、`notify_queue_locked`、`z_arm_exc_exit`、`sys_clock_isr`、`apps/lab` 的 `lab_timer_isr`。順序由 `verify/ch06-lab.expected` 確認；PendSV 停點沒有單獨讀 `current`。
+
+審查：P1 1 個、P2 8 個，已修。未確認：`nest`、`block` 第 3、4 步是假想，沒有實驗；`halves` 第 5 步（優先級已寫、還沒打開）沒有停下來量；`when` 的 PendSV 停點沒有讀 `current`。

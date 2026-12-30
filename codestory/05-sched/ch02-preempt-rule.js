@@ -28,7 +28,7 @@ const STAY = { type: 'anim', id: 'stay', title: '更重要的人已經在排隊�
     l2: T(20, 252, '第 2 格', LEFT), l16: T(20, 316, '第 16 格', LEFT),
     e2: T(298, 252, '空', { size: 14 }),
     coop: { shape: 'box', x: 298, y: 252, w: 150, h: 48, label: 'coop', sub: '優先級 -14', tone: 'warn' },
-    mn: { shape: 'box', x: 298, y: 316, w: 150, h: 48, label: 'main', sub: '優先級 0' },
+    mn: { shape: 'box', x: 298, y: 316, w: 150, h: 48, label: 'main', sub: '優先級 0', tone: 'accent' },
   },
   edges: { up: { from: 'coop', to: 'g', label: '挑中' }, ok: { from: 'g', to: 'ca', label: '寫入' } },
   hidden: ['coop', 'up', 'ok'],
@@ -40,7 +40,7 @@ const STAY = { type: 'anim', id: 'stay', title: '更重要的人已經在排隊�
     { say: 'main 解鎖，preempt 回到 0x0000。這時還是 main 在跑。', hot: ['pre'], hide: ['up'], set: { pre: { label: 'preempt = 0x0000' }, pre2: { label: '沒上鎖，能搶' }, g: { label: '能不能換？', tone: 'plain' } } },
     { say: '解鎖的最後會再選一次。這次 main 能被搶，cache 換成 coop。', line: 3, show: ['up', 'ok'], hot: ['g', 'ca'], set: { g: { label: '可以換', tone: 'ok' }, ca: { label: 'coop', tone: 'ok' } } },
     { say: 'cache 和 current 不同，才真的換人。coop 上場，main 還留在第 16 格。', line: 4, hide: ['up', 'ok'], hot: ['cur'],
-      set: { cur: { label: 'coop' }, pre: { label: '' }, pre2: { label: '' }, coop: { tone: 'accent' }, g: { label: '能不能換？', tone: 'plain' } } },
+      set: { cur: { label: 'coop' }, pre: { label: '' }, pre2: { label: '' }, coop: { tone: 'accent' }, mn: { tone: 'warn' }, g: { label: '能不能換？', tone: 'plain' } } },
   ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 2 })
