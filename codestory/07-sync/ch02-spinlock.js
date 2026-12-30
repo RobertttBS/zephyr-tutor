@@ -8,6 +8,23 @@ const SEM = 'zephyr/kernel/sem.c';
 const SPIN = 'zephyr/include/zephyr/spinlock.h';
 const KSPIN = 'zephyr/kernel/include/kspinlock.h';
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const SM = { size: 14 };
+const WHY = { type: 'tree', id: 'why', title: '兩種人會來搶，要用兩種不同的門擋',
+  alt: '自己這個 CPU 上的中斷和其他執行緒，用關中斷擋。其他 CPU 用鎖裡面的記號擋。B10 沒有其他 CPU，所以第二道門不需要',
+  width: 390, height: 252,
+  legend: '虛線灰框是 B10 沒有的東西。第二道門怎麼運作，留到 Ch14。',
+  items: {
+    h1: T(66, 20, '誰會來搶'), h2: T(209, 20, '用什麼擋'), h3: T(338, 20, '保護的資料'),
+    cpu: { shape: 'box', x: 66, y: 84, w: 116, h: 60, label: '中斷', sub: '和其他執行緒', tone: 'warn' }, c1: T(66, 130, '自己這個 CPU', SM),
+    k: { shape: 'box', x: 209, y: 84, w: 104, h: 60, label: '關中斷', sub: 'key 記住舊值', tone: 'ok' }, k1: T(209, 130, '單核也需要', SM),
+    oth: { shape: 'box', x: 66, y: 188, w: 116, h: 60, label: '其他 CPU', sub: 'B10 沒有', tone: 'mute' },
+    l: { shape: 'box', x: 209, y: 188, w: 104, h: 60, label: '鎖的記號', sub: '看到就原地等', tone: 'mute' }, l1: T(209, 234, '單核不需要', SM),
+    d: { shape: 'box', x: 338, y: 136, w: 84, h: 164, label: 'count', tone: 'accent' },
+  },
+  edges: { a: { from: 'cpu', to: 'k' }, b: { from: 'oth', to: 'l', dashed: true } }, hot: ['k'] };
+
 P.chapter({ series: __dirname + '/series.json', n: 2 })
   .recall('上回說到，<code>irq_lock()</code> 把 <code>BASEPRI</code> 升到 <code>0x20</code>，擋住一般中斷和換執行緒，並回傳舊值當 key；<code>irq_unlock(key)</code> 寫回舊值，所以可以一層包一層。' +
           '上鎖期間到期的中斷只是晚到，不會消失。')
@@ -23,21 +40,14 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     from: 'struct k_spinlock *lock = sem_spinlock_get(sem);', to: 'goto out;', toNear: 170,
     skip: [['__ASSERT(((arch_is_in_isr() == false) ||', 'K_TIMEOUT_EQ(timeout, K_NO_WAIT)), "");']],
     focus: {
-      which: { has: 'struct k_spinlock *lock = sem_spinlock_get(sem);', refs: ['w-l'] },
-      lk:    { has: 'k_spinlock_key_t key = k_spin_lock(lock);', refs: ['w-k'] },
-      ul:    { has: 'k_spin_unlock(lock, key);', refs: ['w-k'] },
+      which: { has: 'struct k_spinlock *lock = sem_spinlock_get(sem);', refs: ['why-l'] },
+      lk:    { has: 'k_spinlock_key_t key = k_spin_lock(lock);', refs: ['why-k'] },
+      ul:    { has: 'k_spin_unlock(lock, key);', refs: ['why-k'] },
     },
   })
-  .p(`跟上一回的 <code>irq_lock</code> 相比，多了一個參數：${r('w-l', '是哪一把鎖')}。鎖住的內容沒有變，還是「看 count、減 1」這一小段；${r('w-k', 'key')} 也還在。`)
-  .fig({
-    type: 'table', id: 'why', title: 'spinlock 要擋住的兩種人',
-    cols: ['誰會來搶', '用什麼擋', '單核時還需要嗎？'],
-    rows: [
-      { id: 'w-k', cells: ['同一個 CPU 上的中斷、其他執行緒', '關中斷，用 key 記住舊值', '需要'], cls: 'hot' },
-      { id: 'w-l', cells: ['其他 CPU', '鎖裡面的記號，看到就原地等', '<b>不需要</b>：沒有其他 CPU'], cls: 'dim' },
-    ],
-    caption: '第二列的運作方式留到 Ch14。這一回要確認的是：單核時，編譯器真的把它拿掉了嗎？',
-  })
+  .p(`跟上一回的 <code>irq_lock</code> 相比，多了一個參數：${r('why-l', '是哪一把鎖')}。鎖住的內容沒有變，還是「看 count、減 1」這一小段；${r('why-k', 'key')} 也還在。一次 <code>k_spin_lock</code> 其實關了兩道門，下圖看每一道門擋的是誰：`)
+  .fig(WHY)
+  .p('下面那一排擋的是其他 CPU：靠鎖裡面的記號，看到就原地等。B10 只有一個 CPU，沒有人會走這一排，所以只需要關中斷。這一回要確認的是：單核時，編譯器真的把下面那一排拿掉了嗎？')
   .conclude('spinlock 同時擋兩種人：用關中斷擋自己這個 CPU 上的插隊，用鎖裡的記號擋其他 CPU；單核只需要前者。',
     { proof: '<code>build-lab/zephyr/.config</code> 沒有 <code>CONFIG_SMP</code>；<code>CONFIG_MP_MAX_NUM_CPUS=1</code>', cite: [SPIN, 'Other CPUs'] })
 

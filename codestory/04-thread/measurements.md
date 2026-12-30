@@ -38,3 +38,19 @@ Impact: 第 2–6 回直接引用以上數值；腳本在 scratchpad 的 g1.gdb�
 - Date: 2026-12-25
   Outcome: 重跑溢位實驗（停在 main，把 `0x20000c40` 改成 0），量出 UsageFault 真正發生的位置。有沒有帶 west 的 `-icount` 參數，結果相同。
   Verification: 換到 idle 後停在 pc=0，xpsr=0x01000000（T=1），CFSR=0，沒有出錯。CPU 把向量表當指令執行，走到 `0xec`（`_vector_end`，也是 `main`），lr=0、PSP=0x20000c48、current=idle，Hello World 印第二次。`main` 用 `pop {r3, pc}` 返回到 0，xpsr=0x60000000（T=0），接著進 `z_arm_fault`，CFSR=0x20000，frame 的 pc=0、lr=0xf7。重跑：`verify/run.sh ch04-overflow`。
+
+## 補圖（2026-12-30）
+
+沒有新的量測。圖上的數值都來自正文、`verify/ch04-*.expected` 和上面的紀錄。
+
+- 第 1 回 `link`（anim，新增）：看懂節點嵌在執行緒身上，排進隊尾只寫 4 個指標。讀過 `z_priq_mq_add`、`sys_dlist_append`。A、B 是假想的執行緒，順序依原始碼。
+- 第 1 回 `half`（tree，新增）：看懂暫存器一半進 `callee_saved`、一半進自己的堆疊，靠 `callee_saved.psp` 連起來。讀過 `struct _callee_saved`、`z_arm_pendsv`。
+- 第 2 回 `two`（anim，取代 `bits3`）：看懂 SLEEPING 和 SUSPENDED 各清各的，全清完才排隊。讀過 `z_impl_k_sleep_ticks`、`z_impl_k_thread_suspend`、`z_thread_halt`、`halt_thread`、`z_thread_timeout`、`z_sched_wake_thread_locked`、`z_impl_k_thread_resume`、`ready_thread`、`queue_thread`。整段依原始碼推得，`B1` 沒有發生，沒有量。
+- 第 2 回 `who`（timeline，取代 `cmp`）：看懂 `thread_state` 不記「誰正在跑」。讀過 `z_cstart`、`prepare_multithreading`、`z_init_cpu`、`init_idle_thread`、`halt_thread`。各值是實測，先後順序依原始碼，長度不按比例。
+- 第 3 回 `ovf`（anim，取代 memory 版 `ovf`）：看懂寫壞的是 main、報錯的是 idle。讀過 `setup_thread_stack`、`arch_tls_stack_setup`。第 2–5 步依記憶體排列推得；最後兩步是 `verify/ch04-overflow` 量到的（只改 idle frame 的 pc，沒有真的讓 main 溢位）。
+- 第 4 回 `pend`（timeline，取代 `tl`）：看懂掛號和進來是兩件事。讀過 `arch_swap`。寫 BASEPRI 到進入 PendSV 之間沒有停下來量。
+- 第 4 回 `isr`（anim，新增）：看懂 PendSV 為什麼要等所有中斷返回。讀過 `_isr_wrapper`、`z_arm_exc_exit`、`z_arm_pendsv`。假想的例子，依原始碼和 ARMv7-M 例外規則，沒有量。
+- 第 5 回 `sp`（anim，取代 `spmap`）：看懂 PendSV 用 MSP，所以可以放心改 PSP。讀過 `z_arm_pendsv`。PSP、MSP 的值是實測。
+- 第 5 回 `whole`（tree，取代 memory 版 `whole`）：看懂被換下的狀態全部放在哪裡、誰寫的。讀過 `z_arm_pendsv`、`arch_swap`、`struct _callee_saved`、`struct _thread_arch`。值是實測。
+- 第 6 回 `clr`（timeline，取代 table 版 `clr`）：看懂哪一筆掛號要擦、哪一筆要留。讀過 `z_arm_pendsv`、`z_arm_exc_exit`。兩次插隊來自原始碼註解，沒有量。
+- 第 6 回 `rv`（anim，取代 table 版 `rv`）：看懂函式停在一半、回傳值由別人改好。讀過 `arch_swap`、`arch_thread_return_value_set`、`z_impl_k_sem_give`、`z_sched_wake`、`apps/lab/src/main.c`。-11 和 0 是實測，其餘順序依原始碼；wait_high 的 frame 裡的 pc 沒有量。

@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch4：執行緒模型與上下文切換","href":"../04-thread/index.html"},"next":{"title":"Ch6：中斷處理與延遲執行","href":"../06-irq/index.html"},"viz":[{"title":"Ch5 選人入門：優先級、隊伍和一排燈","href":"../../codeviz/05-sched/intro.html"},{"title":"Ch5 選人總覽：三個執行緒進出 ready queue","href":"../../codeviz/05-sched/overview.html"},{"title":"Ch5 細看：bitmask 加 ctz 選出下一個執行緒","href":"../../codeviz/05-sched/ctz.html"}]},"lab":null,"series":{"title":"Ch5：確定性排程器","subtitle":"next_up() 怎麼在 O(1) 時間內選出下一個執行緒？用 synchronization 範例的三個執行緒，從優先級數字一路追到時間片輪轉","count":6},"n":4,"title":"把執行緒放進自己優先級的那一格","predict":{"q":"同一個優先級的佇列裡有兩個執行緒，走掉一個。代表「這一格有人」的位元會變成 0 嗎？","a":"不會。這一格還有人，要走到一個都不剩才清成 0。"},"goal":"讓每個能跑的執行緒，都排在它那個優先級的串列尾端，而且 bitmask 對應的位元是 1。","done":"get_prio_info 把優先級減去 -16 得到格號；main 在 queues[16]、thread_b 和 thread_a 在 queues[23]，bitmask 是 0x810000；main 結束時 queues[16] 變空，位元 16 被清掉，bitmask 變成 0x800000。","question":null,"recall":"上回說到，\u003ccode>B7\u003c/code> 的 ready queue 是 MULTIQ：\u003ccode>struct _priq_mq\u003c/code> 有 32 條串列 \u003ccode>queues[]\u003c/code>、一個 32 位元的 \u003ccode>bitmask\u003c/code>、一個 \u003ccode>cached_queue_index\u003c/code>，共 264 B，在 \u003ccode>0x200003f4\u003c/code>。骨架有了，現在把執行緒放進去。","next":"放進和拿掉都是固定步數，唯一的例外藏在拿掉時那一行：\u003ccode>z_priq_mq_best_queue_index\u003c/code> 要在 32 個位元裡找出最低的 1。下一回看它怎麼用兩條指令做到，以及 \u003ccode>next_up\u003c/code> 為什麼平常連這兩條都不用跑。","verify":"從開機到 thread_a 開始跑，ready queue 的每一次變化都在 GDB 量到：\u003col>\u003cli>格號：main 16、thread_a 和 thread_b 23（優先級加 16）。\u003c/li>\u003cli>放進：bitmask \u003ccode>0x0\u003c/code> → \u003ccode>0x10000\u003c/code> → \u003ccode>0x810000\u003c/code>；thread_a 加入時第 23 位已亮，不變；queues[23] 是 thread_b → thread_a。\u003c/li>\u003cli>拿掉：main 結束 → \u003ccode>0x800000\u003c/code>；thread_b 去等 → 仍是 \u003ccode>0x800000\u003c/code>。\u003c/li>\u003cli>\u003ccode>cached_queue_index\u003c/code>：31 → 16 → 16 → 16 → 23 → 23。\u003c/li>\u003c/ol>","verifyFig":{"type":"table","id":"vt","title":"bitmask 與快取格號（B7，GDB）","cols":["停在哪裡","bitmask","cached_queue_index","發生了什麼"],"rows":[{"id":"v0","cells":["\u003ccode>z_sched_init\u003c/code> 返回","\u003ccode>0x0\u003c/code>","31","初始化"]},{"id":"v1","cells":["\u003ccode>bg_thread_main\u003c/code>","\u003ccode>0x10000\u003c/code>","16","main 放進第 16 格"]},{"id":"v2","cells":["\u003ccode>main\u003c/code>","\u003ccode>0x810000\u003c/code>","16","thread_b 放進第 23 格"]},{"id":"v3","cells":["\u003ccode>return 0;\u003c/code>","\u003ccode>0x810000\u003c/code>","16","thread_a 接在 thread_b 後面"]},{"id":"v4","cells":["\u003ccode>thread_b_entry_point\u003c/code>","\u003ccode>0x800000\u003c/code>","23","main 結束，第 16 格清空"],"cls":"hot"},{"id":"v5","cells":["\u003ccode>thread_a_entry_point\u003c/code>","\u003ccode>0x800000\u003c/code>","23","thread_b 去等，第 23 格還有人"]}]},"sections":[{"title":"準備好 32 條空串列","goal":"開機時 ready queue 的 32 條串列都是空的，快取的格號指向最後一格。","problem":"\u003ccode>_kernel\u003c/code> 在 \u003ccode>.bss\u003c/code>，開機清成 0。但雙向串列的「空」不是全 0：Zephyr 的 \u003ccode>sys_dlist_t\u003c/code> 空的時候，head 和 tail 都指向串列自己。另外 \u003ccode>cached_queue_index\u003c/code> 也不能是 0：放進執行緒時，只有格號比它小才會更新它（第 3 節）。0 已經是最小的，放進 main（第 16 格）也不會更新，選人就會一直看空的第 0 格。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE void z_priq_mq_init(struct _priq_mq *q)","start":305,"end":314,"lines":[{"n":305,"t":"static ALWAYS_INLINE void z_priq_mq_init(struct _priq_mq *q)","off":false},{"n":306,"t":"{","off":false},{"n":307,"t":"    for (size_t i = 0; i \u003c ARRAY_SIZE(q->queues); i++) {","off":false},{"n":308,"t":"        sys_dlist_init(&q->queues[i]);","off":false,"k":"init","refs":["i-q0"],"state":null},{"n":309,"t":"    }","off":false},{"n":310,"t":"","off":false},{"n":311,"t":"#ifndef CONFIG_SMP","off":false},{"n":312,"t":"    q->cached_queue_index = K_NUM_THREAD_PRIO - 1;","off":false,"k":"idx","refs":["i-ci"],"state":null},{"n":313,"t":"#endif","off":false},{"n":314,"t":"}","off":false}],"focus":{"init":308,"idx":312},"note":null},{"type":"p","html":"每一條串列\u003cspan data-ref=\"i-q0\">指回自己\u003c/span>，表示空。\u003cspan data-ref=\"i-ci\">快取的格號設成 31\u003c/span>，也就是最後一格（優先級 15，idle 的優先級）。這個函式由 \u003ccode>z_sched_init\u003c/code> 在開機時透過 \u003ccode>_priq_run_init\u003c/code> 呼叫一次。","cite":[{"file":"zephyr/kernel/scheduler.c","abs":"~/zephyrproject/zephyr/kernel/scheduler.c","has":"_priq_run_init(&_kernel.ready_q.runq);","line":23,"approx":null}]},{"type":"fig","fig":{"type":"struct","id":"init","name":"z_sched_init 前後（GDB）","fields":[{"id":"i-q0","name":"queues[0].head","val":"0 → 0x200003f4","note":"0x200003f4 就是 queues[0] 自己的位址"},{"id":"i-bm","name":"bitmask[0]","val":"0 → 0","note":"沒有任何一格有人"},{"id":"i-ci","name":"cached_queue_index","val":"0 → 31","cls":"hot"}],"caption":"空雙向串列的 head 指回串列頭自己的位址（不是 NULL），cached_queue_index 則停在保底的第 31 格。"}},{"type":"conclude","html":"z_priq_mq_init 讓 32 條串列都指回自己、bitmask 為 0、cached_queue_index 為 31。","proof":"停在 \u003ccode>z_cstart\u003c/code>：\u003ccode>bitmask\u003c/code> = 0、\u003ccode>cached_queue_index\u003c/code> = 0；\u003ccode>z_sched_init\u003c/code> 返回後：\u003ccode>cached_queue_index\u003c/code> = 31，\u003ccode>queues[0]\u003c/code> head = tail = \u003ccode>0x200003f4\u003c/code>"}]},{"title":"從優先級算出格號和位元","goal":"給一個優先級，馬上算出它在第幾條串列、bitmask 的第幾個字和第幾個位元。","problem":"優先級是 -16 到 15，陣列的索引是 0 到 31，差一個位移。bitmask 是 \u003ccode>unsigned long\u003c/code> 陣列，優先級多於 32 個時會有好幾個字，所以還要算「第幾個字的第幾個位元」。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE struct prio_info get_prio_info(int8_t old_prio)","start":280,"end":289,"lines":[{"n":280,"t":"static ALWAYS_INLINE struct prio_info get_prio_info(int8_t old_prio)","off":false},{"n":281,"t":"{","off":false},{"n":282,"t":"    struct prio_info ret;","off":false},{"n":283,"t":"","off":false},{"n":284,"t":"    ret.offset_prio = old_prio - K_HIGHEST_THREAD_PRIO;","off":false,"k":"off","refs":["g-main"],"state":null},{"n":285,"t":"    ret.idx = ret.offset_prio / NBITS;","off":false,"k":"idx","refs":["g-main"],"state":null},{"n":286,"t":"    ret.bit = ret.offset_prio % NBITS;","off":false,"k":"bit","refs":["g-main"],"state":null},{"n":287,"t":"","off":false},{"n":288,"t":"    return ret;","off":false},{"n":289,"t":"}","off":false}],"focus":{"off":284,"idx":285,"bit":286},"note":null},{"type":"p","html":"\u003cspan data-ref=\"g-main\">格號\u003c/span>（\u003ccode>offset_prio\u003c/code>）是優先級減去最高優先級 -16，也就是加 16。\u003ccode>NBITS\u003c/code> 在 32 位元機器是 32，所以\u003cspan data-ref=\"g-main\">字的編號\u003c/span>（\u003ccode>idx\u003c/code>）是格號除以 32、\u003cspan data-ref=\"g-main\">位元\u003c/span>（\u003ccode>bit\u003c/code>）是餘數。\u003ccode>B7\u003c/code> 只有一個字，字的編號永遠是 0，位元就等於格號。這一步也做好了關鍵對應：\u003cb>優先級數字越小越重要 → 加 16 後格號越小越重要 → 對應到 bitmask 越靠右邊的低位元\u003c/b>，為下一回「找最低位的 1」鋪好路。","cite":[{"file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","has":"#define NBITS          32","line":64,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"calc","title":"B7 四個執行緒的 prio_info","cols":["執行緒","prio","offset_prio（格號）","idx","bit"],"rows":[{"id":"g-main","cells":["main","0","0 + 16 = \u003cb>16\u003c/b>","0","16"],"cls":"hot"},{"id":"g-ab","cells":["thread_a、thread_b","7","7 + 16 = \u003cb>23\u003c/b>","0","23"]},{"id":"g-idle","cells":["idle（不進佇列）","15","15 + 16 = 31","0","31"]}],"caption":"開機建立 idle 之後，沒有人把它放進佇列（Ch4 第 2 回），所以它的優先級對到的第 31 格一直是空的。cached_queue_index 從最大的格號 31 開始，放進任何一個執行緒，格號都比它小，就會更新。"}},{"type":"conclude","html":"get_prio_info 把優先級加 16 得到格號，除以 32 和取餘數得到字和位元；main 是第 16 格，thread_a、thread_b 是第 23 格。","proof":"GDB 停在 \u003ccode>main\u003c/code>：\u003ccode>queues[16]\u003c/code> head = \u003ccode>&amp;z_main_thread\u003c/code>（\u003ccode>0x20000250\u003c/code>）、\u003ccode>queues[23]\u003c/code> head = \u003ccode>&amp;_k_thread_obj_thread_b\u003c/code>（\u003ccode>0x20000060\u003c/code>）"}]},{"title":"放進那一格並點亮位元","goal":"執行緒接到自己那一格的尾端，對應的位元變成 1，必要時更新快取的格號。","problem":"格號算出來之後要做三件事：接進串列（接尾端，同優先級才會先來先排）、把位元設成 1（讓之後找人的程式知道這格有人）、如果新來的比目前快取的最好那格還重要，就更新 \u003ccode>cached_queue_index\u003c/code>。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE void z_priq_mq_add(struct _priq_mq *pq, …)","start":316,"end":329,"lines":[{"n":316,"t":"static ALWAYS_INLINE void z_priq_mq_add(struct _priq_mq *pq,","off":false},{"n":317,"t":"                    struct k_thread *thread)","off":false},{"n":318,"t":"{","off":false},{"n":319,"t":"    struct prio_info pos = get_prio_info(thread->base.prio);","off":false},{"n":320,"t":"","off":false},{"n":321,"t":"    sys_dlist_append(&pq->queues[pos.offset_prio], &thread->base.qnode_dlist);","off":false,"k":"app","refs":["q23"],"state":null},{"n":322,"t":"    pq->bitmask[pos.idx] |= BIT(pos.bit);","off":false,"k":"bit","refs":["bm"],"state":null},{"n":323,"t":"","off":false},{"n":324,"t":"#ifndef CONFIG_SMP","off":false},{"n":325,"t":"    if (pos.offset_prio \u003c pq->cached_queue_index) {","off":false},{"n":326,"t":"        pq->cached_queue_index = pos.offset_prio;","off":false,"k":"ci","refs":["ci"],"state":null},{"n":327,"t":"    }","off":false},{"n":328,"t":"#endif","off":false},{"n":329,"t":"}","off":false}],"focus":{"app":321,"bit":322,"ci":326},"note":"\u003ccode>#ifndef CONFIG_SMP\u003c/code> 在單核的 \u003ccode>B7\u003c/code> 成立（\u003ccode>.config\u003c/code> 未出現 \u003ccode>CONFIG_SMP\u003c/code>），最後的快取格號更新會編進去。"},{"type":"p","html":"\u003cspan data-ref=\"q23\">接到尾端\u003c/span>用的是 \u003ccode>base.qnode_dlist\u003c/code>：\u003ca href=\"../04-thread/01-thread-struct.html\">Ch4 第 1 回\u003c/a>看過，排隊用的節點嵌在執行緒自己身上，所以不必配置記憶體。\u003cspan data-ref=\"bm\">\u003ccode>|= BIT(bit)\u003c/code>\u003c/span> 把那一位設 1；新格號比 \u003cspan data-ref=\"ci\">\u003ccode>cached_queue_index\u003c/code>\u003c/span> 小（更重要）才更新它。"},{"type":"p","html":"\u003ccode>B7\u003c/code> 放進三個執行緒的順序：main 在開機時（\u003ccode>bg_thread_main\u003c/code> 之前）、thread_b 在 \u003ccode>bg_thread_main\u003c/code> 啟動靜態執行緒時、thread_a 在 \u003ccode>main\u003c/code> 呼叫 \u003ccode>k_thread_start\u003c/code> 時。點下面的按鈕看每一步之後的樣子："},{"type":"fig","fig":{"type":"memory","id":"rq","title":"_kernel.ready_q.runq 的變化（GDB 實測）","states":[{"name":"開機（z_sched_init 後）","note":"全空，格號 31。","regions":[{"id":"q16","label":"queues[16]","sub":"空","w":6,"cls":"free"},{"id":"q23","label":"queues[23]","sub":"空","w":8,"cls":"free"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x0","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"31","w":6,"cls":"info"}]},{"name":"main 放進後","note":"bg_thread_main 入口：第 16 位亮起，格號 31 → 16。","regions":[{"id":"q16","label":"queues[16]","sub":"main","w":6,"cls":"data"},{"id":"q23","label":"queues[23]","sub":"空","w":8,"cls":"free"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x10000","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"16","w":6,"cls":"info"}]},{"name":"thread_b 放進後","note":"main 入口：第 23 位亮起；23 不比 16 小，格號不變。","regions":[{"id":"q16","label":"queues[16]","sub":"main","w":6,"cls":"data"},{"id":"q23","label":"queues[23]","sub":"thread_b","w":8,"cls":"data"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x810000","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"16","w":6,"cls":"info"}]},{"name":"thread_a 放進後","note":"main 呼叫 k_thread_start 之後：thread_a 接在 thread_b 後面；第 23 位本來就亮，bitmask 不變。","regions":[{"id":"q16","label":"queues[16]","sub":"main","w":6,"cls":"data"},{"id":"q23","label":"queues[23]","sub":"thread_b → thread_a","w":8,"cls":"data"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x810000","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"16","w":6,"cls":"info"}]}],"caption":"寬度只是示意。bitmask 0x810000 = 第 16 位和第 23 位是 1。"}},{"type":"aside","kind":"deep","html":"呼叫 \u003ccode>z_priq_mq_add\u003c/code> 的是 \u003ccode>run_q.h\u003c/code> 的 \u003ccode>queue_thread\u003c/code>：它先設 QUEUED 位元（\u003ca href=\"../04-thread/02-thread-state.html\">Ch4 第 2 回\u003c/a>），單核時再呼叫 \u003ccode>runq_add\u003c/code> → \u003ccode>_priq_run_add\u003c/code>。idle 不走這條路：開機時 \u003ccode>kernel/init.c\u003c/code> 的 \u003ccode>init_idle_thread\u003c/code> 只建立它，沒有呼叫 \u003ccode>z_ready_thread\u003c/code> 把它放進佇列。\u003ccode>runq_add\u003c/code> 裡也有檢查 idle 的 \u003ccode>__ASSERT_NO_MSG\u003c/code>，但 \u003ccode>B7\u003c/code> 沒開 \u003ccode>CONFIG_ASSERT\u003c/code>，這個檢查不會執行。","limit":null,"title":"進階（可跳過）：誰呼叫 z_priq_mq_add"},{"type":"conclude","html":"z_priq_mq_add 把執行緒接到那一格的尾端、點亮位元、必要時更新快取格號；三個執行緒放進後 bitmask 是 0x810000，queues[23] 是 thread_b → thread_a，格號 16。","proof":"\u003ccode>bg_thread_main\u003c/code> 入口：\u003ccode>bitmask\u003c/code> = \u003ccode>0x10000\u003c/code>、格號 16；\u003ccode>main\u003c/code> 入口：\u003ccode>0x810000\u003c/code>、16；\u003ccode>main.c\u003c/code> 的 \u003ccode>return 0;\u003c/code>：\u003ccode>queues[23]\u003c/code> head = thread_b、tail = thread_a（\u003ccode>0x20000100\u003c/code>）","cite":[{"file":"zephyr/kernel/include/run_q.h","abs":"~/zephyrproject/zephyr/kernel/include/run_q.h","has":"__ASSERT_NO_MSG(!z_is_idle_thread_object(thread));","line":53,"approx":53}]}]},{"title":"拿掉時，那一格空了才熄燈","goal":"執行緒離開 ready queue 後，只有那一格真的沒人時，位元才變 0，快取的格號跟著更新。","problem":"拿掉一個執行緒很簡單：雙向串列可以 O(1) 拆掉自己的節點。難的是位元：同一格可能還有別人（thread_a、thread_b 共用第 23 格），這時位元必須保持 1。還有，如果拿掉的是快取的最好那格的最後一人，\u003ccode>cached_queue_index\u003c/code> 就過期了，要重新算。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE void z_priq_mq_remove(struct _priq_mq *pq, …)","start":331,"end":343,"lines":[{"n":331,"t":"static ALWAYS_INLINE void z_priq_mq_remove(struct _priq_mq *pq,","off":false},{"n":332,"t":"                       struct k_thread *thread)","off":false},{"n":333,"t":"{","off":false},{"n":334,"t":"    struct prio_info pos = get_prio_info(thread->base.prio);","off":false},{"n":335,"t":"","off":false},{"n":336,"t":"    sys_dlist_dequeue(&thread->base.qnode_dlist);","off":false,"k":"deq","refs":["q16"],"state":null},{"n":337,"t":"    if (unlikely(sys_dlist_is_empty(&pq->queues[pos.offset_prio]))) {","off":false,"k":"empty","refs":["q16"],"state":null},{"n":338,"t":"        pq->bitmask[pos.idx] &= ~BIT(pos.bit);","off":false,"k":"clr","refs":["bm"],"state":null},{"n":339,"t":"#ifndef CONFIG_SMP","off":false},{"n":340,"t":"        pq->cached_queue_index = z_priq_mq_best_queue_index(pq);","off":false,"k":"re","refs":["ci"],"state":null},{"n":341,"t":"#endif","off":false},{"n":342,"t":"    }","off":false},{"n":343,"t":"}","off":false}],"focus":{"deq":336,"empty":337,"clr":338,"re":340},"note":null},{"type":"p","html":"\u003cspan data-ref=\"q16\">拆掉節點\u003c/span>之後，只有那一格變空才 \u003cspan data-ref=\"bm\">清掉位元\u003c/span>，並 \u003cspan data-ref=\"ci\">重新算最好的格號\u003c/span>（\u003ccode>z_priq_mq_best_queue_index\u003c/code>，第 5 回的主角）。格子還有人就什麼都不用改。\u003ccode>unlikely\u003c/code> 只是告訴編譯器這個條件很少成立，讓常見的路徑排在前面，不改變結果。"},{"type":"p","html":"\u003ccode>B7\u003c/code> 依序發生兩次拿掉：main 返回後結束（\u003ca href=\"../04-thread/index.html\">Ch4\u003c/a> 看過 \u003ccode>halt_thread\u003c/code> 移出佇列），第 16 格變空；thread_b 去等 \u003ccode>thread_b_sem\u003c/code>（\u003ca href=\"../01-overview/index.html\">Ch1\u003c/a> 看過的 semaphore；\u003ccode>add_to_waitq_locked\u003c/code> 先呼叫 \u003ccode>unready_thread\u003c/code>），第 23 格還有 thread_a。","cite":[{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"unready_thread(thread);","line":268,"approx":268}]},{"type":"fig","fig":{"type":"memory","id":"rm","title":"兩次拿掉（GDB 實測）","states":[{"name":"拿掉前","note":"main.c 的 return 0;","regions":[{"id":"q16","label":"queues[16]","sub":"main","w":6,"cls":"data"},{"id":"q23","label":"queues[23]","sub":"thread_b → thread_a","w":8,"cls":"data"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x810000","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"16","w":6,"cls":"info"}]},{"name":"main 結束後","note":"thread_b 入口：第 16 格空了，位元 16 清掉，格號重算成 23。","regions":[{"id":"q16","label":"queues[16]","sub":"空","w":6,"cls":"free"},{"id":"q23","label":"queues[23]","sub":"thread_b → thread_a","w":8,"cls":"data"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x800000","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"23","w":6,"cls":"info"}]},{"name":"thread_b 去等 semaphore 後","note":"thread_a 入口：第 23 格還有 thread_a，位元保持 1，格號不變。","regions":[{"id":"q16","label":"queues[16]","sub":"空","w":6,"cls":"free"},{"id":"q23","label":"queues[23]","sub":"thread_a","w":8,"cls":"data"},{"id":"q31","label":"queues[31]","sub":"空","w":4,"cls":"free"},{"id":"bm","label":"bitmask","sub":"0x800000","w":6,"cls":"meta"},{"id":"ci","label":"cached_queue_index","sub":"23","w":6,"cls":"info"}]}],"caption":"點上方按鈕切換三個時間點：只有某個優先級的最後一個人離開時，對應的 bitmask 位元才會清 0 並觸發格號重算。"}},{"type":"p","html":"thread_b 離開 ready queue 之後，它的 \u003ccode>qnode_dlist\u003c/code> 改掛到 \u003ccode>thread_b_sem\u003c/code> 的等待佇列上：同一個節點，不同時間放在不同串列（\u003ccode>thread.h\u003c/code> 裡 \u003ccode>qnode_dlist\u003c/code> 和 \u003ccode>qnode_rb\u003c/code> 共用一個 union）。","cite":[{"file":"zephyr/include/zephyr/kernel/thread.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel/thread.h","has":"sys_dnode_t qnode_dlist;","line":50,"approx":null}]},{"type":"conclude","html":"z_priq_mq_remove 只在那一格變空時清位元並重算格號：main 結束後 bitmask 0x810000 → 0x800000、格號 16 → 23；thread_b 去等 semaphore 後第 23 格還有 thread_a，bitmask 不變。","proof":"thread_b 入口：\u003ccode>bitmask\u003c/code> = \u003ccode>0x800000\u003c/code>、\u003ccode>cached_queue_index\u003c/code> = 23、\u003ccode>queues[16]\u003c/code> 指回自己；thread_a 入口：\u003ccode>0x800000\u003c/code>、23、\u003ccode>queues[23]\u003c/code> = {thread_a}、thread_b \u003ccode>pended_on\u003c/code> = \u003ccode>0x20000050\u003c/code>"}]}],"minutes":10,"prev":{"n":3,"title":"選一種 ready queue 的資料結構","href":"03-runq-choice.html","ready":true},"nextCh":{"n":5,"title":"用兩條指令找出最重要的那一格","href":"05-mq-best.html","ready":true},"toc":[{"n":1,"title":"給每個執行緒一個能比大小的優先級","href":"01-priority-numbers.html"},{"n":2,"title":"決定新來的執行緒能不能搶走 CPU","href":"02-preempt-rule.html"},{"n":3,"title":"選一種 ready queue 的資料結構","href":"03-runq-choice.html"},{"n":4,"title":"把執行緒放進自己優先級的那一格","href":"04-mq-add-remove.html"},{"n":5,"title":"用兩條指令找出最重要的那一格","href":"05-mq-best.html"},{"n":6,"title":"讓同優先級的執行緒輪流（大完結）","href":"06-time-slice.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build-sync/zephyr/.config","hash":"5898442fd283965c"},"files":["zephyr/kernel/include/priority_q.h"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B7 (qemu_cortex_m3 / samples/synchronization) · 第 2、6 回部分用 B10 (apps/lab)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch4：執行緒模型與上下文切換","href":"../04-thread/index.html"},"next":{"title":"Ch6：中斷處理與延遲執行","href":"../06-irq/index.html"},"viz":[{"title":"Ch5 選人入門：優先級、隊伍和一排燈","href":"../../codeviz/05-sched/intro.html"},{"title":"Ch5 選人總覽：三個執行緒進出 ready queue","href":"../../codeviz/05-sched/overview.html"},{"title":"Ch5 細看：bitmask 加 ctz 選出下一個執行緒","href":"../../codeviz/05-sched/ctz.html"}]},"lab":null,"series":{"title":"Ch5：確定性排程器","subtitle":"next_up() 怎麼在 O(1) 時間內選出下一個執行緒？用 synchronization 範例的三個執行緒，從優先級數字一路追到時間片輪轉","count":6},"n":4,"title":"把執行緒放進自己優先級的那一格","predict":{"q":"同一個優先級的佇列裡有兩個執行緒，走掉一個。代表「這一格有人」的位元會變成 0 嗎？","a":"不會。這一格還有人，要走到一個都不剩才清成 0。"},"goal":"讓每個能跑的執行緒，都排在它那個優先級的串列尾端，而且 bitmask 對應的位元是 1。","done":"get_prio_info 把優先級減去 -16 得到格號；main 在 queues[16]、thread_b 和 thread_a 在 queues[23]，bitmask 是 0x810000；main 結束時 queues[16] 變空，位元 16 被清掉，bitmask 變成 0x800000。","question":null,"recall":"上回說到，\u003ccode>B7\u003c/code> 的 ready queue 是 MULTIQ：\u003ccode>struct _priq_mq\u003c/code> 有 32 條串列 \u003ccode>queues[]\u003c/code>、一個 32 位元的 \u003ccode>bitmask\u003c/code>、一個 \u003ccode>cached_queue_index\u003c/code>，共 264 B，在 \u003ccode>0x200003f4\u003c/code>。骨架有了，現在把執行緒放進去。","next":"放進和拿掉都是固定步數，唯一的例外藏在拿掉時那一行：\u003ccode>z_priq_mq_best_queue_index\u003c/code> 要在 32 個位元裡找出最低的 1。下一回看它怎麼用兩條指令做到，以及 \u003ccode>next_up\u003c/code> 為什麼平常連這兩條都不用跑。","verify":"從開機到 thread_a 開始跑，ready queue 的每一次變化都在 GDB 量到：\u003col>\u003cli>格號：main 16、thread_a 和 thread_b 23（優先級加 16）。\u003c/li>\u003cli>放進：bitmask \u003ccode>0x0\u003c/code> → \u003ccode>0x10000\u003c/code> → \u003ccode>0x810000\u003c/code>；thread_a 加入時第 23 位已亮，不變；queues[23] 是 thread_b → thread_a。\u003c/li>\u003cli>拿掉：main 結束 → \u003ccode>0x800000\u003c/code>；thread_b 去等 → 仍是 \u003ccode>0x800000\u003c/code>。\u003c/li>\u003cli>\u003ccode>cached_queue_index\u003c/code>：31 → 16 → 16 → 16 → 23 → 23。\u003c/li>\u003c/ol>","verifyFig":{"type":"table","id":"vt","title":"bitmask 與快取格號（B7，GDB）","cols":["停在哪裡","bitmask","cached_queue_index","發生了什麼"],"rows":[{"id":"v0","cells":["\u003ccode>z_sched_init\u003c/code> 返回","\u003ccode>0x0\u003c/code>","31","初始化"]},{"id":"v1","cells":["\u003ccode>bg_thread_main\u003c/code>","\u003ccode>0x10000\u003c/code>","16","main 放進第 16 格"]},{"id":"v2","cells":["\u003ccode>main\u003c/code>","\u003ccode>0x810000\u003c/code>","16","thread_b 放進第 23 格"]},{"id":"v3","cells":["\u003ccode>return 0;\u003c/code>","\u003ccode>0x810000\u003c/code>","16","thread_a 接在 thread_b 後面"]},{"id":"v4","cells":["\u003ccode>thread_b_entry_point\u003c/code>","\u003ccode>0x800000\u003c/code>","23","main 結束，第 16 格清空"],"cls":"hot"},{"id":"v5","cells":["\u003ccode>thread_a_entry_point\u003c/code>","\u003ccode>0x800000\u003c/code>","23","thread_b 去等，第 23 格還有人"]}]},"sections":[{"title":"準備好 32 條空串列","goal":"開機時 ready queue 的 32 條串列都是空的，快取的格號指向最後一格。","problem":"\u003ccode>_kernel\u003c/code> 在 \u003ccode>.bss\u003c/code>，開機清成 0。但雙向串列的「空」不是全 0：Zephyr 的 \u003ccode>sys_dlist_t\u003c/code> 空的時候，head 和 tail 都指向串列自己。另外 \u003ccode>cached_queue_index\u003c/code> 也不能是 0：放進執行緒時，只有格號比它小才會更新它（第 3 節）。0 已經是最小的，放進 main（第 16 格）也不會更新，選人就會一直看空的第 0 格。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE void z_priq_mq_init(struct _priq_mq *q)","start":305,"end":314,"lines":[{"n":305,"t":"static ALWAYS_INLINE void z_priq_mq_init(struct _priq_mq *q)","off":false},{"n":306,"t":"{","off":false},{"n":307,"t":"    for (size_t i = 0; i \u003c ARRAY_SIZE(q->queues); i++) {","off":false},{"n":308,"t":"        sys_dlist_init(&q->queues[i]);","off":false,"k":"init","refs":["i-q0"],"state":null},{"n":309,"t":"    }","off":false},{"n":310,"t":"","off":false},{"n":311,"t":"#ifndef CONFIG_SMP","off":false},{"n":312,"t":"    q->cached_queue_index = K_NUM_THREAD_PRIO - 1;","off":false,"k":"idx","refs":["i-ci"],"state":null},{"n":313,"t":"#endif","off":false},{"n":314,"t":"}","off":false}],"focus":{"init":308,"idx":312},"note":null},{"type":"p","html":"每一條串列\u003cspan data-ref=\"i-q0\">指回自己\u003c/span>，表示空。\u003cspan data-ref=\"i-ci\">快取的格號設成 31\u003c/span>，也就是最後一格（優先級 15，idle 的優先級）。這個函式由 \u003ccode>z_sched_init\u003c/code> 在開機時透過 \u003ccode>_priq_run_init\u003c/code> 呼叫一次。","cite":[{"file":"zephyr/kernel/scheduler.c","abs":"~/zephyrproject/zephyr/kernel/scheduler.c","has":"_priq_run_init(&_kernel.ready_q.runq);","line":23,"approx":null}]},{"type":"fig","fig":{"type":"struct","id":"init","name":"z_sched_init 前後（GDB）","fields":[{"id":"i-q0","name":"queues[0].head","val":"0 → 0x200003f4","note":"0x200003f4 就是 queues[0] 自己的位址"},{"id":"i-bm","name":"bitmask[0]","val":"0 → 0","note":"沒有任何一格有人"},{"id":"i-ci","name":"cached_queue_index","val":"0 → 31","cls":"hot"}],"caption":"空雙向串列的 head 指回串列頭自己的位址（不是 NULL），cached_queue_index 則停在保底的第 31 格。"}},{"type":"conclude","html":"z_priq_mq_init 讓 32 條串列都指回自己、bitmask 為 0、cached_queue_index 為 31。","proof":"停在 \u003ccode>z_cstart\u003c/code>：\u003ccode>bitmask\u003c/code> = 0、\u003ccode>cached_queue_index\u003c/code> = 0；\u003ccode>z_sched_init\u003c/code> 返回後：\u003ccode>cached_queue_index\u003c/code> = 31，\u003ccode>queues[0]\u003c/code> head = tail = \u003ccode>0x200003f4\u003c/code>"}]},{"title":"從優先級算出格號和位元","goal":"給一個優先級，馬上算出它在第幾條串列、bitmask 的第幾個字和第幾個位元。","problem":"優先級是 -16 到 15，陣列的索引是 0 到 31，差一個位移。bitmask 是 \u003ccode>unsigned long\u003c/code> 陣列，優先級多於 32 個時會有好幾個字，所以還要算「第幾個字的第幾個位元」。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE struct prio_info get_prio_info(int8_t old_prio)","start":280,"end":289,"lines":[{"n":280,"t":"static ALWAYS_INLINE struct prio_info get_prio_info(int8_t old_prio)","off":false},{"n":281,"t":"{","off":false},{"n":282,"t":"    struct prio_info ret;","off":false},{"n":283,"t":"","off":false},{"n":284,"t":"    ret.offset_prio = old_prio - K_HIGHEST_THREAD_PRIO;","off":false,"k":"off","refs":["g-main"],"state":null},{"n":285,"t":"    ret.idx = ret.offset_prio / NBITS;","off":false,"k":"idx","refs":["g-main"],"state":null},{"n":286,"t":"    ret.bit = ret.offset_prio % NBITS;","off":false,"k":"bit","refs":["g-main"],"state":null},{"n":287,"t":"","off":false},{"n":288,"t":"    return ret;","off":false},{"n":289,"t":"}","off":false}],"focus":{"off":284,"idx":285,"bit":286},"note":null},{"type":"p","html":"\u003cspan data-ref=\"g-main\">格號\u003c/span>（\u003ccode>offset_prio\u003c/code>）是優先級減去最高優先級 -16，也就是加 16。\u003ccode>NBITS\u003c/code> 在 32 位元機器是 32，所以\u003cspan data-ref=\"g-main\">字的編號\u003c/span>（\u003ccode>idx\u003c/code>）是格號除以 32、\u003cspan data-ref=\"g-main\">位元\u003c/span>（\u003ccode>bit\u003c/code>）是餘數。\u003ccode>B7\u003c/code> 只有一個字，字的編號永遠是 0，位元就等於格號。這一步也做好了關鍵對應：\u003cb>優先級數字越小越重要 → 加 16 後格號越小越重要 → 對應到 bitmask 越靠右邊的低位元\u003c/b>，為下一回「找最低位的 1」鋪好路。","cite":[{"file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","has":"#define NBITS          32","line":64,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"calc","title":"B7 四個執行緒的 prio_info","cols":["執行緒","prio","offset_prio（格號）","idx","bit"],"rows":[{"id":"g-main","cells":["main","0","0 + 16 = \u003cb>16\u003c/b>","0","16"],"cls":"hot"},{"id":"g-ab","cells":["thread_a、thread_b","7","7 + 16 = \u003cb>23\u003c/b>","0","23"]},{"id":"g-idle","cells":["idle（不進佇列）","15","15 + 16 = 31","0","31"]}],"caption":"開機建立 idle 之後，沒有人把它放進佇列（Ch4 第 2 回），所以它的優先級對到的第 31 格一直是空的。cached_queue_index 從最大的格號 31 開始，放進任何一個執行緒，格號都比它小，就會更新。"}},{"type":"conclude","html":"get_prio_info 把優先級加 16 得到格號，除以 32 和取餘數得到字和位元；main 是第 16 格，thread_a、thread_b 是第 23 格。","proof":"GDB 停在 \u003ccode>main\u003c/code>：\u003ccode>queues[16]\u003c/code> head = \u003ccode>&amp;z_main_thread\u003c/code>（\u003ccode>0x20000250\u003c/code>）、\u003ccode>queues[23]\u003c/code> head = \u003ccode>&amp;_k_thread_obj_thread_b\u003c/code>（\u003ccode>0x20000060\u003c/code>）"}]},{"title":"放進那一格並點亮位元","goal":"執行緒接到自己那一格的尾端，對應的位元變成 1，必要時更新快取的格號。","problem":"格號算出來之後要做三件事：接進串列（接尾端，同優先級才會先來先排）、把位元設成 1（讓之後找人的程式知道這格有人）、如果新來的比目前快取的最好那格還重要，就更新 \u003ccode>cached_queue_index\u003c/code>。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE void z_priq_mq_add(struct _priq_mq *pq, …)","start":316,"end":329,"lines":[{"n":316,"t":"static ALWAYS_INLINE void z_priq_mq_add(struct _priq_mq *pq,","off":false},{"n":317,"t":"                    struct k_thread *thread)","off":false},{"n":318,"t":"{","off":false},{"n":319,"t":"    struct prio_info pos = get_prio_info(thread->base.prio);","off":false},{"n":320,"t":"","off":false},{"n":321,"t":"    sys_dlist_append(&pq->queues[pos.offset_prio], &thread->base.qnode_dlist);","off":false,"k":"app","refs":["rq-tb","rq-ta"],"state":null},{"n":322,"t":"    pq->bitmask[pos.idx] |= BIT(pos.bit);","off":false,"k":"bit","refs":["rq-bm"],"state":null},{"n":323,"t":"","off":false},{"n":324,"t":"#ifndef CONFIG_SMP","off":false},{"n":325,"t":"    if (pos.offset_prio \u003c pq->cached_queue_index) {","off":false},{"n":326,"t":"        pq->cached_queue_index = pos.offset_prio;","off":false,"k":"ci","refs":["rq-ci"],"state":null},{"n":327,"t":"    }","off":false},{"n":328,"t":"#endif","off":false},{"n":329,"t":"}","off":false}],"focus":{"app":321,"bit":322,"ci":326},"note":"\u003ccode>#ifndef CONFIG_SMP\u003c/code> 在單核的 \u003ccode>B7\u003c/code> 成立（\u003ccode>.config\u003c/code> 未出現 \u003ccode>CONFIG_SMP\u003c/code>），最後的快取格號更新會編進去。"},{"type":"p","html":"\u003cspan data-ref=\"rq-tb\">接到尾端\u003c/span>用的是 \u003ccode>base.qnode_dlist\u003c/code>：\u003ca href=\"../04-thread/01-thread-struct.html\">Ch4 第 1 回\u003c/a>看過，排隊用的節點嵌在執行緒自己身上，所以不必配置記憶體。\u003cspan data-ref=\"rq-bm\">\u003ccode>|= BIT(bit)\u003c/code>\u003c/span> 把那一位設 1；新格號比 \u003cspan data-ref=\"rq-ci\">\u003ccode>cached_queue_index\u003c/code>\u003c/span> 小（更重要）才更新它。"},{"type":"p","html":"\u003ccode>B7\u003c/code> 放進三個執行緒的順序：main 在開機時（\u003ccode>bg_thread_main\u003c/code> 之前）、thread_b 在 \u003ccode>bg_thread_main\u003c/code> 啟動靜態執行緒時、thread_a 在 \u003ccode>main\u003c/code> 呼叫 \u003ccode>k_thread_start\u003c/code> 時。看每放進一個人，位元和最好的格號各自有沒有變："},{"type":"fig","fig":{"type":"anim","id":"rq","title":"排進自己那一格，那一格的燈才亮","alt":"三條串列：第 16、23、31 格。main 排進第 16 格，位元變成 1，箭頭從 31 移到 16。thread_b 排進第 23 格。thread_a 接在 thread_b 後面，位元不變","width":390,"height":290,"legend":"只畫 32 格裡的三格。「最好」就是 cached_queue_index 指的那一格。第一行程式省略參數；每加入一人後的值都是 GDB 實測。","code":{"cite":"zephyr/kernel/include/priority_q.h","lines":["sys_dlist_append(…);","pq->bitmask[pos.idx] |= BIT(pos.bit);","if (pos.offset_prio \u003c pq->cached_queue_index) {","pq->cached_queue_index = pos.offset_prio;"],"src":["sys_dlist_append(&pq->queues[pos.offset_prio], &thread->base.qnode_dlist);",null,null,null],"abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h"},"items":{"h1":{"shape":"text","x":108,"y":14,"label":"位元","size":14},"h2":{"shape":"text","x":262,"y":14,"label":"排隊的人（左邊是排頭）","size":14},"q16":{"shape":"box","x":262,"y":60,"w":240,"h":56},"q23":{"shape":"box","x":262,"y":128,"w":240,"h":56},"q31":{"shape":"box","x":262,"y":196,"w":240,"h":56},"l16":{"shape":"text","x":8,"y":60,"label":"第 16 格","anchor":"start"},"l23":{"shape":"text","x":8,"y":128,"label":"第 23 格","anchor":"start"},"l31":{"shape":"text","x":8,"y":196,"label":"第 31 格","anchor":"start"},"b16":{"shape":"circle","x":108,"y":60,"r":18,"label":"0"},"b23":{"shape":"circle","x":108,"y":128,"r":18,"label":"0"},"b31":{"shape":"circle","x":108,"y":196,"r":18,"label":"0"},"main":{"shape":"box","x":196,"y":60,"w":96,"h":40,"label":"main"},"tb":{"shape":"box","x":196,"y":128,"w":96,"h":40,"label":"thread_b"},"ta":{"shape":"box","x":304,"y":128,"w":96,"h":40,"label":"thread_a"},"best":{"shape":"text","x":38,"y":220,"label":"↑ 最好","size":14,"tone":"accent"},"bm":{"shape":"text","x":8,"y":262,"label":"bitmask = 0x0","anchor":"start"},"ci":{"shape":"text","x":382,"y":262,"label":"最好的格號 = 31","anchor":"end","tone":"accent"}},"edges":{},"hidden":["main","tb","ta"],"steps":[{"say":"開機時每一格都空，位元全是 0。最好的格號先放 31。","hot":["best","ci"]},{"say":"main 的優先級是 0，加 16 就是第 16 格。它接到這一格的尾端。","line":0,"show":["main"],"hot":["main"]},{"say":"第 16 格有人了，把第 16 位設成 1。","line":1,"hot":["b16","bm"],"set":{"b16":{"label":"1","tone":"ok"},"bm":{"label":"bitmask = 0x10000"}}},{"say":"16 比 31 小，更重要，所以最好的格號改成 16。","line":3,"hot":["best","ci"],"set":{"best":{"y":84},"ci":{"label":"最好的格號 = 16"}}},{"say":"thread_b 排進第 23 格，第 23 位變成 1。23 沒有比 16 小，最好的格號不改。","line":2,"show":["tb"],"hot":["tb","b23","bm"],"set":{"b23":{"label":"1","tone":"ok"},"bm":{"label":"bitmask = 0x810000"}}},{"say":"thread_a 也是第 23 格，接在 thread_b 後面。這個位元本來就是 1，所以 bitmask 不變。","line":0,"show":["ta"],"hot":["ta"]}]}},{"type":"p","html":"thread_a 接在 thread_b 後面；第 23 位本來就亮，bitmask 不變。最後的 \u003ccode>0x810000\u003c/code> 就是第 16 位和第 23 位是 1。"},{"type":"aside","kind":"deep","html":"呼叫 \u003ccode>z_priq_mq_add\u003c/code> 的是 \u003ccode>run_q.h\u003c/code> 的 \u003ccode>queue_thread\u003c/code>：它先設 QUEUED 位元（\u003ca href=\"../04-thread/02-thread-state.html\">Ch4 第 2 回\u003c/a>），單核時再呼叫 \u003ccode>runq_add\u003c/code> → \u003ccode>_priq_run_add\u003c/code>。idle 不走這條路：開機時 \u003ccode>kernel/init.c\u003c/code> 的 \u003ccode>init_idle_thread\u003c/code> 只建立它，沒有呼叫 \u003ccode>z_ready_thread\u003c/code> 把它放進佇列。\u003ccode>runq_add\u003c/code> 裡也有檢查 idle 的 \u003ccode>__ASSERT_NO_MSG\u003c/code>，但 \u003ccode>B7\u003c/code> 沒開 \u003ccode>CONFIG_ASSERT\u003c/code>，這個檢查不會執行。","limit":null,"title":"進階（可跳過）：誰呼叫 z_priq_mq_add"},{"type":"conclude","html":"z_priq_mq_add 把執行緒接到那一格的尾端、點亮位元、必要時更新快取格號；三個執行緒放進後 bitmask 是 0x810000，queues[23] 是 thread_b → thread_a，格號 16。","proof":"\u003ccode>bg_thread_main\u003c/code> 入口：\u003ccode>bitmask\u003c/code> = \u003ccode>0x10000\u003c/code>、格號 16；\u003ccode>main\u003c/code> 入口：\u003ccode>0x810000\u003c/code>、16；\u003ccode>main.c\u003c/code> 的 \u003ccode>return 0;\u003c/code>：\u003ccode>queues[23]\u003c/code> head = thread_b、tail = thread_a（\u003ccode>0x20000100\u003c/code>）","cite":[{"file":"zephyr/kernel/include/run_q.h","abs":"~/zephyrproject/zephyr/kernel/include/run_q.h","has":"__ASSERT_NO_MSG(!z_is_idle_thread_object(thread));","line":53,"approx":53}]}]},{"title":"拿掉時，那一格空了才熄燈","goal":"執行緒離開 ready queue 後，只有那一格真的沒人時，位元才變 0，快取的格號跟著更新。","problem":"拿掉一個執行緒很簡單：雙向串列可以 O(1) 拆掉自己的節點。難的是位元：同一格可能還有別人（thread_a、thread_b 共用第 23 格），這時位元必須保持 1。還有，如果拿掉的是快取的最好那格的最後一人，\u003ccode>cached_queue_index\u003c/code> 就過期了，要重新算。","lead":null,"blocks":[{"type":"code","file":"zephyr/kernel/include/priority_q.h","abs":"~/zephyrproject/zephyr/kernel/include/priority_q.h","title":"static ALWAYS_INLINE void z_priq_mq_remove(struct _priq_mq *pq, …)","start":331,"end":343,"lines":[{"n":331,"t":"static ALWAYS_INLINE void z_priq_mq_remove(struct _priq_mq *pq,","off":false},{"n":332,"t":"                       struct k_thread *thread)","off":false},{"n":333,"t":"{","off":false},{"n":334,"t":"    struct prio_info pos = get_prio_info(thread->base.prio);","off":false},{"n":335,"t":"","off":false},{"n":336,"t":"    sys_dlist_dequeue(&thread->base.qnode_dlist);","off":false,"k":"deq","refs":["rm-m1","rm-m2"],"state":null},{"n":337,"t":"    if (unlikely(sys_dlist_is_empty(&pq->queues[pos.offset_prio]))) {","off":false,"k":"empty","refs":["rm-e1"],"state":null},{"n":338,"t":"        pq->bitmask[pos.idx] &= ~BIT(pos.bit);","off":false,"k":"clr","refs":["rm-g1","rm-b1b"],"state":null},{"n":339,"t":"#ifndef CONFIG_SMP","off":false},{"n":340,"t":"        pq->cached_queue_index = z_priq_mq_best_queue_index(pq);","off":false,"k":"re","refs":["rm-g2"],"state":null},{"n":341,"t":"#endif","off":false},{"n":342,"t":"    }","off":false},{"n":343,"t":"}","off":false}],"focus":{"deq":336,"empty":337,"clr":338,"re":340},"note":null},{"type":"p","html":"\u003cspan data-ref=\"rm-m1\">拆掉節點\u003c/span>之後，只有那一格變空才 \u003cspan data-ref=\"rm-g1\">清掉位元\u003c/span>，並 \u003cspan data-ref=\"rm-g2\">重新算最好的格號\u003c/span>（\u003ccode>z_priq_mq_best_queue_index\u003c/code>，第 5 回的主角）。格子還有人就什麼都不用改。\u003ccode>unlikely\u003c/code> 只是告訴編譯器這個條件很少成立，讓常見的路徑排在前面，不改變結果。"},{"type":"p","html":"\u003ccode>B7\u003c/code> 依序發生兩次拿掉：main 返回後結束（\u003ca href=\"../04-thread/index.html\">Ch4\u003c/a> 看過 \u003ccode>halt_thread\u003c/code> 移出佇列），第 16 格變空；thread_b 去等 \u003ccode>thread_b_sem\u003c/code>（\u003ca href=\"../01-overview/index.html\">Ch1\u003c/a> 看過的 semaphore；\u003ccode>add_to_waitq_locked\u003c/code> 先呼叫 \u003ccode>unready_thread\u003c/code>），第 23 格還有 thread_a。","cite":[{"file":"zephyr/kernel/sched.c","abs":"~/zephyrproject/zephyr/kernel/sched.c","has":"unready_thread(thread);","line":268,"approx":268}]},{"type":"p","html":"兩次放在一起比，看「後」那一列的位元："},{"type":"fig","fig":{"type":"tree","id":"rm","title":"走了一個人，位元要不要清掉，看後面還有沒有人","alt":"上面：main 離開第 16 格，那一格空了，位元從 1 變 0，最好的格號重算成 23。下面：thread_b 離開第 23 格，後面還有 thread_a，位元保持 1，格號不變","width":390,"height":372,"legend":"前、後的值都是 GDB 實測。圓圈是那一格在 bitmask 裡的位元。","items":{"f1":{"shape":"box","x":195,"y":104,"w":382,"h":152},"h1":{"shape":"text","x":8,"y":14,"label":"main 結束，離開第 16 格","anchor":"start"},"t1a":{"shape":"text","x":20,"y":62,"label":"前","anchor":"start"},"b1a":{"shape":"circle","x":66,"y":62,"r":18,"label":"1","tone":"ok"},"m1":{"shape":"box","x":152,"y":62,"w":104,"h":42,"label":"main"},"t1b":{"shape":"text","x":20,"y":124,"label":"後","anchor":"start"},"b1b":{"shape":"circle","x":66,"y":124,"r":18,"label":"0","tone":"plain"},"e1":{"shape":"box","x":152,"y":124,"w":104,"h":42,"label":"空了","tone":"mute"},"c1":{"shape":"text","x":20,"y":164,"label":"bitmask 0x810000 → 0x800000","anchor":"start","size":14},"g1":{"shape":"text","x":224,"y":114,"label":"清掉位元","anchor":"start","tone":"accent"},"g2":{"shape":"text","x":224,"y":136,"label":"格號重算：16 → 23","anchor":"start","size":14},"f2":{"shape":"box","x":195,"y":288,"w":382,"h":152},"h2":{"shape":"text","x":8,"y":198,"label":"thread_b 去等，離開第 23 格","anchor":"start"},"t2a":{"shape":"text","x":20,"y":246,"label":"前","anchor":"start"},"b2a":{"shape":"circle","x":66,"y":246,"r":18,"label":"1","tone":"ok"},"m2":{"shape":"box","x":152,"y":246,"w":104,"h":42,"label":"thread_b"},"a2":{"shape":"box","x":270,"y":246,"w":104,"h":42,"label":"thread_a"},"t2b":{"shape":"text","x":20,"y":308,"label":"後","anchor":"start"},"b2b":{"shape":"circle","x":66,"y":308,"r":18,"label":"1","tone":"ok"},"a3":{"shape":"box","x":152,"y":308,"w":104,"h":42,"label":"thread_a"},"c2":{"shape":"text","x":20,"y":348,"label":"bitmask 還是 0x800000","anchor":"start","size":14},"g3":{"shape":"text","x":224,"y":298,"label":"什麼都不改","anchor":"start","tone":"accent"},"g4":{"shape":"text","x":224,"y":320,"label":"還有人，格號仍是 23","anchor":"start","size":14}},"edges":{},"hot":["b1b","b2b"]}},{"type":"p","html":"只有某個優先級的最後一個人離開時，對應的 bitmask 位元才會清 0 並觸發格號重算。"},{"type":"p","html":"thread_b 離開 ready queue 之後，它的 \u003ccode>qnode_dlist\u003c/code> 改掛到 \u003ccode>thread_b_sem\u003c/code> 的等待佇列上：同一個節點，不同時間放在不同串列（\u003ccode>thread.h\u003c/code> 裡 \u003ccode>qnode_dlist\u003c/code> 和 \u003ccode>qnode_rb\u003c/code> 共用一個 union）。","cite":[{"file":"zephyr/include/zephyr/kernel/thread.h","abs":"~/zephyrproject/zephyr/include/zephyr/kernel/thread.h","has":"sys_dnode_t qnode_dlist;","line":50,"approx":null}]},{"type":"conclude","html":"z_priq_mq_remove 只在那一格變空時清位元並重算格號：main 結束後 bitmask 0x810000 → 0x800000、格號 16 → 23；thread_b 去等 semaphore 後第 23 格還有 thread_a，bitmask 不變。","proof":"thread_b 入口：\u003ccode>bitmask\u003c/code> = \u003ccode>0x800000\u003c/code>、\u003ccode>cached_queue_index\u003c/code> = 23、\u003ccode>queues[16]\u003c/code> 指回自己；thread_a 入口：\u003ccode>0x800000\u003c/code>、23、\u003ccode>queues[23]\u003c/code> = {thread_a}、thread_b \u003ccode>pended_on\u003c/code> = \u003ccode>0x20000050\u003c/code>"}]}],"minutes":11,"prev":{"n":3,"title":"選一種 ready queue 的資料結構","href":"03-runq-choice.html","ready":true},"nextCh":{"n":5,"title":"用兩條指令找出最重要的那一格","href":"05-mq-best.html","ready":true},"toc":[{"n":1,"title":"給每個執行緒一個能比大小的優先級","href":"01-priority-numbers.html"},{"n":2,"title":"決定新來的執行緒能不能搶走 CPU","href":"02-preempt-rule.html"},{"n":3,"title":"選一種 ready queue 的資料結構","href":"03-runq-choice.html"},{"n":4,"title":"把執行緒放進自己優先級的那一格","href":"04-mq-add-remove.html"},{"n":5,"title":"用兩條指令找出最重要的那一格","href":"05-mq-best.html"},{"n":6,"title":"讓同優先級的執行緒輪流（大完結）","href":"06-time-slice.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 14:57","config":{"path":"~/zephyrproject/build-sync/zephyr/.config","hash":"5898442fd283965c"},"files":["zephyr/kernel/include/priority_q.h"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B7 (qemu_cortex_m3 / samples/synchronization) · 第 2、6 回部分用 B10 (apps/lab)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

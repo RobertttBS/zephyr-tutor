@@ -11,6 +11,42 @@ const KC = 'zephyr/kernel/Kconfig';
 const DEF = 'zephyr/boards/qemu/cortex_m3/qemu_cortex_m3_defconfig';
 const RB = 'zephyr/include/zephyr/sys/rb.h';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const LEFT = { anchor: 'start' }, S14 = { anchor: 'start', size: 14 };
+const WALK = { type: 'anim', id: 'walk', title: '放進去要一個一個比，人越多走越久',
+  alt: '一條依優先級排好的串列。thread_a 從頭比到尾才接上。重要的 X 第一個就比贏，插在最前面', width: 390, height: 218,
+  legend: '假設 B7 改用 SIMPLE，沒有實測。X 是假想的執行緒，優先級 -3 是舉例。',
+  code: { cite: 'zephyr/kernel/include/priority_q.h', lines: ['if (z_sched_prio_cmp(thread, t) > 0) {', 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', 'return;', 'sys_dlist_append(pq, &thread->base.qnode_dlist);'] },
+  items: {
+    lane: { shape: 'box', x: 195, y: 150, w: 384, h: 70 }, hd: T(8, 202, '排頭：最重要', S14), tl: T(382, 202, '隊尾', { anchor: 'end', size: 14 }),
+    main: { shape: 'box', x: 50, y: 150, w: 84, h: 48, label: 'main', sub: '0' }, b: { shape: 'box', x: 147, y: 150, w: 84, h: 48, label: 'thread_b', sub: '7' },
+    a: { shape: 'box', x: 341, y: 40, w: 84, h: 48, label: 'thread_a', sub: '7', tone: 'accent' },
+    X: { shape: 'box', x: 341, y: 40, w: 84, h: 48, label: 'X', sub: '-3', tone: 'accent' },
+    r: T(98, 40, '', LEFT),
+  },
+  edges: { cm: { from: 'a', to: 'main' }, cb: { from: 'a', to: 'b' }, cx: { from: 'X', to: 'main' } },
+  hidden: ['cm', 'cb', 'cx', 'X'],
+  steps: [
+    { say: '串列裡已經有 main 和 thread_b。thread_a 要放進來，得先找到自己的位置。', hot: ['a'] },
+    { say: '從頭開始比。7 沒有比 0 重要，不能插在 main 前面，往後走。', line: 0, show: ['cm'], hot: ['main'], set: { a: { x: 50 }, r: { label: '7 比 0 重要？不是' } } },
+    { say: '下一個是 thread_b，兩個都是 7。一樣重要不算贏，繼續往後走。', line: 0, hide: ['cm'], show: ['cb'], hot: ['b'], set: { a: { x: 147 }, r: { x: 195, label: '7 比 7 重要？不是' } } },
+    { say: '走到底了，接在最後面。串列有幾個人，最多就要比幾次。', line: 3, hide: ['cb'], hot: ['a'], set: { a: { x: 244, y: 150, tone: 'plain' }, r: { label: '' } } },
+    { say: '換一個重要的 X 來，優先級 -3。它也從頭開始比，第一個就比贏了。', line: 0, show: ['X', 'cx'], hot: ['main'], set: { X: { x: 50 }, r: { x: 98, label: '-3 比 0 重要？是' } } },
+    { say: 'X 插在 main 前面，變成新的排頭。取最重要的人，永遠只要看排頭。', line: 1, hide: ['cx'], hot: ['X'],
+      set: { main: { x: 147 }, b: { x: 244 }, a: { x: 341 }, X: { x: 50, y: 150, tone: 'plain' }, r: { label: '' } } },
+  ] };
+const RBT = { type: 'tree', id: 'rb', title: '一直往左走，走到底就是最重要的',
+  alt: '三個節點的樹。樹根是 thread_b，左邊是 main，優先級 0 比 7 重要；右邊是 thread_a，優先級一樣是 7，但比較晚來', width: 390, height: 238,
+  legend: '假設 B7 改用 SCALABLE，沒有實測；放進的順序是 main、thread_b、thread_a。節點的紅黑顏色省略。',
+  items: {
+    b: { shape: 'box', x: 195, y: 40, w: 142, h: 52, label: 'thread_b', sub: '7，order_key 1' },
+    main: { shape: 'box', x: 80, y: 172, w: 142, h: 52, label: 'main', sub: '0，order_key 0', tone: 'ok' },
+    a: { shape: 'box', x: 310, y: 172, w: 142, h: 52, label: 'thread_a', sub: '7，order_key 2' },
+    l1: T(8, 92, '0 比 7 小', S14), l2: T(8, 112, '看優先級就分出來', S14),
+    r1: T(382, 92, '都是 7', { anchor: 'end', size: 14 }), r2: T(382, 112, '再比誰先來', { anchor: 'end', size: 14 }),
+    best: T(80, 218, '最左邊：最重要', { size: 14, tone: 'ok' }), last: T(310, 218, '晚來的排右邊', { size: 14 }),
+  }, edges: { prio: { from: 'b', to: 'main' }, ord: { from: 'b', to: 'a' } }, hot: ['main'] };
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，每次有執行緒進 ready queue，<code>update_cache</code> 就用 <code>next_up</code> 挑出最好的人，再由 <code>should_preempt</code> 決定 <code>ready_q.cache</code> 寫誰。' +
           '<code>next_up</code> 的第一行是 <code>runq_best()</code>，當時把它當黑盒子。這一回打開它：ready queue 到底是什麼資料結構？')
@@ -54,26 +90,19 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: PQ, fn: 'static ALWAYS_INLINE void z_priq_simple_add(sys_dlist_t *pq, struct k_thread *thread)',
     focus: {
-      walk: { has: 'SYS_DLIST_FOR_EACH_CONTAINER(pq, t, base.qnode_dlist) {', refs: ['s-walk'] },
-      cmp:  { has: 'if (z_sched_prio_cmp(thread, t) > 0) {', refs: ['s-ins'] },
-      ins:  { has: 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', refs: ['s-ins'] },
-      app:  { has: 'sys_dlist_append(pq, &thread->base.qnode_dlist);', refs: ['s-tail'] },
+      walk: { has: 'SYS_DLIST_FOR_EACH_CONTAINER(pq, t, base.qnode_dlist) {', refs: ['walk-a'] },
+      cmp:  { has: 'if (z_sched_prio_cmp(thread, t) > 0) {', refs: ['walk-X'] },
+      ins:  { has: 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', refs: ['walk-X'] },
+      app:  { has: 'sys_dlist_append(pq, &thread->base.qnode_dlist);', refs: ['walk-a'] },
     },
   })
-  .p(`${r('s-walk', '從頭走')}，遇到第一個「新來的比它重要」（<code>z_sched_prio_cmp</code> 大於 0）的人，就${r('s-ins', '插在它前面')}；走完都沒有，就${r('s-tail', '接在尾端')}。` +
+  .p(`${r('walk-a', '從頭走')}，遇到第一個「新來的比它重要」（<code>z_sched_prio_cmp</code> 大於 0）的人，就${r('walk-X', '插在它前面')}；走完都沒有，就${r('walk-a', '接在尾端')}。` +
      '注意比較用的是「大於」：一樣重要的人不會被插隊，所以<b>同優先級先來先排</b>。最壞情況要走過整條，O(N)（步數和執行緒數量 N 成正比）。')
   .p('<code>B7</code> 的 ready queue 不用這一組，但這段程式還是編進去了：<code>B7</code> 的 <code>CONFIG_WAITQ_SIMPLE=y</code>，等 semaphore 的<b>等待佇列</b>就用它（Ch7）。',
      { cite: [PQ, '/* Simple Wait Queue */'] })
-  .fig({
-    type: 'queue', id: 'sq', title: 'SIMPLE：假設 B7 改用它，thread_a 加入時',
-    slots: [
-      { id: 's-head', label: 'main（0）', cls: 'data' },
-      { id: 's-walk', label: 'thread_b（7）', cls: 'data' },
-      { id: 's-tail', label: 'thread_a（7）', cls: 'hot' },
-    ],
-    ptrs: [ { id: 's-ins', label: '走到尾都沒有比 7 不重要的 → 接尾端', at: 2 } ],
-    caption: '這張是推算，不是量測：B7 沒有編進 SIMPLE 的 ready queue。佇列長度就是走訪次數的上限。',
-  })
+  .p('下圖假設 <code>B7</code> 改用 SIMPLE。看 thread_a 放進去要比幾次，再和一個很重要的 X 對照：')
+  .fig(WALK)
+  .p('越不重要的人，要走越遠。佇列有幾個人，就是最多要比的次數。')
   .aside('Kconfig 對 <code>SCHED_SIMPLE</code> 的說明寫的是「unordered list」（沒有排序），但 <code>z_priq_simple_add</code> 會依優先級插入，<code>z_priq_simple_best</code> 只取第一個。以原始碼為準：這條串列是排好序的。',
      { kind: 'warn', title: '和 Kconfig 說明不同' })
   .conclude('SIMPLE 把執行緒依優先級插進一條雙向串列，放進去是 O(N)，取最好的只看第一個；B7 的 ready queue 不用它，但等待佇列用它。',
@@ -86,22 +115,16 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: PQC, fn: 'bool z_priq_rb_lessthan(struct rbnode *a, struct rbnode *b)',
     focus: {
-      prio: { has: 'cmp = z_sched_prio_cmp(thread_a, thread_b);', refs: ['r-prio'] },
-      ord:  { has: 'return thread_a->base.order_key < thread_b->base.order_key', refs: ['r-ord'] },
+      prio: { has: 'cmp = z_sched_prio_cmp(thread_a, thread_b);', refs: ['rb-prio'] },
+      ord:  { has: 'return thread_a->base.order_key < thread_b->base.order_key', refs: ['rb-ord'] },
     },
   })
-  .p(`樹用這個函式比較兩個節點：先比 ${r('r-prio', '優先級')}；一樣重要時再比 ${r('r-ord', '<code>order_key</code>')}。` +
+  .p(`樹用這個函式比較兩個節點：先比 ${r('rb-prio', '優先級')}；一樣重要時再比 ${r('rb-ord', '<code>order_key</code>')}。` +
      '<code>z_priq_rb_add</code> 每放進一個執行緒，就把佇列的 <code>next_order_key</code> 發給它再加 1，所以 <code>order_key</code> 小的就是先來的。最好的人是樹最左邊的節點（<code>rb_get_min</code>）。',
      { cite: [PQ, 'thread->base.order_key = pq->next_order_key;'] })
-  .fig({
-    type: 'table', id: 'rbcmp', title: 'SCALABLE 的比較順序',
-    cols: ['先比', '再比', '最好的人'],
-    rows: [
-      { id: 'r-prio', cells: ['<code>prio</code>（小的先）', '', ''] },
-      { id: 'r-ord', cells: ['', '<code>order_key</code>（先來的小）', '樹最左邊的節點'], cls: 'hot' },
-    ],
-    caption: '紅黑樹靠 (prio, order_key) 這組雙重鍵值保持唯一順序，讓同優先級也能維持先來先排。',
-  })
+  .p(`把 main、thread_b、thread_a 依序放進這棵樹，會長成下面的樣子。先看 main 為什麼在左邊，再看兩個同樣是 7 的怎麼分左右：`)
+  .fig(RBT)
+  .p('優先級和 <code>order_key</code> 合起來，每個人都有不重複的位置，所以同優先級也能維持先來先排。樹每深一層，能容納的人數大約多一倍，找位置才只要 O(log N)。')
   .aside('<code>next_order_key</code> 繞回 0 時，<code>z_priq_rb_add</code> 會把樹裡所有執行緒重新編號一次。<code>priority_q.h</code> 的註解說，這在實際系統幾乎不會碰到。另外，每次樹變空，<code>z_priq_rb_remove</code> 就把 <code>next_order_key</code> 歸零，下一個人又從 0 號開始。',
      { kind: 'deep', title: '進階（可跳過）：order_key 用完怎麼辦' })
   .conclude('SCALABLE 用紅黑樹，先比優先級、再比加入時發的 order_key，放進和拿掉都是 O(log N)；B7 沒有編進它。',

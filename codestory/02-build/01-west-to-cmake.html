@@ -213,13 +213,1223 @@ svg g.go{cursor:pointer}
   html{scroll-behavior:auto}
   svg [data-ref]{transition:none}
 }
+/* anim / tree / timeline：播放器樣式只在用到的頁面內嵌，外觀沿用本頁的 token */
+/* anim-figure player styles. Host vars (--panel --ink --mute --line --accent --active --chg) win when defined. */
+:root {
+  --af-bg: #f6f7f9;
+  --af-panel: #ffffff;
+  --af-ink: #1c2330;
+  --af-mute: #545e6e;
+  --af-line: #dfe3ea;
+  --af-accent: #174699;
+  --af-accent-stroke: #2f6fdd;
+  --af-active: #fff3bf;
+  --af-chg: #8f6000;
+  --af-plain-fill: #f8f9fb;
+  --af-plain-stroke: #9aa4b4;
+  --af-accent-fill: #edf3fe;
+  --af-ok-fill: #ebf7ef;
+  --af-ok-stroke: #257a44;
+  --af-ok-ink: #196134;
+  --af-warn-fill: #fff7df;
+  --af-warn-stroke: #a06a00;
+  --af-warn-ink: #7a5200;
+  --af-red-fill: #c23030;
+  --af-red-stroke: #8e1f1f;
+  --af-red-ink: #ffffff;
+  --af-red-text: #a32626;
+  --af-blk-fill: #2b3340;
+  --af-blk-stroke: #1c2330;
+  --af-blk-ink: #ffffff;
+  --af-mute-fill: #f1f3f6;
+  --af-mute-stroke: #7a8494;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --af-bg: #12151b;
+    --af-panel: #1b2029;
+    --af-ink: #e4e8ef;
+    --af-mute: #9aa7ba;
+    --af-line: #2c3441;
+    --af-accent: #a8c9ff;
+    --af-accent-stroke: #6ea3ff;
+    --af-active: #3d3510;
+    --af-chg: #e8b931;
+    --af-plain-fill: #232a35;
+    --af-plain-stroke: #586477;
+    --af-accent-fill: #1b2b4a;
+    --af-ok-fill: #173124;
+    --af-ok-stroke: #4ac97a;
+    --af-ok-ink: #8de0ad;
+    --af-warn-fill: #382c10;
+    --af-warn-stroke: #e0ac22;
+    --af-warn-ink: #f7d26a;
+    --af-red-fill: #b82d2d;
+    --af-red-stroke: #e57070;
+    --af-red-ink: #ffffff;
+    --af-red-text: #ff9d9d;
+    --af-blk-fill: #090c10;
+    --af-blk-stroke: #6e7b91;
+    --af-blk-ink: #f2f5fa;
+    --af-mute-fill: #1e242e;
+    --af-mute-stroke: #6c788b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --af-bg: #12151b;
+  --af-panel: #1b2029;
+  --af-ink: #e4e8ef;
+  --af-mute: #9aa7ba;
+  --af-line: #2c3441;
+  --af-accent: #a8c9ff;
+  --af-accent-stroke: #6ea3ff;
+  --af-active: #3d3510;
+  --af-chg: #e8b931;
+  --af-plain-fill: #232a35;
+  --af-plain-stroke: #586477;
+  --af-accent-fill: #1b2b4a;
+  --af-ok-fill: #173124;
+  --af-ok-stroke: #4ac97a;
+  --af-ok-ink: #8de0ad;
+  --af-warn-fill: #382c10;
+  --af-warn-stroke: #e0ac22;
+  --af-warn-ink: #f7d26a;
+  --af-red-fill: #b82d2d;
+  --af-red-stroke: #e57070;
+  --af-red-ink: #ffffff;
+  --af-red-text: #ff9d9d;
+  --af-blk-fill: #090c10;
+  --af-blk-stroke: #6e7b91;
+  --af-blk-ink: #f2f5fa;
+  --af-mute-fill: #1e242e;
+  --af-mute-stroke: #6c788b;
+}
+
+/* 列印一律用淺色 */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --af-bg: #f6f7f9;
+    --af-panel: #ffffff;
+    --af-ink: #1c2330;
+    --af-mute: #545e6e;
+    --af-line: #dfe3ea;
+    --af-accent: #174699;
+    --af-accent-stroke: #2f6fdd;
+    --af-active: #fff3bf;
+    --af-chg: #8f6000;
+    --af-plain-fill: #f8f9fb;
+    --af-plain-stroke: #9aa4b4;
+    --af-accent-fill: #edf3fe;
+    --af-ok-fill: #ebf7ef;
+    --af-ok-stroke: #257a44;
+    --af-ok-ink: #196134;
+    --af-warn-fill: #fff7df;
+    --af-warn-stroke: #a06a00;
+    --af-warn-ink: #7a5200;
+    --af-red-fill: #c23030;
+    --af-red-stroke: #8e1f1f;
+    --af-red-ink: #ffffff;
+    --af-red-text: #a32626;
+    --af-blk-fill: #2b3340;
+    --af-blk-stroke: #1c2330;
+    --af-blk-ink: #ffffff;
+    --af-mute-fill: #f1f3f6;
+    --af-mute-stroke: #7a8494;
+  }
+}
+
+.af-fig {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--panel, var(--af-panel));
+  color: var(--ink, var(--af-ink));
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 10px;
+  font: 16px/1.6 system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+  overflow-x: hidden;
+}
+
+.af-fig:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.af-stage {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.af-svg {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+.af-legend {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute, var(--af-mute));
+}
+
+.af-code-wrap {
+  margin: 10px 0 0;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.af-cite {
+  padding: 3px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--mute, var(--af-mute));
+  border-bottom: 1px solid var(--line, var(--af-line));
+  background: var(--af-plain-fill);
+}
+
+.af-code {
+  margin: 0;
+  padding: 4px 0;
+  font: 13px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.af-line {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-left: 3px solid transparent;
+  white-space: pre;
+}
+
+.af-line.af-on {
+  background: var(--active, var(--af-active));
+  border-left-color: var(--chg, var(--af-chg));
+  font-weight: 600;
+}
+
+.af-cap {
+  display: grid;
+  margin: 10px 0 8px;
+  line-height: 1.65;
+}
+
+.af-cap > span {
+  grid-area: 1 / 1;
+}
+
+.af-cap-sizer {
+  visibility: hidden;
+}
+
+.af-cap-live {
+  visibility: visible;
+}
+
+.af-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.af-btn {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, var(--af-ink));
+  background: transparent;
+  border: 1px solid var(--line, var(--af-line));
+  border-radius: 6px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+
+.af-btn:hover:not(:disabled) {
+  border-color: var(--mute, var(--af-mute));
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--accent, var(--af-accent-stroke));
+  outline-offset: 2px;
+}
+
+.af-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-count {
+  margin-left: 4px;
+  font-size: 14px;
+  color: var(--mute, var(--af-mute));
+  font-variant-numeric: tabular-nums;
+}
+
+/* SVG shapes and tones */
+.af-arr {
+  fill: var(--mute, var(--af-mute));
+}
+
+.af-arr-hot {
+  fill: var(--chg, var(--af-chg));
+}
+
+.af-edge line {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+}
+
+.af-edge.af-dashed line {
+  stroke-dasharray: 6 4;
+}
+
+.af-edge.af-hot line {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+}
+
+.af-edge-label {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+  paint-order: stroke fill;
+  stroke: var(--panel, var(--af-panel));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.af-edge-label.af-hot {
+  font-weight: 700;
+}
+
+.af-body {
+  stroke-width: 2;
+}
+
+.af-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-sub {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.af-bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-free-text {
+  font-weight: 600;
+  fill: var(--ink, var(--af-ink));
+}
+.af-tone-accent .af-free-text { fill: var(--af-accent); }
+.af-tone-ok .af-free-text { fill: var(--af-ok-ink); }
+.af-tone-warn .af-free-text { fill: var(--af-warn-ink); }
+.af-tone-red .af-free-text { fill: var(--af-red-text); }
+.af-tone-mute .af-free-text { fill: var(--mute, var(--af-mute)); }
+
+.af-hot-ring {
+  fill: none;
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.af-text-hot {
+  fill: var(--active, var(--af-active));
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 2;
+}
+
+.af-item.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 3.5;
+}
+
+.af-shape-vline .af-body {
+  stroke: var(--mute, var(--af-mute));
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.af-shape-vline.af-hot .af-body {
+  stroke: var(--chg, var(--af-chg));
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Tones */
+.af-tone-plain .af-body {
+  fill: var(--af-plain-fill);
+  stroke: var(--af-plain-stroke);
+}
+.af-tone-plain .af-label,
+.af-tone-plain .af-sub,
+.af-tone-plain .af-bar-label {
+  fill: var(--ink, var(--af-ink));
+}
+
+.af-tone-accent .af-body {
+  fill: var(--af-accent-fill);
+  stroke: var(--af-accent-stroke);
+}
+.af-tone-accent .af-label,
+.af-tone-accent .af-sub,
+.af-tone-accent .af-bar-label {
+  fill: var(--af-accent);
+}
+
+.af-tone-ok .af-body {
+  fill: var(--af-ok-fill);
+  stroke: var(--af-ok-stroke);
+}
+.af-tone-ok .af-label,
+.af-tone-ok .af-sub,
+.af-tone-ok .af-bar-label {
+  fill: var(--af-ok-ink);
+}
+
+.af-tone-warn .af-body {
+  fill: var(--af-warn-fill);
+  stroke: var(--af-warn-stroke);
+}
+.af-tone-warn .af-label,
+.af-tone-warn .af-sub,
+.af-tone-warn .af-bar-label {
+  fill: var(--af-warn-ink);
+}
+
+.af-tone-red .af-body {
+  fill: var(--af-red-fill);
+  stroke: var(--af-red-stroke);
+}
+.af-tone-red .af-label,
+.af-tone-red .af-sub,
+.af-tone-red .af-bar-label {
+  fill: var(--af-red-ink);
+}
+
+.af-tone-black .af-body {
+  fill: var(--af-blk-fill);
+  stroke: var(--af-blk-stroke);
+}
+.af-tone-black .af-label,
+.af-tone-black .af-sub,
+.af-tone-black .af-bar-label {
+  fill: var(--af-blk-ink);
+}
+
+.af-tone-mute .af-body {
+  fill: var(--af-mute-fill);
+  stroke: var(--af-mute-stroke);
+  stroke-dasharray: 5 4;
+}
+.af-tone-mute .af-label,
+.af-tone-mute .af-sub,
+.af-tone-mute .af-bar-label {
+  fill: var(--mute, var(--af-mute));
+}
+
+/* 手機：長程式碼行自動換行，重點不會被切掉 */
+@media (max-width: 520px) {
+  .af-code {
+    font-size: 12px;
+  }
+  .af-line {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: 26px;
+    text-indent: -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af-fig, .af-fig * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+figure.fig .af-fig{max-width:none;overflow:visible;padding:0;border:0;background:none;--mute:var(--ink2);--chg:var(--need-ink)}
+figure.fig .af-svg{width:100%;overflow:visible}
+figure.fig .af-btn{min-height:40px}
+.af-print{display:none}
+@media print{ figure.fig .af-ctrl{display:none} .af-print{display:block;font-size:13px;color:var(--mute)} h2{break-after:avoid} }
+figure.fig .af-next{border-color:var(--accent);color:var(--accent)}
+.af-svg .lit .af-body{stroke:var(--chg);stroke-width:4} .af-svg .lit.af-edge line{stroke:var(--chg);stroke-width:4}
 </style>
 </head>
 <body>
 <div class="top"><a id="home" href="index.html">⌂</a><span id="crumb"></span><span class="sp"></span><button id="theme" type="button" title="切換深淺色">◐</button></div>
 <div class="wrap" id="wrap"></div>
+<script>/* 從 ~/.claude/skills/anim-figure 複製後修改；本專案以這份為準。
+   差異：mount(host, spec, {ref, onDraw}) 讓圖上的元素能跟正文互相點亮；沒有 steps 的 spec 畫成靜態圖，不顯示按鈕；
+   最後一步的播放鈕寫「重播」；host.afApi 給家教控制步數，讀者自己操作時發出 af-user 事件。
+   anim-figure player: classic script defining global AnimFigure = { mount }.
+   Also loadable in Node via require() for { stateAt, frameAt }. */
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var TRANSITION_MS = 700;
+  // The line stops at the arrowhead's base, so a thick line never covers the tip.
+  var HEAD = 11, HEAD_HOT = 17, TIP_GAP = 2;
+  var figSeq = 0;
+
+  var SHAPE_DEFAULTS = {
+    circle: { r: 26, tone: 'plain' },
+    box: { w: 120, h: 44, tone: 'plain' },
+    tri: { w: 64, h: 54, tone: 'plain' },
+    bar: { w: 1, h: 24, tone: 'plain' },
+    vline: { h: 40, tone: 'plain' },
+    text: { size: 16, anchor: 'middle', tone: 'plain' },
+  };
+
+  function isWide(cp) {
+    return (
+      (cp >= 0x1100 && cp <= 0x115f) ||
+      (cp >= 0x2e80 && cp <= 0x303e) ||
+      (cp >= 0x3040 && cp <= 0xa4cf) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      (cp >= 0x20000 && cp <= 0x2fffd) ||
+      (cp >= 0x30000 && cp <= 0x3fffd)
+    );
+  }
+
+  function estTextWidth(text, size) {
+    var w = 0;
+    var s = String(text || '');
+    for (var i = 0; i < s.length; ) {
+      var cp = s.codePointAt(i);
+      w += isWide(cp) ? size : size * 0.58;
+      i += cp > 0xffff ? 2 : 1;
+    }
+    return w;
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function mix(a, b, k) {
+    return a + (b - a) * k;
+  }
+
+  function holdMs(say) {
+    return Math.max(1800, 90 * String(say || '').length);
+  }
+
+  function itemBox(it) {
+    var x = it.x, y = it.y;
+    if (it.shape === 'circle') {
+      var r = it.r;
+      return { x1: x - r, y1: y - r, x2: x + r, y2: y + r, cx: x, cy: y };
+    }
+    if (it.shape === 'box' || it.shape === 'tri') {
+      var hw = it.w / 2, hh = it.h / 2;
+      return { x1: x - hw, y1: y - hh, x2: x + hw, y2: y + hh, cx: x, cy: y };
+    }
+    if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      return { x1: x, y1: y - bh, x2: x + it.w, y2: y + bh, cx: x + it.w / 2, cy: y };
+    }
+    if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      return { x1: x, y1: y - vh, x2: x, y2: y + vh, cx: x, cy: y };
+    }
+    // text
+    var sz = it.size || 16;
+    var tw = estTextWidth(it.label, sz);
+    var anchor = it.anchor || 'middle';
+    var x1 = anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2;
+    return {
+      x1: x1,
+      y1: y - sz * 0.5,
+      x2: x1 + tw,
+      y2: y + sz * 0.5,
+      cx: x1 + tw / 2,
+      cy: y,
+    };
+  }
+
+  // Ray from (cx, cy) along unit vector (dx, dy) against triangle edges.
+  function triBorder(it, dx, dy) {
+    var cx = it.x, cy = it.y, hw = it.w / 2, hh = it.h / 2;
+    var pts = [
+      [cx, cy - hh],
+      [cx + hw, cy + hh],
+      [cx - hw, cy + hh],
+    ];
+    var best = Infinity;
+    for (var i = 0; i < 3; i++) {
+      var p1 = pts[i], p2 = pts[(i + 1) % 3];
+      var sx = p2[0] - p1[0], sy = p2[1] - p1[1];
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-9) continue;
+      var qx = p1[0] - cx, qy = p1[1] - cy;
+      var t = (qx * sy - qy * sx) / denom;
+      var u = (qx * dy - qy * dx) / denom;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+    }
+    return isFinite(best) ? [cx + dx * best, cy + dy * best] : [cx, cy];
+  }
+
+  function boxBorder(b, dx, dy, pad) {
+    var hw = Math.max(0, (b.x2 - b.x1) / 2) + (pad || 0);
+    var hh = Math.max(0, (b.y2 - b.y1) / 2) + (pad || 0);
+    var tx = Math.abs(dx) > 1e-9 ? hw / Math.abs(dx) : Infinity;
+    var ty = Math.abs(dy) > 1e-9 ? hh / Math.abs(dy) : Infinity;
+    var t = Math.min(tx, ty);
+    if (!isFinite(t)) return [b.cx, b.cy];
+    return [b.cx + dx * t, b.cy + dy * t];
+  }
+
+  function borderPoint(it, dx, dy) {
+    if (it.shape === 'circle') {
+      return [it.x + dx * it.r, it.y + dy * it.r];
+    }
+    if (it.shape === 'tri') {
+      return triBorder(it, dx, dy);
+    }
+    var pad = it.shape === 'text' ? 2 : 0;
+    return boxBorder(itemBox(it), dx, dy, pad);
+  }
+
+  function stateAt(spec, stepIndex) {
+    var steps = spec.steps || [];
+    var idx = clamp(Math.floor(stepIndex), 0, Math.max(0, steps.length - 1));
+    var items = {};
+    var id;
+    for (id in spec.items) {
+      if (!Object.prototype.hasOwnProperty.call(spec.items, id)) continue;
+      var raw = spec.items[id];
+      var def = SHAPE_DEFAULTS[raw.shape] || {};
+      var it = {};
+      var k;
+      for (k in def) it[k] = def[k];
+      for (k in raw) {
+        if (Object.prototype.hasOwnProperty.call(raw, k)) it[k] = raw[k];
+      }
+      items[id] = it;
+    }
+
+    var hidden = Object.create(null);
+    if (Array.isArray(spec.hidden)) {
+      for (var h = 0; h < spec.hidden.length; h++) hidden[spec.hidden[h]] = true;
+    }
+
+    for (var s = 0; s <= idx; s++) {
+      var st = steps[s] || {};
+      if (st.set) {
+        for (id in st.set) {
+          if (!Object.prototype.hasOwnProperty.call(st.set, id) || !items[id]) continue;
+          var patch = st.set[id];
+          for (var p in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, p)) items[id][p] = patch[p];
+          }
+        }
+      }
+      if (Array.isArray(st.show)) {
+        for (var si = 0; si < st.show.length; si++) delete hidden[st.show[si]];
+      }
+      if (Array.isArray(st.hide)) {
+        for (var hi = 0; hi < st.hide.length; hi++) hidden[st.hide[hi]] = true;
+      }
+    }
+
+    for (id in items) items[id].visible = !hidden[id];
+
+    var edges = {};
+    if (spec.edges) {
+      for (id in spec.edges) {
+        if (!Object.prototype.hasOwnProperty.call(spec.edges, id)) continue;
+        var e = spec.edges[id];
+        var fromIt = items[e.from];
+        var toIt = items[e.to];
+        edges[id] = {
+          from: e.from,
+          to: e.to,
+          label: e.label,
+          dashed: !!e.dashed,
+          visible: !hidden[id] && !!(fromIt && fromIt.visible) && !!(toIt && toIt.visible),
+        };
+      }
+    }
+
+    var curStep = steps[idx] || {};
+    var hot = Array.isArray(curStep.hot) ? curStep.hot.slice() : [];
+    return {
+      step: idx,
+      say: curStep.say || '',
+      line: typeof curStep.line === 'number' ? curStep.line : null,
+      hot: hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  var NUM_FIELDS = { x: 1, y: 1, w: 1, h: 1, r: 1, size: 1 };
+
+  function frameAt(spec, t) {
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var ct = clamp(t, 0, last);
+    var i = Math.floor(ct);
+    var j = Math.min(i + 1, last);
+    var q = ct - i;
+    var k = q * q * (3 - 2 * q); // smoothstep
+
+    var a = stateAt(spec, i);
+    var b = stateAt(spec, j);
+    var cur = k < 0.5 ? a : b;
+    var hotSet = Object.create(null);
+    for (var hi = 0; hi < cur.hot.length; hi++) hotSet[cur.hot[hi]] = true;
+
+    var items = {};
+    var id;
+    for (id in a.items) {
+      var ai = a.items[id], bi = b.items[id], ci = k < 0.5 ? ai : bi;
+      var out = {};
+      var key;
+      for (key in ci) {
+        if (key === 'visible') continue;
+        if (NUM_FIELDS[key] && typeof ai[key] === 'number' && typeof bi[key] === 'number') {
+          out[key] = mix(ai[key], bi[key], k);
+        } else {
+          out[key] = ci[key];
+        }
+      }
+      out.opacity = mix(ai.visible ? 1 : 0, bi.visible ? 1 : 0, k);
+      out.visible = out.opacity > 0;
+      out.hot = !!hotSet[id];
+      items[id] = out;
+    }
+
+    var edges = {};
+    for (id in a.edges) {
+      var ae = a.edges[id], be = b.edges[id];
+      var op = mix(ae.visible ? 1 : 0, be.visible ? 1 : 0, k);
+      edges[id] = {
+        from: ae.from,
+        to: ae.to,
+        label: ae.label,
+        dashed: ae.dashed,
+        opacity: op,
+        visible: op > 0,
+        hot: !!hotSet[id],
+      };
+    }
+
+    return {
+      t: ct,
+      k: k,
+      step: cur.step,
+      say: cur.say,
+      line: cur.line,
+      hot: cur.hot,
+      items: items,
+      edges: edges,
+    };
+  }
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function htmlEl(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // 箭頭兩端與標籤中心。標籤離線的距離看方向：水平線留半個字高，垂直線留半個字寬。
+  function edgeGeom(edge, items) {
+    if (!edge.visible) return null;
+    var fIt = items[edge.from], tIt = items[edge.to];
+    if (!fIt || !tIt) return null;
+    var fb = itemBox(fIt), tb = itemBox(tIt);
+    var vx = tb.cx - fb.cx, vy = tb.cy - fb.cy;
+    var dist = Math.hypot(vx, vy);
+    if (dist < 1e-3) return null;
+    var dx = vx / dist, dy = vy / dist;
+    var p1 = borderPoint(fIt, dx, dy);
+    var p2 = borderPoint(tIt, -dx, -dy);
+    var back = (edge.hot ? HEAD_HOT : HEAD) + TIP_GAP;
+    var ex = p2[0] - dx * back;
+    var ey = p2[1] - dy * back;
+    if ((ex - p1[0]) * dx + (ey - p1[1]) * dy < 2) {
+      ex = p2[0];
+      ey = p2[1];
+    }
+    var nx = -dy, ny = dx;
+    if (ny > 0.1 || (Math.abs(ny) <= 0.1 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    var off = Math.abs(ny) * 12 + Math.abs(nx) * (estTextWidth(edge.label, 13) / 2 + 6);
+    return { p1: p1, ex: ex, ey: ey, lx: (p1[0] + ex) / 2 + nx * off, ly: (p1[1] + ey) / 2 + ny * off };
+  }
+
+  function renderEdge(edge, items, uid) {
+    var m = edgeGeom(edge, items);
+    if (!m) return null;
+    var p1 = m.p1, ex = m.ex, ey = m.ey;
+    var g = svgEl('g', {
+      class: 'af-edge' + (edge.hot ? ' af-hot' : '') + (edge.dashed ? ' af-dashed' : ''),
+      opacity: edge.opacity < 1 ? edge.opacity.toFixed(3) : undefined,
+    });
+    var markerId = uid + (edge.hot ? '-arr-hot' : '-arr');
+    g.appendChild(svgEl('line', {
+      x1: p1[0].toFixed(2),
+      y1: p1[1].toFixed(2),
+      x2: ex.toFixed(2),
+      y2: ey.toFixed(2),
+      'marker-end': 'url(#' + markerId + ')',
+    }));
+    if (edge.label) {
+      g.appendChild(svgEl('text', {
+        class: 'af-edge-label' + (edge.hot ? ' af-hot' : ''),
+        x: m.lx.toFixed(2),
+        y: m.ly.toFixed(2),
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+      }, edge.label));
+    }
+    return g;
+  }
+
+  function triPoints(x, y, hw, hh) {
+    return (
+      x.toFixed(2) + ',' + (y - hh).toFixed(2) + ' ' +
+      (x + hw).toFixed(2) + ',' + (y + hh).toFixed(2) + ' ' +
+      (x - hw).toFixed(2) + ',' + (y + hh).toFixed(2)
+    );
+  }
+
+  function renderItem(it) {
+    if (!it.visible) return null;
+    var tone = it.tone || 'plain';
+    var cls = 'af-item af-shape-' + it.shape + ' af-tone-' + tone + (it.hot ? ' af-hot' : '');
+    var g = svgEl('g', {
+      class: cls,
+      opacity: it.opacity < 1 ? it.opacity.toFixed(3) : undefined,
+    });
+    var x = it.x, y = it.y;
+
+    if (it.shape === 'circle') {
+      var r = it.r;
+      if (it.hot) {
+        g.appendChild(svgEl('circle', { class: 'af-hot-ring', cx: x, cy: y, r: r + 5 }));
+      }
+      g.appendChild(svgEl('circle', { class: 'af-body', cx: x, cy: y, r: r }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 7 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'box') {
+      var hw = it.w / 2, hh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - hw - 4.5, y: y - hh - 4.5,
+          width: it.w + 9, height: it.h + 9, rx: 10,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x - hw, y: y - hh, width: it.w, height: it.h, rx: 7,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: it.sub ? y - 9 : y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+      if (it.sub) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y + 11,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.sub));
+      }
+    } else if (it.shape === 'tri') {
+      var thw = it.w / 2, thh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('polygon', {
+          class: 'af-hot-ring',
+          points: triPoints(x, y, thw + 6, thh + 6),
+        }));
+      }
+      g.appendChild(svgEl('polygon', {
+        class: 'af-body', points: triPoints(x, y, thw, thh),
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-label', x: x, y: y + it.h * 0.16,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'bar') {
+      var bh = it.h / 2;
+      if (it.hot) {
+        g.appendChild(svgEl('rect', {
+          class: 'af-hot-ring', x: x - 3.5, y: y - bh - 3.5,
+          width: it.w + 7, height: it.h + 7, rx: 7,
+        }));
+      }
+      g.appendChild(svgEl('rect', {
+        class: 'af-body', x: x, y: y - bh, width: it.w, height: it.h, rx: 4,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-bar-label', x: x + it.w / 2, y: y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'vline') {
+      var vh = it.h / 2;
+      g.appendChild(svgEl('line', {
+        class: 'af-body', x1: x, y1: y - vh, x2: x, y2: y + vh,
+      }));
+      if (it.label) {
+        g.appendChild(svgEl('text', {
+          class: 'af-sub', x: x, y: y - vh - 10,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, it.label));
+      }
+    } else if (it.shape === 'text') {
+      var sz = it.size || 16;
+      if (it.hot) {
+        var b = itemBox(it);
+        g.appendChild(svgEl('rect', {
+          class: 'af-text-hot',
+          x: b.x1 - 6, y: b.y1 - 4,
+          width: (b.x2 - b.x1) + 12, height: (b.y2 - b.y1) + 8, rx: 5,
+        }));
+      }
+      g.appendChild(svgEl('text', {
+        class: 'af-free-text',
+        x: x, y: y,
+        'font-size': sz,
+        'text-anchor': it.anchor || 'middle',
+        'dominant-baseline': 'central',
+      }, it.label || ''));
+    }
+    return g;
+  }
+
+  function mount(host, spec, opt) {
+    opt = opt || {};
+    var isStatic = !spec.steps;
+    if (isStatic) spec = Object.assign({}, spec, { steps: [{ say: '', hot: spec.hot || [] }] });
+    var uid = 'af-' + (++figSeq);
+    var steps = spec.steps || [];
+    var last = Math.max(0, steps.length - 1);
+    var still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    host.classList.add('af-fig');
+    if (!isStatic) host.setAttribute('tabindex', '0');
+    host.setAttribute('role', 'region');
+    host.setAttribute('aria-label', spec.title || spec.alt || '');
+    host.replaceChildren();
+
+    if (spec.title) {
+      host.appendChild(htmlEl('h2', 'af-title', spec.title));
+    }
+
+    var stage = htmlEl('div', 'af-stage');
+    var svg = svgEl('svg', {
+      class: 'af-svg',
+      viewBox: '-6 -6 ' + (spec.width + 12) + ' ' + (spec.height + 12),   // 留 6 給靠邊物件的強調外框
+      role: 'img',
+      'aria-label': spec.alt || '',
+    });
+    svg.style.minWidth = (spec.width * 0.8) + 'px';
+    svg.style.maxWidth = (spec.width * 1.4) + 'px';
+
+    var defs = svgEl('defs');
+    function makeMarker(id, cls, size) {
+      var m = svgEl('marker', {
+        id: id,
+        viewBox: '0 0 10 10',
+        refX: '0',
+        refY: '5',
+        markerWidth: size,
+        markerHeight: size,
+        markerUnits: 'userSpaceOnUse',
+        orient: 'auto',
+      });
+      m.appendChild(svgEl('path', { d: 'M0 1 L10 5 L0 9 Z', class: cls }));
+      return m;
+    }
+    defs.appendChild(makeMarker(uid + '-arr', 'af-arr', HEAD));
+    defs.appendChild(makeMarker(uid + '-arr-hot', 'af-arr-hot', HEAD_HOT));
+    svg.appendChild(defs);
+
+    var scene = svgEl('g', { class: 'af-scene' });
+    svg.appendChild(scene);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+
+    if (spec.legend) {
+      host.appendChild(htmlEl('p', 'af-legend', spec.legend));
+    }
+
+    var lineEls = [];
+    if (spec.code && Array.isArray(spec.code.lines) && spec.code.lines.length) {
+      var codeWrap = htmlEl('div', 'af-code-wrap');
+      if (spec.code.cite) {
+        codeWrap.appendChild(htmlEl('div', 'af-cite', spec.code.cite));
+      }
+      var pre = htmlEl('pre', 'af-code');
+      for (var li = 0; li < spec.code.lines.length; li++) {
+        var ln = htmlEl('span', 'af-line', (spec.code.lines[li] || ' ').replace(/([^\t]*)\t/g, function (m, a) { return a + '        '.slice(a.length % 8); }));
+        lineEls.push(ln);
+        pre.appendChild(ln);
+      }
+      codeWrap.appendChild(pre);
+      host.appendChild(codeWrap);
+    }
+
+    // Reserve height for longest caption using stacked CSS grid cells.
+    var cap = htmlEl('div', 'af-cap');
+    for (var ci = 0; ci < steps.length; ci++) {
+      var sizer = htmlEl('span', 'af-cap-sizer', steps[ci].say || '');
+      sizer.setAttribute('aria-hidden', 'true');
+      cap.appendChild(sizer);
+    }
+    var capLive = htmlEl('span', 'af-cap-live', '');
+    capLive.setAttribute('aria-live', 'polite');
+    cap.appendChild(capLive);
+    if (!isStatic) host.appendChild(cap);
+
+    var ctrl = htmlEl('div', 'af-ctrl');
+    var prevBtn = htmlEl('button', 'af-btn af-prev', '上一步');
+    prevBtn.type = 'button';
+    var nextBtn = htmlEl('button', 'af-btn af-next', '下一步');
+    nextBtn.type = 'button';
+    var playBtn = htmlEl('button', 'af-btn af-play', '播放');
+    playBtn.type = 'button';
+    var countEl = htmlEl('span', 'af-count', '1 / ' + steps.length);
+    ctrl.appendChild(prevBtn);
+    ctrl.appendChild(nextBtn);
+    ctrl.appendChild(playBtn);
+    ctrl.appendChild(countEl);
+    if (!isStatic) host.appendChild(ctrl);
+
+    var at = 0;
+    var curT = 0;
+    var run = 0;
+    var rafId = 0;
+    var timer = 0;
+    var playing = false;
+
+    function draw(t) {
+      var fr = frameAt(spec, t);
+      curT = fr.t;
+      var nodes = [];
+      var id, node;
+      function addItem(k) {
+        var n = renderItem(fr.items[k]);
+        if (n) { if (opt.ref) n.setAttribute('data-ref', opt.ref + k); nodes.push(n); }
+      }
+      // 沒有 label 的 box 是外框：最先畫，箭頭才不會被它蓋住。其餘物件畫在箭頭上面，蓋住接點。
+      function isFrame(it) { return it.shape === 'box' && !it.label; }
+      for (id in fr.items) if (isFrame(fr.items[id])) addItem(id);
+      for (id in fr.edges) {
+        node = renderEdge(fr.edges[id], fr.items, uid);
+        if (node) { if (opt.ref) node.setAttribute('data-ref', opt.ref + id); nodes.push(node); }
+      }
+      for (id in fr.items) if (!isFrame(fr.items[id])) addItem(id);
+      scene.replaceChildren.apply(scene, nodes);
+
+      for (var m = 0; m < lineEls.length; m++) {
+        lineEls[m].classList.toggle('af-on', fr.line === m);
+      }
+      if (capLive.textContent !== fr.say) capLive.textContent = fr.say;
+      countEl.textContent = (fr.step + 1) + ' / ' + steps.length;
+      prevBtn.disabled = fr.step <= 0;
+      nextBtn.disabled = fr.step >= last;
+      if (!playing) playBtn.textContent = fr.step >= last ? '重播' : '播放';
+      if (opt.onDraw) opt.onDraw();
+    }
+
+    function cancelAnim() {
+      run++;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function stop() {
+      playing = false;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+      playBtn.textContent = at >= last ? '重播' : '播放';
+    }
+
+    function go(to, onDone) {
+      var target = clamp(to, 0, last);
+      var from = curT;
+      cancelAnim();
+      var myRun = run;
+      at = target;
+      if (still || target < from || target === from) {
+        draw(target);
+        if (onDone) onDone();
+        return;
+      }
+      var t0 = performance.now();
+      function tick(now) {
+        if (myRun !== run) return;
+        var p = clamp((now - t0) / TRANSITION_MS, 0, 1);
+        draw(p < 1 ? mix(from, target, p) : target);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          if (onDone) onDone();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (at >= last) {
+        stop();
+        return;
+      }
+      timer = setTimeout(function () {
+        timer = 0;
+        if (!playing) return;
+        go(at + 1, scheduleNext);
+        byReader();
+      }, holdMs(steps[at].say));
+    }
+
+    // 讀者自己按按鈕、按方向鍵或正在播放。家教用 afApi.go 換步不會發出這個事件。
+    function byReader() {
+      host.dispatchEvent(new CustomEvent('af-user', { bubbles: true, detail: { step: at + 1, playing: playing } }));
+    }
+
+    prevBtn.addEventListener('click', function () {
+      stop();
+      go(Math.max(0, at - 1));
+      byReader();
+    });
+    nextBtn.addEventListener('click', function () {
+      stop();
+      go(Math.min(last, at + 1));
+      byReader();
+    });
+    playBtn.addEventListener('click', function () {
+      if (playing) {
+        stop();
+        byReader();
+        return;
+      }
+      playing = true;
+      playBtn.textContent = '暫停';
+      if (at >= last) {
+        go(0, scheduleNext);
+      } else {
+        go(at + 1, scheduleNext);
+      }
+      byReader();
+    });
+    host.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!host.contains(document.activeElement)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stop();
+        go(Math.max(0, at - 1));
+        byReader();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stop();
+        go(Math.min(last, at + 1));
+        byReader();
+      }
+    });
+
+    draw(0);
+    if (!isStatic) {
+      host.afApi = {
+        steps: steps.length,
+        go: function (n) { stop(); go(n - 1); },
+        at: function () { return at + 1; },
+        playing: function () { return playing; },
+        say: function (n) { return steps[n - 1] ? steps[n - 1].say : ''; },
+      };
+    }
+
+    return {
+      seek: function (t) {
+        stop();
+        cancelAnim();
+        var ct = clamp(Number(t) || 0, 0, last);
+        at = Math.round(ct);
+        draw(ct);
+      },
+      steps: steps.length,
+    };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { stateAt: stateAt, frameAt: frameAt, estTextWidth: estTextWidth, itemBox: itemBox, edgeGeom: edgeGeom, mount: mount };
+  } else {
+    root.AnimFigure = { mount: mount };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>
-const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch1：系統總覽與核心哲學","href":"../01-overview/index.html"},"next":{"title":"Ch3：系統啟動與初始化流水線","href":"../03-boot/index.html"},"viz":[{"title":"Ch2 入門：一個硬體描述經過誰、變成什麼","href":"../../codeviz/02-build/intro.html"},{"title":"Ch2 總覽：UART0 從 .dts 到 DT 巨集","href":"../../codeviz/02-build/overview.html"}]},"lab":null,"series":{"title":"Ch2：建置系統與組態引擎","subtitle":"west build 怎麼把 Kconfig 和 DTS 變成 autoconf.h 和 devicetree_generated.h？用 hello_world 的 UART0 從頭追到 zephyr.elf","count":6},"n":1,"title":"把一條 west build 拆成設定和建置兩步","predict":{"q":"建置時要處理硬體描述（devicetree）和功能選項（Kconfig）。哪一個必須先處理？","a":"硬體描述先。Kconfig 有些預設值要看板子上有哪些硬體。"},"goal":"讓一條 west build 變成「CMake 設定」和「cmake --build」兩條指令，並讓設定階段按固定順序載入 Zephyr 的模組。","done":"west 組出 -B build -GNinja -DBOARD=qemu_cortex_m3 -S hello_world 的 cmake 指令，再跑 cmake --build build；hello_world 的 find_package(Zephyr) 依序 include 20 個模組（包含 dts、kconfig）；BOARD 存進 CMakeCache.txt。","question":null,"recall":null,"next":"設定階段的第一個主角是 \u003ccode>dts\u003c/code> 模組。它手上有板子的 \u003ccode>qemu_cortex_m3.dts\u003c/code>，但 UART0 的位址寫在另一個檔案 \u003ccode>lm3s6965.dtsi\u003c/code> 裡，而且那裡寫的是 \u003ccode>status = \"disabled\"\u003c/code>。下一回，我們把這兩個檔案疊成一棵樹，看 UART0 怎麼被打開。","verify":"\u003col>\u003cli>dry-run 印出的設定指令含 \u003ccode>-B…/build\u003c/code>、\u003ccode>-GNinja\u003c/code>、\u003ccode>-DBOARD=qemu_cortex_m3\u003c/code>、\u003ccode>-S…/hello_world\u003c/code>，建置指令是 \u003ccode>cmake --build …/build\u003c/code>：命令列已拆成兩步。\u003c/li>\u003cli>\u003ccode>build/CMakeCache.txt\u003c/code>：\u003ccode>BOARD:STRING=qemu_cortex_m3\u003c/code>、\u003ccode>CMAKE_GENERATOR:INTERNAL=Ninja\u003c/code>、\u003ccode>APPLICATION_SOURCE_DIR:PATH=…/samples/hello_world\u003c/code>：設定階段把這次的選擇存進 cache，下次不帶 \u003ccode>-b\u003c/code> 也找得回來。\u003c/li>\u003cli>\u003ccode>build/build_info.yml\u003c/code> 記下原始命令 \u003ccode>west build -p always -b qemu_cortex_m3 zephyr/samples/hello_world -d build -- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>，以及 DTS 檔 \u003ccode>qemu_cortex_m3.dts\u003c/code>、Kconfig 片段 \u003ccode>qemu_cortex_m3_defconfig\u003c/code> 和 \u003ccode>prj.conf\u003c/code>：下兩回和第 4 回會用到這三個檔案。\u003c/li>\u003cli>設定階段 log 中，\u003ccode>Generated devicetree_generated.h\u003c/code> 在 \u003ccode>Parsing …/Kconfig\u003c/code> 之前：DTS 模組先於 Kconfig 模組執行。\u003c/li>\u003cli>重跑一次 \u003ccode>--cmake-only\u003c/code>（一定會重跑設定，第 2 節）再建置，\u003ccode>zephyr.elf\u003c/code>、\u003ccode>.config\u003c/code>、\u003ccode>autoconf.h\u003c/code>、\u003ccode>devicetree_generated.h\u003c/code> 的 shasum 都沒變（\u003ccode>shasum -c\u003c/code> 4 個 OK）：設定階段的產物是可重現的。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"把命令列參數翻成一條 cmake 指令","goal":"\u003ccode>west build -b qemu_cortex_m3 zephyr/samples/hello_world -d build\u003c/code> 變成一條 CMake 看得懂的指令。","problem":"Zephyr 的建置系統是 \u003cb>CMake\u003c/b>：一個「產生建置系統」的工具，它讀 \u003ccode>CMakeLists.txt\u003c/code>，寫出給 Ninja（真正逐一呼叫編譯器的建置執行器，只重編有變動的檔案）用的 \u003ccode>build.ninja\u003c/code>，自己不編譯任何檔案。CMake 不認識 \u003ccode>-b\u003c/code>、\u003ccode>-d\u003c/code> 這些 west 的參數，它要的是：建置目錄在哪（\u003ccode>-B\u003c/code>）、原始碼在哪（\u003ccode>-S\u003c/code>）、產生哪一種建置檔（\u003ccode>-G\u003c/code>），以及板子是哪一塊（Zephyr 自己定義的變數 \u003ccode>BOARD\u003c/code>）。所以你可以猜：west 要做的第一件事，就是\u003cb>把自己的參數一一翻成 CMake 的 \u003ccode>-B\u003c/code>、\u003ccode>-S\u003c/code>、\u003ccode>-G\u003c/code>、\u003ccode>-D\u003c/code>\u003c/b>。","lead":null,"blocks":[{"type":"p","html":"翻譯發生在 \u003ccode>build.py\u003c/code> 的 \u003ccode>_run_cmake\u003c/code>："},{"type":"code","file":"zephyr/scripts/west_commands/build.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/build.py","title":"def _run_cmake(self, board, origin):","start":668,"end":734,"lines":[{"n":668,"t":"    def _run_cmake(self, board, origin):","off":false},{"gap":6},{"n":675,"t":"","off":false},{"n":676,"t":"        if not self.run_cmake:","off":false},{"n":677,"t":"            return","off":false},{"n":678,"t":"","off":false},{"n":679,"t":"        cmake_env = None","off":false},{"n":680,"t":"","off":false},{"n":681,"t":"        self._banner('generating a build system')","off":false},{"n":682,"t":"","off":false},{"n":683,"t":"        if board is not None and origin != 'CMakeCache.txt':","off":false},{"n":684,"t":"            cmake_opts = [f'-DBOARD={board}']","off":false,"k":"board","refs":["a-b"],"state":null},{"n":685,"t":"        else:","off":false},{"n":686,"t":"            cmake_opts = []","off":false},{"n":687,"t":"        if self.args.cmake_opts:","off":false},{"n":688,"t":"            cmake_opts.extend(self.args.cmake_opts)","off":false,"k":"extra","refs":["a-x"],"state":null},{"gap":23},{"n":712,"t":"            cmake_opts.extend([f'-S{self.source_dir}'])","off":false,"k":"src","refs":["a-s"],"state":null},{"n":713,"t":"","off":false},{"gap":6},{"n":720,"t":"        final_cmake_args = [","off":false},{"n":721,"t":"            f'-DWEST_PYTHON={pathlib.Path(sys.executable).as_posix()}',","off":false},{"n":722,"t":"            f'-DWEST_TOPDIR={pathlib.Path(str(west_topdir(self.source_dir))).as_posix()}',","off":false},{"n":723,"t":"            f'-DWEST_VERSION={str(__version__)}',","off":false},{"n":724,"t":"            f'-B{self.build_dir}',","off":false,"k":"bdir","refs":["a-d"],"state":null},{"n":725,"t":"            f'-G{self.config.get(\"build.generator\", default=DEFAULT_CMAKE_GENERATOR)}',","off":false,"k":"gen","refs":["a-g"],"state":null},{"n":726,"t":"        ]","off":false},{"n":727,"t":"","off":false},{"gap":4},{"n":732,"t":"        if cmake_opts:","off":false},{"n":733,"t":"            final_cmake_args.extend(cmake_opts)","off":false},{"n":734,"t":"        run_cmake(final_cmake_args, dry_run=self.args.dry_run, env=cmake_env)","off":false,"k":"run","refs":[],"state":null}],"focus":{"board":684,"extra":688,"src":712,"bdir":724,"gen":725,"run":734},"note":null},{"type":"p","html":"逐行對回問題：\u003cspan data-ref=\"a-b\">\u003ccode>-b qemu_cortex_m3\u003c/code>\u003c/span> 變成 \u003ccode>-DBOARD=qemu_cortex_m3\u003c/code>；\u003cspan data-ref=\"a-s\">原始碼目錄\u003c/span> 變成 \u003ccode>-S\u003c/code>；\u003cspan data-ref=\"a-d\">\u003ccode>-d build\u003c/code>\u003c/span> 變成 \u003ccode>-B\u003c/code>；\u003cspan data-ref=\"a-g\">\u003ccode>-G\u003c/code>\u003c/span> 沒有人指定，就用預設的 \u003ccode>Ninja\u003c/code>。命令列上 \u003ccode>--\u003c/code> 後面的東西（\u003ccode>B1\u003c/code> 的 \u003cspan data-ref=\"a-x\">\u003ccode>-DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>\u003c/span>）原封不動接在後面。最後 \u003ccode>run_cmake\u003c/code> 用 \u003ccode>shutil.which('cmake')\u003c/code> 找到的 cmake 執行這串參數。","cite":[{"file":"zephyr/scripts/west_commands/zcmake.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/zcmake.py","has":"cmake = shutil.which('cmake')","line":46,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"args","cols":["west 的參數","cmake 的參數","誰處理它"],"rows":[{"id":"a-b","cells":["\u003ccode>-b qemu_cortex_m3\u003c/code>","\u003ccode>-DBOARD=qemu_cortex_m3\u003c/code>","Zephyr 的 \u003ccode>boards\u003c/code> 模組（第 4 節）"]},{"id":"a-s","cells":["\u003ccode>zephyr/samples/hello_world\u003c/code>","\u003ccode>-S…/hello_world\u003c/code>","CMake：從這裡讀 \u003ccode>CMakeLists.txt\u003c/code>"]},{"id":"a-d","cells":["\u003ccode>-d build\u003c/code>","\u003ccode>-B…/build\u003c/code>","CMake：產物都寫在這裡"]},{"id":"a-g","cells":["（沒寫）","\u003ccode>-GNinja\u003c/code>","CMake：寫出 \u003ccode>build.ninja\u003c/code>"]},{"id":"a-x","cells":["\u003ccode>-- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>","原樣附加","CMake"],"cls":"dim"}],"caption":"另外 4 個 \u003ccode>-DWEST_*\u003c/code>（Python 路徑、Python 版本資訊、workspace 頂端、west 版本）是 west 自己加的，讓 CMake 用同一個 Python。"}},{"type":"aside","kind":"deep","html":"\u003ccode>B1\u003c/code> 加的 \u003ccode>-DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code> 其實是多餘的：Zephyr 的 \u003ccode>kernel.cmake\u003c/code> 會用 \u003ccode>FORCE\u003c/code> 把它設成 \u003ccode>TRUE\u003c/code>，原因寫在註解裡：\u003ccode>gen_app_partitions.py\u003c/code> 要靠 \u003ccode>compile_commands.json\u003c/code> 找 object 檔。\u003cbr>\u003ccode>origin\u003c/code> 是板子名稱的來源。板子名稱如果是從 \u003ccode>CMakeCache.txt\u003c/code> 讀回來的（第二次 build 沒寫 \u003ccode>-b\u003c/code>），west 就不再加 \u003ccode>-DBOARD\u003c/code>，因為 cache 裡已經有了。","limit":null,"title":null},{"type":"conclude","html":"west 把 -b、-d、來源目錄和預設的 Ninja 翻成 -DBOARD、-B、-S、-G，加上 -- 之後的參數，組成一條 cmake 指令。","proof":"\u003ccode>west -v build -n -p always -b qemu_cortex_m3 zephyr/samples/hello_world -d build -- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>（\u003ccode>-n\u003c/code> 只印不跑）→ \u003ccode>Dry run: cmake -DWEST_PYTHON=… -DWEST_TOPDIR=~/zephyrproject -DWEST_VERSION=1.5.0 -B~/zephyrproject/build -GNinja … -DBOARD=qemu_cortex_m3 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -S~/zephyrproject/zephyr/samples/hello_world\u003c/code>","cite":[{"file":"zephyr/cmake/modules/kernel.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kernel.cmake","has":"set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE CACHE BOOL","line":171,"approx":null}]}]},{"title":"只在需要時重跑設定，再執行建置","goal":"除了加 \u003ccode>--cmake-only\u003c/code>（只設定、不建置），west 每次都執行建置；設定階段只在第一次、要求乾淨重建、指定要重跑（\u003ccode>--cmake-only\u003c/code>、\u003ccode>-c\u003c/code>）、或多給了 CMake 參數時才執行。","problem":"上一節的 cmake 指令只做「設定」：讀 \u003ccode>CMakeLists.txt\u003c/code>、跑 DTS 和 Kconfig 的腳本、寫出 \u003ccode>build.ninja\u003c/code>。\u003ccode>B1\u003c/code> 重跑一次設定要 3.8 秒。改了一個 \u003ccode>.c\u003c/code> 檔，設定的結果不會變，沒必要重跑；可是 build 目錄還不存在、或你要求乾淨重建時，就一定要跑。所以 west 需要一個開關 \u003ccode>run_cmake\u003c/code>：\u003cb>先判斷要不要設定，再建置\u003c/b>。","lead":null,"blocks":[{"type":"code","file":"zephyr/scripts/west_commands/build.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/build.py","title":"def do_run(self, args, remainder):","start":213,"end":294,"lines":[{"n":248,"t":"        if is_zephyr_build(self.build_dir):","off":false,"k":"chk","refs":["f-q"],"state":null},{"n":249,"t":"            if pristine == 'always':","off":false,"k":"pri","refs":["f-q"],"state":null},{"n":250,"t":"                self._run_pristine()","off":false},{"n":251,"t":"                self.run_cmake = True","off":false},{"n":252,"t":"            else:","off":false},{"n":253,"t":"                self._update_cache()","off":false},{"n":254,"t":"                if (self.args.cmake or self.args.cmake_opts or","off":false,"k":"opt","refs":["f-q"],"state":null},{"n":255,"t":"                        self.args.cmake_only or self.args.snippets or","off":false},{"n":256,"t":"                        self.args.shields or self.args.extra_conf_files or","off":false},{"n":257,"t":"                        self.args.extra_dtc_overlay_files):","off":false},{"n":258,"t":"                    self.run_cmake = True","off":false},{"n":259,"t":"        else:","off":false},{"n":260,"t":"            self.run_cmake = True","off":false,"k":"fresh","refs":["f-q"],"state":null},{"n":261,"t":"","off":false},{"gap":23},{"n":285,"t":"","off":false},{"n":286,"t":"        self._run_cmake(board, origin)","off":false,"k":"cm","refs":["f-cm"],"state":null},{"n":287,"t":"        if args.cmake_only:","off":false},{"n":288,"t":"            return","off":false},{"n":289,"t":"","off":false},{"n":290,"t":"        self._sanity_check()","off":false},{"n":291,"t":"        self._update_cache()","off":false},{"n":292,"t":"        self.domains = load_domains(self.build_dir)","off":false},{"n":293,"t":"","off":false},{"n":294,"t":"        self._run_build(args.target, args.domain)","off":false,"k":"bd","refs":["f-bd"],"state":null}],"focus":{"chk":248,"pri":249,"opt":254,"fresh":260,"cm":286,"bd":294},"note":null},{"type":"p","html":"\u003cspan data-ref=\"f-q\">\u003ccode>is_zephyr_build\u003c/code>\u003c/span> 看 build 目錄裡有沒有一份帶 \u003ccode>ZEPHYR_BASE\u003c/code> 的 \u003ccode>CMakeCache.txt\u003c/code>。沒有，就\u003cspan data-ref=\"f-q\">一定要設定\u003c/span>。有的話，只在 \u003cspan data-ref=\"f-q\">\u003ccode>-p always\u003c/code>\u003c/span>（先清空 build 目錄）、\u003cspan data-ref=\"f-q\">\u003ccode>--cmake-only\u003c/code> 或 \u003ccode>-c\u003c/code>\u003c/span>（指定要重跑設定），或 \u003cspan data-ref=\"f-q\">多給了 CMake 參數\u003c/span>（\u003ccode>--\u003c/code> 後面的，或 \u003ccode>--shield\u003c/code> 這類選項）時才重跑設定。\u003ccode>_run_cmake\u003c/code> 一開頭就檢查 \u003ccode>run_cmake\u003c/code>，是 \u003ccode>False\u003c/code> 就直接返回；\u003cspan data-ref=\"f-bd\">\u003ccode>_run_build\u003c/code>\u003c/span> 則每次都執行，只有加了 \u003ccode>--cmake-only\u003c/code> 才會在設定完就返回。","cite":[{"file":"zephyr/scripts/west_commands/build_helpers.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/build_helpers.py","has":"def is_zephyr_build(path):","line":228,"approx":null},{"file":"zephyr/cmake/modules/kconfig.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kconfig.cmake","has":"# Force CMAKE configure when the Kconfig sources or configuration files changes.","line":494,"approx":null}]},{"type":"code","file":"zephyr/scripts/west_commands/zcmake.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/zcmake.py","title":"def run_build(build_directory, **kwargs):","start":82,"end":114,"lines":[{"n":82,"t":"def run_build(build_directory, **kwargs):","off":false},{"n":83,"t":"    '''Run cmake in build tool mode.","off":false},{"n":84,"t":"","off":false},{"n":85,"t":"    :param build_directory: runs \"cmake --build build_directory\"","off":false,"k":"doc","refs":["f-bd"],"state":null},{"n":86,"t":"    :param extra_args: optional kwarg. List of additional CMake arguments;","off":false},{"n":87,"t":"                       these come after \"--build \u003cbuild_directory>\"","off":false},{"n":88,"t":"                       on the command line.","off":false},{"n":89,"t":"","off":false},{"n":90,"t":"    Any additional keyword arguments are passed as-is to run_cmake().","off":false},{"n":91,"t":"    '''","off":false},{"n":92,"t":"    cmake_env = None","off":false},{"n":93,"t":"    extra_args = kwargs.pop('extra_args', [])","off":false},{"n":94,"t":"","off":false},{"gap":18},{"n":113,"t":"","off":false},{"n":114,"t":"    return run_cmake(['--build', build_directory] + extra_args, env=cmake_env, **kwargs)","off":false,"k":"run","refs":["f-bd"],"state":null}],"focus":{"doc":85,"run":114},"note":"建置也透過 cmake：\u003ccode>cmake --build build\u003c/code> 再叫 Ninja 執行 \u003ccode>build.ninja\u003c/code>。"},{"type":"fig","fig":{"type":"flow","id":"gate","nodes":[{"id":"f-q","label":"要重跑設定嗎？","sub":"第一次 · -p always · 多給參數","kind":"note","col":0,"row":0},{"id":"f-cm","label":"_run_cmake","sub":"cmake -B -S -G -D…","kind":"code","col":1,"row":0},{"id":"f-bd","label":"_run_build","sub":"cmake --build build","kind":"ok","col":1,"row":1}],"edges":[{"from":"f-q","to":"f-cm","kind":"call","label":"是"},{"from":"f-cm","to":"f-bd","kind":"call"},{"from":"f-q","to":"f-bd","kind":"pass","label":"否","route":"vh"}],"caption":"沒有加 \u003ccode>--cmake-only\u003c/code> 時，走哪條路最後都會到 \u003ccode>_run_build\u003c/code>。判斷那一格省略了 \u003ccode>--cmake-only\u003c/code> 和 \u003ccode>-c\u003c/code>：它們也會讓設定重跑。設定被 west 跳過時，Ninja 自己也會在 \u003ccode>CMakeLists.txt\u003c/code>、DTS 檔、Kconfig 檔或片段改過時先重跑 CMake。"}},{"type":"aside","kind":"deep","html":"\u003ccode>B1\u003c/code> 的建置指令有 \u003ccode>-p always\u003c/code>，所以 build 目錄已經存在時，west 會先執行 \u003ccode>cmake -P zephyr/cmake/pristine.cmake\u003c/code> 把它清空，再走「第一次」那條路。乾淨重建的判斷還有 \u003ccode>build.pristine=auto\u003c/code> 這個設定：換了板子或來源目錄時自動清空，\u003ccode>B1\u003c/code> 沒用到。","limit":null,"title":null},{"type":"conclude","html":"west 用 run_cmake 決定要不要重跑 CMake 設定，再執行 cmake --build（加 --cmake-only 才不建置）；build 目錄已存在時，B1 的 -p always 讓它依序跑 pristine、設定、建置三條指令。","proof":"build 目錄已存在時，同一條 dry-run 依序印出 3 行（第一次建置沒有 pristine 這一行）：\u003ccode>cmake -DBINARY_DIR=…/build -DSOURCE_DIR=…/hello_world -P …/pristine.cmake\u003c/code>、上一節的設定指令、\u003ccode>cmake --build ~/zephyrproject/build --\u003c/code>"}]},{"title":"讓應用程式的 CMakeLists 找到 Zephyr","goal":"CMake 讀完 hello_world 的 \u003ccode>CMakeLists.txt\u003c/code> 第一段，就已經把 Zephyr 的整套設定流程載入進來。","problem":"CMake 從 \u003ccode>-S\u003c/code> 指定的目錄讀 \u003ccode>CMakeLists.txt\u003c/code>，也就是 \u003ccode>samples/hello_world/CMakeLists.txt\u003c/code>。這個檔案是應用程式的，它不知道板子、DTS、Kconfig 在哪裡。應用程式不可能每個都自己寫一遍這些流程。CMake 有一個標準的機制叫 \u003ccode>find_package\u003c/code>：去找一個叫 \u003ccode>&lt;名字&gt;Config.cmake\u003c/code> 的檔案並執行它。所以猜得到：\u003cb>hello_world 只要一行 \u003ccode>find_package(Zephyr)\u003c/code>，剩下的交給 Zephyr 的 Config 檔\u003c/b>。","lead":null,"blocks":[{"type":"code","file":"zephyr/samples/hello_world/CMakeLists.txt","abs":"~/zephyrproject/zephyr/samples/hello_world/CMakeLists.txt","title":"cmake_minimum_required(VERSION 3.28.0)","start":3,"end":8,"lines":[{"n":3,"t":"cmake_minimum_required(VERSION 3.28.0)","off":false},{"n":4,"t":"","off":false},{"n":5,"t":"find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})","off":false,"k":"fp","refs":["c-fp"],"state":null},{"n":6,"t":"project(hello_world)","off":false,"k":"pr","refs":["c-pr"],"state":null},{"n":7,"t":"","off":false},{"n":8,"t":"target_sources(app PRIVATE src/main.c)","off":false,"k":"ts","refs":["c-ts"],"state":null}],"focus":{"fp":5,"pr":6,"ts":8},"note":null},{"type":"p","html":"整個應用程式只有 4 行指令。\u003cspan data-ref=\"c-fp\">\u003ccode>find_package(Zephyr …)\u003c/code>\u003c/span> 找到 \u003ccode>zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake\u003c/code> 並執行它；\u003cspan data-ref=\"c-ts\">\u003ccode>target_sources(app …)\u003c/code>\u003c/span> 把 \u003ccode>main.c\u003c/code> 加進一個叫 \u003ccode>app\u003c/code> 的 library，這個 library 是 Zephyr 在 \u003ccode>find_package\u003c/code> 裡建好的。所以\u003cb>順序不能倒\u003c/b>：\u003ccode>find_package\u003c/code> 必須在 \u003ccode>target_sources\u003c/code> 之前。ZephyrConfig.cmake 在確定 \u003ccode>ZEPHYR_BASE\u003c/code> 之後，載入 \u003ccode>zephyr_default\u003c/code>："},{"type":"code","file":"zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","abs":"~/zephyrproject/zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","title":"if(NOT NO_BOILERPLATE)","start":50,"end":57,"lines":[{"n":50,"t":"  if(NOT NO_BOILERPLATE)","off":false},{"n":51,"t":"    list(LENGTH Zephyr_FIND_COMPONENTS components_length)","off":false},{"n":52,"t":"    # The module messages are intentionally higher than STATUS to avoid the -- prefix","off":false},{"n":53,"t":"    # and make them more visible to users. This does result in them being output","off":false},{"n":54,"t":"    # to stderr, but that is an implementation detail of cmake.","off":false},{"n":55,"t":"    if(components_length EQUAL 0)","off":false},{"n":56,"t":"      zephyr_package_message(NOTICE \"Loading Zephyr default modules (${location}).\")","off":false},{"n":57,"t":"      include(zephyr_default NO_POLICY_SCOPE)","off":false,"k":"inc","refs":["c-zd"],"state":null}],"focus":{"inc":57},"note":null},{"type":"fig","fig":{"type":"chain","id":"fp","items":[{"id":"c-hw","fn":"samples/hello_world/CMakeLists.txt","depth":0},{"id":"c-fp","fn":"find_package(Zephyr)","file":"CMakeLists.txt","depth":1},{"id":"c-cfg","fn":"ZephyrConfig.cmake","file":"share/zephyr-package/cmake","depth":2},{"id":"c-zd","fn":"include(zephyr_default)","file":"cmake/modules","depth":3,"cls":"hot","note":"下一節：按清單載入模組"},{"id":"c-pr","fn":"project(hello_world)","file":"CMakeLists.txt","depth":1,"cls":"dim","note":"find_package 結束後才執行"},{"id":"c-ts","fn":"target_sources(app … main.c)","file":"CMakeLists.txt","depth":1}],"caption":"由上往下是實際執行順序：find_package(Zephyr) 把整套 Zephyr 模組載完之後，才回到 hello_world 的最後兩行。"}},{"type":"aside","kind":"deep","html":"\u003ccode>find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})\u003c/code> 的 \u003ccode>HINTS\u003c/code> 只是提示：環境變數 \u003ccode>ZEPHYR_BASE\u003c/code> 有設，就先去那裡找。用 west 建置時，west 會先設好這個環境變數，ZephyrConfig.cmake 就直接採用。所以 \u003ccode>B1\u003c/code> 第一次設定的 log 會印 \u003ccode>Loading Zephyr default modules (Zephyr base).\u003c/code>。環境變數和 CMake cache 裡都沒有這個值時，ZephyrConfig.cmake 才會看專案放在哪個目錄，自己推算。","limit":null,"title":null},{"type":"conclude","html":"hello_world 的 CMakeLists 只寫了 find_package(Zephyr)；CMake 執行 ZephyrConfig.cmake，再 include zephyr_default，Zephyr 的流程從這裡開始。","proof":"設定階段 log 第 3、6 行：\u003ccode>-- Application: ~/zephyrproject/zephyr/samples/hello_world\u003c/code>、\u003ccode>-- Zephyr version: 4.5.99 (~/zephyrproject/zephyr)\u003c/code>（這兩行都由 \u003ccode>zephyr_default\u003c/code> 和它載入的 \u003ccode>version\u003c/code> 模組印出）","cite":[{"file":"zephyr/cmake/modules/zephyr_default.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/zephyr_default.cmake","has":"message(STATUS \"Application: ${APPLICATION_SOURCE_DIR}\")","line":20,"approx":null},{"file":"zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","abs":"~/zephyrproject/zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","has":"if((NOT DEFINED ZEPHYR_BASE) AND (DEFINED ENV_ZEPHYR_BASE))","line":77,"approx":null}]}]},{"title":"按固定順序載入 Zephyr 的模組","goal":"板子、DTS、Kconfig、架構、SoC（單晶片系統：CPU 和週邊做在同一顆晶片上）這些設定步驟，每次都用同一個順序執行，DTS 一定在 Kconfig 之前。","problem":"設定階段要做很多件事：認出板子、處理 DTS、處理 Kconfig、決定架構和 SoC。它們彼此有依賴：不知道板子，就找不到板子的 \u003ccode>.dts\u003c/code>；Kconfig 有些預設值要讀 DTS 的結果（第 5 回）。如果每件事寫在不同地方、各自被 include，順序就很難保證。所以 \u003ccode>zephyr_default\u003c/code> 需要\u003cb>一份有順序的清單，再用一個迴圈依序執行\u003c/b>。","lead":null,"blocks":[{"type":"code","file":"zephyr/cmake/modules/zephyr_default.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/zephyr_default.cmake","title":"list(APPEND zephyr_cmake_modules python)","start":54,"end":97,"lines":[{"n":54,"t":"list(APPEND zephyr_cmake_modules python)","off":false},{"n":55,"t":"list(APPEND zephyr_cmake_modules user_cache)","off":false},{"n":56,"t":"","off":false},{"gap":23},{"n":80,"t":"","off":false},{"n":81,"t":"list(APPEND zephyr_cmake_modules boards)","off":false,"k":"bd","refs":["q-bd"],"state":null},{"n":82,"t":"list(APPEND zephyr_cmake_modules shields)","off":false},{"n":83,"t":"list(APPEND zephyr_cmake_modules snippets)","off":false},{"n":84,"t":"list(APPEND zephyr_cmake_modules hwm_v2)","off":false},{"n":85,"t":"list(APPEND zephyr_cmake_modules configuration_files)","off":false},{"n":86,"t":"list(APPEND zephyr_cmake_modules generated_file_directories)","off":false},{"n":87,"t":"","off":false},{"gap":3},{"n":91,"t":"","off":false},{"n":92,"t":"# DTS should be close to kconfig because CONFIG_ variables from","off":false,"k":"why","refs":[],"state":null},{"n":93,"t":"# kconfig and dts should be available at the same time.","off":false},{"n":94,"t":"list(APPEND zephyr_cmake_modules dts)","off":false,"k":"dts","refs":["q-dts"],"state":null},{"n":95,"t":"list(APPEND zephyr_cmake_modules kconfig)","off":false,"k":"kc","refs":["q-kc"],"state":null},{"n":96,"t":"list(APPEND zephyr_cmake_modules arch)","off":false},{"n":97,"t":"list(APPEND zephyr_cmake_modules soc)","off":false}],"focus":{"bd":81,"dts":94,"kc":95,"why":92},"note":null},{"type":"p","html":"清單只是一個 CMake list：每一行 \u003ccode>list(APPEND …)\u003c/code> 在最後面加一個名字。\u003cspan data-ref=\"q-bd\">\u003ccode>boards\u003c/code>\u003c/span> 排在前面，認出 \u003ccode>qemu_cortex_m3\u003c/code>；\u003cspan data-ref=\"q-dts\">\u003ccode>dts\u003c/code>\u003c/span> 緊接在 \u003cspan data-ref=\"q-kc\">\u003ccode>kconfig\u003c/code>\u003c/span> 之前，原始碼註解說原因是「Kconfig 和 DTS 的 \u003ccode>CONFIG_\u003c/code> 變數要同時可用」。接著看執行清單的迴圈："},{"type":"code","file":"zephyr/cmake/modules/zephyr_default.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/zephyr_default.cmake","title":"foreach(module IN LISTS zephyr_cmake_modules)","start":108,"end":133,"lines":[{"n":108,"t":"foreach(module IN LISTS zephyr_cmake_modules)","off":false},{"gap":4},{"n":113,"t":"  string(CONFIGURE \"${module}\" module)","off":false},{"n":114,"t":"  string(CONFIGURE \"${module}\" module)","off":false},{"n":115,"t":"  include(${module})","off":false,"k":"inc","refs":["q-dts","q-kc"],"state":null},{"n":116,"t":"","off":false},{"n":117,"t":"  if(NOT \"${module}\" MATCHES \";\")","off":false},{"n":118,"t":"    if(COMMAND ${module}_init)","off":false},{"n":119,"t":"      cmake_language(CALL ${module}_init)","off":false,"k":"init","refs":["q-dts"],"state":null},{"n":120,"t":"    endif()","off":false},{"n":121,"t":"  endif()","off":false},{"n":122,"t":"","off":false},{"gap":9},{"n":132,"t":"","off":false},{"n":133,"t":"include(kernel)","off":false,"k":"kern","refs":["q-kern"],"state":null}],"focus":{"inc":115,"init":119,"kern":133},"note":null},{"type":"p","html":"\u003ccode>include(${module})\u003c/code> 執行 \u003ccode>cmake/modules/&lt;名字&gt;.cmake\u003c/code>。如果模組定義了一個叫 \u003ccode>&lt;名字&gt;_init\u003c/code> 的函式，迴圈接著呼叫它：\u003ccode>dts.cmake\u003c/code> 就是把所有工作放在 \u003ccode>dts_init\u003c/code> 裡（第 2 回）。清單跑完之後，\u003cspan data-ref=\"q-kern\">\u003ccode>include(kernel)\u003c/code>\u003c/span> 才呼叫 \u003ccode>project(Zephyr-Kernel)\u003c/code>，這時 CMake 才去偵測 C 編譯器。","cite":[{"file":"zephyr/cmake/modules/kernel.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kernel.cmake","has":"project(Zephyr-Kernel VERSION ${PROJECT_VERSION})","line":176,"approx":null}]},{"type":"fig","fig":{"type":"queue","id":"mods","slots":[{"id":"q-py","label":"python …","cls":"dim"},{"id":"q-bd","label":"boards","cls":"meta"},{"id":"q-hw","label":"hwm_v2 …","cls":"dim"},{"id":"q-dts","label":"dts","cls":"hot"},{"id":"q-kc","label":"kconfig","cls":"hot"},{"id":"q-arch","label":"arch","cls":"dim"},{"id":"q-soc","label":"soc","cls":"dim"},{"id":"q-kern","label":"kernel","cls":"ok"}],"ptrs":[{"id":"q-p","label":"foreach 依序 include","at":3}],"caption":"清單共 20 項（含 \u003ccode>pre_dt_board\u003c/code>），這裡只畫本章會用到的。本章第 2、3 回講 \u003ccode>dts\u003c/code>，第 4、5 回講 \u003ccode>kconfig\u003c/code>。"}},{"type":"aside","kind":"deep","html":"迴圈裡的 \u003ccode>SUB_COMPONENTS\u003c/code> 是給只想要部分流程的人用的：\u003ccode>find_package(Zephyr COMPONENTS dts)\u003c/code> 只跑到 \u003ccode>dts\u003c/code> 就 \u003ccode>return()\u003c/code>。hello_world 沒指定，所以跑完整份清單。\u003cbr>\u003ccode>string(CONFIGURE …)\u003c/code> 做兩次，是為了展開像 \u003ccode>${BOARD_DIR}/pre_dt_board.cmake\u003c/code> 這種本身帶變數的項目（原始碼註解有寫）。","limit":null,"title":null},{"type":"conclude","html":"zephyr_default 用一份有順序的清單 include 每個模組並呼叫它的 _init；boards 先認板子，dts 先跑，kconfig 接著跑，最後 kernel 才偵測編譯器。","proof":"\u003ccode>west build -d build --cmake-only\u003c/code> 的 log 順序：\u003ccode>-- Board: qemu_cortex_m3\u003c/code> → \u003ccode>-- Found BOARD.dts\u003c/code> → \u003ccode>-- Generated devicetree_generated.h\u003c/code> → \u003ccode>Parsing …/zephyr/Kconfig\u003c/code> → （全新 build 才有的）\u003ccode>-- The C compiler identification is GNU 14.3.0\u003c/code>"}]}],"minutes":16,"prev":null,"nextCh":{"n":2,"title":"把板子的 DTS 疊成一棵有型別的樹","href":"02-devicetree-merge.html","ready":true},"toc":[{"n":1,"title":"把一條 west build 拆成設定和建置兩步","href":"01-west-to-cmake.html"},{"n":2,"title":"把板子的 DTS 疊成一棵有型別的樹","href":"02-devicetree-merge.html"},{"n":3,"title":"把樹上的每個值變成 C 巨集","href":"03-dt-macros.html"},{"n":4,"title":"把設定片段合併成一份 .config","href":"04-kconfig-merge.html"},{"n":5,"title":"決定每一個 Kconfig 符號的值","href":"05-kconfig-resolve.html"},{"n":6,"title":"讓每個 .c 同時看見兩份產物（大完結）","href":"06-two-headers.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 02:22","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/scripts/west_commands/build.py","zephyr/scripts/west_commands/zcmake.py","zephyr/samples/hello_world/CMakeLists.txt","zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","zephyr/cmake/modules/zephyr_default.cmake"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / samples/hello_world)","root":"~/zephyrproject"}};
+const D = {"v":1,"kind":"chapter","nav":{"prev":{"title":"Ch1：系統總覽與核心哲學","href":"../01-overview/index.html"},"next":{"title":"Ch3：系統啟動與初始化流水線","href":"../03-boot/index.html"},"viz":[{"title":"Ch2 入門：一個硬體描述經過誰、變成什麼","href":"../../codeviz/02-build/intro.html"},{"title":"Ch2 總覽：UART0 從 .dts 到 DT 巨集","href":"../../codeviz/02-build/overview.html"}]},"lab":null,"series":{"title":"Ch2：建置系統與組態引擎","subtitle":"west build 怎麼把 Kconfig 和 DTS 變成 autoconf.h 和 devicetree_generated.h？用 hello_world 的 UART0 從頭追到 zephyr.elf","count":6},"n":1,"title":"把一條 west build 拆成設定和建置兩步","predict":{"q":"建置時要處理硬體描述（devicetree）和功能選項（Kconfig）。哪一個必須先處理？","a":"硬體描述先。Kconfig 有些預設值要看板子上有哪些硬體。"},"goal":"讓一條 west build 變成「CMake 設定」和「cmake --build」兩條指令，並讓設定階段按固定順序載入 Zephyr 的模組。","done":"west 組出 -B build -GNinja -DBOARD=qemu_cortex_m3 -S hello_world 的 cmake 指令，再跑 cmake --build build；hello_world 的 find_package(Zephyr) 依序 include 20 個模組（包含 dts、kconfig）；BOARD 存進 CMakeCache.txt。","question":null,"recall":null,"next":"設定階段的第一個主角是 \u003ccode>dts\u003c/code> 模組。它手上有板子的 \u003ccode>qemu_cortex_m3.dts\u003c/code>，但 UART0 的位址寫在另一個檔案 \u003ccode>lm3s6965.dtsi\u003c/code> 裡，而且那裡寫的是 \u003ccode>status = \"disabled\"\u003c/code>。下一回，我們把這兩個檔案疊成一棵樹，看 UART0 怎麼被打開。","verify":"\u003col>\u003cli>dry-run 印出的設定指令含 \u003ccode>-B…/build\u003c/code>、\u003ccode>-GNinja\u003c/code>、\u003ccode>-DBOARD=qemu_cortex_m3\u003c/code>、\u003ccode>-S…/hello_world\u003c/code>，建置指令是 \u003ccode>cmake --build …/build\u003c/code>：命令列已拆成兩步。\u003c/li>\u003cli>\u003ccode>build/CMakeCache.txt\u003c/code>：\u003ccode>BOARD:STRING=qemu_cortex_m3\u003c/code>、\u003ccode>CMAKE_GENERATOR:INTERNAL=Ninja\u003c/code>、\u003ccode>APPLICATION_SOURCE_DIR:PATH=…/samples/hello_world\u003c/code>：設定階段把這次的選擇存進 cache，下次不帶 \u003ccode>-b\u003c/code> 也找得回來。\u003c/li>\u003cli>\u003ccode>build/build_info.yml\u003c/code> 記下原始命令 \u003ccode>west build -p always -b qemu_cortex_m3 zephyr/samples/hello_world -d build -- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>，以及 DTS 檔 \u003ccode>qemu_cortex_m3.dts\u003c/code>、Kconfig 片段 \u003ccode>qemu_cortex_m3_defconfig\u003c/code> 和 \u003ccode>prj.conf\u003c/code>：下兩回和第 4 回會用到這三個檔案。\u003c/li>\u003cli>設定階段 log 中，\u003ccode>Generated devicetree_generated.h\u003c/code> 在 \u003ccode>Parsing …/Kconfig\u003c/code> 之前：DTS 模組先於 Kconfig 模組執行。\u003c/li>\u003cli>重跑一次 \u003ccode>--cmake-only\u003c/code>（一定會重跑設定，第 2 節）再建置，\u003ccode>zephyr.elf\u003c/code>、\u003ccode>.config\u003c/code>、\u003ccode>autoconf.h\u003c/code>、\u003ccode>devicetree_generated.h\u003c/code> 的 shasum 都沒變（\u003ccode>shasum -c\u003c/code> 4 個 OK）：設定階段的產物是可重現的。\u003c/li>\u003c/ol>","verifyFig":null,"sections":[{"title":"把命令列參數翻成一條 cmake 指令","goal":"\u003ccode>west build -b qemu_cortex_m3 zephyr/samples/hello_world -d build\u003c/code> 變成一條 CMake 看得懂的指令。","problem":"Zephyr 的建置系統是 \u003cb>CMake\u003c/b>：一個「產生建置系統」的工具，它讀 \u003ccode>CMakeLists.txt\u003c/code>，寫出給 Ninja（真正逐一呼叫編譯器的建置執行器，只重編有變動的檔案）用的 \u003ccode>build.ninja\u003c/code>，自己不編譯任何檔案。CMake 不認識 \u003ccode>-b\u003c/code>、\u003ccode>-d\u003c/code> 這些 west 的參數，它要的是：建置目錄在哪（\u003ccode>-B\u003c/code>）、原始碼在哪（\u003ccode>-S\u003c/code>）、產生哪一種建置檔（\u003ccode>-G\u003c/code>），以及板子是哪一塊（Zephyr 自己定義的變數 \u003ccode>BOARD\u003c/code>）。所以你可以猜：west 要做的第一件事，就是\u003cb>把自己的參數一一翻成 CMake 的 \u003ccode>-B\u003c/code>、\u003ccode>-S\u003c/code>、\u003ccode>-G\u003c/code>、\u003ccode>-D\u003c/code>\u003c/b>。","lead":null,"blocks":[{"type":"p","html":"翻譯發生在 \u003ccode>build.py\u003c/code> 的 \u003ccode>_run_cmake\u003c/code>："},{"type":"code","file":"zephyr/scripts/west_commands/build.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/build.py","title":"def _run_cmake(self, board, origin):","start":668,"end":734,"lines":[{"n":668,"t":"    def _run_cmake(self, board, origin):","off":false},{"gap":6},{"n":675,"t":"","off":false},{"n":676,"t":"        if not self.run_cmake:","off":false},{"n":677,"t":"            return","off":false},{"n":678,"t":"","off":false},{"n":679,"t":"        cmake_env = None","off":false},{"n":680,"t":"","off":false},{"n":681,"t":"        self._banner('generating a build system')","off":false},{"n":682,"t":"","off":false},{"n":683,"t":"        if board is not None and origin != 'CMakeCache.txt':","off":false},{"n":684,"t":"            cmake_opts = [f'-DBOARD={board}']","off":false,"k":"board","refs":["a-b"],"state":null},{"n":685,"t":"        else:","off":false},{"n":686,"t":"            cmake_opts = []","off":false},{"n":687,"t":"        if self.args.cmake_opts:","off":false},{"n":688,"t":"            cmake_opts.extend(self.args.cmake_opts)","off":false,"k":"extra","refs":["a-x"],"state":null},{"gap":23},{"n":712,"t":"            cmake_opts.extend([f'-S{self.source_dir}'])","off":false,"k":"src","refs":["a-s"],"state":null},{"n":713,"t":"","off":false},{"gap":6},{"n":720,"t":"        final_cmake_args = [","off":false},{"n":721,"t":"            f'-DWEST_PYTHON={pathlib.Path(sys.executable).as_posix()}',","off":false},{"n":722,"t":"            f'-DWEST_TOPDIR={pathlib.Path(str(west_topdir(self.source_dir))).as_posix()}',","off":false},{"n":723,"t":"            f'-DWEST_VERSION={str(__version__)}',","off":false},{"n":724,"t":"            f'-B{self.build_dir}',","off":false,"k":"bdir","refs":["a-d"],"state":null},{"n":725,"t":"            f'-G{self.config.get(\"build.generator\", default=DEFAULT_CMAKE_GENERATOR)}',","off":false,"k":"gen","refs":["a-g"],"state":null},{"n":726,"t":"        ]","off":false},{"n":727,"t":"","off":false},{"gap":4},{"n":732,"t":"        if cmake_opts:","off":false},{"n":733,"t":"            final_cmake_args.extend(cmake_opts)","off":false},{"n":734,"t":"        run_cmake(final_cmake_args, dry_run=self.args.dry_run, env=cmake_env)","off":false,"k":"run","refs":[],"state":null}],"focus":{"board":684,"extra":688,"src":712,"bdir":724,"gen":725,"run":734},"note":null},{"type":"p","html":"逐行對回問題：\u003cspan data-ref=\"a-b\">\u003ccode>-b qemu_cortex_m3\u003c/code>\u003c/span> 變成 \u003ccode>-DBOARD=qemu_cortex_m3\u003c/code>；\u003cspan data-ref=\"a-s\">原始碼目錄\u003c/span> 變成 \u003ccode>-S\u003c/code>；\u003cspan data-ref=\"a-d\">\u003ccode>-d build\u003c/code>\u003c/span> 變成 \u003ccode>-B\u003c/code>；\u003cspan data-ref=\"a-g\">\u003ccode>-G\u003c/code>\u003c/span> 沒有人指定，就用預設的 \u003ccode>Ninja\u003c/code>。命令列上 \u003ccode>--\u003c/code> 後面的東西（\u003ccode>B1\u003c/code> 的 \u003cspan data-ref=\"a-x\">\u003ccode>-DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>\u003c/span>）原封不動接在後面。最後 \u003ccode>run_cmake\u003c/code> 用 \u003ccode>shutil.which('cmake')\u003c/code> 找到的 cmake 執行這串參數。","cite":[{"file":"zephyr/scripts/west_commands/zcmake.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/zcmake.py","has":"cmake = shutil.which('cmake')","line":46,"approx":null}]},{"type":"fig","fig":{"type":"table","id":"args","cols":["west 的參數","cmake 的參數","誰處理它"],"rows":[{"id":"a-b","cells":["\u003ccode>-b qemu_cortex_m3\u003c/code>","\u003ccode>-DBOARD=qemu_cortex_m3\u003c/code>","Zephyr 的 \u003ccode>boards\u003c/code> 模組（第 4 節）"]},{"id":"a-s","cells":["\u003ccode>zephyr/samples/hello_world\u003c/code>","\u003ccode>-S…/hello_world\u003c/code>","CMake：從這裡讀 \u003ccode>CMakeLists.txt\u003c/code>"]},{"id":"a-d","cells":["\u003ccode>-d build\u003c/code>","\u003ccode>-B…/build\u003c/code>","CMake：產物都寫在這裡"]},{"id":"a-g","cells":["（沒寫）","\u003ccode>-GNinja\u003c/code>","CMake：寫出 \u003ccode>build.ninja\u003c/code>"]},{"id":"a-x","cells":["\u003ccode>-- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>","原樣附加","CMake"],"cls":"dim"}],"caption":"另外 4 個 \u003ccode>-DWEST_*\u003c/code>（Python 路徑、Python 版本資訊、workspace 頂端、west 版本）是 west 自己加的，讓 CMake 用同一個 Python。"}},{"type":"aside","kind":"deep","html":"\u003ccode>B1\u003c/code> 加的 \u003ccode>-DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code> 其實是多餘的：Zephyr 的 \u003ccode>kernel.cmake\u003c/code> 會用 \u003ccode>FORCE\u003c/code> 把它設成 \u003ccode>TRUE\u003c/code>，原因寫在註解裡：\u003ccode>gen_app_partitions.py\u003c/code> 要靠 \u003ccode>compile_commands.json\u003c/code> 找 object 檔。\u003cbr>\u003ccode>origin\u003c/code> 是板子名稱的來源。板子名稱如果是從 \u003ccode>CMakeCache.txt\u003c/code> 讀回來的（第二次 build 沒寫 \u003ccode>-b\u003c/code>），west 就不再加 \u003ccode>-DBOARD\u003c/code>，因為 cache 裡已經有了。","limit":null,"title":null},{"type":"conclude","html":"west 把 -b、-d、來源目錄和預設的 Ninja 翻成 -DBOARD、-B、-S、-G，加上 -- 之後的參數，組成一條 cmake 指令。","proof":"\u003ccode>west -v build -n -p always -b qemu_cortex_m3 zephyr/samples/hello_world -d build -- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON\u003c/code>（\u003ccode>-n\u003c/code> 只印不跑）→ \u003ccode>Dry run: cmake -DWEST_PYTHON=… -DWEST_TOPDIR=~/zephyrproject -DWEST_VERSION=1.5.0 -B~/zephyrproject/build -GNinja … -DBOARD=qemu_cortex_m3 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -S~/zephyrproject/zephyr/samples/hello_world\u003c/code>","cite":[{"file":"zephyr/cmake/modules/kernel.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kernel.cmake","has":"set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE CACHE BOOL","line":171,"approx":null}]}]},{"title":"只在需要時重跑設定，再執行建置","goal":"除了加 \u003ccode>--cmake-only\u003c/code>（只設定、不建置），west 每次都執行建置；設定階段只在第一次、要求乾淨重建、指定要重跑（\u003ccode>--cmake-only\u003c/code>、\u003ccode>-c\u003c/code>）、或多給了 CMake 參數時才執行。","problem":"上一節的 cmake 指令只做「設定」：讀 \u003ccode>CMakeLists.txt\u003c/code>、跑 DTS 和 Kconfig 的腳本、寫出 \u003ccode>build.ninja\u003c/code>。\u003ccode>B1\u003c/code> 重跑一次設定要 3.8 秒。改了一個 \u003ccode>.c\u003c/code> 檔，設定的結果不會變，沒必要重跑；可是 build 目錄還不存在、或你要求乾淨重建時，就一定要跑。所以 west 需要一個開關 \u003ccode>run_cmake\u003c/code>：\u003cb>先判斷要不要設定，再建置\u003c/b>。","lead":null,"blocks":[{"type":"code","file":"zephyr/scripts/west_commands/build.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/build.py","title":"def do_run(self, args, remainder):","start":213,"end":294,"lines":[{"n":248,"t":"        if is_zephyr_build(self.build_dir):","off":false,"k":"chk","refs":["rerun-west"],"state":null},{"n":249,"t":"            if pristine == 'always':","off":false,"k":"pri","refs":["rerun-west"],"state":null},{"n":250,"t":"                self._run_pristine()","off":false},{"n":251,"t":"                self.run_cmake = True","off":false},{"n":252,"t":"            else:","off":false},{"n":253,"t":"                self._update_cache()","off":false},{"n":254,"t":"                if (self.args.cmake or self.args.cmake_opts or","off":false,"k":"opt","refs":["rerun-west"],"state":null},{"n":255,"t":"                        self.args.cmake_only or self.args.snippets or","off":false},{"n":256,"t":"                        self.args.shields or self.args.extra_conf_files or","off":false},{"n":257,"t":"                        self.args.extra_dtc_overlay_files):","off":false},{"n":258,"t":"                    self.run_cmake = True","off":false},{"n":259,"t":"        else:","off":false},{"n":260,"t":"            self.run_cmake = True","off":false,"k":"fresh","refs":["rerun-west"],"state":null},{"n":261,"t":"","off":false},{"gap":23},{"n":285,"t":"","off":false},{"n":286,"t":"        self._run_cmake(board, origin)","off":false,"k":"cm","refs":["rerun-cm"],"state":null},{"n":287,"t":"        if args.cmake_only:","off":false},{"n":288,"t":"            return","off":false},{"n":289,"t":"","off":false},{"n":290,"t":"        self._sanity_check()","off":false},{"n":291,"t":"        self._update_cache()","off":false},{"n":292,"t":"        self.domains = load_domains(self.build_dir)","off":false},{"n":293,"t":"","off":false},{"n":294,"t":"        self._run_build(args.target, args.domain)","off":false,"k":"bd","refs":["rerun-nj"],"state":null}],"focus":{"chk":248,"pri":249,"opt":254,"fresh":260,"cm":286,"bd":294},"note":null},{"type":"p","html":"\u003cspan data-ref=\"rerun-west\">\u003ccode>is_zephyr_build\u003c/code>\u003c/span> 看 build 目錄裡有沒有一份帶 \u003ccode>ZEPHYR_BASE\u003c/code> 的 \u003ccode>CMakeCache.txt\u003c/code>。沒有，就\u003cspan data-ref=\"rerun-west\">一定要設定\u003c/span>。有的話，只在 \u003cspan data-ref=\"rerun-west\">\u003ccode>-p always\u003c/code>\u003c/span>（先清空 build 目錄）、\u003cspan data-ref=\"rerun-west\">\u003ccode>--cmake-only\u003c/code> 或 \u003ccode>-c\u003c/code>\u003c/span>（指定要重跑設定），或 \u003cspan data-ref=\"rerun-west\">多給了 CMake 參數\u003c/span>（\u003ccode>--\u003c/code> 後面的，或 \u003ccode>--shield\u003c/code> 這類選項）時才重跑設定。\u003ccode>_run_cmake\u003c/code> 一開頭就檢查 \u003ccode>run_cmake\u003c/code>，是 \u003ccode>False\u003c/code> 就直接返回；\u003cspan data-ref=\"rerun-nj\">\u003ccode>_run_build\u003c/code>\u003c/span> 則每次都執行，只有加了 \u003ccode>--cmake-only\u003c/code> 才會在設定完就返回。","cite":[{"file":"zephyr/scripts/west_commands/build_helpers.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/build_helpers.py","has":"def is_zephyr_build(path):","line":228,"approx":null},{"file":"zephyr/cmake/modules/kconfig.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kconfig.cmake","has":"# Force CMAKE configure when the Kconfig sources or configuration files changes.","line":494,"approx":null}]},{"type":"code","file":"zephyr/scripts/west_commands/zcmake.py","abs":"~/zephyrproject/zephyr/scripts/west_commands/zcmake.py","title":"def run_build(build_directory, **kwargs):","start":82,"end":114,"lines":[{"n":82,"t":"def run_build(build_directory, **kwargs):","off":false},{"n":83,"t":"    '''Run cmake in build tool mode.","off":false},{"n":84,"t":"","off":false},{"n":85,"t":"    :param build_directory: runs \"cmake --build build_directory\"","off":false,"k":"doc","refs":["rerun-nj"],"state":null},{"n":86,"t":"    :param extra_args: optional kwarg. List of additional CMake arguments;","off":false},{"n":87,"t":"                       these come after \"--build \u003cbuild_directory>\"","off":false},{"n":88,"t":"                       on the command line.","off":false},{"n":89,"t":"","off":false},{"n":90,"t":"    Any additional keyword arguments are passed as-is to run_cmake().","off":false},{"n":91,"t":"    '''","off":false},{"n":92,"t":"    cmake_env = None","off":false},{"n":93,"t":"    extra_args = kwargs.pop('extra_args', [])","off":false},{"n":94,"t":"","off":false},{"gap":18},{"n":113,"t":"","off":false},{"n":114,"t":"    return run_cmake(['--build', build_directory] + extra_args, env=cmake_env, **kwargs)","off":false,"k":"run","refs":["rerun-nj"],"state":null}],"focus":{"doc":85,"run":114},"note":"建置也透過 cmake：\u003ccode>cmake --build build\u003c/code> 再叫 Ninja 執行 \u003ccode>build.ninja\u003c/code>。"},{"type":"p","html":"設定和建置是兩件事，所以「改了一個檔」不一定要從頭做。下圖連續執行三次 \u003ccode>west build\u003c/code>，看每次是誰在動："},{"type":"fig","fig":{"type":"anim","id":"rerun","title":"改了哪個檔，要從哪一步重做","alt":"第一次 build 先由 CMake 設定再由 Ninja 編譯；改 main.c 只重編一個檔；改 prj.conf 時 Ninja 先叫 CMake 重跑設定","width":390,"height":330,"legend":"藍色是正在執行，綠色是最新的，橘色是過期、要重做，虛線框是還不存在，或這次跳過。這裡的 west build 沒有加 -p always 或其他參數。順序依原始碼和 build.ninja，沒有量時間。","items":{"west":{"shape":"box","x":58,"y":130,"w":96,"h":50,"label":"west","sub":"west build","tone":"accent"},"cm":{"shape":"box","x":195,"y":50,"w":100,"h":50,"label":"CMake","sub":"設定","tone":"mute"},"nj":{"shape":"box","x":195,"y":210,"w":100,"h":50,"label":"Ninja","sub":"建置","tone":"mute"},"bn":{"shape":"box","x":326,"y":50,"w":114,"h":50,"label":"build.ninja","sub":"還沒有","tone":"mute"},"elf":{"shape":"box","x":326,"y":210,"w":114,"h":50,"label":"zephyr.elf","sub":"還沒有","tone":"mute"},"src":{"shape":"text","x":8,"y":303,"anchor":"start","size":14,"label":"你的檔案"},"prj":{"shape":"box","x":130,"y":303,"w":96,"h":34,"label":"prj.conf","tone":"plain"},"mc":{"shape":"box","x":260,"y":303,"w":96,"h":34,"label":"main.c","tone":"plain"}},"edges":{"west-cm":{"from":"west","to":"cm"},"cm-bn":{"from":"cm","to":"bn"},"west-nj":{"from":"west","to":"nj"},"bn-nj":{"from":"bn","to":"nj"},"nj-elf":{"from":"nj","to":"elf"},"nj-cm":{"from":"nj","to":"cm","label":"叫它重跑"}},"hidden":["west-cm","cm-bn","west-nj","bn-nj","nj-elf","nj-cm"],"steps":[{"say":"build 目錄還不存在。你第一次執行 west build。","hot":["west"]},{"say":"沒有設定過，west 先叫 CMake。CMake 讀 prj.conf、DTS 這些檔，寫出 build.ninja，一個 .c 都還沒編。","hot":["cm","bn"],"show":["west-cm","cm-bn"],"set":{"west":{"tone":"plain"},"cm":{"tone":"accent"},"bn":{"tone":"ok","sub":"建置的步驟"}}},{"say":"west 接著叫 Ninja。Ninja 照 build.ninja 的步驟編譯、連結，做出 zephyr.elf。","hot":["nj","elf"],"hide":["west-cm","cm-bn"],"show":["west-nj","bn-nj","nj-elf"],"set":{"cm":{"tone":"plain"},"nj":{"tone":"accent"},"elf":{"tone":"ok","sub":"最新"}}},{"say":"你改了 main.c，再執行 west build。build 目錄已經設定過，west 跳過 CMake，直接叫 Ninja。","hot":["mc","west"],"hide":["bn-nj","nj-elf"],"set":{"west":{"tone":"accent"},"cm":{"tone":"mute"},"nj":{"tone":"plain"},"mc":{"tone":"warn"},"elf":{"tone":"warn","sub":"過期"}}},{"say":"Ninja 比對檔案時間，只有 main.c 比較新：重編這一個檔，再重新連結。","hot":["nj","elf"],"show":["nj-elf"],"set":{"west":{"tone":"plain"},"nj":{"tone":"accent"},"mc":{"tone":"plain"},"elf":{"tone":"ok","sub":"最新"}}},{"say":"這次換成改 prj.conf。west 一樣跳過 CMake，直接叫 Ninja。","hot":["prj","west"],"hide":["nj-elf"],"set":{"west":{"tone":"accent"},"nj":{"tone":"plain"},"prj":{"tone":"warn"},"bn":{"tone":"warn","sub":"過期"},"elf":{"tone":"warn","sub":"過期"}}},{"say":"prj.conf 是設定的輸入，build.ninja 裡記著這件事。所以 Ninja 自己先叫 CMake 重跑設定。","hot":["cm","nj-cm"],"hide":["west-nj"],"show":["nj-cm","cm-bn"],"set":{"west":{"tone":"plain"},"cm":{"tone":"accent"},"prj":{"tone":"plain"},"bn":{"tone":"ok","sub":"建置的步驟"}}},{"say":"設定值真的變了，autoconf.h 就會變。B1 的每個 .o 都用到它，所以全部重編，再連結。","hot":["nj","elf"],"hide":["nj-cm","cm-bn"],"show":["nj-elf"],"set":{"cm":{"tone":"plain"},"nj":{"tone":"accent"},"elf":{"tone":"ok","sub":"最新"}}}]}},{"type":"p","html":"第三次最容易讓人意外：west 跳過了設定，設定卻還是重跑了，因為叫 CMake 的是 Ninja。\u003ccode>CMakeLists.txt\u003c/code>、DTS 檔、Kconfig 檔或片段改過時都是這樣。只要沒有加 \u003ccode>--cmake-only\u003c/code>，走哪條路最後都會到 \u003ccode>_run_build\u003c/code>。"},{"type":"aside","kind":"deep","html":"\u003ccode>B1\u003c/code> 的建置指令有 \u003ccode>-p always\u003c/code>，所以 build 目錄已經存在時，west 會先執行 \u003ccode>cmake -P zephyr/cmake/pristine.cmake\u003c/code> 把它清空，再走「第一次」那條路。乾淨重建的判斷還有 \u003ccode>build.pristine=auto\u003c/code> 這個設定：換了板子或來源目錄時自動清空，\u003ccode>B1\u003c/code> 沒用到。","limit":null,"title":null},{"type":"conclude","html":"west 用 run_cmake 決定要不要重跑 CMake 設定，再執行 cmake --build（加 --cmake-only 才不建置）；build 目錄已存在時，B1 的 -p always 讓它依序跑 pristine、設定、建置三條指令。","proof":"build 目錄已存在時，同一條 dry-run 依序印出 3 行（第一次建置沒有 pristine 這一行）：\u003ccode>cmake -DBINARY_DIR=…/build -DSOURCE_DIR=…/hello_world -P …/pristine.cmake\u003c/code>、上一節的設定指令、\u003ccode>cmake --build ~/zephyrproject/build --\u003c/code>"}]},{"title":"讓應用程式的 CMakeLists 找到 Zephyr","goal":"CMake 讀完 hello_world 的 \u003ccode>CMakeLists.txt\u003c/code> 第一段，就已經把 Zephyr 的整套設定流程載入進來。","problem":"CMake 從 \u003ccode>-S\u003c/code> 指定的目錄讀 \u003ccode>CMakeLists.txt\u003c/code>，也就是 \u003ccode>samples/hello_world/CMakeLists.txt\u003c/code>。這個檔案是應用程式的，它不知道板子、DTS、Kconfig 在哪裡。應用程式不可能每個都自己寫一遍這些流程。CMake 有一個標準的機制叫 \u003ccode>find_package\u003c/code>：去找一個叫 \u003ccode>&lt;名字&gt;Config.cmake\u003c/code> 的檔案並執行它。所以猜得到：\u003cb>hello_world 只要一行 \u003ccode>find_package(Zephyr)\u003c/code>，剩下的交給 Zephyr 的 Config 檔\u003c/b>。","lead":null,"blocks":[{"type":"code","file":"zephyr/samples/hello_world/CMakeLists.txt","abs":"~/zephyrproject/zephyr/samples/hello_world/CMakeLists.txt","title":"cmake_minimum_required(VERSION 3.28.0)","start":3,"end":8,"lines":[{"n":3,"t":"cmake_minimum_required(VERSION 3.28.0)","off":false},{"n":4,"t":"","off":false},{"n":5,"t":"find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})","off":false,"k":"fp","refs":["c-fp"],"state":null},{"n":6,"t":"project(hello_world)","off":false,"k":"pr","refs":["c-pr"],"state":null},{"n":7,"t":"","off":false},{"n":8,"t":"target_sources(app PRIVATE src/main.c)","off":false,"k":"ts","refs":["c-ts"],"state":null}],"focus":{"fp":5,"pr":6,"ts":8},"note":null},{"type":"p","html":"整個應用程式只有 4 行指令。\u003cspan data-ref=\"c-fp\">\u003ccode>find_package(Zephyr …)\u003c/code>\u003c/span> 找到 \u003ccode>zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake\u003c/code> 並執行它；\u003cspan data-ref=\"c-ts\">\u003ccode>target_sources(app …)\u003c/code>\u003c/span> 把 \u003ccode>main.c\u003c/code> 加進一個叫 \u003ccode>app\u003c/code> 的 library，這個 library 是 Zephyr 在 \u003ccode>find_package\u003c/code> 裡建好的。所以\u003cb>順序不能倒\u003c/b>：\u003ccode>find_package\u003c/code> 必須在 \u003ccode>target_sources\u003c/code> 之前。ZephyrConfig.cmake 在確定 \u003ccode>ZEPHYR_BASE\u003c/code> 之後，載入 \u003ccode>zephyr_default\u003c/code>："},{"type":"code","file":"zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","abs":"~/zephyrproject/zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","title":"if(NOT NO_BOILERPLATE)","start":50,"end":57,"lines":[{"n":50,"t":"  if(NOT NO_BOILERPLATE)","off":false},{"n":51,"t":"    list(LENGTH Zephyr_FIND_COMPONENTS components_length)","off":false},{"n":52,"t":"    # The module messages are intentionally higher than STATUS to avoid the -- prefix","off":false},{"n":53,"t":"    # and make them more visible to users. This does result in them being output","off":false},{"n":54,"t":"    # to stderr, but that is an implementation detail of cmake.","off":false},{"n":55,"t":"    if(components_length EQUAL 0)","off":false},{"n":56,"t":"      zephyr_package_message(NOTICE \"Loading Zephyr default modules (${location}).\")","off":false},{"n":57,"t":"      include(zephyr_default NO_POLICY_SCOPE)","off":false,"k":"inc","refs":["c-zd"],"state":null}],"focus":{"inc":57},"note":null},{"type":"fig","fig":{"type":"chain","id":"fp","items":[{"id":"c-hw","fn":"samples/hello_world/CMakeLists.txt","depth":0},{"id":"c-fp","fn":"find_package(Zephyr)","file":"CMakeLists.txt","depth":1},{"id":"c-cfg","fn":"ZephyrConfig.cmake","file":"share/zephyr-package/cmake","depth":2},{"id":"c-zd","fn":"include(zephyr_default)","file":"cmake/modules","depth":3,"cls":"hot","note":"下一節：按清單載入模組"},{"id":"c-pr","fn":"project(hello_world)","file":"CMakeLists.txt","depth":1,"cls":"dim","note":"find_package 結束後才執行"},{"id":"c-ts","fn":"target_sources(app … main.c)","file":"CMakeLists.txt","depth":1}],"caption":"由上往下是實際執行順序：find_package(Zephyr) 把整套 Zephyr 模組載完之後，才回到 hello_world 的最後兩行。"}},{"type":"aside","kind":"deep","html":"\u003ccode>find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})\u003c/code> 的 \u003ccode>HINTS\u003c/code> 只是提示：環境變數 \u003ccode>ZEPHYR_BASE\u003c/code> 有設，就先去那裡找。用 west 建置時，west 會先設好這個環境變數，ZephyrConfig.cmake 就直接採用。所以 \u003ccode>B1\u003c/code> 第一次設定的 log 會印 \u003ccode>Loading Zephyr default modules (Zephyr base).\u003c/code>。環境變數和 CMake cache 裡都沒有這個值時，ZephyrConfig.cmake 才會看專案放在哪個目錄，自己推算。","limit":null,"title":null},{"type":"conclude","html":"hello_world 的 CMakeLists 只寫了 find_package(Zephyr)；CMake 執行 ZephyrConfig.cmake，再 include zephyr_default，Zephyr 的流程從這裡開始。","proof":"設定階段 log 第 3、6 行：\u003ccode>-- Application: ~/zephyrproject/zephyr/samples/hello_world\u003c/code>、\u003ccode>-- Zephyr version: 4.5.99 (~/zephyrproject/zephyr)\u003c/code>（這兩行都由 \u003ccode>zephyr_default\u003c/code> 和它載入的 \u003ccode>version\u003c/code> 模組印出）","cite":[{"file":"zephyr/cmake/modules/zephyr_default.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/zephyr_default.cmake","has":"message(STATUS \"Application: ${APPLICATION_SOURCE_DIR}\")","line":20,"approx":null},{"file":"zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","abs":"~/zephyrproject/zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","has":"if((NOT DEFINED ZEPHYR_BASE) AND (DEFINED ENV_ZEPHYR_BASE))","line":77,"approx":null}]}]},{"title":"按固定順序載入 Zephyr 的模組","goal":"板子、DTS、Kconfig、架構、SoC（單晶片系統：CPU 和週邊做在同一顆晶片上）這些設定步驟，每次都用同一個順序執行，DTS 一定在 Kconfig 之前。","problem":"設定階段要做很多件事：認出板子、處理 DTS、處理 Kconfig、決定架構和 SoC。它們彼此有依賴：不知道板子，就找不到板子的 \u003ccode>.dts\u003c/code>；Kconfig 有些預設值要讀 DTS 的結果（第 5 回）。如果每件事寫在不同地方、各自被 include，順序就很難保證。所以 \u003ccode>zephyr_default\u003c/code> 需要\u003cb>一份有順序的清單，再用一個迴圈依序執行\u003c/b>。","lead":null,"blocks":[{"type":"code","file":"zephyr/cmake/modules/zephyr_default.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/zephyr_default.cmake","title":"list(APPEND zephyr_cmake_modules python)","start":54,"end":97,"lines":[{"n":54,"t":"list(APPEND zephyr_cmake_modules python)","off":false},{"n":55,"t":"list(APPEND zephyr_cmake_modules user_cache)","off":false},{"n":56,"t":"","off":false},{"gap":23},{"n":80,"t":"","off":false},{"n":81,"t":"list(APPEND zephyr_cmake_modules boards)","off":false,"k":"bd","refs":["q-bd"],"state":null},{"n":82,"t":"list(APPEND zephyr_cmake_modules shields)","off":false},{"n":83,"t":"list(APPEND zephyr_cmake_modules snippets)","off":false},{"n":84,"t":"list(APPEND zephyr_cmake_modules hwm_v2)","off":false},{"n":85,"t":"list(APPEND zephyr_cmake_modules configuration_files)","off":false},{"n":86,"t":"list(APPEND zephyr_cmake_modules generated_file_directories)","off":false},{"n":87,"t":"","off":false},{"gap":3},{"n":91,"t":"","off":false},{"n":92,"t":"# DTS should be close to kconfig because CONFIG_ variables from","off":false,"k":"why","refs":[],"state":null},{"n":93,"t":"# kconfig and dts should be available at the same time.","off":false},{"n":94,"t":"list(APPEND zephyr_cmake_modules dts)","off":false,"k":"dts","refs":["q-dts"],"state":null},{"n":95,"t":"list(APPEND zephyr_cmake_modules kconfig)","off":false,"k":"kc","refs":["q-kc"],"state":null},{"n":96,"t":"list(APPEND zephyr_cmake_modules arch)","off":false},{"n":97,"t":"list(APPEND zephyr_cmake_modules soc)","off":false}],"focus":{"bd":81,"dts":94,"kc":95,"why":92},"note":null},{"type":"p","html":"清單只是一個 CMake list：每一行 \u003ccode>list(APPEND …)\u003c/code> 在最後面加一個名字。\u003cspan data-ref=\"q-bd\">\u003ccode>boards\u003c/code>\u003c/span> 排在前面，認出 \u003ccode>qemu_cortex_m3\u003c/code>；\u003cspan data-ref=\"q-dts\">\u003ccode>dts\u003c/code>\u003c/span> 緊接在 \u003cspan data-ref=\"q-kc\">\u003ccode>kconfig\u003c/code>\u003c/span> 之前，原始碼註解說原因是「Kconfig 和 DTS 的 \u003ccode>CONFIG_\u003c/code> 變數要同時可用」。接著看執行清單的迴圈："},{"type":"code","file":"zephyr/cmake/modules/zephyr_default.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/zephyr_default.cmake","title":"foreach(module IN LISTS zephyr_cmake_modules)","start":108,"end":133,"lines":[{"n":108,"t":"foreach(module IN LISTS zephyr_cmake_modules)","off":false},{"gap":4},{"n":113,"t":"  string(CONFIGURE \"${module}\" module)","off":false},{"n":114,"t":"  string(CONFIGURE \"${module}\" module)","off":false},{"n":115,"t":"  include(${module})","off":false,"k":"inc","refs":["q-dts","q-kc"],"state":null},{"n":116,"t":"","off":false},{"n":117,"t":"  if(NOT \"${module}\" MATCHES \";\")","off":false},{"n":118,"t":"    if(COMMAND ${module}_init)","off":false},{"n":119,"t":"      cmake_language(CALL ${module}_init)","off":false,"k":"init","refs":["q-dts"],"state":null},{"n":120,"t":"    endif()","off":false},{"n":121,"t":"  endif()","off":false},{"n":122,"t":"","off":false},{"gap":9},{"n":132,"t":"","off":false},{"n":133,"t":"include(kernel)","off":false,"k":"kern","refs":["q-kern"],"state":null}],"focus":{"inc":115,"init":119,"kern":133},"note":null},{"type":"p","html":"\u003ccode>include(${module})\u003c/code> 執行 \u003ccode>cmake/modules/&lt;名字&gt;.cmake\u003c/code>。如果模組定義了一個叫 \u003ccode>&lt;名字&gt;_init\u003c/code> 的函式，迴圈接著呼叫它：\u003ccode>dts.cmake\u003c/code> 就是把所有工作放在 \u003ccode>dts_init\u003c/code> 裡（第 2 回）。清單跑完之後，\u003cspan data-ref=\"q-kern\">\u003ccode>include(kernel)\u003c/code>\u003c/span> 才呼叫 \u003ccode>project(Zephyr-Kernel)\u003c/code>，這時 CMake 才去偵測 C 編譯器。","cite":[{"file":"zephyr/cmake/modules/kernel.cmake","abs":"~/zephyrproject/zephyr/cmake/modules/kernel.cmake","has":"project(Zephyr-Kernel VERSION ${PROJECT_VERSION})","line":176,"approx":null}]},{"type":"fig","fig":{"type":"queue","id":"mods","slots":[{"id":"q-py","label":"python …","cls":"dim"},{"id":"q-bd","label":"boards","cls":"meta"},{"id":"q-hw","label":"hwm_v2 …","cls":"dim"},{"id":"q-dts","label":"dts","cls":"hot"},{"id":"q-kc","label":"kconfig","cls":"hot"},{"id":"q-arch","label":"arch","cls":"dim"},{"id":"q-soc","label":"soc","cls":"dim"},{"id":"q-kern","label":"kernel","cls":"ok"}],"ptrs":[{"id":"q-p","label":"foreach 依序 include","at":3}],"caption":"清單共 20 項（含 \u003ccode>pre_dt_board\u003c/code>），這裡只畫本章會用到的。本章第 2、3 回講 \u003ccode>dts\u003c/code>，第 4、5 回講 \u003ccode>kconfig\u003c/code>。"}},{"type":"aside","kind":"deep","html":"迴圈裡的 \u003ccode>SUB_COMPONENTS\u003c/code> 是給只想要部分流程的人用的：\u003ccode>find_package(Zephyr COMPONENTS dts)\u003c/code> 只跑到 \u003ccode>dts\u003c/code> 就 \u003ccode>return()\u003c/code>。hello_world 沒指定，所以跑完整份清單。\u003cbr>\u003ccode>string(CONFIGURE …)\u003c/code> 做兩次，是為了展開像 \u003ccode>${BOARD_DIR}/pre_dt_board.cmake\u003c/code> 這種本身帶變數的項目（原始碼註解有寫）。","limit":null,"title":null},{"type":"conclude","html":"zephyr_default 用一份有順序的清單 include 每個模組並呼叫它的 _init；boards 先認板子，dts 先跑，kconfig 接著跑，最後 kernel 才偵測編譯器。","proof":"\u003ccode>west build -d build --cmake-only\u003c/code> 的 log 順序：\u003ccode>-- Board: qemu_cortex_m3\u003c/code> → \u003ccode>-- Found BOARD.dts\u003c/code> → \u003ccode>-- Generated devicetree_generated.h\u003c/code> → \u003ccode>Parsing …/zephyr/Kconfig\u003c/code> → （全新 build 才有的）\u003ccode>-- The C compiler identification is GNU 14.3.0\u003c/code>"}]}],"minutes":16,"prev":null,"nextCh":{"n":2,"title":"把板子的 DTS 疊成一棵有型別的樹","href":"02-devicetree-merge.html","ready":true},"toc":[{"n":1,"title":"把一條 west build 拆成設定和建置兩步","href":"01-west-to-cmake.html"},{"n":2,"title":"把板子的 DTS 疊成一棵有型別的樹","href":"02-devicetree-merge.html"},{"n":3,"title":"把樹上的每個值變成 C 巨集","href":"03-dt-macros.html"},{"n":4,"title":"把設定片段合併成一份 .config","href":"04-kconfig-merge.html"},{"n":5,"title":"決定每一個 Kconfig 符號的值","href":"05-kconfig-resolve.html"},{"n":6,"title":"讓每個 .c 同時看見兩份產物（大完結）","href":"06-two-headers.html"}],"meta":{"branch":"main","commit":"f6d6c71e94a3","sha":"f6d6c71e94a3a6928786a44abde2894b6e97d1cc","dirty":[],"generated":"2026-12-30 14:59","config":{"path":"~/zephyrproject/build/zephyr/.config","hash":"5198a606db03266f"},"files":["zephyr/scripts/west_commands/build.py","zephyr/scripts/west_commands/zcmake.py","zephyr/samples/hello_world/CMakeLists.txt","zephyr/share/zephyr-package/cmake/ZephyrConfig.cmake","zephyr/cmake/modules/zephyr_default.cmake"],"variant":"Zephyr 4.5.99 (commit f6d6c71e94a) · B1 (qemu_cortex_m3 / samples/hello_world)","root":"~/zephyrproject"}};
 /*__END__*/
 (function () {
 'use strict';
@@ -445,6 +1655,12 @@ function figure(f, ctx) {
   else if (f.type === 'flow') drawFlow(f, host, ctx);
   else if (f.type === 'queue') drawQueue(f, host);
   else if (f.type === 'svg') host.innerHTML = f.svg;
+  else if (['anim', 'tree', 'timeline'].includes(f.type)) {
+    const el = document.createElement('div'); host.appendChild(el);
+    rec.anim = AnimFigure.mount(el, { ...f, title: '' }, { ref: f.id + '-', onDraw: () => { if (LIT) relight(); } });
+    if (rec.anim.steps > 1) el.insertAdjacentHTML('beforeend', `<div class="af-print">動畫共 ${rec.anim.steps} 步，這裡只印出一步，其餘請看網頁。</div>`);
+    if (f.title) el.setAttribute('aria-label', f.title);
+  }
   else host.innerHTML = htmlFig(f);
   return box;
 }

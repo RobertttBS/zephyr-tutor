@@ -11,6 +11,60 @@ const DTH = 'zephyr/include/zephyr/devicetree.h';
 const DRV = 'zephyr/drivers/serial/uart_stellaris.c';
 const DC = 'zephyr/cmake/modules/dts.cmake';
 
+// ── 圖 ──
+const SHIFT = (() => {
+  const items = {}, edges = {};
+  const P = (k, y0, title, off) => {
+    items[k + 'box'] = { shape: 'box', x: 195, y: y0 + 84, w: 380, h: 160, tone: 'plain' };
+    items[k + 'T'] = { shape: 'text', x: 18, y: y0 + 22, anchor: 'start', size: 15, label: title };
+    [0, 1, 2].forEach(i => { const y = y0 + 58 + i * 38, dead = off && i === 0;
+      items[k + 'n' + i] = { shape: 'box', x: 48, y, w: 60, h: 28, label: i + ' 號', tone: off && i === 2 ? 'mute' : 'accent' };
+      items[k + 'u' + i] = { shape: 'box', x: 204, y, w: 100, h: 28, label: 'UART' + i + (dead ? ' 關閉' : ''), tone: dead ? 'mute' : 'ok' }; });
+    items[k + 'l'] = { shape: 'box', x: 329, y: y0 + 58, w: 98, h: 28, label: '標籤 uart0', tone: 'plain' };
+    edges[k + 'lu'] = { from: k + 'l', to: k + 'u0' };
+    [0, 1, 2].forEach(i => { const t = off ? (i + 1) % 3 : i; edges[k + 'e' + i] = { from: k + 'n' + i, to: k + 'u' + t, dashed: !!off && i === 2 }; });
+  };
+  P('a', 0, '原本：驅動走過 0、1、2 號'); P('b', 172, '關掉 UART0：驅動只走過 0、1 號', true);
+  return { type: 'tree', id: 'shift', title: '編號會重排，標籤不會',
+    alt: '原本 0、1、2 號依序指向 UART0、UART1、UART2；關掉 UART0 後，0 號改指 UART1，1 號改指 UART2，2 號指向關掉的 UART0；標籤 uart0 始終指向 UART0',
+    width: 390, height: 344, legend: '藍色是 instance 編號，綠色是 okay 的節點。灰色虛線是被關掉的節點和它拿到的編號，驅動不會走到。', items, edges, hot: ['blu', 'bl'] };
+})();
+const PASTE = (() => {
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 14, label, ...o });
+  const B = (x, y, w, label, o = {}) => ({ shape: 'box', x, y, w, h: 40, label, tone: 'warn', ...o });
+  return { type: 'anim', id: 'paste', title: '黏出一個名字，再去查它的值，做兩次',
+    alt: '三段文字黏成 instance 別名，換成 UART0 的節點識別字；再和另外三段黏成 REG_IDX_0_VAL_ADDRESS，換成 1073790976',
+    width: 390, height: 300,
+    legend: '橘色是還沒黏好的片段，藍色是黏好的名字，綠色是查到的數字。省略中間只轉手的巨集；…4000c000 是節點識別字的縮寫。',
+    items: {
+      srcT: T(8, 22, '驅動寫的', { anchor: 'start' }), src: B(230, 22, 200, 'DT_INST_REG_ADDR(0)', { h: 34, tone: 'plain' }),
+      now: T(8, 62, '前處理器手上的字', { anchor: 'start' }),
+      p1: B(62, 98, 110, 'DT_N_INST'), p2: B(142, 98, 32, '_0'), p3: B(255, 98, 176, '_ti_stellaris_uart'),
+      N: B(55, 98, 100, '節點識別字', { sub: '…4000c000', tone: 'accent' }),
+      q1: B(161, 98, 96, '_REG_IDX_'), q2: B(227, 98, 20, '0'), q3: B(315, 98, 140, '_VAL_ADDRESS'),
+      num: B(195, 98, 140, '1073790976', { tone: 'ok' }),
+      hT: T(8, 146, 'devicetree_generated.h 裡的兩行', { anchor: 'start' }),
+      d1: { shape: 'box', x: 195, y: 190, w: 374, h: 62, tone: 'plain' },
+      d1a: T(18, 176, 'DT_N_INST_0_ti_stellaris_uart', { anchor: 'start' }), d1b: T(34, 202, '→ DT_N_S_soc_S_uart_4000c000', { anchor: 'start' }),
+      d2: { shape: 'box', x: 195, y: 262, w: 374, h: 62, tone: 'plain' },
+      d2a: T(18, 248, 'DT_N_S_…4000c000_REG_IDX_0_VAL_ADDRESS', { anchor: 'start', size: 13 }), d2b: T(34, 274, '→ 1073790976', { anchor: 'start' }),
+    },
+    edges: {},
+    hidden: ['p1', 'p2', 'p3', 'N', 'q1', 'q2', 'q3', 'num'],
+    steps: [
+      { say: '驅動只寫「第 0 個」。下面兩行是第 2、3 節產生好的巨集，等著被查到。', hot: ['src'] },
+      { say: '0 和驅動的型號各補一個底線，加上固定的開頭 DT_N_INST，變成三段文字。', hot: ['p1', 'p2', 'p3'], show: ['p1', 'p2', 'p3'] },
+      { say: '## 把三段黏成一個名字：DT_N_INST_0_ti_stellaris_uart。', hot: ['p1', 'p2', 'p3'],
+        set: { p1: { x: 92, tone: 'accent' }, p2: { x: 163, tone: 'accent' }, p3: { x: 267, tone: 'accent' } } },
+      { say: '這個名字剛好是第一行的巨集，所以繼續展開，換成 UART0 的節點識別字。', hot: ['d1', 'N'], hide: ['p1', 'p2', 'p3'], show: ['N'] },
+      { say: '再準備三段：「第 0 段 reg 的位址」。', hot: ['q1', 'q2', 'q3'], show: ['q1', 'q2', 'q3'] },
+      { say: 'DT_CAT4 用 ## 把四段黏成一個名字。', hot: ['N', 'q1', 'q2', 'q3'],
+        set: { N: { x: 67 }, q1: { x: 165, tone: 'accent' }, q2: { x: 223, tone: 'accent' }, q3: { x: 303, tone: 'accent' } } },
+      { say: '它剛好是第二行的巨集，換成 1073790976，也就是 0x4000c000。', hot: ['d2', 'num'], hide: ['N', 'q1', 'q2', 'q3'], show: ['num'] },
+      { say: '最後補上 U，表示無號整數。編譯器只看得到這個結果，看不到前面任何一步。', hot: ['num'], set: { num: { label: '1073790976U' } } },
+    ] };
+})();
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，<code>dts</code> 模組把晶片檔和板子檔疊成一棵 24 個節點的樹：UART0 是 <code>/soc/uart@4000c000</code>，<code>status</code> 是 okay，<code>reg</code> 已切成 addr <code>0x4000c000</code>、size <code>0x4c</code>，<code>current-speed</code> 是整數 115200，依賴序號 18。' +
     '整棵樹存在 <code>edt.pickle</code>，但它是 Python 物件，C 編譯器讀不到。')
@@ -98,13 +152,13 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     file: GD, fn: 'def write_idents_and_existence(node: edtlib.Node) -> None:', end: '        out_dt_define(ident, f"DT_{node.z_path_id}", width=maxlen)',
     skip: [['    # Node label tokens', '    out_dt_define(f"{node.z_path_id}_EXISTS", 1)']],
     focus: {
-      al: { has: 'idents = [f"N_ALIAS_{str2ident(alias)}" for alias in node.aliases]', refs: ['a-al'] },
-      inst: { has: 'instance_no = node.edt.compat2nodes[compat].index(node)', refs: ['a-in'] },
-      lbl: { has: 'idents.extend(f"N_NODELABEL_{str2ident(label)}" for label in node.labels)', refs: ['a-lb'] },
-      def: { has: 'out_dt_define(ident, f"DT_{node.z_path_id}", width=maxlen)', refs: ['a-al', 'a-in', 'a-lb'] },
+      al: { has: 'idents = [f"N_ALIAS_{str2ident(alias)}" for alias in node.aliases]' },
+      inst: { has: 'instance_no = node.edt.compat2nodes[compat].index(node)', refs: ['shift-an0'] },
+      lbl: { has: 'idents.extend(f"N_NODELABEL_{str2ident(label)}" for label in node.labels)', refs: ['shift-al'] },
+      def: { has: 'out_dt_define(ident, f"DT_{node.z_path_id}", width=maxlen)', refs: ['shift-al', 'shift-an0'] },
     },
   })
-  .p(`每種別名都只是一行 <code>#define 別名 節點識別字</code>：板子 <code>aliases</code> 裡的 ${r('a-al', '<code>uart-0</code>')}、DTS 標籤 ${r('a-lb', '<code>uart0</code>')}、以及 ${r('a-in', '<b>instance 編號</b>')}。` +
+  .p(`每種別名都只是一行 <code>#define 別名 節點識別字</code>：板子 <code>aliases</code> 裡的 <code>uart-0</code>、DTS 標籤 ${r('shift-al', '<code>uart0</code>')}、以及 ${r('shift-an0', '<b>instance 編號</b>')}。` +
      'instance 編號是節點在 <code>compat2nodes[compat]</code> 這個清單裡的位置。這個清單怎麼排，決定了「第 0 個」是誰：')
   .code({
     file: EDT, fn: '    def _init_luts(self) -> None:', end: '        for nodeset in self.scc_order:', to: 'self.compat2nodes[compat].extend(nodes)', toNear: 2999,
@@ -112,24 +166,16 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
     skip: [['            for label in node.labels:', '                self.label2node[label] = node'],
            ['                if compat in self.compat2vendor:', "f\"has unknown vendor prefix '{vendor}'\")"]],
     focus: {
-      ok: { has: 'self.compat2okay[compat].append(node)', refs: ['a-in'] },
-      first: { has: 'for compat, nodes in self.compat2okay.items():', refs: ['a-in'] },
+      ok: { has: 'self.compat2okay[compat].append(node)', refs: ['shift-an0'] },
+      first: { has: 'for compat, nodes in self.compat2okay.items():', refs: ['shift-an0'] },
     },
   })
   .p('<b>okay 的節點先排</b>，不是 okay 的接在後面。所以 okay 的節點永遠拿到最小的編號。disabled 的節點也有 instance 編號，只是排在最後。驅動最後用 <code>DT_INST_FOREACH_STATUS_OKAY</code> 走過所有 okay 的 instance，這個巨集展開後只剩 <code>gen_defines.py</code> 算好的清單 <code>fn(0) fn(1) fn(2)</code>，只列 okay 的編號。',
      { cite: [DTH, '#define DT_INST_FOREACH_STATUS_OKAY(fn) \\'] })
-  .fig({
-    type: 'table', id: 'alias',
-    cols: ['別名巨集', '指向', 'uart0 被 overlay 關掉後'],
-    rows: [
-      { id: 'a-in', cells: ['<code>DT_N_INST_0_ti_stellaris_uart</code>', '<code>DT_N_S_soc_S_uart_4000c000</code>', '<b>改指</b> <code>…_uart_4000d000</code>（UART1）'], cls: 'hot' },
-      { id: 'a-in2', cells: ['<code>DT_N_INST_2_ti_stellaris_uart</code>', '<code>DT_N_S_soc_S_uart_4000e000</code>（UART2）', '<b>改指</b> <code>…_uart_4000c000</code>（被關掉的 UART0）'] },
-      { id: 'a-lb', cells: ['<code>DT_N_NODELABEL_uart0</code>', '<code>DT_N_S_soc_S_uart_4000c000</code>', '不變'] },
-      { id: 'a-al', cells: ['<code>DT_N_ALIAS_uart_0</code>', '<code>DT_N_S_soc_S_uart_4000c000</code>', '不變'] },
-      { id: 'a-num', cells: ['<code>DT_FOREACH_OKAY_INST_ti_stellaris_uart(fn)</code>', '<code>fn(0) fn(1) fn(2)</code>', '<code>fn(0) fn(1)</code>'], cls: 'meta' },
-    ],
-    caption: '第三欄是另開一個 build 目錄做的實驗（只設定、不編譯；做法見第 4 回第 2 節，把參數換成 <code>-DEXTRA_DTC_OVERLAY_FILE=</code>）：加一個把 <code>&amp;uart0</code> 設成 <code>status = "disabled"</code> 的 overlay（疊在板子 <code>.dts</code> 後面的補丁檔）重跑設定。instance 編號依「okay 在前、disabled 在後」重排，所以會位移：UART0 被排到 2 號。<code>FOREACH</code> 只列 okay 的 0、1，驅動不會為 UART0 建裝置。標籤和 alias 跟著節點走，不會位移。',
-  })
+  .p('編號靠排隊，標籤和 alias 靠名字，兩者的差別在有節點被關掉時才看得出來。下圖是一個實驗：加一個 <b>overlay</b>（疊在板子 <code>.dts</code> 後面的補丁檔），把 <code>&amp;uart0</code> 設成 <code>status = "disabled"</code>。看 0 號改指誰：')
+  .fig(SHIFT)
+  .p('圖裡的「0 號」就是巨集 <code>DT_N_INST_0_ti_stellaris_uart</code>：原本是 <code>DT_N_S_soc_S_uart_4000c000</code>，關掉 UART0 之後變成 <code>…_uart_4000d000</code>（UART1）。驅動走過的清單 <code>DT_FOREACH_OKAY_INST_ti_stellaris_uart(fn)</code> 也從 <code>fn(0) fn(1) fn(2)</code> 變成 <code>fn(0) fn(1)</code>，所以驅動不會為 UART0 建裝置。標籤 <code>DT_N_NODELABEL_uart0</code> 和 alias <code>DT_N_ALIAS_uart_0</code> 跟著節點走，不會位移。' +
+     '（這個實驗另開一個 build 目錄，只設定、不編譯；做法見第 4 回第 2 節，把參數換成 <code>-DEXTRA_DTC_OVERLAY_FILE=</code>。）')
   .aside('實務原則：<code>DT_INST_*</code> 是給驅動用的，驅動要走過「所有同型號的裝置」。應用程式要指定某一個硬體時，應該用 <code>DT_NODELABEL</code>、<code>DT_ALIAS</code> 或 <code>DT_CHOSEN</code>。這三種別名跟著節點走，overlay 開關別的節點時不會位移。', { kind: 'note' })
   .conclude('gen_defines.py 為每個節點寫出 alias、標籤、instance 三種別名；instance 編號讓 okay 的節點排在前面、disabled 的排在後面，B1 的 DT_N_INST_0_ti_stellaris_uart 指向 UART0。',
     { proof: '<code>devicetree_generated.h</code> 第 2459–2461 行三個別名都 <code>#define</code> 成 <code>DT_N_S_soc_S_uart_4000c000</code>；第 3425 行 <code>DT_FOREACH_OKAY_INST_ti_stellaris_uart(fn) fn(0) fn(1) fn(2)</code>。overlay 實驗：<code>DT_N_INST_0_ti_stellaris_uart DT_N_S_soc_S_uart_4000d000</code>、<code>DT_N_INST_2_ti_stellaris_uart DT_N_S_soc_S_uart_4000c000</code>、<code>NUM_OKAY 2</code>' })
@@ -154,37 +200,27 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .code({
     file: DRV, fn: '#define UART_STELLARIS_INIT(n)', end: 'DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)',
     focus: {
-      reg: { has: '.uart = (volatile struct _uart *)DT_INST_REG_ADDR(n),', refs: ['x-0', 'x-5'] },
+      reg: { has: '.uart = (volatile struct _uart *)DT_INST_REG_ADDR(n),', refs: ['paste-src', 'paste-d2b'] },
       clk: { has: '.sys_clk_freq = DT_INST_PROP_BY_PHANDLE(n, clocks, clock_frequency),' },
       bd: { has: '.baud_rate = DT_INST_PROP(n, current_speed),' },
-      each: { has: 'DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)', refs: ['x-0'] },
+      each: { has: 'DT_INST_FOREACH_STATUS_OKAY(UART_STELLARIS_INIT)', refs: ['paste-src'] },
     },
   })
   .p('<code>DT_INST_REG_ADDR(0)</code> 一路經過這些定義：')
   .code({
     file: DTH, fn: '#define DT_INST_REG_ADDR(inst) DT_INST_REG_ADDR_BY_IDX(inst, 0)', end: '#define DT_INST_REG_ADDR(inst) DT_INST_REG_ADDR_BY_IDX(inst, 0)',
-    focus: { a: { has: '#define DT_INST_REG_ADDR(inst) DT_INST_REG_ADDR_BY_IDX(inst, 0)', refs: ['x-0'] } },
+    focus: { a: { has: '#define DT_INST_REG_ADDR(inst) DT_INST_REG_ADDR_BY_IDX(inst, 0)', refs: ['paste-src'] } },
     title: 'devicetree.h（第 1 層）',
   })
   .code({
     file: DTH, fn: '#define DT_REG_ADDR_BY_IDX_RAW(node_id, idx) \\', end: 'DT_CAT4(node_id, _REG_IDX_, idx, _VAL_ADDRESS)',
-    focus: { cat: { has: 'DT_CAT4(node_id, _REG_IDX_, idx, _VAL_ADDRESS)', refs: ['x-4'] } },
+    focus: { cat: { has: 'DT_CAT4(node_id, _REG_IDX_, idx, _VAL_ADDRESS)', refs: ['paste-d2a'] } },
     title: 'devicetree.h（最後一層：拼名字）',
   })
-  .fig({
-    type: 'chain', id: 'exp',
-    items: [
-      { id: 'x-0', fn: 'DT_INST_REG_ADDR(0)', file: 'uart_stellaris.c', depth: 0 },
-      { id: 'x-1', fn: 'DT_REG_ADDR_BY_IDX(DT_DRV_INST(0), 0)', file: 'devicetree.h', depth: 1 },
-      { id: 'x-2', fn: 'DT_INST(0, ti_stellaris_uart) → DT_N_INST_0_ti_stellaris_uart', file: 'DT_DRV_COMPAT', depth: 2 },
-      { id: 'x-3', fn: 'DT_N_S_soc_S_uart_4000c000', file: '上一節的 instance 別名', depth: 3 },
-      { id: 'x-4', fn: 'DT_N_S_soc_S_uart_4000c000 ## _REG_IDX_ ## 0 ## _VAL_ADDRESS', file: 'DT_CAT4', depth: 4 },
-      { id: 'x-5', fn: '1073790976U', file: 'DT_U32_C 補 U', depth: 5, cls: 'hot', note: '0x4000c000' },
-    ],
-    caption: '前處理器在進入編譯前就把這 6 層文字代換做完了；C 編譯器真正看到的只有最後一行的無號整數 1073790976U。',
-  })
-  .p(`${r('x-2', '<code>DT_INST(0, ti_stellaris_uart)</code>')} 拼出上一節的 instance 別名，它再展開成 ${r('x-3', '節點識別字')}；` +
-     `${r('x-4', '<code>DT_CAT4</code>')} 把節點識別字、<code>_REG_IDX_</code>、<code>0</code>、<code>_VAL_ADDRESS</code> 黏成第 2 節的那個巨集名，前處理器再把它換成 ${r('x-5', '數字')}。整個過程只在前處理器裡發生，編譯器看到的只是一個整數常數。`,
+  .p('這些定義做的事可以看成「黏名字、查值」重複兩次。看前處理器手上的字怎麼一步一步變成數字：')
+  .fig(PASTE)
+  .p(`${r('paste-d1a', '<code>DT_INST(0, ti_stellaris_uart)</code>')} 拼出上一節的 instance 別名，它再展開成 ${r('paste-d1b', '節點識別字')}；` +
+     `${r('paste-d2a', '<code>DT_CAT4</code>')} 把節點識別字、<code>_REG_IDX_</code>、<code>0</code>、<code>_VAL_ADDRESS</code> 黏成第 2 節的那個巨集名，前處理器再把它換成 ${r('paste-d2b', '數字')}。整個過程只在前處理器裡發生，編譯器看到的只是一個整數常數。`,
      { cite: [DTH, '#define DT_INST(inst, compat) UTIL_CAT(DT_N_INST, DT_DASH(inst, compat))'] })
   .aside('<code>DT_U32_C(_v)</code> 在一般情況下是 <code>UINT32_C(_v)</code>，所以結果帶 <code>U</code> 後綴，型別是無號 32 位元。<code>DT_DASH(0, ti_stellaris_uart)</code> 在每個參數前面加一個底線，得到 <code>_0_ti_stellaris_uart</code>，再和 <code>DT_N_INST</code> 黏起來。' +
      '<br><code>devicetree.h</code> 另外有 <code>DT_CAT</code>、<code>DT_CAT3</code> 到 <code>DT_CAT8</code>，差別只在參數個數。',

@@ -12,6 +12,35 @@ const SCH = 'zephyr/kernel/sched.c';
 const PQ = 'zephyr/kernel/include/priority_q.h';
 const KC = 'zephyr/kernel/Kconfig';
 
+// 圖：座標畫的圖，規則在 tools/figure-brief.md
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const LS = { anchor: 'start', size: 14 };
+const WQ = { type: 'anim', id: 'wq', title: '比較重要的往前插，一樣重要的排後面',
+  alt: 'low 先到，排頭和排尾都是它。high 比較重要，插到 low 前面。假想的 X 和 low 一樣重要，接在尾端。叫醒時直接取排頭 high',
+  width: 390, height: 270,
+  legend: '括號裡是優先級，數字小的重要；X 是假想的第三個人。串列其實是雙向的，圖中只畫往後的指標。程式碼省略了迴圈和部分參數。',
+  code: { cite: 'zephyr/kernel/include/priority_q.h', lines: ['if (z_sched_prio_cmp(thread, t) > 0) {', '    sys_dlist_insert(…);  // 插在 t 前面', '    return;', '}', 'sys_dlist_append(pq, …);  // 接在尾端'],
+    src: [null, 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', 'return;', null, 'sys_dlist_append(pq, &thread->base.qnode_dlist);'] },
+  items: {
+    hd: { shape: 'box', x: 60, y: 30, w: 80, h: 36, label: 'head' }, tl: { shape: 'box', x: 330, y: 30, w: 80, h: 36, label: 'tail' }, nm: T(195, 30, 'lab_sem.wait_q'),
+    low: { shape: 'box', x: 195, y: 132, w: 92, h: 48, label: 'low（6）', sub: '先到' },
+    high: { shape: 'box', x: 195, y: 236, w: 92, h: 48, label: 'high（5）', sub: '後到', tone: 'accent' },
+    X: { shape: 'box', x: 195, y: 236, w: 92, h: 48, label: 'X（6）', sub: '假想', tone: 'mute' },
+    cmp: T(256, 236, '5 比 6 重要', LS),
+  },
+  edges: { 'hd-low': { from: 'hd', to: 'low' }, 'tl-low': { from: 'tl', to: 'low' }, 'hd-high': { from: 'hd', to: 'high' }, 'high-low': { from: 'high', to: 'low' }, 'low-X': { from: 'low', to: 'X' }, 'tl-X': { from: 'tl', to: 'X' },
+    c1: { from: 'high', to: 'low', dashed: true }, c2: { from: 'X', to: 'high', dashed: true }, c3: { from: 'X', to: 'low', dashed: true } },
+  hidden: ['high', 'X', 'cmp', 'hd-high', 'high-low', 'low-X', 'tl-X', 'c1', 'c2', 'c3'],
+  steps: [
+    { say: 'low 先開始等。隊伍裡只有它，head 和 tail 都指向它。', hot: ['low'] },
+    { say: 'high 後到。它從排頭開始比，第一個遇到 low：5 比 6 重要。', line: 0, show: ['high', 'c1', 'cmp'], hot: ['cmp'] },
+    { say: '所以 high 插到 low 前面，head 改指向 high。後到的反而排第一。', line: 1, hide: ['c1', 'cmp', 'hd-low'], show: ['hd-high', 'high-low'], set: { high: { x: 100, y: 132 }, low: { x: 290 } }, hot: ['high'] },
+    { say: '假想再來一個優先級 6 的 X。先和 high 比：6 沒有比 5 重要，往後走。', line: 0, show: ['X', 'c2', 'cmp'], set: { cmp: { label: '沒有比 5 重要' } }, hot: ['cmp'] },
+    { say: '再和 low 比：6 和 6 一樣重要，不算「比較重要」，所以不插隊。', line: 0, hide: ['c2'], show: ['c3'], set: { cmp: { label: '和 6 一樣，不插' } }, hot: ['cmp'] },
+    { say: '走到底了，X 接在尾端，tail 改指向 X。同優先級的人才是先來後到。', line: 4, hide: ['c3', 'cmp', 'tl-low'], show: ['low-X', 'tl-X'], set: { high: { x: 60 }, low: { x: 195 }, X: { x: 330, y: 132 } }, hot: ['X'] },
+    { say: '有人 give 時，直接取 head 指的 high，不用再比。low 變成新的排頭。', hide: ['hd-high', 'high-low'], show: ['hd-low'], set: { high: { y: 236, tone: 'ok', sub: '被叫醒' } }, hot: ['high'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，<code>k_sched_lock</code> 擋其他執行緒，<code>irq_lock</code> 連中斷一起擋。兩者都是「不想被打斷」時用的。這一回換成相反的情況：執行緒發現條件不成立，自己要讓出 CPU 去等。')
 
@@ -94,32 +123,20 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
       '所以加入隊伍時不能直接接在尾端，要先找到正確的位置。' })
   .code({
     file: APP, fn: 'void lab_wait_queue(void)', title: 'lab_wait_queue（節錄）', to: 'k_sem_give(&lab_sem);', toNear: 73,
-    focus: { l: { has: 'k_thread_start(wait_low);', refs: ['q-low'] }, h: { has: 'k_thread_start(wait_high);', refs: ['q-high'] } },
+    focus: { l: { has: 'k_thread_start(wait_low);', refs: ['wq-low'] }, h: { has: 'k_thread_start(wait_high);', refs: ['wq-high'] } },
   })
   .code({
     file: PQ, fn: 'static ALWAYS_INLINE void z_priq_simple_add(sys_dlist_t *pq, struct k_thread *thread)',
     focus: {
-      cmp: { has: 'if (z_sched_prio_cmp(thread, t) > 0) {', refs: ['q-high'] },
-      ins: { has: 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', refs: ['q-high'], state: 'wq:high 加入後' },
-      app: { has: 'sys_dlist_append(pq, &thread->base.qnode_dlist);' },
+      cmp: { has: 'if (z_sched_prio_cmp(thread, t) > 0) {', refs: ['wq-cmp'] },
+      ins: { has: 'sys_dlist_insert(&t->base.qnode_dlist, &thread->base.qnode_dlist);', refs: ['wq-high-low'] },
+      app: { has: 'sys_dlist_append(pq, &thread->base.qnode_dlist);', refs: ['wq-tl-X'] },
     },
   })
-  .p('<code>_priq_wait_add</code> 在 <code>B10</code> 就是這個函式。Ch5 第 3 回看過它，當時當作 SIMPLE ready queue 的加入函式；規則完全一樣，只是換了一條串列。它從頭走過每個等待者 <code>t</code>。<code>z_sched_prio_cmp(thread, t)</code> 大於 0 表示「新來的比 <code>t</code> 重要」，這時就插在 <code>t</code> 前面。走完都沒有比誰重要，就接在尾端。',
+  .p('<code>_priq_wait_add</code> 在 <code>B10</code> 就是這個函式。Ch5 第 3 回看過它，當時當作 SIMPLE ready queue 的加入函式；規則完全一樣，只是換了一條串列。它從頭走過每個等待者 <code>t</code>。<code>z_sched_prio_cmp(thread, t)</code> 大於 0 表示「新來的比 <code>t</code> 重要」，這時就插在 <code>t</code> 前面。走完都沒有比誰重要，就接在尾端。下圖看後到的人跟誰比、最後停在哪裡：',
      { cite: [PQ, 'z_priq_simple_add', 55] })
-  .fig({
-    type: 'memory', id: 'wq', title: 'lab_sem 的 wait queue（左邊是排頭）',
-    states: [
-      { name: 'low 加入後', note: '只有 low，head 和 tail 都是它', regions: [
-        { id: 'q-low', label: 'wait_low', sub: '優先級 6', w: 6, cls: 'data' },
-      ], ptrs: [ { id: 'q-hd', label: 'head', at: 'q-low' }, { id: 'q-tl', label: 'tail', at: 'q-low:end' } ] },
-      { name: 'high 加入後', note: '5 比 6 重要，high 插到 low 前面', regions: [
-        { id: 'q-high', label: 'wait_high', sub: '優先級 5 · 後到', w: 6, cls: 'hot' },
-        { id: 'q-low', label: 'wait_low', sub: '優先級 6 · 先到', w: 6, cls: 'data' },
-      ], ptrs: [ { id: 'q-hd', label: 'head', at: 'q-high' }, { id: 'q-tl', label: 'tail', at: 'q-low:end' } ] },
-    ],
-    caption: '點上方按鈕切換。兩格畫在一起只表示順序，實際上兩個 struct k_thread 各在自己的位置，用指標互相連接。',
-  })
-  .p(`${r('q-low', 'low')} 先到，但 ${r('q-high', 'high')} 排在前面。那麼兩個人優先級<b>相同</b>呢？比較結果是 0，不大於 0，所以不會插隊，走到尾端排隊：同優先級才是先來後到。`)
+  .fig(WQ)
+  .p(`${r('wq-low', 'low')} 先到，但 ${r('wq-high', 'high')} 排在前面。插隊只改了幾個指標，兩個 <code>struct k_thread</code> 都還在原來的位置。${r('wq-X', 'X')} 和 low 優先級<b>相同</b>，比較結果是 0，不大於 0，所以不會插隊，走到尾端排隊：同優先級才是先來後到。`)
   .conclude('加入 wait queue 時依優先級插入：low（6）先到、high（5）後到，排頭仍是 high；優先級相同時才依先後順序。',
     { proof: 'GDB：low 等待時 <code>head is low=1 tail is low=1</code>；第一次 give 之前 <code>head is high=1 tail is low=1</code>。不接 GDB 印出 <code>wait_queue: order=HL</code>。把 low 也改成優先級 5 重新執行，印出 <code>order=LH</code>' })
 

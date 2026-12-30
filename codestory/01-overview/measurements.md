@@ -26,3 +26,18 @@ Verification: `build.js codestory/01-overview` 5 頁 0 fail 0 warn；`code-walkt
 - Date: 2026-12-22
   Outcome: 第 3、5 回的「未確認」改成量到的結果。
   Verification: `verify/ch01-flash`：`rwatch` 0x2e44 起 32 B，第一次在 `arch_data_copy` 的 `memcpy` 觸發；從 `z_cstart` 到第 20 次 `k_sem_take` 沒有再觸發。`verify/ch01-heap`：heap 58856 B 先填 0xAA，`sys_heap_init` 返回後有 76 B 不同：+0 4 B（chunk 0 標頭，9 個單位、使用中）、+8 60 B（end_chunk=7356、avail_buckets=0x1000、buckets[13]，最後一格=9）、+72 8 B（chunk 9 標頭 7347 個單位，前後指標都指向自己）、+58848 4 B（結尾標記）。
+
+## 補圖（2026-12-30）
+
+沒有新的量測。圖上的位址、大小、狀態值都取自正文和 `verify/ch01-b7.expected`。
+
+- 第 1 回 `callc`（tree，取代同名表格）：看完會懂 B7 呼叫核心只有一步，開使用者模式才多一道檢查。讀過 `kernel/sem.c` 的 `z_vrfy_k_sem_take`、`z_impl_k_sem_take`，和產生的 `syscalls/kernel.h`。右邊那條路 B7 沒有編譯，沒有量測。
+- 第 1 回 `turn`（anim，新增）：看完會懂兩個執行緒靠兩個共用的 semaphore 輪流跑。讀過 `samples/synchronization/src/main.c` 的 `hello_loop`、`main`，`kernel/sem.c` 的 `z_impl_k_sem_give`、`z_impl_k_sem_take`。thread_b 先進 `hello_loop` 是量過的；第 4 步以後的順序由原始碼推出，沒有量。
+- 第 2 回 `self`（tree，新增）：看完會懂 head、tail 指回自己就是空串列。讀過 `sys/dlist.h` 的 `SYS_DLIST_STATIC_INIT`、`kernel/thread.h` 的 `struct _thread_base`（`qnode_dlist` 在最前面）。下半「有人在等」沒有量。
+- 第 2 回 `catch`（timeline，新增）：看完會懂同一個錯，巨集在編譯時擋下，`k_sem_init` 要到執行期。讀過 `K_SEM_DEFINE`、`z_impl_k_sem_init`（`CHECKIF`，B7 開了 `CONFIG_RUNTIME_ERROR_CHECKS`）。`k_sem_init` 那一列沒有實跑。
+- 第 3 回 `arr`（tree，取代同名 memory）：看完會懂連結器按名字重排。依 `Z_LINK_ITERABLE_GC_ALLOWED` 和正文的 objdump、`.map` 值。
+- 第 3 回 `copy`（anim，取代 `lma`、`when`）：看完會懂初值住在 flash，每次開機抄一份到 RAM。讀過 `arch/common/xip.c` 的 `arch_data_copy`、`z_impl_k_sem_take`。複製前後的值和 `count` 1→0 量過；斷電再開機（第 6、7 步）由原始碼推出，沒有量。
+- 第 4 回 `three`（tree，取代同名表格）：看完會懂一行巨集造出三樣東西，各放在哪裡、誰指向誰。讀過 `K_THREAD_DEFINE`、`Z_THREAD_COMMON_DEFINE`、`Z_THREAD_INITIALIZER`。
+- 第 4 回 `boot`（anim，取代 `sched`）：看完會懂 thread_b 怎麼從 0x00、0x04 走到 0x80，再輪到 CPU。讀過 `z_init_static_threads`、`bg_thread_main`、`thread_schedule_new`、`z_impl_k_wakeup`、`should_queue_thread`。三個狀態值量過；鎖住、解鎖、main 結束後換人的順序由原始碼推出，沒有量時間。
+- 第 5 回 `gone`（timeline，取代同名表格）：看完會懂程式碼可能停在編譯、拉進 .o、丟棄這三關。依正文的 `nm`、`.map` 結果。
+- 第 5 回 `path`（timeline，取代同名 flow）：看完會懂造物件的事都在 `main()` 之前。依前四回的結論，沒有新的說法。

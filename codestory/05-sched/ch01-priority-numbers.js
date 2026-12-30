@@ -13,6 +13,55 @@ const SCH = 'zephyr/kernel/scheduler.c';
 const KC = 'zephyr/kernel/Kconfig';
 const APP = 'zephyr/samples/synchronization/src/main.c';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const LEFT = { anchor: 'start' }, S14 = { anchor: 'start', size: 14 };
+const COOP = { type: 'timeline', id: 'coop', title: 'H 更重要：可搶佔的馬上讓，合作式的不讓',
+  alt: '兩條時間軸。上面正在跑的執行緒優先級 7，中斷叫醒 H 之後立刻換 H 跑。下面正在跑的執行緒優先級 -1，中斷結束後回到它，等它自己讓出，H 才上場',
+  width: 390, height: 306,
+  legend: '藍色在跑，橘色能跑但在等。優先級的數字是舉例。順序依原始碼，沒有量時間，長度不按比例。',
+  items: {
+    v1: { shape: 'vline', x: 176, y: 92, h: 116, tone: 'plain' }, v2: { shape: 'vline', x: 176, y: 248, h: 116, tone: 'plain' },
+    t1: T(8, 16, '正在跑的是 7：可搶佔', LEFT),
+    hA: T(8, 56, 'H（-5）', S14), iA: T(8, 92, '中斷', S14), cA: T(8, 128, '優先級 7', S14),
+    a1: { shape: 'bar', x: 100, y: 128, w: 60, tone: 'accent', label: '在跑' },
+    a2: { shape: 'bar', x: 160, y: 92, w: 32, tone: 'plain' },
+    a3: { shape: 'bar', x: 192, y: 56, w: 110, tone: 'accent', label: 'H 馬上跑' },
+    a5: { shape: 'bar', x: 192, y: 128, w: 110, tone: 'warn', label: '被換下，等' },
+    a4: { shape: 'bar', x: 302, y: 128, w: 80, tone: 'accent', label: '接著跑' },
+    t2: T(8, 172, '正在跑的是 -1：cooperative', LEFT),
+    hB: T(8, 212, 'H（-5）', S14), iB: T(8, 248, '中斷', S14), cB: T(8, 284, '優先級 -1', S14),
+    b1: { shape: 'bar', x: 100, y: 284, w: 60, tone: 'accent', label: '在跑' },
+    b2: { shape: 'bar', x: 160, y: 248, w: 32, tone: 'plain' },
+    b4: { shape: 'bar', x: 192, y: 212, w: 110, tone: 'warn', label: 'H 只能等' },
+    b3: { shape: 'bar', x: 192, y: 284, w: 110, tone: 'accent', label: '回到它，接著跑' },
+    b5: { shape: 'bar', x: 302, y: 212, w: 80, tone: 'accent', label: 'H 才跑' },
+    y: T(306, 284, '自己讓出', S14),
+    wk: T(200, 92, '中斷裡叫醒 H', S14), wk2: T(200, 248, '中斷裡叫醒 H', S14),
+  }, edges: {} };
+const LOCK = { type: 'anim', id: 'lock', title: '上鎖只改左邊那個位元組，就跳過了 0x7f 這條線',
+  alt: 'main 的 sched_locked 從 0x00 減成 0xff，preempt 從 0x0000 變成 0xff00，超過 0x7f，不能被搶。上兩次鎖要解兩次，最後回到 0x0000', width: 390, height: 240,
+  legend: '橫軸只分左右，不按比例。上鎖一層的值是 GDB 實測；第二層依原始碼推算。',
+  code: { cite: 'zephyr/kernel/scheduler.c', lines: ['--_current->base.sched_locked;', '++_current->base.sched_locked;'] },
+  items: {
+    tl: T(105, 18, 'sched_locked', { size: 14 }), tp: T(285, 18, 'prio', { size: 14 }),
+    lk: { shape: 'box', x: 105, y: 54, w: 170, h: 46, label: '0x00' }, pr: { shape: 'box', x: 285, y: 54, w: 170, h: 46, label: '0x00' },
+    eq: T(195, 104, '合起來讀：preempt = 0x0000', { tone: 'accent' }),
+    ln: { shape: 'vline', x: 195, y: 180, h: 108, tone: 'accent' },
+    zl: T(98, 144, '≤ 0x7f：能被搶'), zr: T(292, 144, '> 0x7f：不能被搶'),
+    m: { shape: 'box', x: 98, y: 190, w: 150, h: 52, label: 'main', sub: '沒上鎖', tone: 'ok' },
+  }, edges: {},
+  steps: [
+    { say: 'main 沒上鎖。兩個位元組都是 0，合起來是 0x0000，在線的左邊：能被搶。', hot: ['m'] },
+    { say: 'main 呼叫 k_sched_lock。0 減 1 繞回 0xff，preempt 變成 0xff00，跳到右邊：不能被搶。', line: 0, hot: ['lk', 'm'],
+      set: { lk: { label: '0xff' }, eq: { label: '合起來讀：preempt = 0xff00' }, m: { x: 292, sub: '上鎖 1 層', tone: 'warn' } } },
+    { say: '再上一次鎖，0xff 變成 0xfe。還是在右邊，所以可以一層包一層。', line: 0, hot: ['lk'],
+      set: { lk: { label: '0xfe' }, eq: { label: '合起來讀：preempt = 0xfe00' }, m: { sub: '上鎖 2 層' } } },
+    { say: '解鎖一次，加 1 回到 0xff。外層的鎖還在，仍然不能被搶。', line: 1, hot: ['lk'],
+      set: { lk: { label: '0xff' }, eq: { label: '合起來讀：preempt = 0xff00' }, m: { sub: '上鎖 1 層' } } },
+    { say: '再解一次，回到 0x00，main 又能被搶了。從頭到尾 prio 都是 0。', line: 1, hot: ['lk', 'm'],
+      set: { lk: { label: '0x00' }, eq: { label: '合起來讀：preempt = 0x0000' }, m: { x: 98, sub: '沒上鎖', tone: 'ok' } } },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 1 })
   .recall('上一章（Ch4）說到，一次換人分兩半：C 程式先把下一個要跑的執行緒寫進 <code>_kernel.ready_q.cache</code>，PendSV 再照著這一格搬暫存器。' +
           '當時 <code>B1</code> 只有 main 和 idle，「下一個是誰」幾乎不用想。這一章換成有三個執行緒的 <code>B7</code>，認真回答這個問題。第一步：執行緒之間要能比大小。')
@@ -66,26 +115,19 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     file: K, fn: '#define K_PRIO_COOP(x) (-(CONFIG_NUM_COOP_PRIORITIES - (x)))', end: '#define K_PRIO_PREEMPT(x) (x)',
     skip: [['/**', ' */']],
     focus: {
-      coop: { has: '#define K_PRIO_COOP(x) (-(CONFIG_NUM_COOP_PRIORITIES - (x)))', refs: ['h-coop'] },
-      pre:  { has: '#define K_PRIO_PREEMPT(x) (x)', refs: ['h-pre'] },
+      coop: { has: '#define K_PRIO_COOP(x) (-(CONFIG_NUM_COOP_PRIORITIES - (x)))', refs: ['coop-b3'] },
+      pre:  { has: '#define K_PRIO_PREEMPT(x) (x)', refs: ['coop-a3'] },
     },
   })
-  .p(`${r('h-coop', '<b>負數是 cooperative</b>')}（合作式）：<code>K_PRIO_COOP(0)</code> = -16，<code>K_PRIO_COOP(15)</code> = -1。這種執行緒一旦在跑，只有它自己讓出（睡覺、等東西、<code>k_yield</code>）才會換人。` +
-     `${r('h-pre', '<b>0 以上是 preemptible</b>')}（可搶佔）：只要有優先級更高的執行緒變成能跑，它就會被換下。`)
+  .p(`${r('coop-b3', '<b>負數是 cooperative</b>')}（合作式）：<code>K_PRIO_COOP(0)</code> = -16，<code>K_PRIO_COOP(15)</code> = -1。這種執行緒一旦在跑，只有它自己讓出（睡覺、等東西、<code>k_yield</code>）才會換人。` +
+     `${r('coop-a3', '<b>0 以上是 preemptible</b>')}（可搶佔）：只要有優先級更高的執行緒變成能跑，它就會被換下。`)
   .p('<code>B7</code> 的三個執行緒都是 preemptible：main 用 <code>CONFIG_MAIN_THREAD_PRIORITY</code> 的預設值 0，thread_a 和 thread_b 用範例裡的 <code>PRIORITY</code> 7。',
      { cite: [[KC, 'default 0', 72], [APP, '#define PRIORITY 7']] })
   .p('這裡說的「搶」只指其他執行緒。<b>中斷仍然會插進來</b>：cooperative 執行緒會先停下，等中斷跑完再繼續。要擋住中斷得用別的方法（Ch7 第 1 回）。',
      { cite: ['zephyr/arch/arm/core/cortex_m/exc_exit.c', 'if (_kernel.ready_q.cache != _kernel.cpus->current) {'] })
-  .fig({
-    type: 'table', id: 'half', title: '數線的兩半',
-    cols: ['範圍', '種類', '更重要的執行緒變成能跑時', 'B7 裡的執行緒'],
-    rows: [
-      { id: 'h-coop', cells: ['-16 … -1', 'cooperative', '不換人，等它自己讓出', '無'] },
-      { id: 'h-pre', cells: ['0 … 14', 'preemptible', '立刻換人', 'main（0）、thread_a、thread_b（7）'], cls: 'hot' },
-      { id: 'h-idle', cells: ['15', 'preemptible（只給 idle）', '立刻換人', 'idle'] },
-    ],
-    caption: '負數區（cooperative）一旦上場就只能主動讓出；0 以上（preemptible）隨時會被數字更小的執行緒搶下。',
-  })
+  .p('下圖是同一件事發生兩次：睡著的 H（優先級 -5）在中斷裡被叫醒。唯一的差別是當時正在跑的人是哪一種。看中斷結束之後，CPU 給了誰：')
+  .fig(COOP)
+  .p('負數區（cooperative）一旦上場就只能主動讓出；0 以上（preemptible）隨時會被數字更小的執行緒搶下。數線最右邊的 15 也是 preemptible，只給 idle 用。')
   .aside('「cooperative 不會被搶」有一個例外：Meta-IRQ（超優先驅動執行緒：優先級排在數線最左端、專門替中斷做下半部急事的執行緒）可以搶 cooperative 執行緒。<code>B7</code> 的 <code>NUM_METAIRQ_PRIORITIES=0</code>，沒有這種執行緒，第 2 回再說明。', { kind: 'note' })
   .conclude('優先級的正負號決定種類：負數是 cooperative，不會被搶；0 以上是 preemptible；B7 的三個應用執行緒都是 preemptible。',
     { proof: 'GDB：<code>z_main_thread.base.prio</code> → <code>0</code>、<code>thread_b</code> → <code>7</code>，都 ≥ 0；<code>.config</code>：<code>CONFIG_MAIN_THREAD_PRIORITY=0</code>' })
@@ -142,21 +184,15 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
       '上一節留下的 <code>sched_locked</code> 位元組就是為這件事準備的。那上鎖時該怎麼改它，才會讓 <code>preempt</code> 超過 <code>0x7f</code>？' })
   .code({
     file: SCH, fn: 'void k_sched_lock(void)',
-    focus: { dec: { has: '--_current->base.sched_locked;', refs: ['l-lock'] } },
+    focus: { dec: { has: '--_current->base.sched_locked;', refs: ['lock-lk'] } },
   })
-  .p(`上鎖是把 ${r('l-lock', '<code>sched_locked</code> <b>減 1</b>')}：0 減 1 變成 <code>0xff</code>（無號數會繞回來）。以 main（prio 0）為例，<code>preempt</code> 立刻變成 <code>0xff00</code>，大於 <code>0x7f</code>；thread_b 上鎖時會是 <code>0xff07</code>。` +
+  .p(`上鎖是把 ${r('lock-lk', '<code>sched_locked</code> <b>減 1</b>')}：0 減 1 變成 <code>0xff</code>（無號數會繞回來）。以 main（prio 0）為例，<code>preempt</code> 立刻變成 <code>0xff00</code>，大於 <code>0x7f</code>；thread_b 上鎖時會是 <code>0xff07</code>。` +
      '再上一次鎖就變 <code>0xfe</code>，仍然不是 0，所以可以巢狀上鎖。<code>k_sched_unlock</code> 加 1，回到 0 才算全部解開，然後重新決定要不要換人（第 2 回）。',
      { cite: [SCH, '++_current->base.sched_locked;'] })
   .p('上鎖只改了這一個位元組，沒有關掉中斷。所以它擋得住其他執行緒，擋不住中斷；和中斷共用的資料不能只靠它保護（Ch7）。')
-  .fig({
-    type: 'struct', id: 'lock', name: 'main 的 base.preempt（GDB call k_sched_lock）',
-    fields: [
-      { id: 'l-prio', name: 'prio', val: '0 → 0 → 0', note: '優先級完全沒變' },
-      { id: 'l-lock', name: 'sched_locked', val: '0 → 255 → 0', note: '上鎖前 → 上鎖後 → 解鎖後', cls: 'hot' },
-      { id: 'l-all', name: 'preempt', val: '0x0000 → 0xff00 → 0x0000', note: '0xff00 &gt; 0x7f：不能被搶' },
-    ],
-    caption: 'k_sched_lock 只改高位元組 sched_locked，不動低位元組 prio，所以上鎖與解鎖都不必搬動 ready queue。',
-  })
+  .p('下圖讓 main 上鎖兩次、解鎖兩次。看 main 站在 <code>0x7f</code> 這條線的哪一邊：')
+  .fig(LOCK)
+  .p('<code>k_sched_lock</code> 只改高位元組，不動低位元組 <code>prio</code>，所以上鎖和解鎖都不必搬動 ready queue。各種狀態放在一起比：')
   .fig({
     type: 'table', id: 'pre5', title: 'preempt 的 5 種狀態，一次比較就分得出來',
     cols: ['狀態', 'sched_locked', 'prio 位元組', 'preempt', '≤ 0x7f？', '來源'],
@@ -164,7 +200,7 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
       { id: 'p5-main', cells: ['main，沒上鎖', '0x00', '0x00（0）', '<code>0x0000</code>', '是 → 可搶', 'GDB'], cls: 'ok' },
       { id: 'p5-b', cells: ['thread_b，沒上鎖', '0x00', '0x07（7）', '<code>0x0007</code>', '是 → 可搶', 'GDB'], cls: 'ok' },
       { id: 'p5-coop', cells: ['cooperative，prio -16（B7 沒有）', '0x00', '0xf0（-16）', '<code>0x00f0</code>', '否 → 不能搶', '推算'] },
-      { id: 'l-lock', cells: ['main 上鎖 1 層', '0xff', '0x00（0）', '<code>0xff00</code>', '否 → 不能搶', 'GDB'], cls: 'hot' },
+      { id: 'p5-lock', cells: ['main 上鎖 1 層', '0xff', '0x00（0）', '<code>0xff00</code>', '否 → 不能搶', 'GDB'], cls: 'hot' },
       { id: 'p5-lock2', cells: ['main 上鎖 2 層', '0xfe', '0x00（0）', '<code>0xfe00</code>', '否 → 不能搶', '推算'] },
     ],
     caption: '高位元組是 <code>sched_locked</code>，低位元組是 <code>prio</code>。只要上鎖，或 prio 是負數，<code>preempt</code> 就超過 <code>0x7f</code>。',

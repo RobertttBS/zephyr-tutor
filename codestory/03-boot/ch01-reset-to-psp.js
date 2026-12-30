@@ -3,7 +3,6 @@ const S = require('../../tools/code-story/scripts/story-lib.js');
 const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
-const st = (s, h) => `<span data-state="${s}">${h}</span>`;
 
 const VT = 'zephyr/arch/arm/core/cortex_m/vector_table.S';
 const RS = 'zephyr/arch/arm/core/cortex_m/reset.S';
@@ -16,6 +15,47 @@ const ramRegions = (hot) => [
   { id: 'm-idle', label: 'z_idle_stacks',      sub: '256 B',  w: 3, cls: 'dim' },
   { id: 'm-main', label: 'z_main_stack',       sub: '1024 B', w: 5, cls: hot === 'main' ? 'hot' : 'data' },
 ];
+
+// 座標圖共用：文字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+
+// 第 4 節：MSP → PSP 換手
+const SWAP = { type: 'anim', id: 'swap', title: '程式先換到 PSP，MSP 才空得出來',
+  alt: '開機程式原本用 MSP 在 z_main_stack 上跑；先設好 PSP，再切 CONTROL，程式改到 z_interrupt_stacks 上跑，MSP 沒人用',
+  width: 390, height: 296,
+  legend: '上面是高位址，堆疊往下長；高度不按比例。藍色是正在用的，虛線是還沒設好的。順序依原始碼；算位址和讀 CONTROL 的幾行省略。',
+  code: { cite: 'zephyr/arch/arm/core/cortex_m/reset.S', lines: ['msr PSP, r0', 'msr CONTROL, r0', 'isb', 'bl z_prep_c'] },
+  items: {
+    M: { shape: 'box', x: 100, y: 168, w: 160, h: 136 }, I: { shape: 'box', x: 290, y: 168, w: 160, h: 136 },
+    nM: T(100, 252, 'z_main_stack'), nI: T(290, 252, 'z_interrupt_stacks'),
+    MSP: { shape: 'box', x: 100, y: 32, w: 120, h: 44, label: 'MSP', sub: '0x20001058', tone: 'accent' },
+    PSP: { shape: 'box', x: 290, y: 32, w: 120, h: 44, label: 'PSP', sub: '0x0', tone: 'mute' },
+    prog: { shape: 'box', x: 100, y: 122, w: 144, h: 36, label: '開機程式', tone: 'accent' },
+    ctl: T(195, 280, 'CONTROL = 0：sp 就是 MSP', { size: 16 }),
+  },
+  edges: { 'MSP-M': { from: 'MSP', to: 'M' }, 'PSP-I': { from: 'PSP', to: 'I' } }, hidden: ['PSP-I'],
+  steps: [
+    { say: 'CONTROL=0：程式用 MSP，在 z_main_stack 上跑。PSP 還是 0，右邊那塊沒人用。', hot: ['prog'] },
+    { say: '把 PSP 指到 z_interrupt_stacks 頂端。只是先指好，程式還在用 MSP。', line: 0, set: { PSP: { sub: '0x20000b58', tone: 'plain' } }, show: ['PSP-I'], hot: ['PSP', 'PSP-I'] },
+    { say: 'CONTROL=2：程式改用 PSP，在 z_interrupt_stacks 上跑。MSP 暫時沒人用。', line: 1, hot: ['prog', 'ctl'],
+      set: { prog: { x: 290 }, PSP: { tone: 'accent' }, MSP: { tone: 'plain' }, ctl: { label: 'CONTROL = 2：sp 就是 PSP' } } },
+    { say: '跳進 C。之後的資料從 z_interrupt_stacks 頂端往下放。下一回改 MSP，就不會動到它。', line: 3, hot: ['prog'], set: { prog: { label: 'z_prep_c', y: 134, h: 60 } } },
+  ] };
+
+// 第 4 節：兩支指標的交接預告
+const PLAN = (() => {
+  const B = (c, n, y, label, tone) => ({ shape: 'bar', x: 46 + c * 85, y, w: n * 85 - 4, h: 30, label, tone });
+  return { type: 'timeline', id: 'plan', title: '預告：開機時兩個堆疊指標怎麼交換位置', alt: 'MSP 先指 main 堆疊，第 2 回改指中斷堆疊；PSP 先借用中斷堆疊，第 4 回改指 main 堆疊',
+    width: 390, height: 194, legend: '時間由左往右，寬度不按比例。藍色是程式正在用的那個指標。main 堆疊是 z_main_stack，中斷堆疊是 z_interrupt_stacks。',
+    items: {
+      h1: T(86, 16, '① 復位'), h2: T(171, 16, '② 切 PSP'), h3: T(256, 16, '③ 改 MSP'), h4: T(341, 16, '④ 進 main'),
+      g1: T(86, 36, '第 1 回', { size: 13 }), g2: T(171, 36, '第 1 回', { size: 13 }), g3: T(256, 36, '第 2 回', { size: 13 }), g4: T(341, 36, '第 4 回', { size: 13 }),
+      nM: T(6, 72, 'MSP', { anchor: 'start' }), nP: T(6, 120, 'PSP', { anchor: 'start' }), nR: T(6, 172, '在跑', { anchor: 'start' }),
+      m1: B(0, 1, 72, 'main 堆疊', 'accent'), m2: B(1, 1, 72, 'main 堆疊', 'plain'), m3: B(2, 2, 72, '中斷堆疊（只給中斷用）', 'plain'),
+      p1: B(0, 1, 120, '還沒設', 'mute'), p2: B(1, 2, 120, '中斷堆疊（借用）', 'accent'), p4: B(3, 1, 120, 'main 堆疊', 'accent'),
+      r1: T(86, 172, 'reset.S', { size: 13 }), r2: T(171, 172, 'z_prep_c', { size: 13 }), r3: T(256, 172, 'z_cstart', { size: 13 }), r4: T(341, 172, 'main 執行緒', { size: 13 }),
+    }, edges: {}, hot: ['p2'] };
+})();
 
 P.chapter({ series: __dirname + '/series.json', n: 1 })
 
@@ -169,50 +209,31 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
     skip: [['* When changing the stack pointer, software must use an ISB instruction', '* after the ISB instruction execute using the new stack pointer.'],
            ["* 'bl' jumps the furthest of the branch instructions that are", '* (even though we do not intend to return).']],
     focus: {
-      base: { has: 'ldr r0, =z_interrupt_stacks', refs: ['m-isr'], near: 213 },
-      add:  { has: 'adds r0, r0, r1', refs: ['m-isr'] },
-      psp:  { has: 'msr PSP, r0', refs: ['p-psp'], state: 'ram2:切換後' },
-      ctrl: { has: 'msr CONTROL, r0', near: 220, refs: ['p-psp'], state: 'ram2:切換後' },
+      base: { has: 'ldr r0, =z_interrupt_stacks', refs: ['swap-I'], near: 213 },
+      add:  { has: 'adds r0, r0, r1', refs: ['swap-I'] },
+      psp:  { has: 'msr PSP, r0', refs: ['swap-PSP', 'swap-PSP-I'] },
+      ctrl: { has: 'msr CONTROL, r0', near: 220, refs: ['swap-ctl'] },
       isb:  { has: 'isb', near: 226 },
-      jump: { has: 'bl z_prep_c' },
+      jump: { has: 'bl z_prep_c', refs: ['swap-prog'] },
     },
     title: 'reset.S：設定 PSP 並切換',
   })
   .p('一行一行看：')
-  .p(`第一，前三行算出 ${r('m-isr', '<code>z_interrupt_stacks</code> 的頂端')}：起點加上 <code>CONFIG_ISR_STACK_SIZE</code>（<code>B1</code> 是 2048）。` +
+  .p(`第一，前三行算出 ${r('swap-I', '<code>z_interrupt_stacks</code> 的頂端')}：起點加上 <code>CONFIG_ISR_STACK_SIZE</code>（<code>B1</code> 是 2048）。` +
      '<code>B1</code> 沒有 <b>MPU guard</b>（用記憶體保護單元在堆疊底部設一塊禁區來抓溢位），所以 <code>MPU_GUARD_ALIGN_AND_SIZE</code> 是 0。')
-  .p(`第二，${st('ram2:切換後', '<code>msr PSP, r0</code>')} 把這個頂端寫進 PSP。`)
+  .p(`第二，${r('swap-PSP', '<code>msr PSP, r0</code>')} 把這個頂端寫進 PSP。`)
   .p('第三，讀出 <code>CONTROL</code>，OR 上 2（SPSEL 位元），再寫回去。從這一刻起，一般程式的 <code>sp</code> 就是 PSP。' +
      '<code>B1</code> 沒有 <b>PAC/BTI</b>（ARMv8.1-M 新架構才有的指標簽章與分支目標保護），那兩個遮罩都是 0。')
   .p('第四，<code>isb</code> 確保後面的指令用新的堆疊指標。最後 <code>bl z_prep_c</code> 進入 C。')
-  .fig({
-    type: 'memory', id: 'ram2', title: '切換前後，兩個堆疊指標指哪裡',
-    states: [
-      { name: '切換前', note: 'CONTROL=0：程式用 MSP，在 z_main_stack 上跑。',
-        regions: ramRegions('main'),
-        ptrs: [ { id: 'p-msp', label: 'MSP（使用中）', at: 'm-main:end' } ] },
-      { name: '切換後', note: 'CONTROL=2：程式改用 PSP，在 z_interrupt_stacks 上跑。MSP 暫時沒人用。',
-        regions: ramRegions('isr'),
-        ptrs: [ { id: 'p-psp', label: 'PSP（使用中）', at: 'm-isr:end' },
-                { id: 'p-msp', label: 'MSP', at: 'm-main:end' } ] },
-    ],
-    caption: '注意這個交叉：開機程式借用中斷堆疊來跑 C，而 MSP 留在 z_main_stack 上，等著被改寫。',
-  })
+  .p('這兩次寫入要分開看。播放下圖，看「開機程式」是在哪一步才真的換堆疊：')
+  .fig(SWAP)
+  .p('PSP 先指好，不會影響正在跑的程式；真正換堆疊的是寫 <code>CONTROL</code>。最後開機程式借用中斷堆疊來跑 C，而 MSP 留在 <code>z_main_stack</code> 上，等著被改寫。')
   .p('這裡有個看起來反過來的安排：中斷堆疊被一般程式借去用了。為什麼可以？' +
      '<code>kernel/init.c</code> 在定義 <code>z_interrupt_stacks</code> 的地方寫了理由：' +
-     '核心還沒有自己的堆疊時，這塊區域就當作系統堆疊；因為中斷在切到 main 執行緒之前都是關的，所以<b>一物兩用是安全的</b>。先看一眼這兩支指標在整個開機四步的交接路線，後面兩回就不會迷路：',
+     '核心還沒有自己的堆疊時，這塊區域就當作系統堆疊；因為中斷在切到 main 執行緒之前都是關的，所以<b>一物兩用是安全的</b>。下圖預告兩支指標在整個開機的交接路線。看藍色的格子，它是程式當時正在用的指標：',
      { cite: [INIT, '* Note: This area is used as the system stack during kernel initialization,'] })
-  .fig({
-    type: 'table', id: 'plan', title: '預告：開機四步的 MSP / PSP 堆疊交接路線',
-    cols: ['階段', 'MSP 指哪裡', 'PSP 指哪裡', '誰正在跑'],
-    rows: [
-      { cells: ['① 復位當下（本回 §1）', '<code>z_main_stack</code> 頂端（使用中）', '<code>0x0</code>（未用）', '<code>reset.S</code> 前半'] },
-      { cells: ['② 切 PSP 後（本回結尾）', '<code>z_main_stack</code> 頂端（空出來）', '<code>z_interrupt_stacks</code> 頂端（借用中）', '<code>z_prep_c</code> → <code>z_cstart</code>'], cls: 'hot' },
-      { cells: ['③ <code>arch_kernel_init</code>（第 2 回）', '<code>z_interrupt_stacks</code> 頂端（登記好）', '<code>z_interrupt_stacks</code>（繼續借用）', '<code>PRE_KERNEL</code> 初始化'] },
-      { cells: ['④ 切進 main 執行緒（第 4 回）', '<code>z_interrupt_stacks</code> 頂端（中斷專用）', '<code>z_main_stack</code>（main 專用）', '<code>bg_thread_main</code> → <code>main()</code>'], cls: 'ok' },
-    ],
-    caption: '兩塊堆疊在開機期間做了一次交叉換手：本回完成第 ② 步，先用 PSP 借站到中斷堆疊，才能在下一回安全改寫 MSP。',
-  })
+  .fig(PLAN)
+  .p('兩塊堆疊會交換一次主人。本回只走到第 ② 步：先用 PSP 借站到中斷堆疊，下一回才能安全改寫 MSP。')
   .aside('停在 <code>z_prep_c</code> 第一行：' +
      '<br><code>info registers sp msp psp control</code> → <code>sp 0x20000b58</code>、<code>msp 0x20001058</code>、<code>psp 0x20000b58</code>、<code>control 0x2</code>' +
      '<br><code>p/x &amp;z_interrupt_stacks</code> → <code>0x20000358</code>，加 2048 正好是 <code>0x20000b58</code>。',

@@ -202,7 +202,7 @@
             { "text": "0，和 GDB 模擬的那次一樣", "misconception": "把 GDB 模擬的結果套到所有溢位", "why": "GDB 那次是直接把 pc 那一格改成 0。這裡只蓋到 idle 的 TLS 區，pc 那一格沒有變。" },
             { "text": "`main` 返回後要執行的位址", "misconception": "把 main 的執行位置和 idle 的初始 frame 混在一起", "why": "idle 有自己的初始 frame，在 idle 的堆疊裡。main 返回不會改寫那一格。" }
           ],
-          "evidence": ["idle TLS（16 B）", "只把 idle 初始 frame 裡 pc 那一格（原本是 z_thread_entry 的位址）改成 0"]
+          "evidence": ["idle 的 TLS 區有 16 B，初始 frame 有 32 B", "只把 idle 初始 frame 裡 pc 那一格（原本是 z_thread_entry 的位址）改成 0"]
         }
       ],
       "reteach": "想像兩個人的桌子緊緊相連，中間沒有隔板。右邊的人把書一直往左堆，堆過界之後，會先壓到鄰居放在桌邊的東西，再壓到更裡面的。鄰居還沒來上班，所以當下沒有人發現，等他來了才出事。右邊的人是 main，鄰居是 idle。比喻到這裡為止：B1 沒人發現，是因為沒有保護區，也沒有開 `CONFIG_STACK_SENTINEL`，不是因為溢位沒有害處。",

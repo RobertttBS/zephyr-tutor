@@ -11,6 +11,39 @@ const KT = 'zephyr/kernel/include/kthread.h';
 const MAIN = 'zephyr/samples/synchronization/src/main.c';
 const ROMLD = 'zephyr/include/zephyr/linker/common-rom/common-rom-kernel-devices.ld';
 
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o }), L = { anchor: 'start' };
+const THREE = { type: 'tree', id: 'three', title: '一行巨集造出三樣東西：一樣在 flash，兩樣在 RAM', alt: 'flash 裡是 48 B 的建立參數，它指向 RAM 裡 160 B 的執行緒結構和 1024 B 的堆疊', width: 390, height: 300,
+  legend: '箭頭是參數裡記的兩個位址（init_thread、init_stack）。方塊大小不按比例。',
+  items: {
+    ff: { shape: 'box', x: 88, y: 168, w: 164, h: 236 }, fr: { shape: 'box', x: 300, y: 168, w: 168, h: 236 },
+    t1: T(88, 18, 'flash'), t2: T(88, 38, '寫好就不改', { size: 14 }), t3: T(300, 18, 'RAM'), t4: T(300, 38, '執行時會改', { size: 14 }),
+    data: { shape: 'box', x: 88, y: 150, w: 140, h: 56, label: '建立參數', sub: '0x27a0', tone: 'accent' }, d1: T(88, 194, '48 B'),
+    obj: { shape: 'box', x: 300, y: 94, w: 144, h: 56, label: '執行緒結構', sub: '0x20000060' }, o1: T(300, 138, '160 B，開機清 0', { size: 14 }),
+    stk: { shape: 'box', x: 300, y: 208, w: 144, h: 56, label: '堆疊', sub: '0x20000518' }, s1: T(300, 252, '1024 B，開機不清 0', { size: 14 }),
+  },
+  edges: { 'data-obj': { from: 'data', to: 'obj' }, 'data-stk': { from: 'data', to: 'stk' } }, hot: ['data'] };
+const BOOT = { type: 'anim', id: 'boot', title: '沒有人呼叫它，thread_b 也會自己跑起來', alt: '開機程式讀 flash 的參數，填好 thread_b，再把它放進 ready queue。main 做完後，CPU 就輪到 thread_b', width: 390, height: 300,
+  legend: '順序依原始碼，沒有量時間；程式碼節錄自 2 個函式。main() 裡建立的 thread_a 省略。單核時，正在跑的執行緒其實還掛在 ready queue 裡（Ch5），圖上只畫在 CPU。',
+  code: { cite: 'zephyr/kernel/init.c', lines: ['z_setup_new_thread(', 'k_sched_lock();', 'thread_schedule_new(thread_data->init_thread, init_delay);', 'k_sched_unlock();', '(void)main();'] },
+  items: {
+    f1: { shape: 'box', x: 290, y: 74, w: 186, h: 72 }, f2: { shape: 'box', x: 290, y: 222, w: 186, h: 72 }, f3: { shape: 'box', x: 84, y: 222, w: 152, h: 72 },
+    t0: T(84, 20, 'flash 的清單'), t1: T(290, 20, '還沒排隊'), t2: T(290, 168, 'ready queue'), t3: T(84, 168, 'CPU'),
+    card: { shape: 'box', x: 84, y: 74, w: 152, h: 52, label: '參數', sub: '優先級 7、延遲 0' },
+    b: { shape: 'box', x: 290, y: 74, w: 162, h: 52, label: 'thread_b', sub: '0x00 空白', tone: 'mute' },
+    m: { shape: 'box', x: 84, y: 222, w: 128, h: 52, label: 'main', sub: '跑開機程式', tone: 'accent' },
+    lk: T(195, 282, '排程器鎖住：不換人', { tone: 'warn' }),
+  },
+  edges: { 'card-b': { from: 'card', to: 'b' } }, hidden: ['card-b', 'lk'],
+  steps: [
+    { say: '開機快結束了。thread_b 的參數在 flash，它在 RAM 的結構還是全 0。現在跑的是 main 執行緒。', hot: ['b'] },
+    { say: '第一個迴圈照著參數填好 thread_b。狀態變成 0x04（SLEEPING）：建好了，但還沒排隊。', line: 0, set: { b: { sub: '0x04 SLEEPING', tone: 'warn' } }, show: ['card-b'], hot: ['b', 'card-b'] },
+    { say: '全部建好後，先鎖住排程器。這樣排隊排到一半，也不會有人搶走 CPU。', line: 1, hide: ['card-b'], show: ['lk'], hot: ['lk'] },
+    { say: '第二個迴圈。延遲是 0，所以馬上把 thread_b 放進 ready queue，狀態變成 0x80（QUEUED）。', line: 2, set: { b: { y: 222, sub: '0x80 QUEUED', tone: 'ok' } }, hot: ['b'] },
+    { say: '解鎖。main 的優先級是 0，thread_b 是 7；數字小的優先，所以 main 繼續跑。', line: 3, hide: ['lk'], set: { m: { sub: '優先級 0' } }, hot: ['m'] },
+    { say: '開始執行 main()。這時 thread_b 已經在排隊，main() 裡沒有一行去建立它。', line: 4, set: { m: { label: 'main()', sub: '正在跑' } }, hot: ['m'] },
+    { say: 'main() 做完就結束，CPU 空出來，輪到 thread_b。', hide: ['m'], set: { b: { x: 84, w: 132, sub: '正在跑', tone: 'accent' } }, hot: ['b'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，連結器把所有 <code>._k_sem.static.*</code> 按名字排成一排，放在 RAM 的 <code>k_sem_area</code>，初值存在 flash，開機時由 <code>arch_data_copy</code> 搬過去。' +
     'C 程式只要用 <code>_k_sem_list_start</code> 和 <code>_k_sem_list_end</code> 就能走完整排。我們也看到，只靠走訪才找得到的清單，要用 <code>KEEP</code> 保留。')
@@ -23,34 +56,27 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
   .p('sample 這樣定義 thread_b：')
   .code({
     file: MAIN, fn: 'K_THREAD_DEFINE(thread_b, STACKSIZE,', end: 'PRIORITY, 0, 0);',
-    focus: { def: { has: 'K_THREAD_DEFINE(thread_b, STACKSIZE,', refs: ['t-stk', 't-obj', 't-data'] } },
+    focus: { def: { has: 'K_THREAD_DEFINE(thread_b, STACKSIZE,', refs: ['three-stk', 'three-obj', 'three-data'] } },
   })
   .p('參數依序是：名字、堆疊大小 1024、入口函式 <code>thread_b_entry_point</code>、三個傳給入口函式的參數（都是 <code>NULL</code>）、優先級 7、選項 0、延遲 0 ms。我們的最終目標是讓開機程式自動把它排進 <b>ready queue</b>（就緒佇列：所有「已經準備好、只等輪到 CPU」的執行緒排隊的地方）。<code>K_THREAD_DEFINE</code> 本身分成兩步：')
   .code({
     file: K, fn: '#define K_THREAD_DEFINE(name, stack_size,', near: 1044,
     end: '       prio, options, delay)',
-    focus: { stk: { has: 'K_THREAD_STACK_DEFINE(_k_thread_stack_##name, stack_size);', refs: ['t-stk'] }, cm: { has: 'Z_THREAD_COMMON_DEFINE(name, stack_size, entry, p1, p2, p3,', refs: ['t-obj', 't-data'] } },
+    focus: { stk: { has: 'K_THREAD_STACK_DEFINE(_k_thread_stack_##name, stack_size);', refs: ['three-stk'] }, cm: { has: 'Z_THREAD_COMMON_DEFINE(name, stack_size, entry, p1, p2, p3,', refs: ['three-obj', 'three-data'] } },
   })
   .code({
     file: K, fn: '#define Z_THREAD_COMMON_DEFINE(name, stack_size,', end: '__maybe_unused const k_tid_t name = (k_tid_t)&_k_thread_obj_##name',
     focus: {
-      obj: { has: 'struct k_thread _k_thread_obj_##name;', refs: ['t-obj'] },
-      data: { has: 'const STRUCT_SECTION_ITERABLE(_static_thread_data,', refs: ['t-data'] },
-      tid: { has: '__maybe_unused const k_tid_t name = (k_tid_t)&_k_thread_obj_##name', refs: ['t-obj'] },
+      obj: { has: 'struct k_thread _k_thread_obj_##name;', refs: ['three-obj'] },
+      data: { has: 'const STRUCT_SECTION_ITERABLE(_static_thread_data,', refs: ['three-data'] },
+      tid: { has: '__maybe_unused const k_tid_t name = (k_tid_t)&_k_thread_obj_##name', refs: ['three-obj'] },
     },
   })
-  .p(`三樣東西各有自己的名字：${r('t-stk', '堆疊 <code>_k_thread_stack_thread_b</code>')} 是一個 1024 B 的陣列；${r('t-obj', '<code>_k_thread_obj_thread_b</code>')} 是一個普通的全域 <code>struct k_thread</code>，沒有初值；${r('t-data', '<code>_k_thread_data_thread_b</code>')} 是一個 <code>const</code> 的 <code>struct _static_thread_data</code>，用上一回的 <code>STRUCT_SECTION_ITERABLE</code> 放進 <code>__static_thread_data</code> 的 iterable section。` +
+  .p(`三樣東西各有自己的名字：${r('three-stk', '堆疊 <code>_k_thread_stack_thread_b</code>')} 是一個 1024 B 的陣列；${r('three-obj', '<code>_k_thread_obj_thread_b</code>')} 是一個普通的全域 <code>struct k_thread</code>，沒有初值；${r('three-data', '<code>_k_thread_data_thread_b</code>')} 是一個 <code>const</code> 的 <code>struct _static_thread_data</code>，用上一回的 <code>STRUCT_SECTION_ITERABLE</code> 放進 <code>__static_thread_data</code> 的 iterable section。` +
      '最後一行讓 <code>thread_b</code> 這個名字變成指向 <code>_k_thread_obj_thread_b</code> 的 <code>k_tid_t</code>，其他程式用 <code>thread_b</code> 就能找到這個執行緒。')
-  .fig({
-    type: 'table', id: 'three',
-    cols: ['東西', '符號', '位址（B7）', '放在哪', '大小'],
-    rows: [
-      { id: 't-stk', cells: ['堆疊', '<code>_k_thread_stack_thread_b</code>', '<code>0x20000518</code>', 'RAM，<code>noinit</code>（開機不清 0）', '1024 B'], cls: 'data' },
-      { id: 't-obj', cells: ['執行緒結構', '<code>_k_thread_obj_thread_b</code>', '<code>0x20000060</code>', 'RAM，<code>.bss</code>（開機清 0）', '160 B'], cls: 'info' },
-      { id: 't-data', cells: ['建立參數', '<code>_k_thread_data_thread_b</code>', '<code>0x27a0</code>', 'flash，<code>_static_thread_data_area</code>', '48 B'], cls: 'hot' },
-    ],
-    caption: '只有第三列是 iterable section 的成員；前兩列是普通的全域變數，位址同樣在連結期決定。',
-  })
+  .p('三樣東西各放在哪裡？看下圖的兩個大框，再看箭頭從誰指向誰：')
+  .fig(THREE)
+  .p(`只有 ${r('three-data', '建立參數')} 是 iterable section 的成員，放在 flash 的 <code>_static_thread_data_area</code>。右邊兩樣是普通的全域變數：${r('three-obj', '執行緒結構')} 在 <code>.bss</code>（開機清 0），${r('three-stk', '堆疊')} 在 <code>noinit</code>（開機不清 0）。它們的位址同樣在連結期決定。兩個箭頭代表建立參數記著另外兩樣的位址，下一節就會看到。`)
   .aside('<code>B7</code> 的 <code>struct k_thread</code> 是 160 B，比 Ch4 的 <code>B1</code>（128 B）大，因為 <code>samples/synchronization</code> 的 <code>prj.conf</code> 開了 <code>CONFIG_THREAD_NAME=y</code>，每個執行緒多一個 32 B 的名字欄位。' +
      '<br>堆疊巨集在 <code>B7</code>（沒有使用者模式）是 <code>K_KERNEL_STACK_DEFINE</code>，放進 <code>.noinit.&lt;檔名&gt;.&lt;計數器&gt;</code> 區段，Ch4 第 3 回會細講。' +
      '<br>下面 <code>nm</code> 把堆疊也標成 <code>B</code>：<code>nm</code> 對所有沒有初值的 RAM 區段（<code>bss</code> 和 <code>noinit</code>）都標 <code>B</code>。開機時清 0 的只有 <code>__bss_start</code>（<code>0x20000060</code>）到 <code>__bss_end</code>（<code>0x20000514</code>），<code>noinit</code> 從 <code>0x20000518</code> 開始，在這個範圍外面（<code>zephyr/arch/common/init.c</code> 的 <code>arch_bss_zero</code>）。',
@@ -162,37 +188,25 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     file: INIT, fn: 'static void z_init_static_threads(void)',
     from: 'k_sched_lock();', to: 'k_sched_unlock();',
     focus: {
-      lock: { has: 'k_sched_lock();', refs: ['q-lock'] },
-      sch: { has: 'thread_schedule_new(thread_data->init_thread, init_delay);', refs: ['q-st'] },
-      un: { has: 'k_sched_unlock();', refs: ['q-lock'] },
+      lock: { has: 'k_sched_lock();', refs: ['boot-lk'] },
+      sch: { has: 'thread_schedule_new(thread_data->init_thread, init_delay);', refs: ['boot-b'] },
+      un: { has: 'k_sched_unlock();', refs: ['boot-lk'] },
     },
   })
-  .p(`第二個迴圈被 ${r('q-lock', '<code>k_sched_lock</code> 和 <code>k_sched_unlock</code>')} 包住，這段期間不會換人。每一筆交給 <code>thread_schedule_new</code>，它依延遲決定怎麼做：`)
+  .p(`第二個迴圈被 ${r('boot-lk', '<code>k_sched_lock</code> 和 <code>k_sched_unlock</code>')} 包住，這段期間不會換人。每一筆交給 <code>thread_schedule_new</code>，它依延遲決定怎麼做：`)
   .code({
     file: KT, fn: 'static inline void thread_schedule_new(struct k_thread *thread, k_timeout_t delay)',
     focus: {
-      now: { has: 'if (K_TIMEOUT_EQ(delay, K_NO_WAIT)) {', refs: ['q-st'] },
-      st: { has: 'k_thread_start(thread);', near: 63, refs: ['q-st'] },
+      now: { has: 'if (K_TIMEOUT_EQ(delay, K_NO_WAIT)) {', refs: ['boot-b'] },
+      st: { has: 'k_thread_start(thread);', near: 63, refs: ['boot-b'] },
       to: { has: 'z_add_thread_timeout(thread, delay);' },
     },
   })
-  .p(`延遲是 0（<code>K_NO_WAIT</code>），所以呼叫 ${r('q-st', '<code>k_thread_start</code>')}。它在 <code>kernel.h</code> 裡只有一行：<code>k_wakeup(thread)</code>。<code>k_wakeup</code> 清掉 SLEEPING 位元，再把執行緒放進 ready queue，<code>thread_state</code> 因此多了 <code>QUEUED</code>（<code>0x80</code>）。延遲大於 0 時，則是掛一個 timeout，時間到了再叫醒（Ch11）。`,
+  .p(`延遲是 0（<code>K_NO_WAIT</code>），所以呼叫 ${r('boot-b', '<code>k_thread_start</code>')}。它在 <code>kernel.h</code> 裡只有一行：<code>k_wakeup(thread)</code>。<code>k_wakeup</code> 清掉 SLEEPING 位元，再把執行緒放進 ready queue，<code>thread_state</code> 因此多了 <code>QUEUED</code>（<code>0x80</code>）。延遲大於 0 時，則是掛一個 timeout，時間到了再叫醒（Ch11）。`,
      { cite: [[K, 'static inline void k_thread_start(k_tid_t thread)'], [TH, 'z_mark_thread_as_not_sleeping(thread);']] })
-  .fig({
-    type: 'flow', id: 'sched',
-    nodes: [
-      { id: 'q-lock', label: 'k_sched_lock', sub: '先鎖住，不換人', kind: 'note', col: 0, row: 0 },
-      { id: 'q-st', label: 'k_thread_start', sub: '= k_wakeup：0x04 → 0x80', kind: 'code', col: 1, row: 0 },
-      { id: 'q-un', label: 'k_sched_unlock', sub: '解鎖，main 仍最優先', kind: 'note', col: 2, row: 0 },
-      { id: 'q-main', label: 'main() 先跑', sub: 'thread_b 在 ready queue 等', kind: 'ok', col: 2, row: 1 },
-    ],
-    edges: [
-      { from: 'q-lock', to: 'q-st', kind: 'call' },
-      { from: 'q-st', to: 'q-un', kind: 'call' },
-      { from: 'q-un', to: 'q-main', kind: 'pass' },
-    ],
-    caption: 'Zephyr 的優先級數字越小越優先。main 是 0、thread_b 是 7，所以解鎖後仍是 main 繼續跑。',
-  })
+  .p('把第 3、4 節連起來看一次。注意 thread_b 什麼時候換位置，還有那時候 CPU 上是誰：')
+  .fig(BOOT)
+  .p(`Zephyr 的優先級數字越小越優先。${r('boot-m', 'main')} 是 0、${r('boot-b', 'thread_b')} 是 7，所以解鎖後仍是 main 繼續跑，main 做完才輪到 thread_b。`)
   .aside('<code>k_thread_start</code> 的註解說它是相容舊程式的 API：現在的執行緒建好時本來就是 sleeping，start 就是叫醒它。' +
      '<br><code>B7</code> 有 <code>CONFIG_SYS_CLOCK_EXISTS</code>，走上面那段；沒有系統時鐘時改看 <code>K_FOREVER</code>，不是 <code>K_FOREVER</code> 就直接 start。',
      { kind: 'deep' })

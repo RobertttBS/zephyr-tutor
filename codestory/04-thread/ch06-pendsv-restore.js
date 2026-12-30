@@ -26,6 +26,49 @@ const idleRegions = (popped) => [
   { id: 'i-tls', label: 'TLS', sub: '16 B', w: 3, cls: 'info' },
 ];
 
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字和 BAR 的 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const BAR = (x, y, w, label, tone, h = 28) => ({ shape: 'bar', x, y, w, h, ...(label ? { label } : {}), ...(tone ? { tone } : {}) });
+const V = (x, y, h, tone) => ({ shape: 'vline', x, y, h, ...(tone ? { tone } : {}) });
+
+const CLR = {type:'timeline',id:'clr',title:'同樣是插隊的掛號，前面的擦掉、後面的留下',
+ alt:'PendSV 執行中，擋住中斷前插隊的掛號是根據舊的 current，寫 PENDSVCLR 時擦掉。放開中斷後插隊的掛號是根據新的 current，會保留，讓 PendSV 再跑一次',
+ width:390,height:306,
+ legend:'灰色是會被擦掉的掛號，橘色是會留下的。兩次插隊是原始碼註解描述的情況，B1 沒有發生。順序依原始碼，沒有量時間，長度不按比例。',
+ items:{
+  v1:V(208,138,178),t1:T(208,34,'寫 PENDSVCLR'),v2:V(326,138,178),t2:T(326,34,'bx lr'),
+  n1:T(8,76,'PendSV',L),p1:BAR(76,76,250,'這一次','accent'),p2:BAR(326,76,56,'再一次','warn'),
+  n2:T(8,122,'中斷',L),i1:BAR(98,122,42,'①','mute'),m:BAR(156,122,94,'擋住中斷'),i2:BAR(264,122,42,'②','warn'),
+  n3:T(8,168,'current',L),c1:BAR(76,168,108,'main'),c2:BAR(184,168,198,'idle','ok'),
+  n4:T(8,214,'掛號位元',L),g0:BAR(76,214,54,'0'),g1:BAR(130,214,78,'1：多餘','mute'),g2:BAR(208,214,88,'0'),g3:BAR(296,214,30,'1','warn'),g4:BAR(326,214,56,'0'),
+  k1:T(8,260,'① 看到舊的 current（main）才掛號，這次已經在換了。',L),
+  k2:T(8,284,'② 看到新的 current（idle）還是要換，所以不能擦掉。',L),
+ },edges:{},hot:['g1']};
+
+const RV = {type:'anim',id:'rv',title:'函式停在一半，回傳值由別人改好',
+ alt:'wait_high 在 arch_swap 先寫 -11，停在 __ISB。main 呼叫 k_sem_give，把那一格改成 0。wait_high 換回來後從 __ISB 接著做，讀到 0 並回傳',
+ width:390,height:318,
+ legend:'例子是 B10（apps/lab）。-11 和 0 是實測值，其餘順序依原始碼，沒有量時間。程式碼節錄自 2 個函式。',
+ code:{cite:'zephyr/arch/arm/include/cortex_m/kernel_arch_func.h',lines:['_current->arch.swap_return_value = -EAGAIN;','SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;','irq_unlock(0);','__ISB();','return _current->arch.swap_return_value;','thread->arch.swap_return_value = value;']},
+ items:{
+  t1:T(78,18,'wait_high 做的事'),t2:T(326,18,'main 做的事'),
+  a1:B(78,60,132,48,'放預設值',{tone:'mute'}),a2:B(78,148,132,48,'停在 __ISB()',{tone:'mute'}),a3:B(78,236,132,48,'讀出並回傳',{tone:'mute'}),
+  v:B(208,148,76,52,'？',{sub:'回傳值'}),
+  g:B(328,148,112,48,'k_sem_give',{tone:'mute'}),
+  who:T(12,296,'正在跑：wait_high',{...L,size:16,tone:'accent'}),
+ },
+ edges:{'a1-v':{from:'a1',to:'v'},'g-v':{from:'g',to:'v'},'v-a3':{from:'v',to:'a3'},'a1-a2':{from:'a1',to:'a2'},'a2-a3':{from:'a2',to:'a3'}},
+ hidden:['a1-v','g-v','v-a3','a1-a2','a2-a3'],
+ steps:[
+  {say:'wait_high 等不到 semaphore，走進 arch_swap。它先放一個預設的回傳值 -11，意思是沒等到。',line:0,set:{a1:{tone:'accent'},v:{label:'-11',tone:'warn'}},show:['a1-v'],hot:['v']},
+  {say:'它掛號 PendSV，在 __ISB() 被換下。函式還沒做完，最後一行 return 還沒執行。',line:3,set:{a1:{tone:'plain'},a2:{tone:'warn'},who:{label:'正在跑：別的執行緒'}},hide:['a1-v'],show:['a1-a2'],hot:['a2']},
+  {say:'輪到 main 跑，它呼叫 k_sem_give。核心把 wait_high 的這一格改成 0，再把它排進隊伍。',line:5,set:{g:{tone:'accent'},v:{label:'0',tone:'ok'},who:{label:'正在跑：main'}},show:['g-v'],hot:['g','v']},
+  {say:'main 去睡覺，PendSV 換回 wait_high。它的 pc 還是當初的 __ISB()，就從那裡接著跑。',line:3,set:{g:{tone:'plain'},a2:{tone:'accent'},who:{label:'正在跑：wait_high'}},hide:['g-v'],hot:['a2']},
+  {say:'它執行最後一行，讀到的是 0，不是自己當初放的 -11。k_sem_take 因此回傳 0。',line:4,set:{a2:{tone:'plain'},a3:{tone:'accent'}},show:['a2-a3','v-a3'],hot:['a3','v']},
+ ]};
+
 P.chapter({ series: __dirname + '/series.json', n: 6 })
   .recall('上回說到，硬體把 main 的 r0–r3、r12、lr、pc、xPSR 推進 main 的堆疊，PendSV 再用一條 <code>stmia</code> 把 r4–r11 和 PSP 存進 <code>z_main_thread.callee_saved</code>。' +
           'main 的狀態已經完整離開 CPU。現在 PendSV 要做反過來的事：把 idle 放上去。')
@@ -52,17 +95,10 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
   .p(`第二，r2 = ${r('n-cache', '<code>_kernel.ready_q.cache</code>')}（idle），寫進 ${r('n-cur', '<code>_kernel.cpus[0].current</code>')}。從這一刻起，核心認為目前執行緒是 idle。`)
   .p(`第三，寫 ${r('n-icsr', 'ICSR 的 PENDSVCLR 位元')}（<code>_SCS_ICSR_UNPENDSV</code>，bit 27）。這次的掛號位元在進入 PendSV 時已經由硬體清掉（第 4 回量到 ICSR=<code>0x80e</code>），所以這一行針對的是之後的請求。被略過的註解說明了時機：清掉之後，如果有中斷根據<b>新的</b>狀態又掛號 PendSV，那次請求會生效；而在這之前根據舊狀態的請求，這次已經處理了。`,
      { cite: [CPU, '#define _SCS_ICSR_UNPENDSV  (1 << 27)'] })
-  .fig({
-    type: 'table', id: 'clr',
-    cols: ['時刻', '發生什麼', 'PENDSVSET'],
-    rows: [
-      { cells: ['① 進入 PendSV', '硬體清掉這次的掛號', '0'] },
-      { cells: ['② 改 <code>current</code> 之前', '比 PendSV 優先的中斷插隊，看到的還是舊的 <code>current</code>（main），又掛號一次。這次的換人已經在處理它要的事，這筆是多餘的', '可能變 1'], cls: 'dim' },
-      { cells: ['③ <code>str r6</code> 寫 PENDSVCLR', '<code>current</code> 已經是 idle，擦掉 ② 的多餘掛號', '0'], cls: 'hot' },
-      { cells: ['④ 之後', '中斷看到新的 <code>current</code>（idle）而掛號，這筆會保留，PendSV 結束後再跑一次', '可能變 1'] },
-    ],
-    caption: '② 和 ④ 是原始碼註解描述的情況。B1 這次換人沒有中斷插隊：停在 bx lr 時 ICSR=0x80e，PENDSVSET=0。',
-  })
+  .p(`同樣是中斷插隊時掛的號，為什麼一筆要擦掉、一筆要留下？看下圖兩次插隊時 ${r('clr-c1', '<code>current</code>')} 是誰：`)
+  .fig(CLR)
+  .p('寫 PENDSVCLR 的時候，<code>current</code> 已經是 idle，① 要的換人這次已經在做，所以擦掉。② 的中斷看到新的 <code>current</code>（idle）而掛號，這筆會保留，PendSV 結束後再跑一次。' +
+     '<code>B1</code> 這次換人沒有中斷插隊：停在 <code>bx lr</code> 時 ICSR=<code>0x80e</code>，PENDSVSET=0。')
   .fig({
     type: 'struct', id: 'sel', name: '前 3 步之後的狀態',
     fields: [
@@ -194,21 +230,15 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
       '第 4 回 <code>arch_swap</code> 先放了 <code>-EAGAIN</code>；叫醒它的一方要能改掉這個值。' })
   .code({
     file: KAF, fn: 'static ALWAYS_INLINE void arch_thread_return_value_set(struct k_thread *thread, unsigned int value)',
-    focus: { set: { has: 'thread->arch.swap_return_value = value;', refs: ['v-ret'] } },
+    focus: { set: { has: 'thread->arch.swap_return_value = value;', refs: ['rv-v'] } },
   })
-  .p(`就一行：改寫 ${r('v-ret', '<code>arch.swap_return_value</code>')}。例如 <code>sched.c</code> 的 <code>unpend_all</code> 叫醒等待佇列上的每個執行緒時，先把它設成 0，再放進 ready queue。`,
+  .p(`就一行：改寫 ${r('rv-v', '<code>arch.swap_return_value</code>')}。例如 <code>sched.c</code> 的 <code>unpend_all</code> 叫醒等待佇列上的每個執行緒時，先把它設成 0，再放進 ready queue。`,
      { cite: [SCH, 'arch_thread_return_value_set(thread, 0);', 586] })
   .p('被叫醒的執行緒換回來時，從 <code>arch_swap</code> 的最後一行繼續：<code>return _current-&gt;arch.swap_return_value;</code>。沒人改過，就是 <code>-EAGAIN</code>。這也是第 4 回 <code>__ISB()</code> 要防的事：PendSV 必須在讀這一格<b>之前</b>發生。')
-  .fig({
-    type: 'table', id: 'rv', title: 'swap_return_value 的一生',
-    cols: ['時間點', '誰寫', '值'],
-    rows: [
-      { id: 'v-pre', cells: ['換下前（自己讓出）', '<code>arch_swap</code>', '<code>-EAGAIN</code>（main 量到 -11）'] },
-      { id: 'v-ret', cells: ['等待期間被叫醒', '叫醒它的一方，例如 <code>unpend_all</code>', '通常是 0'], cls: 'hot' },
-      { id: 'v-get', cells: ['換回來之後', '<code>arch_swap</code> 最後一行讀出', '回傳給呼叫者'] },
-    ],
-    caption: '回傳值不放在堆疊 frame 的 r0：thread.h 的註解說那一格不能可靠地寫入（第 1 回第 4 節）。',
-  })
+  .p(`下圖是範例 <code>B10</code> 裡的 wait_high 等 semaphore 的過程。看 ${r('rv-v', '回傳值那一格')} 被誰寫了兩次，又在什麼時候才被讀：`,
+     { cite: ['zephyr/kernel/include/ksched.h', 'z_thread_return_value_set_with_data(thread,'] })
+  .fig(RV)
+  .p('對 wait_high 來說，它只是呼叫了一個函式、拿到回傳值，不知道中間 CPU 去過別的地方。回傳值不放在堆疊 frame 的 r0，因為 <code>thread.h</code> 的註解說那一格不能可靠地寫入（第 1 回第 4 節）。')
   .conclude('叫醒一個執行緒的一方用 arch_thread_return_value_set 改寫 swap_return_value，它換回來時 arch_swap 就回傳這個值；沒人改就是 -EAGAIN。',
     { proof: '<code>B1</code> 沒有執行緒被換回來，改用本教材的範例 <code>B10</code>（<code>apps/lab</code>）：wait_high 在 <code>k_sem_take</code> 裡睡著時 <code>swap_return_value</code>=-11（<code>-EAGAIN</code>），main 呼叫 <code>k_sem_give</code> 之後變成 0；它醒來後 <code>k_sem_take</code> 回傳 0' })
 

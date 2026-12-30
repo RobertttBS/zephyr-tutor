@@ -12,6 +12,74 @@ const UC = 'zephyr/drivers/console/uart_console.c';
 const UCC = 'zephyr/drivers/console/CMakeLists.txt';
 const US = 'zephyr/drivers/serial/uart_stellaris.c';
 
+// ── 圖 ──
+const FILL = (() => {
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 14, label, ...o });
+  return { type: 'anim', id: 'fill', title: '編譯時還不知道的位址，由連結器補上',
+    alt: 'uart_stellaris.c.obj 裡已經有 0x4000c000；uart_console.c.obj 裡先放 0 和一張記號；連結器排好位置後把 0x2124 填進去',
+    width: 390, height: 396,
+    legend: '橘色是還沒填好，綠色是值已經確定。框往下搬代表排進 flash，.o 檔本身不變；先後是為了看清楚，沒有量過。連結其實做兩次，只畫最後一次；位址間隔不按比例。',
+    items: {
+      oA: { shape: 'box', x: 100, y: 86, w: 188, h: 156, tone: 'plain' }, oAT: T(12, 22, 'uart_stellaris.c.obj', { anchor: 'start' }),
+      oB: { shape: 'box', x: 292, y: 86, w: 184, h: 156, tone: 'plain' }, oBT: T(206, 22, 'uart_console.c.obj', { anchor: 'start' }),
+      elf: { shape: 'box', x: 195, y: 282, w: 378, h: 216, tone: 'mute' }, elfT: T(14, 192, 'zephyr.elf 的 flash', { anchor: 'start' }),
+      a1: T(14, 230, '0x97c', { anchor: 'start' }), a2: T(14, 304, '0x2124', { anchor: 'start' }), a3: T(14, 360, '0x22c0', { anchor: 'start' }),
+      cfg: { shape: 'box', x: 100, y: 62, w: 170, h: 46, label: '0x4000c000', sub: 'dev_cfg_0 的第一格', tone: 'ok' },
+      dev: { shape: 'box', x: 100, y: 126, w: 170, h: 46, label: '裝置物件', sub: '__device_dts_ord_18', tone: 'plain' },
+      slot: { shape: 'box', x: 292, y: 62, w: 170, h: 46, label: '0x00000000', sub: 'console_out 用的一格', tone: 'warn' },
+      n1: T(292, 106, '記號：這格要填', { size: 14 }), n2: T(292, 127, '__device_dts_ord_18', { size: 13 }), n3: T(292, 148, '的位址', { size: 14 }),
+    },
+    edges: { 'slot-dev': { from: 'slot', to: 'dev' } },
+    hidden: ['cfg', 'dev', 'slot', 'n1', 'n2', 'n3', 'a1', 'a2', 'a3', 'slot-dev'],
+    steps: [
+      { say: '編譯器一次只看一個 .c，各做出一個 .o 檔。這時沒有人知道東西最後放在哪個位址。', hot: ['oA', 'oB'] },
+      { say: '編 uart_stellaris.c：UART0 的位址早就是一個整數，直接寫進去。裝置物件也定義在這個檔。', hot: ['cfg'], show: ['cfg', 'dev'] },
+      { say: '編 uart_console.c：它要用裝置物件的位址，但只知道名字。先放 0，再附一張記號。', hot: ['slot', 'n1', 'n2', 'n3'], show: ['slot', 'n1', 'n2', 'n3'] },
+      { say: '連結器把所有 .o 的內容排進 flash。裝置物件排到 0x2124，這時才有位址。', hot: ['dev', 'a2'], show: ['a2'], set: { elf: { tone: 'plain' }, dev: { x: 175, y: 304, tone: 'ok' } } },
+      { say: 'dev_cfg_0 排到 0x22c0。裡面的 0x4000c000 一個位元都不用改。', hot: ['cfg', 'a3'], show: ['a3'], set: { cfg: { x: 175, y: 360 } } },
+      { say: 'console_out 用的那一格排到 0x97c，內容還是 0。', hot: ['slot', 'a1'], show: ['a1'], set: { slot: { x: 175, y: 230 } } },
+      { say: '連結器看記號，把 0x2124 填進去。從此這一格指向裝置物件，記號用完了。', hot: ['slot', 'slot-dev'], hide: ['n1', 'n2', 'n3'], show: ['slot-dev'], set: { slot: { label: '0x00002124', tone: 'ok' } } },
+    ] };
+})();
+const HOP = (() => {
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 14, label, ...o });
+  const R = (x, y, label, sub, tone) => ({ shape: 'box', x, y, w: 148, h: 46, label, sub, tone });
+  return { type: 'tree', id: 'hop', title: '跟著兩個指標走，就到硬體',
+    alt: '裝置物件 0x2124 的 config 欄位指向 0x22c0 的 dev_cfg_0，它的 uart 欄位指向 0x4000c000，也就是 UART0 的資料暫存器',
+    width: 390, height: 344,
+    legend: '每個箭頭是一個指標。上面兩塊在 flash，建置時就填好了；最下面的虛線框是硬體，不是記憶體。只畫用到的欄位。',
+    items: {
+      dev: { shape: 'box', x: 98, y: 64, w: 180, h: 112, tone: 'plain' }, devT: T(16, 24, '裝置物件 0x2124', { anchor: 'start' }), devN: T(16, 104, 'name 等欄位省略', { anchor: 'start', size: 13 }),
+      conf: R(98, 62, 'config', '0x22c0', 'accent'),
+      cfg: { shape: 'box', x: 292, y: 176, w: 180, h: 132, tone: 'plain' }, cfgT: T(210, 126, 'dev_cfg_0 0x22c0', { anchor: 'start' }),
+      uart: R(292, 166, 'uart', '0x4000c000', 'accent'), clk: T(292, 216, 'sys_clk_freq 12000000', { size: 13 }),
+      hw: { shape: 'box', x: 98, y: 282, w: 180, h: 104, tone: 'mute' }, hwT: T(16, 246, 'UART0 硬體', { anchor: 'start' }),
+      k1: T(206, 62, '① 先讀 config', { anchor: 'start' }), k2: T(16, 180, '② 再讀 uart', { anchor: 'start' }), k3: T(206, 288, '③ 把字元寫進 dr', { anchor: 'start' }),
+      dr: R(98, 288, 'dr', '寫 0x2a，送出 *', 'ok'),
+    },
+    edges: { 'conf-cfg': { from: 'conf', to: 'cfg' }, 'uart-hw': { from: 'uart', to: 'hw' } },
+    hot: ['dr'] };
+})();
+const LIFE = (() => {
+  const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 15, label, ...o });
+  const B = (y, label, sub, tone) => ({ shape: 'box', x: 230, y, w: 270, h: 46, label, sub, tone });
+  return { type: 'tree', id: 'life', title: '0x4000c000 從一行字，走到一次寫入',
+    alt: '設定階段是一行 define，編譯後是 .o 裡的整數，連結後在 flash 的 0x22c0，執行時讀進 r3，最後 UART0 收到寫入',
+    width: 390, height: 394,
+    legend: '由上往下是時間，間隔不按比例。上面的框在你的電腦上做完，板子上只剩下面的框。',
+    items: {
+      pc: { shape: 'box', x: 195, y: 118, w: 378, h: 220, tone: 'plain' }, pcT: T(16, 26, '你的電腦', { anchor: 'start' }),
+      s1: T(18, 66, '設定', { anchor: 'start' }), a: B(66, '#define … 1073790976', 'devicetree_generated.h（第 3 回）', 'plain'),
+      s2: T(18, 130, '編譯', { anchor: 'start' }), b: B(130, 'dev_cfg_0 的初值', 'uart_stellaris.c.obj 裡的一個整數', 'plain'),
+      s3: T(18, 194, '連結', { anchor: 'start' }), c: B(194, 'flash 的 0x22c0', 'zephyr.elf，位置定下來了', 'plain'),
+      bd: { shape: 'box', x: 195, y: 312, w: 378, h: 148, tone: 'plain' }, bdT: T(16, 254, '板子（B1 是 QEMU 模擬的）', { anchor: 'start' }),
+      s4: T(18, 290, '執行', { anchor: 'start' }), d: B(290, 'r3 = 0x4000c000', '讀出來，當成 str 的目的地', 'accent'),
+      s5: T(18, 358, '硬體', { anchor: 'start' }), e: B(358, 'UART0 送出一個字元', '收到這次寫入', 'ok'),
+    },
+    edges: { 'a-b': { from: 'a', to: 'b' }, 'b-c': { from: 'b', to: 'c' }, 'c-d': { from: 'c', to: 'd' }, 'd-e': { from: 'd', to: 'e' } },
+    hot: [] };
+})();
+
 P.chapter({ series: __dirname + '/series.json', n: 6 })
   .recall('上回說到，kconfiglib 從 <code>zephyr/Kconfig</code> 讀進 5343 個檔案，依 <code>default</code>、<code>depends on</code>、<code>select</code> 算出每個符號的值；<code>UART_STELLARIS</code> 和 <code>SERIAL_HAS_DRIVER</code> 都是 y，而 <code>DT_HAS_TI_STELLARIS_UART_ENABLED</code> 的 y 是讀 <code>edt.pickle</code> 得來的。' +
     '到這裡，設定階段的兩份產物都齊了：<code>autoconf.h</code>（284 個 <code>CONFIG_*</code>）和 <code>devicetree_generated.h</code>（UART0 的 135 個 <code>DT_*</code> 巨集）。')
@@ -102,19 +170,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
   })
   .p(`裝置物件的名字用的是第 2 回 edtlib 排的依賴序號：UART0 是 18 號，所以叫 ${r('c-dev', '<code>__device_dts_ord_18</code>')}。<code>uart_stellaris.c</code> 定義它時用同一套規則（第 3 回 <code>-E</code> 的結果裡就有 <code>struct device __device_dts_ord_18</code>），兩個檔案不必互相認識，連結器把名字對上。<code>uart_console_dev</code> 宣告成 <code>static const struct device *const</code>，指標本身也是常數，所以編譯器不另外讀這個變數，直接在 <code>console_out</code> 的常數池替這個位址留一格（一條 Thumb 指令放不下 32 位元常數，編譯器把它放在函式尾巴，用 <code>ldr rX, [pc, #…]</code> 讀進來）。連結後，這一格的內容就是 <code>0x2124</code>。`,
      { cite: [ORD, '#define DT_DEP_ORD(node_id) DT_CAT(node_id, _ORD)'] })
-  .p('同樣是 DT 巨集，第 3 回的位址直接變成整數，這裡卻變成一個外部變數的位址，需要<b>重定位（relocation）</b>：編譯單一 <code>.c</code> 時還不知道外部變數最後排在哪個位址，編譯器先在 <code>.o</code> 留個空位與記號，等連結器排好所有檔案再把真正位址填進去。兩條路線的差別在「值在哪個階段才知道」：')
-  .fig({
-    type: 'table', id: 'route',
-    title: '兩條 DT 展開路線',
-    cols: ['階段', '<code>DT_INST_REG_ADDR(0)</code>', '<code>DEVICE_DT_GET(DT_CHOSEN(zephyr_console))</code>'],
-    rows: [
-      { cells: ['前處理後，編譯器看到的 C', '<code>1073790976U</code>：一個整數', '<code>&amp;__device_dts_ord_18</code>：一個外部變數的位址'] },
-      { cells: ['編譯器寫進 <code>.o</code>', '<code>uart_stellaris.c.obj</code> 的 <code>dev_cfg_0</code> 位元組已經是 <code>00c00040</code>，沒有重定位', '<code>uart_console.c.obj</code> 只寫 <code>.word 0x00000000</code>，附一筆 <code>R_ARM_ABS32 __device_dts_ord_18</code> 重定位'] },
-      { cells: ['連結器做的事', '不用改', '算出 <code>__device_dts_ord_18</code> 在 <code>0x2124</code>，填進那個 <code>.word</code>'], cls: 'hot' },
-      { cells: ['執行期', '<code>ldr</code> 從 flash 的 <code>0x22c0</code> 讀出 <code>0x4000c000</code>', '<code>ldr</code> 從常數池讀出 <code>0x2124</code>'] },
-    ],
-    caption: '位址值在前處理就定了；裝置物件放在哪，要等連結器排好所有檔案才知道。兩者執行期都只是從 flash 讀一個常數，不查表。',
-  })
+  .p('同樣是 DT 巨集，第 3 回的位址直接變成整數，這裡卻變成一個外部變數的位址，需要<b>重定位（relocation）</b>：編譯單一 <code>.c</code> 時還不知道外部變數最後排在哪個位址，編譯器先在 <code>.o</code> 留個空位與記號，等連結器排好所有檔案再把真正位址填進去。兩條路線的差別在「值在哪個階段才知道」。看下圖右上角那一格的 0，什麼時候才變成真正的位址：')
+  .fig(FILL)
+  .p('位址值在前處理就定了；裝置物件放在哪，要等連結器排好所有檔案才知道。所以 <code>uart_stellaris.c.obj</code> 裡的 <code>dev_cfg_0</code> 沒有重定位，位元組已經是 <code>00c00040</code>；<code>uart_console.c.obj</code> 只寫 <code>.word 0x00000000</code>，附一筆重定位 <code>R_ARM_ABS32 __device_dts_ord_18</code>，就是圖裡的「記號」。連結器算出 <code>__device_dts_ord_18</code> 在 <code>0x2124</code>，填進那個 <code>.word</code>。到了執行期，兩者都只是從 flash 讀一個常數，不查表。')
   .aside('<code>Z_DEVICE_DT_DEV_ID</code> 只有在編可載入擴充（<code>LL_EXTENSION_BUILD</code>）且開了 <code>CONFIG_LLEXT_EXPORT_DEV_IDS_BY_HASH</code> 時才改用節點路徑的雜湊值。<code>B1</code> 兩者都沒有，用的是序號，所以第一個分支灰掉。',
      { kind: 'deep' })
   .conclude('CONFIG_UART_CONSOLE 讓 uart_console.c 被編，DT_CHOSEN(zephyr_console) 經 DEVICE_DT_GET 變成 &__device_dts_ord_18；連結後，console_out 裡這個位址是一個寫死的常數 0x2124。',
@@ -133,7 +191,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     },
   })
   .p(`<code>dev</code> 是 <code>0x2124</code>，${r('e-cfg', '<code>dev-&gt;config</code>')} 是第 3 回那 8 個位元組 <code>uart_stellaris_dev_cfg_0</code>（<code>0x22c0</code>），<code>config-&gt;uart</code> 就是 <code>0x4000c000</code>。` +
-     `<code>struct _uart</code> 的第一個欄位是資料暫存器 <code>dr</code>，偏移 0，所以 ${r('e-dr', '寫 <code>dr</code>')} 就是寫 <code>0x4000c000</code>。這個位址後面不是記憶體，是 UART0 的硬體：CPU 往這裡寫一個數，UART0 就把它當成一個字元送出去。編譯後只有 7 條指令：`)
+     `<code>struct _uart</code> 的第一個欄位是資料暫存器 <code>dr</code>，偏移 0，所以 ${r('e-dr', '寫 <code>dr</code>')} 就是寫 <code>0x4000c000</code>。這個位址後面不是記憶體，是 UART0 的硬體：CPU 往這裡寫一個數，UART0 就把它當成一個字元送出去。從 <code>dev</code> 出發，要跟著兩個指標走：`)
+  .fig(HOP)
+  .p('兩次讀取、一次寫入，中間沒有搜尋。編譯後只有 7 條指令，圖上的 ①②③ 就是其中的 <code>1d90</code>、<code>1d92</code>、<code>1d9a</code>：')
   .fig({
     type: 'table', id: 'asm',
     cols: ['位址', '指令', '在做什麼', 'GDB 讀到'],
@@ -146,19 +206,9 @@ P.chapter({ series: __dirname + '/series.json', n: 6 })
     ],
     caption: '<code>poll_tx_ready</code> 被內聯進來了（編譯器把它的本體直接貼進呼叫處，不再呼叫）。整個函式沒有任何查表，所有位址都是從 flash 裡的常數一層一層讀出來的。',
   })
-  .fig({
-    type: 'table', id: 'life',
-    title: '0x4000c000 在每個階段的樣子（由上往下是時間）',
-    cols: ['階段', '它在哪裡', '誰做的'],
-    rows: [
-      { cells: ['設定階段', '<code>devicetree_generated.h</code> 的一行 <code>#define</code>', '<code>gen_defines.py</code>（第 3 回）'] },
-      { cells: ['編譯期', '<code>uart_stellaris_dev_cfg_0</code> 的初值，一個整數', '前處理器展開巨集，編譯器寫進 <code>.o</code>'] },
-      { cells: ['連結期', 'flash 的 <code>0x22c0</code>', '連結器決定結構放在哪裡'] },
-      { id: 'l-run', cells: ['執行期', '先讀進 <code>r3</code>，再當成 <code>str</code> 的目的地', 'CPU 執行上面的 7 條指令'], cls: 'hot' },
-      { cells: ['硬體', 'UART0 收到這次寫入，送出一個字元', 'UART0'] },
-    ],
-    caption: '前三列都在你的電腦上做完，板子上只剩最後兩列。',
-  })
+  .p('最後把 <code>0x4000c000</code> 這個值從頭到尾排一次，看它在哪一步離開你的電腦：')
+  .fig(LIFE)
+  .p('板子上只剩「讀出來」和「寫下去」。前三步的檔案都留在你的電腦上，只有算好的值進了 flash。')
   .aside('第一個字元是 <code>*</code>，因為 <code>B1</code> 開了 <code>CONFIG_BOOT_BANNER</code>，開機會先 <code>printk</code> 一行 <code>*** Booting Zephyr OS build … ***</code>，之後 <code>main()</code> 才印 <code>Hello World!</code>。<code>uart_console_init</code> 把 <code>console_out</code> 同時裝成 printk 和 <b>stdout</b>（C 標準輸出的預設出口，例如 <code>printf</code> 送字元去的地方）的出口（<code>CONFIG_PRINTK</code>、<code>CONFIG_STDOUT_CONSOLE</code> 都是 y），所以兩者走同一條路。',
      { kind: 'deep' })
   .conclude('printk 的第一個字元經 console_out → uart_poll_out → uart_stellaris_poll_out，dev 是 0x2124，config 是 0x22c0，最後 str r1, [r3] 把 0x2a 寫進 0x4000c000。',

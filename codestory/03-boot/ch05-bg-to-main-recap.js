@@ -10,6 +10,67 @@ const BB = 'zephyr/lib/os/boot_banner.c';
 const MAIN = 'zephyr/samples/hello_world/src/main.c';
 const SCH = 'zephyr/kernel/sched.c';
 
+// 座標圖共用：文字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+
+// 第 1 節：init 等級的時間線
+const WHEN = (() => {
+  const R = (y, label) => T(6, y, label, { anchor: 'start', size: 13 });
+  const B = (x, w, y, label, tone = 'plain') => ({ shape: 'bar', x, y, w, h: 26, label, tone });
+  return { type: 'timeline', id: 'when', title: '後兩個等級，要等切進 main 才跑', alt: '前三級在切進 main 之前跑，不能用核心服務；後兩級在 main 執行緒裡跑，可以用',
+    width: 390, height: 302, legend: '時間由左往右，順序依原始碼，寬度不按比例。項數是 B1 的。藍色是 main 執行緒在跑的時候。',
+    items: {
+      sw: { shape: 'vline', x: 246, y: 152, h: 236, tone: 'accent' }, swt: T(246, 16, '切進 main', { tone: 'accent' }),
+      n1: R(48, 'EARLY'), n2: R(80, 'PRE_KERNEL_1'), n3: R(112, 'PRE_KERNEL_2'), n4: R(144, 'POST_KERNEL'), n5: R(176, 'APPLICATION'), n6: R(208, 'main()'),
+      b1: B(106, 40, 48, '0 項'), b2: B(150, 46, 80, '5 項'), b3: B(200, 42, 112, '1 項'),
+      b4: B(250, 42, 144, '1 項', 'accent'), b5: B(296, 42, 176, '1 項', 'accent'), b6: B(342, 42, 208, '執行', 'accent'),
+      s: R(246, '用哪塊堆疊'), s1: B(106, 136, 246, '中斷堆疊（借用）'), s2: B(250, 134, 246, 'main 自己的', 'accent'),
+      k: R(280, '核心服務'), k1: B(106, 136, 280, '不能用', 'mute'), k2: B(250, 134, 280, '可以用', 'ok'),
+    }, edges: {}, hot: ['k2'] };
+})();
+
+// 第 4 節：main() 返回之後
+const END = (() => {
+  const C = (y, label, tone = 'plain') => ({ shape: 'box', x: 92, y, w: 160, h: 36, label, tone });
+  return { type: 'anim', id: 'end', title: 'main() 返回後，CPU 怎麼交到 idle 手上',
+    alt: 'main() 一層一層返回到 z_thread_entry，main 執行緒結束自己；ready queue 空了，換 idle 用 CPU',
+    width: 390, height: 282,
+    legend: '藍色是正在跑的，虛線是已經結束的。順序依原始碼；切換發生時 main 已是 DEAD，這一點用 GDB 量過。',
+    items: {
+      h1: T(92, 18, 'main 執行緒的呼叫'), f1: C(54, 'main()', 'accent'), f2: C(126, 'bg_thread_main'), f3: C(198, 'z_thread_entry'),
+      ess: T(92, 242, 'K_ESSENTIAL：有', { size: 14 }), st: T(92, 264, '狀態：QUEUED', { size: 14 }),
+      h2: T(292, 18, 'CPU 上是誰'), cpu: { shape: 'box', x: 292, y: 54, w: 150, h: 40, label: 'main 執行緒', tone: 'accent' },
+      Q: { shape: 'box', x: 292, y: 146, w: 164, h: 58 }, h3: T(292, 190, 'ready queue'), qm: { shape: 'box', x: 292, y: 146, w: 146, h: 38, label: 'main 執行緒' },
+      none: T(292, 146, '空的'), idle: { shape: 'box', x: 292, y: 238, w: 164, h: 44, label: 'idle 執行緒', sub: '不排隊，墊底' },
+    },
+    edges: { r1: { from: 'f1', to: 'f2', label: 'return' }, r2: { from: 'f2', to: 'f3', label: 'return' } }, hidden: ['r1', 'r2', 'none'],
+    steps: [
+      { say: 'main() 印完 Hello World。這時 CPU 上是 main 執行緒，它也還掛在 ready queue 裡。', hot: ['f1'] },
+      { say: 'main() 返回，回到呼叫它的 bg_thread_main。main 執行緒還沒結束。', set: { f1: { tone: 'mute' }, f2: { tone: 'accent' } }, show: ['r1'], hot: ['r1', 'f2'] },
+      { say: 'bg_thread_main 先拿掉 K_ESSENTIAL。沒拿掉的話，這個執行緒一結束，核心就會 panic。', set: { ess: { label: 'K_ESSENTIAL：沒有' } }, hot: ['ess'] },
+      { say: 'bg_thread_main 也返回，回到最外層的 z_thread_entry。', set: { f2: { tone: 'mute' }, f3: { tone: 'accent' } }, show: ['r2'], hot: ['r2', 'f3'] },
+      { say: '它呼叫 k_thread_abort 結束自己：標成 DEAD，離開 ready queue。CPU 上暫時還是它。', set: { st: { label: '狀態：DEAD' } }, hide: ['qm'], show: ['none'], hot: ['st', 'none'] },
+      { say: 'next_up 在 ready queue 找不到人，就選 idle。切換之後，CPU 交給 idle。', set: { f3: { tone: 'mute' }, cpu: { label: 'idle 執行緒' } }, hot: ['cpu', 'idle'] },
+    ] };
+})();
+
+// 第 5 節：切進 main 的前後
+const STK = (() => {
+  const X = 72, W = 62;
+  const B = (c, n, y, label, tone = 'plain') => ({ shape: 'bar', x: X + c * W, y, w: n * W - 4, h: 30, label, tone });
+  const R = (y, label) => T(4, y, label, { anchor: 'start', size: 13 });
+  const H = (i, a, b) => ({ ['h' + i]: T(X + i * W + 29, 14, a, { size: 13 }), ['g' + i]: T(X + i * W + 29, 32, b, { size: 13 }) });
+  return { type: 'timeline', id: 'stk', title: '切進 main 之前和之後，是兩個世界', alt: '四條時間線：_current、程式用的堆疊、MSP 指的堆疊、一般中斷，在切進 main 時分成前後兩個世界',
+    width: 390, height: 216, legend: '時間由左往右，寬度不按比例。藍色是真正的執行緒在跑的時候。「main 堆疊」是 z_main_stack，「中斷堆疊」是 z_interrupt_stacks。',
+    items: {
+      ...H(0, '復位', '第 1 回'), ...H(1, '切 PSP', '第 1 回'), ...H(2, '改 MSP', '第 2 回'), ...H(3, '進 main', '第 4 回'), ...H(4, 'main 結束', '第 5 回'),
+      n1: R(66, '_current'), c0: B(0, 2, 66, '還沒有'), c2: B(2, 1, 66, 'dummy'), c3: B(3, 1, 66, 'main', 'accent'), c4: B(4, 1, 66, 'idle', 'accent'),
+      n2: R(108, '程式用的'), p0: B(0, 1, 108, 'main 的'), p1: B(1, 2, 108, '中斷堆疊（借用）'), p3: B(3, 1, 108, 'main 的', 'accent'), p4: B(4, 1, 108, 'idle 的', 'accent'),
+      n3: R(150, 'MSP 指著'), m0: B(0, 2, 150, 'main 堆疊'), m2: B(2, 3, 150, '中斷堆疊（只給中斷用）'),
+      n4: R(192, '一般中斷'), i0: B(0, 3, 192, '進不來', 'warn'), i3: B(3, 2, 192, '放行', 'ok'),
+    }, edges: {}, hot: [] };
+})();
+
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，<code>prepare_multithreading</code> 建立了 main 和 idle 兩個執行緒，' +
           '<code>arch_switch_to_main_thread</code> 把 PSP 設成 main 的堆疊、BASEPRI 歸 0 打開中斷，再跳進 <code>z_thread_entry(bg_thread_main)</code>。' +
@@ -51,6 +112,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
      '而且它們<b>在中斷堆疊上執行</b>；POST_KERNEL 給需要核心服務的裝置用，在核心 main 執行緒的 context 裡執行。' +
      '「在中斷堆疊上執行」正是第 1、2 回 GDB 看到的：PSP 指在 <code>z_interrupt_stacks</code> 裡。',
      { cite: [['zephyr/doc/kernel/drivers/index.rst', 'interrupt stack.', 453], ['zephyr/doc/kernel/drivers/index.rst', 'Init functions at this level run in context of the kernel main task.']] })
+  .p(`把所有等級排在同一條時間線上。看 ${r('when-sw', '切進 main')} 這條線的左右兩邊，最下面兩列有什麼不同：`)
+  .fig(WHEN)
+  .p(`所以選等級時，先問這個初始化要不要用核心服務。要用，就放在線的右邊，也就是 ${r('when-b4', 'POST_KERNEL')} 或 ${r('when-b5', 'APPLICATION')}。`)
   .conclude('bg_thread_main 先設定 z_sys_post_kernel、跑 post-init hooks（B1 為空），再跑 POST_KERNEL 等級；B1 在這一級只有 malloc_prepare。',
     { proof: '<code>z_sys_post_kernel</code> 在 <code>bg_thread_main</code> 開頭是 false，在 <code>main</code> 是 true；<code>zephyr.map</code> 的 POST_KERNEL 只有 <code>.z_init_POST_KERNEL_P_35_SUB_0_</code>' })
 
@@ -139,7 +203,7 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
   .p('終於到了使用者的程式。hello_world 的 <code>main</code> 只有一行：')
   .code({
     file: MAIN, fn: 'int main(void)',
-    focus: { pr: { has: 'printf("Hello World! %s\\n", CONFIG_BOARD_TARGET);' }, ret: { has: 'return 0;', refs: ['x-ret'] } },
+    focus: { pr: { has: 'printf("Hello World! %s\\n", CONFIG_BOARD_TARGET);' }, ret: { has: 'return 0;', refs: ['end-r1'] } },
   })
   .p('印完就 <code>return 0</code>。很多人以為 RTOS 的 main 不能返回，但在 Zephyr 裡可以。看 <code>bg_thread_main</code> 怎麼接：')
   .code({
@@ -148,29 +212,22 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     to: '#endif', toNear: 342,
     skip: [['extern int main(int argc', '(void)main(argc, argv);']],
     focus: {
-      call: { has: '(void)main();', refs: ['x-ret'] },
-      ess:  { has: 'z_thread_essential_clear(&z_main_thread);', refs: ['x-ess'] },
+      call: { has: '(void)main();', refs: ['end-f1', 'end-r1'] },
+      ess:  { has: 'z_thread_essential_clear(&z_main_thread);', refs: ['end-ess'] },
     },
   })
-  .p(`<code>main()</code> 的回傳值被 <code>(void)</code> 丟掉（<code>B1</code> 沒有開 <code>CONFIG_BOOTARGS</code>，走的是無參數的 <code>#else</code> 分支）。接著 ${r('x-ess', '<code>z_thread_essential_clear</code>')} 拿掉 main 執行緒的 <code>K_ESSENTIAL</code>，註解說：main() 已經沒有工作了。` +
+  .p(`<code>main()</code> 的回傳值被 <code>(void)</code> 丟掉（<code>B1</code> 沒有開 <code>CONFIG_BOOTARGS</code>，走的是無參數的 <code>#else</code> 分支）。接著 ${r('end-ess', '<code>z_thread_essential_clear</code>')} 拿掉 main 執行緒的 <code>K_ESSENTIAL</code>，註解說：main() 已經沒有工作了。` +
      '然後 <code>bg_thread_main</code> 返回，回到第 4 回的 <code>z_thread_entry</code>，它呼叫 <code>k_thread_abort</code> 結束自己。')
   .p('main 執行緒被 abort 之後，ready queue 是空的。排程器的 <code>next_up</code> 選不到人，就回傳 idle。從此 CPU 在 idle 的迴圈裡等中斷。',
      { cite: [SCH, 'return (thread != NULL) ? thread : _current_cpu->idle_thread;'] })
-  .fig({
-    type: 'table', id: 'end', title: '停在 idle() 第一行時，GDB 讀到的狀態',
-    cols: ['項目', '值', '意思'],
-    rows: [
-      { id: 'x-ret', cells: ['<code>z_main_thread.base.thread_state</code>', '0x08', '<code>_THREAD_DEAD</code>：main 執行緒已結束'], cls: 'bad' },
-      { id: 'x-ess', cells: ['<code>z_main_thread.base.user_options</code>', '0x0', '<code>K_ESSENTIAL</code>（BIT(0)）已清掉；在 <code>main</code> 裡讀是 0x1'] },
-      { id: 'x-cur', cells: ['<code>_kernel.cpus[0].current</code>', '<code>&amp;z_idle_threads[0]</code>', 'CPU 上是 idle'], cls: 'ok' },
-      { id: 'x-psp', cells: ['PSP', '0x20000c40', '在 <code>z_idle_stacks</code> 裡：idle 從它預先做好的 frame 開始跑'], cls: 'ok' },
-    ],
-    caption: 'idle 是經由 PendSV 第一次被切進來的（下方 GDB 實測），PSP 落在 z_idle_stacks 裡。main 則從沒用到 arch_new_thread 為它做的 frame。',
-  })
+  .p('從 <code>main()</code> 的 <code>return</code> 開始播放。左邊看函式一層一層返回，右邊看 CPU 什麼時候換人：')
+  .fig(END)
+  .p('<code>return</code> 本身不會換人，換人的是最後那次 abort。idle 是經由 PendSV 第一次被切進來的（下方 GDB 實測），用的是它預先做好的 frame。main 則從沒用到 <code>arch_new_thread</code> 為它做的 frame。')
   .aside('序列埠的完整輸出（<code>west build -d build -t run</code>）：' +
      '<br><code>*** Booting Zephyr OS build v4.5.0-5778-gf6d6c71e94a3 ***</code>' +
      '<br><code>Hello World! qemu_cortex_m3/ti_lm3s6965</code>', { kind: 'note', title: 'QEMU 實測' })
-  .aside('在 <code>main</code> 設斷點，停下後再設 <code>b z_arm_pendsv</code> 繼續執行：第一次停在 <code>z_arm_pendsv</code> 時，' +
+  .aside('停在 <code>idle()</code> 第一行：<code>z_main_thread.base.thread_state</code> → <code>0x08</code>（<code>_THREAD_DEAD</code>）；<code>z_main_thread.base.user_options</code> → <code>0x0</code>（<code>K_ESSENTIAL</code> 已清掉；在 <code>main</code> 裡讀是 <code>0x1</code>）；<code>_kernel.cpus[0].current</code> → <code>&amp;z_idle_threads[0]</code>；PSP → <code>0x20000c40</code>，在 <code>z_idle_stacks</code> 裡。' +
+     '<br>在 <code>main</code> 設斷點，停下後再設 <code>b z_arm_pendsv</code> 繼續執行：第一次停在 <code>z_arm_pendsv</code> 時，' +
      '<code>_kernel.cpus[0].current</code> 還是 <code>0x200000d0</code>（main），而 <code>z_main_thread.base.thread_state</code> 已經是 <code>0x8</code>（DEAD）。' +
      '也就是說，<b>PendSV 第一次觸發，就是 main 結束後切到 idle 的那一次</b>。PendSV 內部怎麼恢復暫存器，是 Ch4 的主題。', { kind: 'note', title: 'GDB 實測' })
   .conclude('main() 返回後，bg_thread_main 拿掉 main 執行緒的 K_ESSENTIAL 並返回，z_thread_entry 把它 abort；ready queue 變空，next_up 選中 idle，CPU 交給 idle 執行緒。',
@@ -211,18 +268,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
   .p(`整條路可以分成兩個世界。${r('n-rs', '上面兩列')}加上 ${r('n-sw', '<code>switch_to_main_thread</code>')}，還沒有任何真正的執行緒在跑：一般中斷進不來，C 程式借用中斷堆疊在 PSP 上跑，<code>_current</code> 先是 NULL、後來是 dummy。` +
      `它最後用 <code>bx</code> 跳進 <code>z_thread_entry</code>，之後的 ${r('n-bg', '<code>bg_thread_main</code>')} 和 ${r('n-mn', '<code>main()</code>')} 都在 main 執行緒裡：中斷打開，堆疊各歸其位。` +
      `最後的 ${r('n-id', 'idle')} 是另一個執行緒，main 執行緒結束後才接手。`)
-  .fig({
-    type: 'table', id: 'stk', title: '兩塊堆疊在開機過程中換了幾次主人',
-    cols: ['時間點', 'z_main_stack', 'z_interrupt_stacks', '回'],
-    rows: [
-      { id: 's1', cells: ['復位', 'MSP：開機最初的堆疊', '未使用', '1'] },
-      { id: 's2', cells: ['切 PSP 之後', 'MSP 還指著，但沒人用', 'PSP：C 程式借用', '1'], cls: 'info' },
-      { id: 's3', cells: ['arch_kernel_init 之後', '空出來', 'PSP 在用 + MSP 登記在頂端', '2'], cls: 'info' },
-      { id: 's4', cells: ['z_thread_entry 之後', 'PSP：main 執行緒的堆疊', 'MSP：只給中斷用', '4'], cls: 'ok' },
-      { id: 's5', cells: ['main 返回之後', '執行緒已結束；它上方的 RAM 是 malloc heap', 'MSP：只給中斷用', '5'], cls: 'dim' },
-    ],
-    caption: '兩塊記憶體在開機過程中交換了角色：z_main_stack 從 MSP 變成 PSP，z_interrupt_stacks 從 PSP 變成 MSP。',
-  })
+  .p('用同一條時間線看四樣東西。先找「進 main」那一欄，再往左右比：')
+  .fig(STK)
+  .p('<code>z_main_stack</code> 先給 MSP 用，後來給 main 執行緒用；<code>z_interrupt_stacks</code> 先借給開機程式，後來只給中斷用。兩塊堆疊在開機過程中交換了角色。')
   .p('最後回頭看本章要回答的問題：「從 Reset Vector 到 <code>main()</code> 依序執行了哪些步驟？」在 <code>B1</code> 上，答案是上面那張圖到 <code>main()</code> 為止的 9 個方框。' +
      '你加一個驅動或一個 <code>SYS_INIT</code>，<b>改變的是第 3 回那個陣列多了一格</b>；呼叫它的 <code>z_sys_init_run_level</code> 和前後的核心路徑都不用改。')
   .conclude('B1 的開機路徑是：向量表 → z_arm_reset → z_prep_c → z_cstart（EARLY、arch_kernel_init、PRE_KERNEL_1/2）→ 建立 main 與 idle → 直接切進 main 執行緒 → POST_KERNEL、APPLICATION → main()，main 返回後由 idle 接手。',

@@ -4,6 +4,39 @@ const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-isr/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 
+// 補圖用：T 是文字，B 是方框（x、y 是中心）；L 靠左，SM 是小字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const L = { anchor: 'start' }, SM = { size: 14 };
+const bar = (x, y, w, label, tone) => ({ shape: 'bar', x, y, w, h: 30, label, tone });
+const COST = { type: 'timeline', id: 'cost', title: 'direct ISR 省掉的是前面的查表，後面的檢查可以選',
+  alt: 'isr4 要經過進入、查表、本體、檢查、返回。isr2 沒有查表，但回傳 1 所以有檢查。isr1 沒有查表也沒有檢查', width: 390, height: 250,
+  legend: '橫軸是時間，長度是示意，沒有量時間；順序依原始碼和 objdump。灰色由硬體做，橘色是多做的步驟。GCC 補的 SP 對齊省略。',
+  items: {
+    n4: T(6, 34, 'isr4：一般 ISR', { ...L, ...SM }), a1: bar(6, 62, 58, '進入', 'plain'), a2: bar(66, 62, 86, '算號碼、查表', 'warn'), a3: bar(154, 62, 92, 'ISR 本體', 'accent'), a4: bar(248, 62, 74, '檢查換人', 'warn'), a5: bar(324, 62, 58, '返回', 'plain'),
+    n2: T(6, 112, 'isr2：direct，回傳 1', { ...L, ...SM }), b1: bar(6, 140, 58, '進入', 'plain'), b3: bar(66, 140, 92, 'ISR 本體', 'accent'), b4: bar(160, 140, 74, '檢查換人', 'warn'), b5: bar(236, 140, 58, '返回', 'plain'),
+    n1: T(6, 190, 'isr1：direct，回傳 0', { ...L, ...SM }), c1: bar(6, 218, 58, '進入', 'plain'), c3: bar(66, 218, 92, 'ISR 本體', 'accent'), c5: bar(160, 218, 58, '返回', 'plain'),
+  }, edges: {}, hot: ['a2', 'a4', 'b4'] };
+const BLOCK = { type: 'anim', id: 'block', title: 'ISR 去等待，睡著的會是被打斷的那個執行緒',
+  alt: '執行緒 A 被中斷打斷，_current 仍指向 A。假想 ISR 去等 semaphore，被放進等待隊伍的是 A，不是 ISR。所以 Zephyr 在 ISR 裡直接 k_panic', width: 390, height: 300,
+  legend: '第 3、4 步是假想：如果沒有這道檢查。B8 開了 CONFIG_ASSERT，會更早停在 k_sem_take 開頭的檢查。程式碼是節錄，中間省略了上鎖。',
+  code: { cite: 'zephyr/kernel/sched.c', lines: ['if (arch_is_in_isr()) {', '    __ASSERT(false, "blocking pend from ISR context");', '    k_panic();', '}', 'pend_locked(_current, wait_q, timeout);'] },
+  items: {
+    q: B(300, 226, 176, 78, ''), qT: T(300, 282, 'semaphore 的等待隊伍', SM),
+    isr: B(90, 62, 160, 54, 'ISR', { sub: 'CPU 正在跑', tone: 'accent' }),
+    A: B(90, 160, 160, 54, '執行緒 A', { sub: 'CPU 正在跑', tone: 'accent' }),
+    cur: B(300, 62, 140, 44, '_current'),
+  },
+  edges: { c: { from: 'cur', to: 'A' } },
+  hidden: ['isr'],
+  steps: [
+    { say: '執行緒 A 正在跑，_current 指著它。右下的隊伍是空的。', hot: ['A'] },
+    { say: '中斷來了，ISR 借用 A 的時間跑。ISR 不是執行緒，所以 _current 還是 A。', show: ['isr'], set: { A: { tone: 'warn', sub: '被打斷' } }, hot: ['isr', 'cur'] },
+    { say: '假想 ISR 現在去等 semaphore。kernel 把 _current 放進隊伍，結果排進去的是 A。', line: 4, set: { A: { x: 300, y: 226, sub: '睡著了' } }, hot: ['A'] },
+    { say: 'A 根本沒有要等，卻睡著了。要等的是 ISR，但它不是執行緒，排不進隊伍。', set: { A: { tone: 'red' } }, hot: ['A'] },
+    { say: '所以 Zephyr 先看現在是不是在 ISR 裡。是的話就 k_panic，A 還沒被動到。', line: 2, set: { A: { x: 90, y: 160, tone: 'warn', sub: '被打斷' }, isr: { tone: 'red', sub: 'k_panic：停在這裡' } }, hot: ['isr'] },
+  ] };
+
 const TEST = 'zephyr/tests/arch/common/gen_isr_table/src/main.c';
 const AIRQ = 'zephyr/include/zephyr/arch/arm/irq.h';
 const SWT = 'zephyr/include/zephyr/sw_isr_table.h';
@@ -120,6 +153,9 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     ],
     caption: 'isr2_body 回傳 1，結束前多走一趟 z_arm_int_exit；但因 cache 仍等於 current，檢查後同樣不發動 PendSV。',
   })
+  .p('把 <code>isr4</code>、<code>isr2</code>、<code>isr1</code> 從進入到返回排在一起，看哪些橘色的步驟不見了：')
+  .fig(COST)
+  .p('direct ISR 一定省下前面的查表。後面的檢查省不省，由它自己的回傳值決定。')
   .conclude('footer 只在 _body 回傳非 0 時呼叫 z_arm_int_exit；isr2 回傳 1，在 IPSR 57 時進入 z_arm_int_exit，但 cache = current，所以不設 PendSV。',
     { proof: '先停在 <code>isr2</code>，再設 <code>z_arm_exc_exit</code> 斷點，下一次停下時仍在 <code>isr2</code> 裡：IPSR <code>0x39</code>、<code>cache</code> = <code>current</code> = <code>0x20000250</code>、<code>ICSR</code> = <code>0x0400f839</code>；objdump：<code>isr1</code> 裡沒有 <code>bl z_arm_exc_exit</code>' })
 
@@ -148,6 +184,8 @@ P.chapter({ series: __dirname + '/series.json', n: 5 })
     skip: [['/* A blocking pend from ISR context is a programming error with no', '*/'], ['/* We do a "lock swap"', '*/']],
     focus: { pn: { has: 'k_panic();', refs: ['d-pend'] } },
   })
+  .p('下圖假想沒有這道檢查，看最後睡著的是誰：')
+  .fig(BLOCK)
   .p(`${r('d-pend', '<code>k_panic()</code>')} 直接讓系統進入致命錯誤，因為這種錯誤沒有安全的退路。第三個地方相反，它不是擋錯，而是讓 ISR 裡合法的 API 不要當場換人：`)
   .code({ file: SCHED, fn: 'static inline bool resched(uint32_t key)',
     focus: { rs: { has: 'return arch_irq_unlocked(key) && !arch_is_in_isr();' } } })

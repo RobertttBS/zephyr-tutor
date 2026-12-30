@@ -150,7 +150,7 @@
             { "text": "PSP 移動，寫進 `z_main_stack`", "misconception": "以為換了指標，堆疊還是同一塊", "why": "會移動的是 PSP 沒錯。但 PSP 寫入的是另一塊堆疊的頂端，不是原本那一塊。" },
             { "text": "PSP 移動，寫進 `z_interrupt_stacks`", "correct": true, "why": "切換後 C 程式用的是 PSP，而 PSP 指在 `z_interrupt_stacks`。開機程式先借用這塊中斷堆疊。" }
           ],
-          "evidence": ["CONTROL=2：程式改用 PSP，在 z_interrupt_stacks 上跑。MSP 暫時沒人用"]
+          "evidence": ["從這一刻起，一般程式的 sp 就是 PSP", "最後開機程式借用中斷堆疊來跑 C，而 MSP 留在 z_main_stack 上，等著被改寫"]
         },
         {
           "id": "s4-c2",
@@ -161,7 +161,7 @@
             { "text": "用 MSP，在 `z_interrupt_stacks` 上跑", "misconception": "以為寫 PSP 時，MSP 也會一起改", "why": "用 MSP 這一半對了。但 MSP 和 PSP 是兩個暫存器，寫 PSP 不會動到 MSP。" },
             { "text": "用 PSP，在 `z_main_stack` 上跑", "misconception": "以為 PSP 會接著用 MSP 原本那塊堆疊", "why": "PSP 寫入的是 `z_interrupt_stacks` 頂端。而且 SPSEL 還是 0，C 程式不會用它。" }
           ],
-          "evidence": ["這由 CONTROL 暫存器的 SPSEL 位元決定", "CONTROL=0：程式用 MSP，在 z_main_stack 上跑"]
+          "evidence": ["這由 CONTROL 暫存器的 SPSEL 位元決定", "PSP 先指好，不會影響正在跑的程式；真正換堆疊的是寫 CONTROL"]
         }
       ],
       "reteach": "想像公司有一台救護車，出事時規定只能開它。你現在正開著救護車辦事，它就沒辦法調去新的車庫。所以你先換開自己的車，救護車空下來，才能調走。你的車暫時停在急救用的車庫，因為現在還不會有人出任務。救護車是 MSP，你的車是 PSP，車庫是堆疊。比喻到這裡為止：指標只是一個位址，換指標不會把舊堆疊的內容搬過去。",

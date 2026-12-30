@@ -100,7 +100,7 @@
       "goal": "讓核心只比較一個小整數，就知道兩個執行緒誰比較重要、誰可以被搶。",
       "done": "B7 的優先級範圍是 -16 到 15，數字越小越重要；負數是 cooperative、0 以上是 preemptible；main 是 0、thread_a 和 thread_b 是 7、idle 是 15；prio 和 sched_locked 合成 16 位元的 preempt，小於 0x80 就能被搶。",
       "status": "written",
-      "minutes": 11,
+      "minutes": 12,
       "conclusions": [
         "每個執行緒的 base.prio 是一個 -16 到 15 的整數，數字越小越重要；B7 的四個執行緒分別是 0、7、7、15。",
         "優先級的正負號決定種類：負數是 cooperative，不會被搶；0 以上是 preemptible；B7 的三個應用執行緒都是 preemptible。",
@@ -119,7 +119,7 @@
       "goal": "每次有執行緒變成能跑時，核心馬上決定下一個要跑的是誰，並寫進 ready_q.cache。",
       "done": "update_cache 用 next_up 挑人、用 should_preempt 決定能不能換；main 啟動 thread_a 之後 cache 仍是 main；cooperative 執行緒和 sched_lock 會讓 cache 留在目前執行緒；Meta-IRQ 是唯一例外，B7 沒有開。",
       "status": "written",
-      "minutes": 16,
+      "minutes": 17,
       "conclusions": [
         "k_thread_start 清掉 thread_a 的 SLEEPING、把它放進 ready queue，並呼叫 update_cache(0) 重新決定下一個執行緒。",
         "next_up 從 ready queue 取最好的執行緒，佇列空時改用 idle；main 在跑時也留在佇列裡，所以 thread_a 加入後 next_up 仍回傳 main。",
@@ -139,7 +139,7 @@
       "goal": "知道 ready queue 有哪三種做法、各自的代價，以及 B7 編進的是哪一種。",
       "done": "SIMPLE 是排好序的雙向串列（加入 O(N)）、SCALABLE 是紅黑樹（O(log N)）、MULTIQ 是每個優先級一條串列加 bitmask（O(1)）；priority_q.h 用巨集把 _priq_run_* 接到其中一組；Kconfig 預設 SIMPLE，但 qemu_cortex_m3 的 defconfig 選了 MULTIQ；struct _priq_mq 是 264 B。",
       "status": "written",
-      "minutes": 11,
+      "minutes": 12,
       "conclusions": [
         "排程器只呼叫 _priq_run_add、remove、yield、best 這組名字，priority_q.h 依 Kconfig 把它們接到三組實作之一；B7 接到 z_priq_mq_*。",
         "SIMPLE 把執行緒依優先級插進一條雙向串列，放進去是 O(N)，取最好的只看第一個；B7 的 ready queue 不用它，但等待佇列用它。",
@@ -159,7 +159,7 @@
       "goal": "讓每個能跑的執行緒，都排在它那個優先級的串列尾端，而且 bitmask 對應的位元是 1。",
       "done": "get_prio_info 把優先級減去 -16 得到格號；main 在 queues[16]、thread_b 和 thread_a 在 queues[23]，bitmask 是 0x810000；main 結束時 queues[16] 變空，位元 16 被清掉，bitmask 變成 0x800000。",
       "status": "written",
-      "minutes": 10,
+      "minutes": 11,
       "conclusions": [
         "z_priq_mq_init 讓 32 條串列都指回自己、bitmask 為 0、cached_queue_index 為 31。",
         "get_prio_info 把優先級加 16 得到格號，除以 32 和取餘數得到字和位元；main 是第 16 格，thread_a、thread_b 是第 23 格。",
@@ -178,7 +178,7 @@
       "goal": "不管有幾個執行緒，next_up 都用固定步數找出下一個。",
       "done": "z_priq_mq_best_queue_index 用 __builtin_ctz 找 bitmask 最低的 1，編譯成 rbit + clz；結果存在 cached_queue_index，main 在時是 16、main 結束後是 23、全部睡著時是 31；z_priq_mq_best 只取那一格的串列頭，取不到就由 next_up 換成 idle。",
       "status": "written",
-      "minutes": 10,
+      "minutes": 11,
       "conclusions": [
         "z_priq_mq_best_queue_index 回傳 bitmask 最低的 1 所在的位元，就是最重要的格號；全 0 時回傳 31。B7 看到的三個值是 16、23、31。",
         "u32_count_trailing_zeros 用 __builtin_ctz，在 Cortex-M3 編譯成 rbit + clz 兩條指令；main 結束時它把 0x800000 算成 23，寫進 cached_queue_index。",
@@ -197,7 +197,7 @@
       "goal": "同一個優先級有好幾個人時，每個人跑滿一段時間就讓給下一個。",
       "done": "B7 的時間片是 2 ticks（20 ms）；SysTick 中斷到期時 z_time_slice 呼叫 z_priq_mq_yield，把 thread_b 從 queues[23] 頭移到尾，thread_a 接著跑；只有自己一個人時不換；整條路徑從優先級數字到選人都已串起。",
       "status": "written",
-      "minutes": 13,
+      "minutes": 15,
       "conclusions": [
         "B7 的時間片是 2 個 tick（20 ms），只對優先級不高於 0 的執行緒生效。",
         "z_time_slice_size 對 idle、不能跑的和 cooperative 回傳 0，對優先級 ≥ 0 的可搶佔執行緒回傳 2；換人時 slice_reset 替新人從頭計時。",

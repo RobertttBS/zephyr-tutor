@@ -4,6 +4,45 @@ const P = S.project({ root: require('os').homedir() + '/zephyrproject',
                       config: require('os').homedir() + '/zephyrproject/build-isr/zephyr/.config' });
 const r = (id, h) => `<span data-ref="${id}">${h}</span>`;
 
+// 補圖用：T 是文字，B 是方框（x、y 是中心）；L 靠左，SM 是小字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, ...o });
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+const L = { anchor: 'start' }, SM = { size: 14 };
+const row = (y) => ({ y });
+const SAME = { type: 'tree', id: 'same', title: '只換表的內容，每樣東西的位址都不動',
+  alt: '兩個 ELF 的位址排在一起。向量表、isr4、isr1、_isr_wrapper、ISR 表的位址完全相同，只有兩張表的內容不同', width: 390, height: 334,
+  legend: '位址是 B8 的 nm 讀值；中間省略很多函式，高度不按比例。藍色是內容換過的格子。',
+  items: {
+    t0: T(166, 18, 'zephyr_pre0.elf', SM), t1: T(312, 18, 'zephyr.elf', SM),
+    a1: T(4, 64, '0x40', { ...L, ...SM }), a2: T(4, 124, '0x124', { ...L, ...SM }), a3: T(4, 172, '0x218', { ...L, ...SM }), a4: T(4, 220, '0x10dc', { ...L, ...SM }), a5: T(4, 286, '0x2000003c', { ...L, ...SM }),
+    vt0: B(166, 64, 134, 60, '向量表', { sub: '全是 wrapper', tone: 'mute' }), vt1: B(312, 64, 134, 60, '向量表', { sub: '41、42 換成 ISR', tone: 'accent' }),
+    i40: B(166, 124, 134, 36, 'isr4'), i41: B(312, 124, 134, 36, 'isr4'),
+    i10: B(166, 172, 134, 36, 'isr1'), i11: B(312, 172, 134, 36, 'isr1'),
+    w0: B(166, 220, 134, 36, '_isr_wrapper'), w1: B(312, 220, 134, 36, '_isr_wrapper'),
+    sw0: B(166, 286, 134, 60, 'ISR 表', { sub: '全是 spurious', tone: 'mute' }), sw1: B(312, 286, 134, 60, 'ISR 表', { sub: '39、40 換成 ISR', tone: 'accent' }),
+  }, edges: {}, hot: ['vt1', 'sw1'] };
+const rec = (y, irq, fl, isr, o) => B(195, y, 118, 50, `${irq} 號`, { sub: `flags ${fl} · ${isr}`, ...o });
+const ARR = { type: 'anim', id: 'arr', title: 'flags 決定放哪張表，號碼決定放第幾格',
+  alt: '四筆紀錄。39、40 號的 flags 是 0，放進右邊 swt 的第 39、40 格。41、42 號的 flags 是 1，放進左邊 vt 的第 41、42 格', width: 390, height: 316,
+  legend: 'vt、swt 是腳本裡的兩個 Python 陣列，各 43 格，只畫 4 格。B8 的 4 筆紀錄剛好照號碼排；順序不同，結果也一樣。中間的檢查都省略。',
+  code: { cite: 'zephyr/scripts/build/gen_isr_tables_parser_carrays.py',
+    lines: ['for irq, flags, func, param in intlist["interrupts"]:', '    if self.__config.test_isr_direct(flags):', '        vt[irq - offset] = func', '    else:', '        swt[table_index].append((param, func))'] },
+  items: {
+    vT: T(54, 18, 'vt'), vS: T(54, 38, '→ 向量表', SM), rT: T(195, 18, '.intList'), rS: T(195, 38, '4 筆紀錄', SM), sT: T(336, 18, 'swt'), sS: T(336, 38, '→ ISR 表', SM),
+    v39: B(54, 86, 92, 50, '空', { sub: '第 39 格', tone: 'mute' }), v40: B(54, 148, 92, 50, '空', { sub: '第 40 格', tone: 'mute' }), v41: B(54, 210, 92, 50, '空', { sub: '第 41 格', tone: 'mute' }), v42: B(54, 272, 92, 50, '空', { sub: '第 42 格', tone: 'mute' }),
+    r39: rec(86, 39, 0, 'isr4'), r40: rec(148, 40, 0, 'isr3'), r41: rec(210, 41, 1, 'isr2'), r42: rec(272, 42, 1, 'isr1'),
+    s39: B(336, 86, 92, 50, '空', { sub: '第 39 格', tone: 'mute' }), s40: B(336, 148, 92, 50, '空', { sub: '第 40 格', tone: 'mute' }), s41: B(336, 210, 92, 50, '空', { sub: '第 41 格', tone: 'mute' }), s42: B(336, 272, 92, 50, '空', { sub: '第 42 格', tone: 'mute' }),
+  },
+  edges: { e39: { from: 'r39', to: 's39' }, e40: { from: 'r40', to: 's40' }, e41: { from: 'r41', to: 'v41' }, e42: { from: 'r42', to: 'v42' } },
+  hidden: ['e39', 'e40', 'e41', 'e42'],
+  steps: [
+    { say: '中間是上回留下的 4 筆紀錄。左右兩個陣列一開始都是空的。', line: 0, hot: ['r39', 'r40', 'r41', 'r42'] },
+    { say: '第 1 筆是 39 號，flags 是 0，是一般 ISR：往右，放進 swt 第 39 格，連參數一起存。', line: 4, show: ['e39'], set: { s39: { label: 'isr4', tone: 'ok' } }, hot: ['r39', 's39'] },
+    { say: '第 2 筆是 40 號，flags 也是 0：往右，放進第 40 格。', line: 4, show: ['e40'], set: { s40: { label: 'isr3', tone: 'ok' } }, hot: ['r40', 's40'] },
+    { say: '第 3 筆是 41 號，flags 是 1，代表 direct：往左，放進 vt 第 41 格，只存函式位址。', line: 2, show: ['e41'], set: { v41: { label: 'isr2', tone: 'accent' } }, hot: ['r41', 'v41'] },
+    { say: '第 4 筆 42 號一樣往左。4 筆都有位置了，其他格還是空的，下一節補。', line: 2, show: ['e42'], set: { v42: { label: 'isr1', tone: 'accent' } }, hot: ['r42', 'v42'] },
+  ] };
+
 const CM = 'zephyr/CMakeLists.txt';
 const ACM = 'zephyr/arch/common/CMakeLists.txt';
 const ISRT = 'zephyr/arch/common/isr_tables.c';
@@ -70,33 +109,24 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
       '所以第一次連結也必須有兩張表，而且大小、所在 section 都和真正的一樣，只是內容先隨便填。' })
   .code({
     file: ISRT, fn: 'const uintptr_t __irq_vector_table _irq_vector_table[IRQ_TABLE_SIZE] = {', end: '};',
-    focus: { vt: { has: '[0 ...(IRQ_TABLE_SIZE - 1)] = (uintptr_t)&IRQ_VECTOR_TABLE_DEFAULT_ISR,', refs: ['p-vt'] } },
+    focus: { vt: { has: '[0 ...(IRQ_TABLE_SIZE - 1)] = (uintptr_t)&IRQ_VECTOR_TABLE_DEFAULT_ISR,', refs: ['same-vt0'] } },
     title: 'zephyr/arch/common/isr_tables.c（佔位用的向量表）',
   })
   .code({
     file: ISRT, fn: 'struct _isr_table_entry __sw_isr_table _sw_isr_table[IRQ_TABLE_SIZE] = {', end: '};',
-    focus: { sw: { has: '[0 ...(IRQ_TABLE_SIZE - 1)] = {(const void *)0x42, &z_irq_spurious},', refs: ['p-sw'] } },
+    focus: { sw: { has: '[0 ...(IRQ_TABLE_SIZE - 1)] = {(const void *)0x42, &z_irq_spurious},', refs: ['same-sw0'] } },
     title: 'zephyr/arch/common/isr_tables.c（佔位用的 software ISR 表）',
   })
-  .p(`<code>[0 ... N]</code> 是 GCC 的「範圍初始化」語法：把第 0 到 N 格都填成同一個值。${r('p-vt', '向量表')}全部填 <code>_isr_wrapper</code>，${r('p-sw', 'software ISR 表')}全部填 {<code>0x42</code>, <code>z_irq_spurious</code>}。` +
+  .p(`<code>[0 ... N]</code> 是 GCC 的「範圍初始化」語法：把第 0 到 N 格都填成同一個值。${r('same-vt0', '向量表')}全部填 <code>_isr_wrapper</code>，${r('same-sw0', 'software ISR 表')}全部填 {<code>0x42</code>, <code>z_irq_spurious</code>}。` +
      '大小都是 <code>IRQ_TABLE_SIZE</code>（43），section 屬性也和產生出來的版本相同。檔案開頭的註解說，填 <code>z_irq_spurious</code> 是為了讓它在第一次連結就不會被當成沒用的函式丟掉，兩次連結的符號才會一樣。',
      { cite: [ISRT, 'z_irq_spurious is used as a placeholder value to ensure that it is not'] })
   .p('這個檔案被編成一個普通的靜態函式庫 <code>libisr_tables.a</code>。兩個檔案定義同一個全域變數通常會連結失敗，這裡不會，因為 linker 對兩種輸入的規則不同：' +
      '直接給的 <code>.o</code> 檔一定全部收進來；<code>.a</code> 裡的 <code>.o</code> 只有在「還有符號沒人定義」時才去拿。' +
-     '第一次連結沒有產生的 C 檔，兩張表沒人定義，linker 就從 <code>libisr_tables.a</code> 拿佔位版本；最後一次連結先放進產生的 <code>isr_tables.c.obj</code>，兩張表已經有定義，linker 就不再打開函式庫的佔位版本（下表的 <code>.map</code> 來源可以證實）。',
+     '第一次連結沒有產生的 C 檔，兩張表沒人定義，linker 就從 <code>libisr_tables.a</code> 拿佔位版本；最後一次連結先放進產生的 <code>isr_tables.c.obj</code>，兩張表已經有定義，linker 就不再打開函式庫的佔位版本。<code>.map</code>（linker 列出每個符號來自哪個檔案的紀錄）可以證實：第一次來自 <code>libisr_tables.a(isr_tables.c.obj)</code>，最後一次來自 <code>zephyr_final.dir/isr_tables.c.obj</code>。',
      { cite: [ACM, '# isr_tables is a normal CMake library and not a zephyr_library because it'] })
-  .fig({
-    type: 'table', id: 'same', title: '兩次連結的位址（B8，nm 與 .map）',
-    cols: ['符號', 'zephyr_pre0.elf', 'zephyr.elf', '來源物件'],
-    rows: [
-      { id: 'p-vt', cells: ['<code>_irq_vector_table</code>', '<code>0x40</code>（0xac B）', '<code>0x40</code>（0xac B）', 'pre0：<code>libisr_tables.a(isr_tables.c.obj)</code>；final：<code>zephyr_final.dir/isr_tables.c.obj</code>'], cls: 'hot' },
-      { id: 'p-sw', cells: ['<code>_sw_isr_table</code>', '<code>0x2000003c</code>（0x158 B）', '<code>0x2000003c</code>（0x158 B）', '同上'], cls: 'hot' },
-      { cells: ['<code>isr4</code>', '<code>0x124</code>', '<code>0x124</code>', '<code>main.c</code>'] },
-      { cells: ['<code>isr1</code>', '<code>0x218</code>', '<code>0x218</code>', '<code>main.c</code>'] },
-      { cells: ['<code>_isr_wrapper</code>', '<code>0x10dc</code>', '<code>0x10dc</code>', '<code>isr_wrapper.c</code>'] },
-    ],
-    caption: '佔位表與正式表的陣列長度、型別與所在 section 完全相同，因此換表重連後所有函式與表格的位址一字不差。',
-  })
+  .p('下圖把兩次連結的結果左右對照。看左邊的位址欄，再看哪些格子的內容變了：')
+  .fig(SAME)
+  .p('兩張表的長度、型別和所在 section 都沒變，只換了內容，所以後面的東西一個都沒有挪動。腳本讀到的 <code>isr4</code> 位址，在最後的 <code>zephyr.elf</code> 裡仍然正確。')
   .conclude('arch/common/isr_tables.c 提供同樣大小的佔位表，只在第一次連結被用到；換成產生的表後，B8 兩張表和所有 ISR 的位址都沒有變。',
     { proof: '<code>nm zephyr_pre0.elf</code> 與 <code>nm zephyr.elf</code>：<code>_irq_vector_table</code> 0x40、<code>_sw_isr_table</code> 0x2000003c、<code>isr4</code> 0x124、<code>isr1</code> 0x218 完全相同；<code>.map</code> 的來源分別是 <code>libisr_tables.a</code> 和 <code>zephyr_final.dir/isr_tables.c.obj</code>' })
 
@@ -112,28 +142,19 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
            ['if not swt:', '                    )'], ['if not 0 <= table_index < len(swt):', '                    )'],
            ['lst = swt[table_index]', '                        )']],
     focus: {
-      dir: { has: 'if self.__config.test_isr_direct(flags):', refs: ['a-41', 'a-42'] },
-      par: { has: 'if param != 0:', refs: ['a-41'] },
-      vt:  { has: 'vt[irq - offset] = func', refs: ['a-41', 'a-42'] },
-      idx: { has: 'table_index = self.__config.get_swt_table_index(offset, irq)', refs: ['a-39'] },
-      dup: { has: '+ "\\nHas IRQ_CONNECT or IRQ_DIRECT_CONNECT accidentally been invoked "', refs: ['a-39'] },
-      app: { has: 'swt[table_index].append((param, func))', refs: ['a-39', 'a-40'] },
+      dir: { has: 'if self.__config.test_isr_direct(flags):', refs: ['arr-r41', 'arr-r42'] },
+      par: { has: 'if param != 0:', refs: ['arr-r41'] },
+      vt:  { has: 'vt[irq - offset] = func', refs: ['arr-r41', 'arr-r42'] },
+      idx: { has: 'table_index = self.__config.get_swt_table_index(offset, irq)', refs: ['arr-r39'] },
+      dup: { has: '+ "\\nHas IRQ_CONNECT or IRQ_DIRECT_CONNECT accidentally been invoked "', refs: ['arr-r39'] },
+      app: { has: 'swt[table_index].append((param, func))', refs: ['arr-r39', 'arr-r40'] },
     },
   })
-  .p(`${r('a-41', '<code>flags</code> 有 direct 位元')}的紀錄，函式位址直接放進向量表陣列 <code>vt</code> 的第 irq 格；direct ISR 不能有參數，有的話報錯。` +
-     `其他紀錄算出 ${r('a-39', '<code>table_index</code>')}（<code>B8</code> 沒有多層中斷，就是 irq − offset = irq），把 (param, func) 加進 <code>swt</code> 那一格的串列。<code>B8</code> 沒開共享中斷（<code>CONFIG_SHARED_INTERRUPTS</code>），所以那一格已經有人時報錯，訊息直接問你是不是對同一號呼叫了兩次 <code>IRQ_CONNECT</code>。direct 那一支沒有這個檢查：兩筆 direct 紀錄同一號時，後面的會直接蓋掉前面的，不報錯。`)
-  .fig({
-    type: 'table', id: 'arr', title: 'B8 的 4 筆紀錄被放到哪裡',
-    cols: ['.intList 紀錄 (irq, flags, func, param)', '放進', '那一格變成'],
-    rows: [
-      { id: 'a-39', cells: ['(39, 0, <code>0x125</code>, <code>0xca55e77e</code>)', '<code>swt[39]</code>', '[(<code>0xca55e77e</code>, <code>0x125</code>)]'], cls: 'hot' },
-      { id: 'a-40', cells: ['(40, 0, <code>0x101</code>, <code>0xb01dface</code>)', '<code>swt[40]</code>', '[(<code>0xb01dface</code>, <code>0x101</code>)]'] },
-      { id: 'a-41', cells: ['(41, 1, <code>0x1ed</code>, 0)', '<code>vt[41]</code>', '<code>0x1ed</code>'], cls: 'hot' },
-      { id: 'a-42', cells: ['(42, 1, <code>0x219</code>, 0)', '<code>vt[42]</code>', '<code>0x219</code>'] },
-      { cells: ['其他 39 個號碼', '—', '<code>vt</code> 是 <code>None</code>、<code>swt</code> 是空串列'], cls: 'dim' },
-    ],
-    caption: 'flags 的第 0 位（ISR_FLAG_DIRECT）決定去向：1 進硬體向量表陣列 vt，0 進軟體查表陣列 swt。',
-  })
+  .p(`${r('arr-r41', '<code>flags</code> 有 direct 位元')}的紀錄，函式位址直接放進向量表陣列 <code>vt</code> 的第 irq 格；direct ISR 不能有參數，有的話報錯。` +
+     `其他紀錄算出 ${r('arr-r39', '<code>table_index</code>')}（<code>B8</code> 沒有多層中斷，就是 irq − offset = irq），把 (param, func) 加進 <code>swt</code> 那一格的串列。<code>B8</code> 沒開共享中斷（<code>CONFIG_SHARED_INTERRUPTS</code>），所以那一格已經有人時報錯，訊息直接問你是不是對同一號呼叫了兩次 <code>IRQ_CONNECT</code>。direct 那一支沒有這個檢查：兩筆 direct 紀錄同一號時，後面的會直接蓋掉前面的，不報錯。`)
+  .p('下圖一筆一筆處理 <code>B8</code> 的 4 筆紀錄。看每一筆往左還是往右，又落在第幾格：')
+  .fig(ARR)
+  .p('<code>flags</code> 的第 0 位（<code>ISR_FLAG_DIRECT</code>）決定去向：1 進硬體向量表陣列 <code>vt</code>，0 進軟體查表陣列 <code>swt</code>。IRQ 號碼只決定是第幾格。')
   .aside('腳本怎麼知道 <code>B8</code> 開了哪些 Kconfig？它讀 <code>zephyr_pre0.elf</code> 的符號表：Zephyr 把每個 <code>CONFIG_*</code> 都放成一個絕對位址符號，值就是設定值（字串設定只記成 1；<code>nm</code> 看到 <code>00000001 A CONFIG_GEN_SW_ISR_TABLE</code>）。<code>gen_isr_config</code> 的 <code>check_sym</code> 就是查這張符號表。',
     { kind: 'deep', title: '進階（可跳過）：腳本從哪裡讀 Kconfig' })
   .conclude('parser 依 flags 把 direct 紀錄放進 vt[irq]、一般紀錄放進 swt[irq]，swt 同一格重複登記會報錯；B8 得到 vt[41]、vt[42] 和 swt[39]、swt[40] 四格有內容。',

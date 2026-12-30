@@ -68,3 +68,19 @@ Update 2026-12-04: code-story 的 `verify()` 改成可帶圖（`verify(html, {fi
 Update 2026-12-04（2）: 主線的 B1 設定細節（哪些 Kconfig 沒開、空 hook、`__weak`）改成 `kind: 'deep'` 的進階 aside：第 2 回 §1、§2、§6，第 3 回 §5，第 4 回 §1。第 3 回 §5 改名「讓同一優先級也有固定順序」，主線只講同優先級的名字排序規則；6 項執行順序表移到 `verify({fig})`。`check.js` 0 fail 0 warn；第 3 回 §5＋驗收、第 2 回 §1（`?main`）已截圖目視。第 5 回沒有需要移的細節，未改。
 Update 2026-12-04（3）: 依外部審閱修正 Ch3。內容：第 4 回 §6 補回 `B1` 會執行的 `z_tls_current = k_sched_current_thread_query();`（`CONFIG_CURRENT_THREAD_USE_TLS=y`；objdump `z_thread_entry` 0x166–0x178 已驗證），並連到 §5 的 `z_arm_tls_ptr` 與 `__aeabi_read_tp`；§3 補 `iframe->pc &= 0xfffffffe` 的原因（cite `thread.c` 註解）；§5 focus 加 `ldr r4, =z_thread_entry`。第 1 回 §2、§3 補 cite（`reset.S` 情況註解與 `__start` 別名、`exception.h` 優先級定義、`lm3s6965.dtsi` 3 個優先級位元）；`aside()` 不收 cite，所以 cite 掛在相鄰的 `p`。第 2 回驗收的 SHPR3 說明區分 `0xe0`（PendSV，本回）與 `0x20`（SysTick，第 3 回）。可讀性：第 2、4、5 回驗收改 `<ol>`；與 GDB aside 重複的 `proof` 縮成數值；第 1 回 §3 重複的 GDB aside 刪除（proof 已含指令與值）；TLS、MULTIQ 首次出現加白話；第 1 回 §1 的 ARM 約定從 `problem` 移到正文；第 4 回 §4 `offset_prio` 換算改 deep aside，cite 移到該節 `conclude`。審閱提到的第 2 回 §1、第 3 回 §5 細節原本就在 deep aside，未改。`check.js` 0 fail 0 warn；第 2 回驗收、第 4 回 §6 已截圖目視。
 Update 2026-12-04（4）: Ch3 第 2 回 §2.4 補齊脈絡：在開頭明確點出「`BASEPRI=0x20` 只是架門檻、數字越小越優先、復位值 0 會穿過去」，並在表後正面回答「此時 `ISER=0` 仍要先改優先級的兩個原因（後續驅動開 ISER 與系統運行後 `irq_lock()` 用 `__set_BASEPRI_MAX(_EXC_IRQ_DEFAULT_PRIO)`，附 `asm_inline_gcc.h` cite）」。另在 Ch3 §1.3 與 §2.4 aside 補上「`BASEPRI=0` 在 Cortex-M 硬體上是關閉遮罩（全部放行），且優先級 0 留給 fault 與 SVC」。`build.js` 與 `check.js` 5 頁 0 fail 0 warn。
+
+## 補圖（2026-12-30）
+
+沒有新的量測。圖上的數值都是本檔或正文已經有的 GDB 讀值；順序是讀原始碼得到的，圖上的寬度和高度不按比例。
+
+- 第 1 回 `swap`（anim，取代 `ram2`）：看懂先設 PSP 不會換堆疊，寫 CONTROL 才會。讀過 `reset.S` 的 `z_arm_reset`。
+- 第 1 回 `plan`（timeline，取代同名表格）：看懂 MSP 和 PSP 在四個階段各指哪一塊。讀過 `reset.S`、`z_arm_interrupt_stack_setup`、`arch_switch_to_main_thread`。
+- 第 2 回 `ram`（anim，取代同名 memory 圖）：看懂 `.bss` 填 0、`.data` 從 Flash 複製。讀過 `z_prep_c`、`arch_bss_zero`、`arch_data_copy`。`start`、`total` 是舉例的變數；RAM 一開始的「?」指實體晶片，QEMU 上量到的是 0。
+- 第 2 回 `msp`（tree，取代同名 memory 圖）：看懂 MSP 從 `z_main_stack` 改指 `z_interrupt_stacks`。讀過 `arch_kernel_init`、`z_arm_interrupt_stack_setup`。
+- 第 3 回 `walk`（anim，取代同名 queue 圖）：看懂一次呼叫只走一個等級，碰到下一級的起點就停。讀過 `z_sys_init_run_level`、`z_cstart`、`do_device_init`。格子順序來自先前量到的 `zephyr.map`。
+- 第 3 回 `tie`（tree，取代同名表格）：看懂同優先級時由第一個不同的字元決定先後。讀過 `Z_DEVICE_INIT_SUB_PRIO`、`Z_INIT_ENTRY_SECTION`、`CREATE_OBJ_LEVEL`。
+- 第 4 回 `ths`（tree，取代同名表格）：看懂 main 有 cache 和串列兩條路指著，idle 只有 `idle_thread`。讀過 `prepare_multithreading`、`z_init_cpu`、`init_idle_thread`、`next_up`。
+- 第 4 回 `first`（anim，取代表格 `tl` 和 memory 圖 `fin`）：看懂切進 main 時堆疊先換好，中斷才放行。讀過 `arch_switch_to_main_thread`、`arch_irq_unlock_outlined`。「中斷會蓋掉開機程式的舊資料」是由 MSP 指在同一塊頂端推出來的，沒有量測。
+- 第 5 回 `when`（timeline，新增）：看懂 POST_KERNEL 和 APPLICATION 為什麼在切進 main 之後。讀過 `z_cstart`、`bg_thread_main`、`doc/kernel/drivers/index.rst`。
+- 第 5 回 `end`（anim，取代同名表格）：看懂 `main()` 返回後怎麼換成 idle。讀過 `bg_thread_main`、`z_thread_entry`、`z_thread_abort`、`z_thread_halt`、`halt_thread`、`next_up`。原表的 GDB 讀值移到同一節的 GDB 實測。
+- 第 5 回 `stk`（timeline，取代同名表格）：看懂切進 main 前後，`_current`、程式用的堆疊、MSP、一般中斷各是什麼。讀過的函式同第 1、2、4 回。

@@ -21,6 +21,49 @@ const mainTop = (o = {}) => [
   { id: 'k-tls', label: 'TLS', sub: '16 B', w: 4, cls: 'info' },
 ];
 
+// 座標圖共用：文字
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+
+// 第 4 節：誰指著哪個執行緒
+const THS = (() => {
+  const F = (y, label, sub) => ({ shape: 'box', x: 86, y, w: 148, h: 44, label, sub });
+  const K = (y, label, sub, tone) => ({ shape: 'box', x: 296, y, w: 172, h: 50, label, sub, tone });
+  return { type: 'tree', id: 'ths', title: '切換前，核心手上有三個「執行緒」', alt: 'current 指向 dummy；ready_q 的 cache 和串列指向 main；idle 只有 idle_thread 指著',
+    width: 390, height: 268, legend: '綠色的在 ready queue 裡。右邊的 0x 值是 thread_state，在 arch_switch_to_main_thread 用 GDB 讀的。',
+    items: {
+      hl: T(86, 16, '_kernel 的欄位'), hr: T(296, 16, '執行緒'),
+      cur: F(52, 'current', 'cpus[0]'), cache: F(112, 'cache', 'ready_q'), rq: F(164, '優先級 0 的串列', 'ready_q.runq'), idl: F(232, 'idle_thread', 'cpus[0]'),
+      dummy: K(52, '_thread_dummy', '0x01 DUMMY', 'mute'), main: K(138, 'z_main_thread', 'prio 0 · 0x80 QUEUED', 'ok'), idle: K(232, 'z_idle_threads[0]', 'prio 15 · 0x00', 'plain'),
+    },
+    edges: { a: { from: 'cur', to: 'dummy' }, b: { from: 'cache', to: 'main' }, c: { from: 'rq', to: 'main' }, d: { from: 'idl', to: 'idle' } }, hot: ['d'] };
+})();
+
+// 第 5 節：第一次切進執行緒
+const FIRST = { type: 'anim', id: 'first', title: '第一次切進執行緒：堆疊先換好，中斷才放行',
+  alt: '依序換掉 _current、PSP、中斷開關和正在跑的程式；開機程式留在中斷堆疊上的資料不再使用',
+  width: 390, height: 326,
+  legend: '藍色是正在用的，虛線是不會再用的。main 的 PSP 比頂端低 16 B，那裡是 TLS，圖上省略。順序依原始碼；組語去掉引號，stack_ptr 原文是 %1。',
+  code: { cite: 'zephyr/arch/arm/core/cortex_m/thread.c', lines: ['z_current_thread_set(main_thread);', 'msr PSP, stack_ptr', 'blx r3  /* arch_irq_unlock_outlined */', 'bx  r4  /* z_thread_entry */'],
+    src: [null, '"msr   PSP, %1\\n" /* __set_PSP(stack_ptr) */', '"blx   r3\\n"', '"bx    r4\\n"'] },
+  items: {
+    M: { shape: 'box', x: 95, y: 152, w: 160, h: 120 }, I: { shape: 'box', x: 290, y: 152, w: 172, h: 120 },
+    nM: T(95, 226, 'z_main_stack'), nI: T(290, 226, 'z_interrupt_stacks'),
+    MSP: { shape: 'box', x: 338, y: 30, w: 76, h: 36, label: 'MSP' }, PSP: { shape: 'box', x: 246, y: 30, w: 76, h: 36, label: 'PSP', tone: 'accent' },
+    boot: { shape: 'box', x: 290, y: 116, w: 154, h: 38, label: '開機程式的資料', tone: 'accent' },
+    mt: { shape: 'box', x: 95, y: 116, w: 144, h: 38, label: 'main 執行緒', tone: 'accent' },
+    kc: T(68, 254, '_current', { size: 13 }), kr: T(195, 254, '正在跑', { size: 13 }), ki: T(322, 254, '一般中斷', { size: 13 }),
+    cur: { shape: 'box', x: 68, y: 294, w: 116, h: 44, label: 'dummy' }, run: { shape: 'box', x: 195, y: 294, w: 116, h: 44, label: '開機程式' },
+    irq: { shape: 'box', x: 322, y: 294, w: 116, h: 44, label: '擋住', sub: 'BASEPRI=0x20', tone: 'warn' },
+  },
+  edges: { 'PSP-I': { from: 'PSP', to: 'I' }, 'PSP-M': { from: 'PSP', to: 'M' }, 'MSP-I': { from: 'MSP', to: 'I' } }, hidden: ['PSP-M', 'mt'],
+  steps: [
+    { say: '起點：開機程式用 PSP，借中斷堆疊在跑。MSP 登記在同一塊的頂端，中斷擋著。', hot: ['boot'] },
+    { say: '第一步只改核心的紀錄：_current 從替身換成 main。CPU 還在跑開機程式。', line: 0, set: { cur: { label: 'main' } }, hot: ['cur'] },
+    { say: 'PSP 搬到 z_main_stack。開機程式留在中斷堆疊的資料，從此不會再用。', line: 1, set: { PSP: { x: 95 }, boot: { tone: 'mute' } }, hide: ['PSP-I'], show: ['PSP-M'], hot: ['PSP', 'PSP-M'] },
+    { say: '堆疊分開了，才放行中斷。這時中斷進來，用 MSP 往下寫，只會蓋掉沒人要的資料。', line: 2, set: { irq: { label: '放行', sub: 'BASEPRI=0', tone: 'ok' } }, hot: ['irq'] },
+    { say: '跳進 z_thread_entry。從這裡開始是 main 執行緒，開機程式不會再回來。', line: 3, set: { run: { label: 'main 執行緒' } }, show: ['mt'], hot: ['run', 'mt'] },
+  ] };
+
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，<code>z_cstart</code> 依 linker 排好的陣列，跑完 PRE_KERNEL_1 和 PRE_KERNEL_2 共 6 個初始化項目：三個 UART、UART 時脈、console 和 SysTick。' +
           '驅動已經可以用了，但 CPU 上還沒有任何可以排程的執行緒。')
@@ -199,26 +242,19 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     file: INIT, fn: 'static void init_idle_thread(int i)',
     skip: [['#ifdef CONFIG_THREAD_NAME', '#endif /* CONFIG_THREAD_NAME */']],
     focus: {
-      setup: { has: 'z_setup_new_thread(thread, stack,', refs: ['i-idle'] },
-      prio:  { has: 'NULL, NULL, K_IDLE_PRIO, K_ESSENTIAL,', refs: ['i-idle'] },
-      wake:  { has: 'z_mark_thread_as_not_sleeping(thread);', refs: ['i-idle'] },
+      setup: { has: 'z_setup_new_thread(thread, stack,', refs: ['ths-idle'] },
+      prio:  { has: 'NULL, NULL, K_IDLE_PRIO, K_ESSENTIAL,', refs: ['ths-idle'] },
+      wake:  { has: 'z_mark_thread_as_not_sleeping(thread);', refs: ['ths-idle'] },
     },
   })
   .p(`跟 main 比一比：idle 也用 <code>z_setup_new_thread</code> 建立，堆疊是 <code>z_idle_stacks[0]</code>，入口是 <code>idle</code>，優先級 <code>K_IDLE_PRIO</code>，也清掉了 SLEEPING。` +
-     `但這裡<b>沒有 <code>z_ready_thread</code></b>。所以 ${r('i-idle', 'idle')} 的狀態是 0（ready），卻不在 ready queue 裡。`)
-  .p('那排程器怎麼找到 idle？<code>z_init_cpu</code> 接著把它記在 <code>_kernel.cpus[0].idle_thread</code>。' +
+     `但這裡<b>沒有 <code>z_ready_thread</code></b>。所以 ${r('ths-idle', 'idle')} 的狀態是 0（ready），卻不在 ready queue 裡。`)
+  .p(`那排程器怎麼找到 idle？<code>z_init_cpu</code> 接著把它記在 ${r('ths-idl ths-d', '<code>_kernel.cpus[0].idle_thread</code>')}。` +
      '排程器選下一個執行緒的 <code>next_up</code>，最後一行是：ready queue 裡選不到人，就回傳 <code>_current_cpu-&gt;idle_thread</code>。',
      { cite: [[INIT, '_kernel.cpus[id].idle_thread = &z_idle_threads[id];'], [SCH, 'return (thread != NULL) ? thread : _current_cpu->idle_thread;']] })
-  .fig({
-    type: 'table', id: 'ths', title: '切到 main 之前，三個「執行緒」的狀態（GDB）',
-    cols: ['執行緒', 'thread_state', '在 ready queue？', '怎麼被選到'],
-    rows: [
-      { id: 'i-dummy', cells: ['<code>_thread_dummy</code>', '0x01（DUMMY）', '否', '永遠不會'], cls: 'dim' },
-      { id: 'i-main', cells: ['<code>z_main_thread</code>（prio 0）', '0x80（QUEUED）', '是：bitmask = 0x10000', '<code>ready_q.cache</code> 已經指向它'], cls: 'ok' },
-      { id: 'i-idle', cells: ['<code>z_idle_threads[0]</code>（prio 15）', '0x00', '否', 'queue 空時由 <code>next_up</code> 兜底'], cls: 'meta' },
-    ],
-    caption: 'MULTIQ 的 bitmask 以「優先級 − K_HIGHEST_THREAD_PRIO」當位元。B1 的執行緒優先級從 −16 開始，所以優先級 0 是第 16 位元：0x10000。',
-  })
+  .p('切到 main 之前，核心手上有三個「執行緒」。看每一個各由哪個欄位指著：')
+  .fig(THS)
+  .p('main 有兩條路可以被選到；idle 只有 <code>idle_thread</code> 這一條；dummy 只有 <code>current</code> 指著，換掉之後就沒人再選它。GDB 讀到的 ready queue bitmask 是 <code>0x10000</code>：MULTIQ 以「優先級 − K_HIGHEST_THREAD_PRIO」當位元，<code>B1</code> 的執行緒優先級從 −16 開始，所以優先級 0 是第 16 位元。')
   .aside('bitmask 的換算在 <code>priority_q.h</code>：<code>offset_prio = prio - K_HIGHEST_THREAD_PRIO</code>（出處見本節結果的引用）。<code>B1</code> 的 <code>NUM_COOP_PRIORITIES=16</code>，' +
      '最高優先級是 −16，所以 main 的 0 對應 offset 16。MULTIQ 怎麼用這個 bitmask 選人，留到 Ch5。', { kind: 'deep' })
   .aside('<code>p/x z_main_thread.base.thread_state</code> → <code>0x80</code>；<code>p/x z_idle_threads[0].base.thread_state</code> → <code>0x0</code>；' +
@@ -239,57 +275,29 @@ P.chapter({ series: __dirname + '/series.json', n: 4 })
     file: ATH, fn: 'void arch_switch_to_main_thread(struct k_thread *main_thread, char *stack_ptr,',
     skip: [['#if defined(CONFIG_THREAD_LOCAL_STORAGE)', '*/', null, 635]],
     focus: {
-      cur:  { has: 'z_current_thread_set(main_thread);' },
+      cur:  { has: 'z_current_thread_set(main_thread);', refs: ['first-cur'] },
       r4:   { has: '__asm__ volatile("mov   r4,  %0\\n" /* force _main to be stored in a register */' },
-      psp:  { has: '"msr   PSP, %1\\n" /* __set_PSP(stack_ptr) */', refs: ['z-psp'], state: 'fin:z_thread_entry 第一行' },
+      psp:  { has: '"msr   PSP, %1\\n" /* __set_PSP(stack_ptr) */', refs: ['first-PSP', 'first-PSP-M'] },
       key:  { has: '"movs  r0,  #0\\n" /* arch_irq_unlock(0) */' },
-      blx:  { has: '"blx   r3\\n"' },
+      blx:  { has: '"blx   r3\\n"', refs: ['first-irq'] },
       args: { has: '"mov   r0, r4\\n" /* z_thread_entry(_main, NULL, NULL, NULL) */' },
       ent:  { has: '"ldr   r4, =z_thread_entry\\n"' },
-      bx:   { has: '"bx    r4\\n"' },
+      bx:   { has: '"bx    r4\\n"', refs: ['first-run', 'first-mt'] },
     },
   })
   .p('一行一行看：')
   .p(`第一，<code>z_current_thread_set(main_thread)</code>：_current 從 dummy 換成 main。原始碼註解提醒：ready queue 的 cache 已經是 main。` +
      '<code>B1</code> 開了 <code>THREAD_LOCAL_STORAGE</code>，所以接著還會執行一行被省略的 <code>z_arm_tls_ptr = main_thread->tls;</code>：Cortex-M 用這個全域指標指向目前執行緒的 TLS 區。',
      { cite: [[ATH, '/* the ready queue cache already contains the main thread */'], [ATH, 'z_arm_tls_ptr = main_thread->tls;']] })
-  .p(`第二，組語先把入口 <code>_main</code>（也就是 <code>bg_thread_main</code>）存進 r4，再 ${st('fin:z_thread_entry 第一行', '<code>msr PSP, stack_ptr</code>')}。` +
-     `PSP 直接設成 ${r('z-psp', '<code>stack_ptr</code>')}，<b>不是</b> iframe 的位址。main 的 iframe 這次用不到。但 idle 和之後建立的每個執行緒，第一次被切進來時都靠這個 frame（Ch4 第 6 回會看到 idle 這樣被切進來）。`)
+  .p(`第二，組語先把入口 <code>_main</code>（也就是 <code>bg_thread_main</code>）存進 r4，再 ${r('first-PSP-M', '<code>msr PSP, stack_ptr</code>')}。` +
+     `PSP 直接設成 <code>stack_ptr</code>，<b>不是</b> iframe 的位址。main 的 iframe 這次用不到。但 idle 和之後建立的每個執行緒，第一次被切進來時都靠這個 frame（Ch4 第 6 回會看到 idle 這樣被切進來）。`)
   .p(`第三，<code>r0 = 0</code> 再呼叫 <code>arch_irq_unlock_outlined</code>。在 ARMv7-M 上，它清掉 FAULTMASK 和 PRIMASK，再把 BASEPRI 設成 0。` +
      '<b>第 1 回架的門檻，這一刻才拿掉；從現在起，一般中斷進得來。</b>',
      { cite: [[ATH, '__enable_fault_irq(); /* alters FAULTMASK */'], ['zephyr/include/zephyr/arch/arm/asm_inline_gcc.h', '__set_BASEPRI(key);']] })
   .p(`第四，r0 = r4（<code>_main</code>）、r1–r3 = 0。接著 <code>ldr r4, =z_thread_entry</code> 把 r4 換成 <code>z_thread_entry</code> 的位址，<code>bx r4</code> 跳進 <code>z_thread_entry</code>。用 <code>bx</code> 不用 <code>bl</code>，因為不打算返回。`)
-  .p('四步排成時間軸，看誰在哪一刻換人：')
-  .fig({
-    type: 'table', id: 'tl', title: '從開機程式到 main 執行緒：四樣東西各在哪一刻換',
-    cols: ['執行完這一步', '_current', 'PSP 指在哪塊堆疊', '一般中斷', '正在跑的程式'],
-    rows: [
-      { cells: ['（進入 <code>arch_switch_to_main_thread</code>）', 'dummy', '<code>z_interrupt_stacks</code>', '擋住（BASEPRI=0x20）', '開機程式'], cls: 'dim' },
-      { cells: ['① <code>z_current_thread_set</code>', '<b>main</b>', '<code>z_interrupt_stacks</code>', '擋住', '開機程式'] },
-      { cells: ['② <code>msr PSP</code>', 'main', '<b><code>z_main_stack</code></b>', '擋住', '開機程式'] },
-      { cells: ['③ <code>arch_irq_unlock_outlined</code>', 'main', '<code>z_main_stack</code>', '<b>放行（BASEPRI=0）</b>', '開機程式'] },
-      { cells: ['④ <code>bx r4</code>', 'main', '<code>z_main_stack</code>', '放行', '<b>main 執行緒</b>（<code>z_thread_entry</code>）'], cls: 'ok' },
-    ],
-    caption: '每一步只換一樣。中斷最後才放行：那時 _current 和 PSP 都已經是 main 的，中斷進來也不會看到換到一半的狀態。',
-  })
-  .fig({
-    type: 'memory', id: 'fin', title: 'B1 RAM 的三塊堆疊，最後的分工',
-    states: [
-      { name: '切換之前', note: '開機程式用 PSP，跑在 z_interrupt_stacks 裡面。MSP 登記在同一塊的頂端。',
-        regions: [
-          { id: 'z-isr', label: 'z_interrupt_stacks', sub: '2048 B', w: 8, cls: 'hot' },
-          { id: 'z-idle', label: 'z_idle_stacks', sub: '256 B', w: 3, cls: 'meta' },
-          { id: 'z-main', label: 'z_main_stack', sub: '1024 B', w: 5, cls: 'meta' } ],
-        ptrs: [ { id: 'z-msp', label: 'MSP', at: 'z-isr:end' }, { id: 'z-psp', label: 'PSP（開機程式）', at: 'z-isr:end' } ] },
-      { name: 'z_thread_entry 第一行', note: 'PSP 在 main 的堆疊，比頂端低 16 B（那 16 B 留給 TLS）。MSP 在中斷堆疊頂端，BASEPRI=0。',
-        regions: [
-          { id: 'z-isr', label: 'z_interrupt_stacks', sub: '只給 MSP 用', w: 8, cls: 'info' },
-          { id: 'z-idle', label: 'z_idle_stacks', sub: 'idle 的 frame 等著', w: 3, cls: 'meta' },
-          { id: 'z-main', label: 'z_main_stack', sub: 'main 執行緒', w: 5, cls: 'hot' } ],
-        ptrs: [ { id: 'z-msp', label: 'MSP', at: 'z-isr:end' }, { id: 'z-psp', label: 'PSP', at: 'z-main:end' } ] },
-    ],
-    caption: '第 1 回的交叉在這裡解開：MSP 專門給中斷，PSP 給執行緒。z_interrupt_stacks 不再被一般程式借用。',
-  })
+  .p('把這四步播放一次。每一步只換一樣，看中斷是在哪一步才放行：')
+  .fig(FIRST)
+  .p('中斷最後才放行：那時 <code>_current</code> 和 PSP 都已經是 main 的，中斷進來也不會看到換到一半的狀態。第 1 回的交叉也在這裡解開：MSP 專門給中斷，PSP 給執行緒，<code>z_interrupt_stacks</code> 不再被一般程式借用。')
   .aside('停在 <code>z_thread_entry</code> 第一行：<code>info registers psp msp basepri primask control</code> → ' +
      '<code>psp 0x20001048</code>、<code>msp 0x20000b58</code>、<code>basepri 0x0</code>、<code>primask 0x0</code>、<code>control 0x2</code>；' +
      '<code>p/x _kernel.cpus[0].current</code> → <code>0x200000d0</code>（<code>z_main_thread</code>）；<code>$r0</code> → <code>0xd05</code>（<code>bg_thread_main</code>）。' +

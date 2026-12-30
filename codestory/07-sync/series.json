@@ -104,7 +104,7 @@
         "q": "關中斷期間，計時器到期了。這次中斷會遺失，還是等解鎖後才執行？",
         "a": "等解鎖後才執行。硬體會記住這個請求，擋住的只是執行。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "count += 1 在 Cortex-M3 上是讀、改、寫三個動作；中斷如果插在讀和寫之間，其中一次加法會被蓋掉。",
         "irq_lock 把 BASEPRI 從 0 升到 0x20，擋住所有一般中斷和 PendSV，並回傳上鎖前的值 0 當作 key。",
@@ -123,7 +123,7 @@
         "q": "只有一個 CPU 時，struct k_spinlock 需要幾個位元組記錄「有沒有人拿著鎖」？",
         "a": "0 個。中斷關掉之後，沒有別人能同時執行，不需要記錄。"
       },
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "spinlock 同時擋兩種人：用關中斷擋自己這個 CPU 上的插隊，用鎖裡的記號擋其他 CPU；單核只需要前者。",
         "單核的 k_spin_lock 只剩 arch_irq_lock：讀 BASEPRI、設成 0x20，共三條指令，傳進來的鎖完全沒有被讀寫。",
@@ -142,7 +142,7 @@
         "q": "main 呼叫 k_sched_lock 之後空轉 40 ms，一個 10 ms 的計時器在這段期間到期。計時器的 ISR 會執行嗎？",
         "a": "會。k_sched_lock 只阻止換執行緒，不影響中斷。"
       },
-      "minutes": 8,
+      "minutes": 9,
       "conclusions": [
         "k_sched_lock 只把目前執行緒的 sched_locked 從 0 減成 0xff；函式返回後 BASEPRI 是 0，中斷維持打開。",
         "同一個 10 ms 計時器，在 k_sched_lock 期間 ISR 準時執行 1 次，在 irq_lock 期間是 0 次，解鎖後才補上。",
@@ -180,7 +180,7 @@
         "q": "執行緒看到 count 是 0，決定去睡。如果它先開中斷再睡，中間剛好有人 give，會發生什麼事？",
         "a": "give 找不到等待者，只把 count 加 1。執行緒接著睡著，沒有人會再叫它，這就是遺失的喚醒。"
       },
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "ISR 在「檢查」和「睡著」之間執行時，叫醒會落空：旗標已經是 1，main 仍然把 50 ms 睡滿。",
         "k_sem_take 要等待時不自己解鎖，而是把鎖和 key 交給 z_pend_curr；進入時 BASEPRI 仍是 0x20，count 不可能在這段期間被改。",
@@ -199,7 +199,7 @@
         "q": "有人在等時呼叫 k_sem_give，count 會先變成 1 再變回 0 嗎？",
         "a": "不會，count 一直是 0。give 直接叫醒等待者，不經過計數。"
       },
-      "minutes": 9,
+      "minutes": 10,
       "conclusions": [
         "有人在等時，k_sem_give 直接叫醒排頭，count 維持 0；沒有人在等，才把 count 加 1。",
         "z_sched_wake 取出排頭、把回傳值從 -11 改成 0、放回 ready queue；high 之後醒來，k_sem_take 就回傳 0。",

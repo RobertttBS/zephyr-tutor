@@ -26,6 +26,35 @@ const top = [
   { id: 't-data', label: 'TLS 資料', sub: '4 B', w: 3, cls: 'data' },
 ];
 
+// 補圖用的小工具：座標是中心，anchor: 'start' 的文字和 BAR 的 x 是左端
+const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, label, size: 14, ...o });
+const L = { anchor: 'start' }, R = { anchor: 'end' };
+const B = (x, y, w, h, label, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...o });
+
+const c=(y,h,l,o)=>B(160,y,176,h,l,o);
+const OVF = {type:'anim',id:'ovf',title:'main 用太多堆疊，出錯的卻是 idle',
+ alt:'main 的堆疊由上往下用，越過底部後先蓋掉 idle 的 TLS，再蓋掉 idle 的初始 frame。當下沒有人報錯，等換到 idle 才出錯',
+ width:390,height:414,
+ legend:'越上面位址越高，格子大小不按比例。沒有真的讓 main 溢位：第 2–5 步依記憶體排列推得；第 6、7 步是用 GDB 把 idle frame 的 pc 改成 0 量到的。',
+ items:{
+  om:B(160,112,200,172),oi:B(160,284,200,164),
+  a1:T(268,28,'0x20001058',L),a2:T(268,198,'0x20000c58',L),
+  nm:T(268,112,'main 的堆疊',L),ni:T(268,284,'idle 的堆疊',L),
+  tls:c(48,30,'main 的 TLS'),f1:c(86,32,'main 用掉的',{tone:'accent'}),f2:c(124,32,'還沒用到',{tone:'mute'}),f3:c(164,36,'還沒用到',{tone:'mute'}),
+  it:c(228,32,'idle 的 TLS',{tone:'ok'}),ifr:c(274,44,'idle 的初始 frame',{sub:'pc = 0x15c',tone:'ok'}),ie:c(330,44,'空的',{tone:'mute'}),
+  sp:T(54,102,'SP →',{...R,tone:'accent',size:16}),
+  st:T(60,390,'正在跑：main',{...L,tone:'accent',size:16}),er:T(200,390,'沒有人報錯',{...L,size:16}),
+ },edges:{},hidden:[],
+ steps:[
+  {say:'main 在跑。堆疊由上往下用，SP 指著用到哪裡。idle 的初始 frame 在隔壁等第一次換人。',hot:['sp']},
+  {say:'main 呼叫一層又一層的函式。每多一層，SP 就往下移。這時剛好用到底部，還沒有問題。',set:{f2:{label:'第 2 層函式',tone:'accent'},f3:{label:'第 3 層函式',tone:'accent'},sp:{y:182}},hot:['sp','f3']},
+  {say:'再呼叫一層就越過底部，寫到隔壁 idle 的 TLS。CPU 照樣執行，沒有報錯。',set:{it:{label:'被 main 蓋掉',tone:'red'},sp:{y:244}},hot:['it','er']},
+  {say:'繼續往下寫，idle 的初始 frame 也被蓋掉，連 pc 那一格都壞了。還是沒有報錯。',set:{ifr:{label:'被 main 蓋掉',sub:'pc 壞了',tone:'red'},sp:{y:296}},hot:['ifr','er']},
+  {say:'函式一層層返回，SP 退回去。main 看起來很正常，但寫壞的兩格不會自己復原。',set:{f2:{label:'還沒用到',tone:'mute'},f3:{label:'還沒用到',tone:'mute'},sp:{y:102}},hot:['sp','it','ifr']},
+  {say:'main 結束，換到 idle。CPU 從 idle 的 frame 拿 pc，拿到的是壞的值。',set:{sp:{y:252},st:{label:'正在跑：idle'}},hot:['st','ifr']},
+  {say:'CPU 從錯的位址開始執行，不久就出錯。訊息寫的是 idle，真正寫壞它的 main 已經結束了。',set:{er:{label:'報錯的是 idle',tone:'red'}},hot:['er']},
+ ]};
+
 P.chapter({ series: __dirname + '/series.json', n: 3 })
   .recall('上回說到，<code>thread_state</code> 用 8 個獨立位元記錄狀態：main 從 SLEEPING 走到 QUEUED，結束時變成 DEAD；idle 清掉 SLEEPING 之後一直是 0，只在 ready queue 空的時候被選上。' +
           '第 1 回還留了一個伏筆：被換下的執行緒有一半暫存器存在它<b>自己的堆疊</b>上。這一回看這塊堆疊從哪裡來。')
@@ -195,20 +224,12 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   })
   .p('整段都包在 <code>#ifdef CONFIG_STACK_SENTINEL</code> 裡，<code>B1</code> 沒開，所以只剩 <code>ARG_UNUSED</code>，什麼都不做。<code>set_stack_info</code> 也一樣，它要 <code>CONFIG_THREAD_STACK_INFO</code>，<code>B1</code> 沒開。第 3 節剩下的 <code>fill_init_stack</code> 不檢查溢位：它先把堆疊填滿 <code>0xaa</code>，之後就能量出堆疊用了多少。它要 <code>CONFIG_INIT_STACKS</code>，<code>B1</code> 也沒開。',
      { cite: [[TH, '/* Pre-fill the stack buffer with a known pattern for usage measurement. */'], [TH, 'memset(buf_start, 0xaa, buf_size);'], [TH, 'new_thread->stack_info.start = (uintptr_t)buf_start;']] })
-  .p(`所以 <code>B1</code> <b>沒有任何堆疊溢位檢查</b>。再看第 1 節的排列：${r('o-main', 'main 的堆疊')}底部，正好是 ${r('o-idle', 'idle 堆疊')}的頂端。` +
-     `main 堆疊的頂端 16 B 已經給了 TLS，所以函式呼叫用超過 1008 B 就會越過底部。第一個被蓋掉的就是 idle 的 ${r('o-tls', 'TLS 區')}，接著是 idle 的 ${r('o-frame', '初始 frame')}。`)
-  .fig({
-    type: 'memory', id: 'ovf', title: 'main 堆疊溢位時，往下會蓋到 idle 的頂端',
-    regions: [
-      { id: 'o-irq', label: '中斷堆疊', w: 3, cls: 'dim' },
-      { id: 'o-idle', label: 'idle 堆疊（空的部分）', sub: '208 B', w: 6, cls: 'free' },
-      { id: 'o-frame', label: 'idle 初始 frame', sub: '32 B', w: 4, cls: 'bad' },
-      { id: 'o-tls', label: 'idle TLS', sub: '16 B', w: 3, cls: 'bad' },
-      { id: 'o-main', label: 'z_main_stack', sub: '1024 B', w: 8, cls: 'data' },
-    ],
-    caption: 'main 的堆疊往左（低位址）長；idle 還沒跑過，它的初始 frame 一直躺在堆疊頂端，等第一次被換上。main 溢位時，先壞的是 idle 的 TLS，再來就是這塊 frame。',
-  })
-  .p('這會造成什麼後果？我們在 GDB 裡模擬一次：停在 <code>main</code>，只把 idle 初始 frame 裡 pc 那一格（原本是 <code>z_thread_entry</code> 的位址）改成 0，再繼續執行。')
+  .p(`所以 <code>B1</code> <b>沒有任何堆疊溢位檢查</b>。再看第 1 節的排列：${r('ovf-om', 'main 的堆疊')}底部，正好是 ${r('ovf-oi', 'idle 堆疊')}的頂端。` +
+     `main 堆疊的頂端 16 B 已經給了 TLS，所以函式呼叫用超過 1008 B 就會越過底部。第一個被蓋掉的就是 idle 的 ${r('ovf-it', 'TLS 區')}，接著是 idle 的 ${r('ovf-ifr', '初始 frame')}。`)
+  .p('idle 的 TLS 區有 16 B，初始 frame 有 32 B，緊接著往下的 208 B 是空的。下圖讓 main 一路用過頭。注意寫壞的時刻和報錯的時刻差多遠：')
+  .fig(OVF)
+  .p('寫壞別人的是 main，報錯的是 idle。所以看到奇怪的錯誤訊息時，也要懷疑堆疊緊鄰在它上面（較高位址）的執行緒。')
+  .p('圖的最後兩步是這樣量的。我們在 GDB 裡模擬一次：停在 <code>main</code>，只把 idle 初始 frame 裡 pc 那一格（原本是 <code>z_thread_entry</code> 的位址）改成 0，再繼續執行。')
   .aside('<code>main()</code> 照常印出 Hello World 並返回，CPU 換到 idle，從位址 0 開始執行。位址 0 放的是向量表，不是程式，CPU 卻把它當成指令一路往下跑，又跑進緊接在後面的 <code>main()</code>。所以 Hello World 會印第二次，接著 QEMU 輸出：<br>' +
      '<code>***** USAGE FAULT *****</code>、<code>Illegal use of the EPSR</code>、<code>Faulting instruction address (r15/pc): 0x00000000</code>、<code>Current thread: 0x20000050</code>、<code>Halting system</code>。<br>' +
      '錯誤發生在第二次的 <code>main()</code> 返回時。<code>EPSR</code> 是 <code>xPSR</code> 的一部分，裡面有一個位元記錄 CPU 是否在 Thumb 模式，Cortex-M 只能在這個模式執行。idle 的 frame 裡 <code>lr</code> 是 0，所以 <code>main()</code> 返回時跳到 0。返回位址的最低位元是 0，會清掉 Thumb 位元，CPU 就報錯。換到 idle 的那一刻沒有出錯，是因為 Thumb 位元取自 frame 裡的 <code>xPSR</code>，那一格沒有被改。<br>' +
