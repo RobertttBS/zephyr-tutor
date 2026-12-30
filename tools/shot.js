@@ -5,7 +5,9 @@
 //   node tools/shot.js page <頁面.html[?查詢][#錨點]> <out.png> [--width 1200] [--theme dark] [--sel '#fig-x'] [--click '選擇器' …] [--eval 'JS'] [--full]
 //       截整個畫面、整頁（--full）或一個元素（--sel），並印出橫向溢出的元素。
 //   node tools/shot.js audit <頁面.html…> [--width 390]
-//       不截圖，只列出每頁的橫向溢出、被截斷（…）的 SVG 文字、重疊的 SVG 文字。codeviz 頁會逐步檢查。
+//       不截圖，只列出每頁的橫向溢出、被截斷（…）的 SVG 文字、重疊的 SVG 文字。codeviz 頁和連載頁的動畫會逐步檢查。
+//   node tools/shot.js selftest
+//       把真的動畫故意弄壞 1 步，確認 audit 會變紅並指出是哪一步。
 //   node tools/shot.js run -- <指令…>
 //       其他會開 Chrome 的指令也佔一個位置。
 'use strict';
@@ -102,6 +104,8 @@ const PROBE = `(()=>{
     const T=[...svg.querySelectorAll('text')].filter(t=>t.textContent.trim()&&vis(t)).map(t=>({t:t.textContent.trim(),r:t.getBoundingClientRect()}));
     for(const a of T)if(/.…$/.test(a.t)&&!written(a.t))out.push('SVG 文字被截斷：'+a.t);
     for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i].r,b=T[j].r,w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(w>3&&h>Math.min(a.height,b.height)*0.35)out.push('SVG 文字重疊：'+T[i].t+' × '+T[j].t)}}
+  for(const svg of document.querySelectorAll('svg.af-svg')){if(!vis(svg))continue;const R=svg.getBoundingClientRect();
+    for(const t of svg.querySelectorAll('text')){if(!t.textContent.trim()||!vis(t))continue;const r=t.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1||r.top<R.top-1||r.bottom>R.bottom+1)out.push('文字超出圖框：'+t.textContent.trim())}}
   for(const svg of document.querySelectorAll('svg.dg')){if(!vis(svg))continue;
     const T=[...svg.querySelectorAll('text:not(.llt)')].filter(t=>t.textContent.trim()&&vis(t)).map(t=>({t:t.textContent.trim(),r:t.getBoundingClientRect()}));
     for(const p of svg.querySelectorAll('path.pe,polyline.lk:not(.dim)')){const m=p.getScreenCTM(),L=p.getTotalLength(),hit=new Map();
@@ -122,6 +126,61 @@ function parse(argv, defs) {
     else o._.push(a);
   }
   return o;
+}
+
+/** 逐頁逐步檢查，回傳 { found: [{page, tag, msg}], anims, walked } */
+async function audit(b, pages, o, log = () => {}) {
+  const S = require('./code-story/scripts/story-lib.js'), found = []; let anims = 0, walked = 0;
+  for (const p of pages) {
+    await b.open(toUrl(p), o);
+    const seen = new Map(), look = async tag => { for (const m of await b.js(PROBE)) if (!seen.has(m)) seen.set(m, tag); };
+    await look('開啟時');
+    const steps = await b.js(`(()=>{try{return typeof D==='object'&&D&&D.steps?D.steps.length:0}catch{return 0}})()`);
+    for (let i = 1; i < steps; i++) { await b.js(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))`); await look('第 ' + (i + 1) + ' 步'); }
+    // 應有幾個動畫、各幾步，從頁面資料算：播放器沒掛上、按不動、圖沒顯示都算問題，不會安靜地少看
+    const D = steps ? null : S.readPage(p), want = D && D.sections ? [...D.sections.flatMap(s => s.blocks).map(x => x.fig), D.verifyFig].filter(f => f && f.type === 'anim') : [];
+    if (want.length) { await b.js(`document.querySelectorAll('details').forEach(d=>{d.open=true})`); await look('收合區塊打開後'); }
+    // open() 設了 prefers-reduced-motion，按「下一步」會直接到定位，量到的是停住的畫面，不是轉場中間
+    for (const f of want) {
+      const all = f.steps.length, box = JSON.stringify(`#fig-${f.id} .af-fig`);
+      for (let i = 1; i <= all; i++) {
+        const got = await b.js(`(()=>{const h=document.querySelector(${box});if(!h||!h.afApi||!h.querySelector('.af-svg').getBoundingClientRect().width)return '沒有顯示';if(${i}>1)h.querySelector('.af-next').click();return h.querySelector('.af-count').textContent})()`);
+        if (got !== `${i} / ${all}`) { seen.set(`應該是 ${i} / ${all}，實際是 ${got}`, `動畫 ${f.id} 第 ${i} 步`); break; }
+        await look(`動畫 ${f.id} 第 ${i} 步`); walked++;
+      }
+      anims++;
+    }
+    log(`${p}: ${seen.size} 個問題${steps ? `（看了 ${steps} 步）` : want.length ? `（${want.length} 個動畫）` : ''}`);
+    for (const [msg, tag] of seen) { log(`  [${tag}] ${msg}`); found.push({ page: p, tag, msg }); }
+  }
+  return { found, anims, walked };
+}
+
+/** 故意弄壞真的動畫的中間一步，只壞那一步，前後都正常：audit 沒有逐步看就抓不到 */
+async function selftest(b) {
+  const S = require('./code-story/scripts/story-lib.js'), A = require('./code-story/assets/anim-player.js');
+  const src = path.join(__dirname, '../codestory/07-sync/05-pend-curr.html'), html = fs.readFileSync(src, 'utf8'), k = 1; // k 從 0 算，也就是第 2 步
+  const page = edit => { const D = S.readPage(src), f = D.sections.flatMap(s => s.blocks).map(x => x.fig).find(x => x && x.type === 'anim'); edit(f); return html.replace(S.DATA_RE, m => m.replace(/\{.*\}(?=;)/s, () => JSON.stringify(D).replace(/</g, '\\u003c'))); };
+  const only = (f, id, at) => { const was = A.stateAt(f, k).items[id], next = f.steps[k + 1].set ||= {}, set = f.steps[k].set ||= {}; next[id] = { ...Object.fromEntries(Object.keys(at).map(n => [n, was[n]])), ...next[id] }; set[id] = { ...set[id], ...at }; };
+  const labels = f => Object.entries(A.stateAt(f, k).items).filter(([, x]) => x.visible && x.label && x.shape === 'box');
+  const cases = [
+    ['沒有弄壞', () => html, null],
+    ['第 2 步兩個方塊疊在一起', () => page(f => { const [[a], [, to]] = labels(f); only(f, a, { x: to.x, y: to.y }); }), /^SVG 文字重疊/],
+    ['第 2 步的方塊跑出圖框', () => page(f => only(f, labels(f)[0][0], { x: f.width })), /^文字超出圖框/],
+    ['「下一步」按了沒反應', () => html.replace("nextBtn.addEventListener('click'", "nextBtn.addEventListener('nope'"), /^應該是 2 \//],
+  ];
+  const tmp = path.join(os.tmpdir(), `zt-selftest-${process.pid}.html`); let bad = 0;
+  try {
+    for (const [name, make, want] of cases) {
+      const text = make(); if (want && text === html) throw new Error(`「${name}」沒有真的弄壞頁面`);
+      fs.writeFileSync(tmp, text);
+      const { found, walked } = await audit(b, [tmp], { width: 390, height: 900, theme: 'light' });
+      const ok = want ? found.some(x => want.test(x.msg)) && found.every(x => / 第 2 步$/.test(x.tag)) : !found.length && walked > 2;
+      if (!ok) bad++;
+      console.log(`${ok ? '✓' : '✗'} ${name}：${found.length ? found.map(x => `[${x.tag}] ${x.msg}`).join('；') : `沒有問題，看了 ${walked} 步`}`);
+    }
+  } finally { fs.rmSync(tmp, { force: true }); }
+  process.exitCode = bad ? 1 : 0;
 }
 
 async function main() {
@@ -157,21 +216,13 @@ async function main() {
     return;
   }
   if (cmd === 'audit') {
-    const o = parse(rest, { width: 390, height: 900, theme: 'light' }); let n = 0;
-    await browser(async b => {
-      for (const p of o._) {
-        await b.open(toUrl(p), o);
-        const seen = new Map(), look = async tag => { for (const m of await b.js(PROBE)) if (!seen.has(m)) seen.set(m, tag); };
-        await look('開啟時');
-        const steps = await b.js(`(()=>{try{return typeof D==='object'&&D&&D.steps?D.steps.length:0}catch{return 0}})()`);
-        for (let i = 1; i < steps; i++) { await b.js(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))`); await look('第 ' + (i + 1) + ' 步'); }
-        console.log(`${p}: ${seen.size} 個問題${steps ? `（看了 ${steps} 步）` : ''}`); n += seen.size;
-        for (const [m, t] of seen) console.log(`  [${t}] ${m}`);
-      }
-    });
-    process.exitCode = n ? 1 : 0; return;
+    const o = parse(rest, { width: 390, height: 900, theme: 'light' }); if (!o._.length) throw new Error('沒有給頁面');
+    const r = await browser(b => audit(b, o._, o, console.log));
+    console.log(`稽核 ${o._.length} 頁，${o.width}px：${r.anims} 個動畫共 ${r.walked} 步，${r.found.length} 個問題`);
+    process.exitCode = r.found.length ? 1 : 0; return;
   }
-  console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 12).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exitCode = 2;
+  if (cmd === 'selftest') { await browser(selftest); return; }
+  console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 14).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exitCode = 2;
 }
 if (require.main === module) main().catch(e => { console.error(e.message || e); process.exitCode = 1; });
 module.exports = { browser, CHROME };

@@ -51,12 +51,15 @@
 
 ### 指令
 - 重建並檢查全部頁面：`tools/build-all.sh`
+- 說「完成」之前：`tools/check.sh`（單元測試、題庫、章節頁、圖解頁、動畫每一步的版面、瀏覽器 e2e；不重建、不改檔案）。部署之前加 `--release`：工作區要乾淨。
+- 部署之後：在部署的那個 commit 上執行 `node tools/check-live.js`，比對線上和本機。只送 GET。
+- 只查版面：`node tools/shot.js audit codestory/*/*.html --width 390`。改了稽核本身，再跑 `node tools/shot.js selftest`。
 - 建置一章：`node tools/code-story/scripts/build.js codestory/<NN>-<slug>`
 - 建置 walkthrough：`node tools/code-walkthrough/scripts/build.js codeviz/<NN>-<slug>`
 - 建置網頁版（Cloudflare 靜態檔）：`node tools/build-site.js`，用真的 Chrome 檢查：`node tutor/e2e/site.js`。部署（`wrangler deploy`）要先問使用者。
 - 產生器以本 repo 的 `tools/` 為準。skill 只用來讀寫作規則。generator 裡的 require 要指到 `../../tools/`。
 - 補圖或改圖：規則在 `tools/figure-brief.md`。截圖檢查：`node tools/shot.js`（要 Google Chrome，用法在檔案開頭）。
-- 重跑 GDB 量測：`verify/run.sh [名稱…]`。只看 QEMU 輸出：`verify/serial.sh [elf]`
+- 重跑 GDB 量測：`verify/run.sh [名稱…]`。機器忙的時候，Ch11、Ch12 的 tick 會量到別的值；先只重跑失敗的那幾組，不要直接用 `UPDATE=1`。只看 QEMU 輸出：`verify/serial.sh [elf]`
 - 建置範例 app：在 `~/zephyrproject` 執行 `west build -b qemu_cortex_m3 <repo>/apps/lab -d build-lab`
 - 執行 QEMU：在 `~/zephyrproject` 執行 `west build -d <目錄> -t run`。`west` 已經在 PATH 上，不需要先 activate venv。
 - 這台機器沒有 `timeout`。QEMU 要在背景執行，然後用 `pkill -f 'qemu-system-arm.*<目錄>'` 結束。

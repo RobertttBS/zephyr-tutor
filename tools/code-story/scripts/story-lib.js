@@ -378,4 +378,4 @@ function emitIndex(seriesFile) {
   console.log(`index.html: ${chapters.filter(c => c.ready).length}/${chapters.length} chapters written`);
 }
 
-module.exports = { project, emitIndex, readSeries, readPage, pageName, figErrors, storyErrors, FIG_TYPES, NODE_KINDS, EDGE_KINDS, CLS };
+module.exports = { project, emitIndex, readSeries, readPage, DATA_RE, pageName, figErrors, storyErrors, FIG_TYPES, NODE_KINDS, EDGE_KINDS, CLS };

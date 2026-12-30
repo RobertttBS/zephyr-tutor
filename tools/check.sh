@@ -14,7 +14,7 @@ start() { # <名稱> <指令…>  在背景跑，結果由 report 印
 report() { # 等背景的都跑完，照順序印
   wait
   for name in $names; do
-    if [ "$(cat "$log/$name.rc" 2>/dev/null)" = 0 ]; then echo "ok    $name  $(grep '^測試 ' "$log/$name")"
+    if [ "$(cat "$log/$name.rc" 2>/dev/null)" = 0 ]; then echo "ok    $name  $(grep -E '^(測試|稽核) ' "$log/$name")"
     else echo "失敗  $name"; tail -n 30 "$log/$name" | cut -c1-600; bad="$bad $name"; fi
   done
   names=
@@ -27,6 +27,7 @@ unit() {
   [ "$rc" -eq 0 ] && [ "${n:-0}" -gt 0 ] && { [ -z "$release" ] || [ "${skip:-1}" -eq 0 ]; }
 }
 story() { rc=0; for d in codestory/*/; do node tools/code-story/scripts/check.js "$d" || rc=1; done; return $rc; }
+anims() { node tools/shot.js audit codestory/*/*.html --width "$1"; } # 連載頁每張圖和動畫的每一步
 viz() { node tools/code-walkthrough/scripts/check.js codeviz/*/*.html; }
 e2e() {
   [ -n "$release" ] || { node tutor/e2e/site.js; return; }
@@ -39,6 +40,9 @@ start 單元測試 unit
 start 題庫 node tutor/check.js
 start 章節頁 story
 start 圖解頁 viz
+start 動畫版面390 anims 390
+start 動畫版面1280 anims 1280
+start 動畫版面反例 node tools/shot.js selftest # 故意弄壞 1 步，稽核要變紅
 report
 start 瀏覽器 e2e # 電腦太忙時容易逾時，所以等上面的跑完才開始
 report
