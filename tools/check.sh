@@ -40,6 +40,8 @@ start 單元測試 unit
 start 題庫 node tutor/check.js
 start 章節頁 story
 start 圖解頁 viz
+report
+# 單元測試有些看時序，不能和 Chrome 搶 CPU，所以開 Chrome 的都排在後面
 start 動畫版面390 anims 390
 start 動畫版面1280 anims 1280
 start 動畫版面反例 node tools/shot.js selftest # 故意弄壞 1 步，稽核要變紅
