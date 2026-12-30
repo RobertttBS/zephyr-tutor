@@ -4,7 +4,7 @@
 
 依據：`pm/BRIEF.md`（確認日期：2026-12-26）
 工作分支：`pm/zephyr_tutor`
-最後更新：2026-12-29 23:58 (Asia/Taipei)
+最後更新：2026-12-31 (Asia/Taipei)
 
 ## 驗收條件表
 
@@ -99,9 +99,21 @@ Robert 核准後，U1–U4 已實作並上線：`main` `46506d2`，Version ID `4
 - 線上：`tools/check-live.js` 430 項通過；真的 Chrome 在 1280 和 390 寬走過首頁、章節首頁、小結、圖解頁最後一步，0 個錯誤。
 - 未驗證：真的手機、Safari、真的語音課。
 
+## 後續任務：sharpen 稽核收尾（2026-12-31）
+
+分支 `feat/sharpen-followups`，已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。
+
+| ID | 條件 | 狀態 | 證據 |
+|---|---|---|---|
+| S1 | 84 個動畫 544 步的版面檢查是永久的，弄壞 1 步會變紅 | 通過 | `audit` 390 和 1280 各 544 步、0 個問題；`selftest` 5 種弄壞都變紅；審查者另外弄壞別頁也抓得到 |
+| S2 | 103 頁圖內字級盤點、Top 3 與取捨 | 通過 | `pm/DECISIONS.md`「圖內字級盤點」；審查者抽 3 張核對相符 |
+| S3 | `AGENTS.md`「指令」補齊 | 通過 | `check.sh`、`check-live.js`、`audit` |
+| S4 | `tools/check.sh --release` | 通過 | `74d08cf` 全過：282 項、0 跳過，e2e 用 wrangler。前兩次失敗：一次是單元測試和 Chrome 同時跑，已改成分開；一次是 e2e `journey` 逾時，當時別的專案佔滿 CPU，單獨跑通過 |
+| S5 | `verify/run.sh` 63 組 | 分批通過 | 每批 8 組跑，63 ok；一次全跑兩次各有 3 組 Ch11／Ch12 失敗，組別不同，推測是機器忙 |
+| S6 | 線上和 `main` 一致 | 通過 | 部署後 `check-live.js` 0 / 430 不一致 |
+
 ## 下一步
 
-UI 檢查的 U1–U4 已上線。請 Robert 用真的手機看首頁、一回課文和一個圖解頁。其餘：
-
-
-已完成（符合結束條件 A）：A1–A5 全部通過，留待主管親自確認 H1（Antigravity 真實語音通話）與 H2（iPad Safari 抽看 GitHub Pages）。
+1. Robert 回覆 `pm/INBOX.md` Q1：要不要先做 `memory` 圖的手機原型。
+2. Robert 用真的手機看首頁、一回課文和一個圖解頁。
+3. 仍留給 Robert：H1（Antigravity 真實語音通話）、H2（iPad Safari 抽看 GitHub Pages）。

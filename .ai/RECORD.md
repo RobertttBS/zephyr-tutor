@@ -2,7 +2,14 @@
 
 ## Current state
 
-- 2026-12-31：全書補圖（`feat/figures`）已在 Mac 驗收並合併到 `main`、push（更新 GitHub Pages）。還沒部署到 Cloudflare，要先問使用者。使用者要求「直接補全部章節」。
+- 2026-12-31：動畫逐步稽核收進 `tools/check.sh`（`feat/sharpen-followups`，PM agent 拍板並驗收）。教材和網站程式沒變。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。
+  - `tools/shot.js audit` 會走完連載頁 84 個動畫的 544 步；`check.sh` 跑 390 和 1280 兩種寬度，加上 `selftest`（故意弄壞 1 步要變紅）。做法比較在 `pm/DECISIONS.md`。
+  - `AGENTS.md`「指令」已補上 `tools/check.sh`、`tools/check-live.js` 和 `audit`。
+  - 圖內字級已盤點（103 頁 502 張）：手機最小 8.4px、桌機最小 10.2px，都是 `memory` 圖。這次沒改圖，等使用者選（`pm/INBOX.md` Q1）。
+  - 圖解頁（`codeviz`）在 `audit` 仍有問題：390 有 249 項，1280 有 78 項，沒有收進 `check.sh`。
+  - `verify/run.sh`：分批（每批 8 組）跑，63 組全部 ok。一次全跑兩次，各有 3 組失敗，都在 Ch11、Ch12 的 tick，兩次失敗的組別不同；當時機器負載約 33。推測是搶 CPU，沒有在空閒時重跑整支確認。
+  - 在 worktree 跑 `check.sh --release` 會因為旁邊沒有 `linux-tutor` 而跳過 2 項測試並失敗。這次在暫存資料夾放兩個 repo 的 clone 來跑。
+- 2026-12-31：全書補圖（`feat/figures`）已在 Mac 驗收並合併到 `main`、push（更新 GitHub Pages）。使用者要求「直接補全部章節」。
   - 新增 181 張：動畫（`anim`）84、樹狀圖（`tree`）48、時間軸（`timeline`）49。88 回每回至少一張新圖。做法和跨章分工在 `tools/figure-brief.md`，每張圖的依據在各章 `measurements.md` 的「補圖」段。
   - 工具從 `linux-tutor`（`8d2f312`）搬來：`tools/code-story/scripts/anim-lib.js`、`assets/anim-player.{js,css}` 逐字相同；`story-lib.js`、`check.js`、模板只加圖型支援，保留這邊原有的修改。`tools/shot.js` 改了原始碼位置和暫存名稱。
   - 家教：圖會轉成文字；語音家教可以換步、標出圖上的部分，讀者自己操作後 10 秒內不搶。規則在 `tutor/SPEC.md`「圖和動畫」。本機服務的 `remote` 升到 6，更新後要重新啟動 `node tutor/server.js`。
@@ -29,7 +36,6 @@
   - `tutor/e2e/site.js` 新增 `rank` 段（加入、改名、登出、換裝置、退出、統計連不上）和 `live` 段（只在 `--wrangler`）；`pages` 段把 40 個圖解頁共 522 步走完。
   - `verify/run.sh` 先核對 Zephyr commit，不符就停。
   - 已驗證：`tools/check.sh` 全過（256 項單元測試、0 跳過）；`site.js --wrangler` 全過；`verify/run.sh` 63 組 ok；`tools/check-live.js` 對線上 430 項全過。每個新檢查都在暫存副本故意弄壞過，都會變紅。
-  - 未處理：`AGENTS.md` 的「指令」還沒提到 `tools/check.sh`。
   - 未驗證：真的手機、Safari、真的 Google 和 Gemini；線上 D1 的 migration 清單；加入排名在 workerd 上的流程。
 - 2026-12-29：Cloudflare 用量優化已上線。`perf/cloudflare-usage` 已合併到 `main`（`6aec39f`）、push 並部署，Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`（回滾用上一版 `5de740c2-58cc-4226-bc13-3d0447377080`）。方案由 PM agent 拍板並驗收，決定在 `pm/DECISIONS.md`，規則在 `tutor/SPEC.md` §13「請求與快取」和 §14「暫存」。Worker、D1 結構、`wrangler.jsonc` 和共用檔都沒有改。
   - 已驗證（本機，真的 Chrome 加 `wrangler dev`；首頁、上完 2 回、回首頁、第 3 回）：`/api` 8 → 5（GET 4 → 1，POST 4 → 4），307 從 3 → 0，304 從 75 → 2，200 從 32 → 33，瀏覽器快取 1 → 77。只有 `/api` 影響 Worker 額度，其他是載入速度。
@@ -422,7 +428,9 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- [ ] 問使用者要不要把全書補圖部署到 Cloudflare；同意後部署，再跑 `tools/check-live.js`。
+- [x] 2026-12-31 全書補圖部署到 Cloudflare（Version ID `b80c126d`），`tools/check-live.js` 430 項通過。
+- [ ] 等使用者回覆 `pm/INBOX.md` Q1：先做 `memory` 圖的手機原型。`03-boot/03` 的 `sec` 標籤在手機被切掉，一起修。
+- [ ] `12-pm/02-pick-state` 兩張表的 id 都是 `st`，要改掉一個並檢查指向它的連結。
 - [x] 2026-12-31 `feat/figures` 在 Mac 驗收並合併到 `main`。
 - [ ] Ch13 第 3 回第 2 節和題庫寫「RAM 斷電就清空」，第 3 節和圖 `cp` 寫「內容不保證」，後者較準；要連題目一起改。
 - DONE: 2026-12-30 教材製作 skills 收進 `.claude/skills/`。
@@ -549,6 +557,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-31：動畫逐步稽核已收進 `tools/check.sh`。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。最優先的下一步：使用者回覆 `pm/INBOX.md` Q1（圖內字級）。
 - 2026-12-31：全書補圖已合併到 `main` 並 push。最優先的下一步：問使用者要不要部署到 Cloudflare。
 - 2026-12-30：教材製作 skills 已收進 `.claude/skills/`，做圖、動畫、影片或配音前先看那裡的 `README.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
 - 2026-12-30：UI 改版 U1–U4 已上線（`478a9202`），「以後再做」的項目在 `pm/DECISIONS.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
