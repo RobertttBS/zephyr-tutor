@@ -102,6 +102,9 @@ Every section gets a picture when data changes shape or place. Pick by the quest
 
 | question | figure |
 |---|---|
+| in what order do things happen, what moves where? | `anim` (at most one per chapter, one change per step) |
+| who points to whom, what shape is it? | `tree` |
+| what overlaps in time, how long is the gap? | `timeline` |
 | where in memory is it, what do the pointers point at, what moved? | `memory` (with `states` for before/after) |
 | who calls whom, in what order, which path is taken? | `flow` (a fork, an ordering of hooks, a cost comparison) |
 | how did we get down here? | `chain` |
