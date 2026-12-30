@@ -687,7 +687,9 @@ async function pages({ url, base, files }) {
     assert.ok(r.order && !r.draft && r.env && r.bar <= 58 && !r.over, `${f}：${JSON.stringify(r)}`);
   }
   let anims = 0;
-  await Promise.all(Array.from({ length: 4 }, async (_, k) => { const t = await A(); await t.view(390, 'light'); for (const l of listLessons().filter((_, i) => i % 4 === k)) {
+  // 每條平行線要有自己的視窗：同一個視窗只有最前面的分頁會跑 requestAnimationFrame，其他分頁的動畫不會動
+  const lanes = 6;
+  await Promise.all(Array.from({ length: lanes }, async (_, k) => { const t = await (await device())(); await t.view(390, 'light'); for (const l of listLessons().filter((_, i) => i % lanes === k)) {
     await t.go(`${base}/${l.page}`);
     const r = await t.eval(() => ({ skew: (([a, b]) => Math.abs(a - b))([...document.querySelectorAll('#crumb > *')].slice(0, 2).map(e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(); return b.top + b.height / 2; })), bar: document.querySelector('.top').offsetHeight, home: document.querySelector('#home').checkVisibility(), over: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('.top a, .top button, nav.toc summary, .aside summary, .conclude summary')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 40).map(e => `${e.textContent} ${e.getBoundingClientRect().height}`) }));
     assert.ok(r.skew <= 2 && r.bar <= 58 && !r.home && !r.over && !r.small.length, `${l.page}：${JSON.stringify(r)}`);
