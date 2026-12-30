@@ -2,7 +2,7 @@
 // 出題、判題、存筆記都在使用者自己的裝置上；唯一的網路請求是拿使用者的 key 向 Google 換短期 token。
 import { Lesson, ToolError } from './core-engine.mjs';
 import { checkBank } from './core-bank.mjs';
-import { createTools, openLive } from './core-lesson.mjs';
+import { createTools, openLive, viewing } from './core-lesson.mjs';
 import { renderNote, noteName, renderTranscript, transcriptName, titled } from './core-note.mjs';
 import { markSection, putNote } from './site-progress.mjs';
 
@@ -17,7 +17,7 @@ export function createSiteApi({ cfg, store, load, fetchImpl, warn = () => {}, lo
   let release = () => {};
   const lessons = new Map();
   const find = id => { const x = lessons.get(id); if (!x) throw new Error('這堂課已經不在了，請重新開始'); return x; };
-  const wrap = (lesson, page) => { const x = { lesson, page, transcript: [], note: null, marked: new Map() }; lessons.set(lesson.id, x); return x; };
+  const wrap = (lesson, page) => { const x = { lesson, page, anims: new Map(), transcript: [], note: null, marked: new Map() }; lessons.set(lesson.id, x); return x; };
   /** 要記進度的狀態；還沒碰過的節不記 */
   const statusOf = r => (r.status !== 'open' ? r.status : r.probe ? 'open' : null);
 
@@ -121,6 +121,8 @@ export function createSiteApi({ cfg, store, load, fetchImpl, warn = () => {}, lo
       await commit(x);
       return { result, lesson: x.lesson.snapshot() };
     },
+    /** 讀者自己把動畫停在哪一步，和本機服務相同 */
+    async viewing({ id, ...what }) { viewing(find(id), what); return {}; },
     /** 逐字稿只留在記憶體，下課後讓使用者自己下載 */
     async transcript({ id, lines }) { find(id).transcript.push(...lines); return {}; },
     async log() { return {}; },

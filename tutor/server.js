@@ -7,10 +7,10 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { REPO, loadPage, evidencePoints } = require('./lib/page');
+const { REPO, loadPage } = require('./lib/page');
 const { listBanks, loadBank, checkBank, listLessons } = require('./lib/bank');
 const { Lesson, ToolError } = require('./lib/engine');
-const { createTools, openLive } = require('./web/core-lesson.mjs');
+const { createTools, openLive, pointEvidence, readerView, viewing } = require('./web/core-lesson.mjs');
 const { saveNote, saveTranscript } = require('./lib/note');
 const { loadConfig } = require('./lib/config');
 
@@ -45,7 +45,7 @@ function createServer(cfg) {
     const at = x.answeredAt.get(question_id);
     const age_seconds = at != null ? Math.max(0, Math.floor((Date.now() - at) / 1000)) : 0;
     if (!x.delivered.has(question_id)) return { ...base, age_seconds };
-    const { pointed, next_question, ...rest } = base; // 已經回應過，不再附上下一步要用的資料
+    const { pointed, next_question, reader_view, ...rest } = base; // 已經回應過，不再附上下一步要用的資料
     return { ...rest, already_delivered: true, age_seconds, directive: ALREADY_DELIVERED_DIRECTIVE };
   };
   const notifyWaiters = (id, question_id, result) => {
@@ -128,12 +128,12 @@ function createServer(cfg) {
   // Claude 上課：作答後立刻標出接下來要講的地方，並先給下一題，讓 Claude 不用再跑指令就能開口
   function prepareReply(x, result, snap) {
     if (!x.remote || result.already_answered) return result;
-    const points = evidencePoints(x.page.sections[x.lesson.section.n - 1], x.lesson.evidenceAfter(result));
-    if (points.length) {
-      x.lastPoint = { ...TOOL.point_at(x, { points }), auto: true };
+    const { pointed, reader_view, ...point } = pointEvidence(x, x.lesson.evidenceAfter(result));
+    if (pointed.length) {
+      x.lastPoint = { ...point, auto: true };
       broadcast(x, 'tool', 'point_at', x.lastPoint, snap);
     }
-    return { ...result, ...(points.length && { pointed: points }), ...(snap.upcoming && { next_question: snap.upcoming }) };
+    return { ...result, ...(pointed.length && { pointed }), ...(reader_view && { reader_view }), ...(snap.upcoming && { next_question: snap.upcoming }) };
   }
 
   const API = {
@@ -152,7 +152,7 @@ function createServer(cfg) {
         broadcast(prev, 'tool', 'end_session', endRes, prev.lesson.snapshot());
         previous = { bank: prev.lesson.bank.id, file: endRes.file };
       }
-      const x = { lesson, page, transcript: [], remote: remote === true, lastPoint: null, results: new Map(), answeredAt: new Map(), delivered: new Set() };
+      const x = { lesson, page, anims: new Map(), transcript: [], remote: remote === true, lastPoint: null, results: new Map(), answeredAt: new Map(), delivered: new Set() };
       lessons.set(lesson.id, x);
       const snap = lesson.snapshot();
       if (x.remote) { activeRemote = x; broadcast(x, 'start', 'start', snap, snap); }
@@ -208,6 +208,9 @@ function createServer(cfg) {
       resolveWaiters(id, result.question_id, prepareReply(x, result, snap));
       return { result, lesson: snap };
     },
+    // 讀者自己把動畫停在哪一步：頁面回報，指令來問
+    viewing({ id, ...what }) { viewing(find(id), what); return {}; },
+    view({ id }) { return { reader_view: readerView(find(id)) }; },
     // 對話全文只留在記憶體，下課時寫進筆記資料夾
     transcript({ id, lines }) {
       const x = find(id);
@@ -234,7 +237,7 @@ function createServer(cfg) {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (pathname.startsWith('/api/tutor/')) {
         const name = pathname.slice('/api/tutor/'.length);
-        if (name === 'status' && req.method === 'GET') return json(200, { tutor: true, hasKey: !!cfg.key, model: cfg.model, mock: !!cfg.mock, remote: 5 });
+        if (name === 'status' && req.method === 'GET') return json(200, { tutor: true, hasKey: !!cfg.key, model: cfg.model, mock: !!cfg.mock, remote: 6 });
         if (name === 'events' && req.method === 'GET') {
           res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
           res.flushHeaders?.();

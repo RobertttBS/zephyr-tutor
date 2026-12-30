@@ -1,5 +1,6 @@
 // 測試用的暫存 repo：真的教材 + 自動產生的題庫，不受 tutor/bank 有幾份影響。
 // codestory 是 symlink，所以服務不會給出教材頁（serveFile 擋掉 repo 外的檔案）。
+// 傳 pages（{ 回的 id: 頁面資料 }）時不用真的教材，只有這幾頁。
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -9,9 +10,9 @@ const { REPO, loadPage } = require('../lib/page');
 
 const COPY = ['claude.js', 'server.js', 'inject.js', 'check.js', 'lib', 'mock', 'web'];
 
-function makeBank(id) {
+function makeBank(id, repo = REPO) {
   const page = `codestory/${id}.html`;
-  const { title, sections } = loadPage(page);
+  const { title, sections } = loadPage(page, repo);
   const confirm = (s, n, k) => ({
     id: `s${n}-c${k}`, q: `第 ${n} 節確認題 ${k}`, evidence: [s.title],
     options: ['甲選項', '乙選項', '丙選項'].map((text, i) => (i === (n + k) % 3 ? { text, correct: true, why: '對的理由' } : { text, why: '錯的理由', misconception: '常見誤解' })),
@@ -24,23 +25,29 @@ function makeBank(id) {
 }
 
 /** 建立暫存 repo；ids 是要有題庫的回 */
-function makeRepo(t, ids) {
+function makeRepo(t, ids, pages) {
   const repo = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'tutor-repo-'));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
   for (const f of COPY) fs.cpSync(path.join(REPO, 'tutor', f), path.join(repo, 'tutor', f), { recursive: true });
-  fs.symlinkSync(path.join(REPO, 'codestory'), path.join(repo, 'codestory'));
+  if (!pages) fs.symlinkSync(path.join(REPO, 'codestory'), path.join(repo, 'codestory'));
+  else for (const [id, data] of Object.entries(pages)) {
+    const file = path.join(repo, 'codestory', `${id}.html`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `<script>\nconst D = ${JSON.stringify(data)};\n</script>`);
+    fs.writeFileSync(path.join(path.dirname(file), 'series.json'), JSON.stringify({ title: '測試用的章' }));
+  }
   const writeBank = (id, bank) => {
     const file = path.join(repo, 'tutor', 'bank', `${id}.json`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(bank));
   };
-  for (const id of ids) writeBank(id, makeBank(id));
+  for (const id of ids) writeBank(id, makeBank(id, pages && repo));
   return { repo, writeBank };
 }
 
 /** 暫存 repo 加上跑起來的服務和 CLI */
-async function rig(t, ids) {
-  const { repo, writeBank } = makeRepo(t, ids);
+async function rig(t, ids, pages) {
+  const { repo, writeBank } = makeRepo(t, ids, pages);
   const notesDir = path.join(repo, 'notes-out');
   fs.mkdirSync(notesDir);
   const { createServer } = require(path.join(repo, 'tutor', 'server.js'));
@@ -74,4 +81,17 @@ async function rig(t, ids) {
   return { repo, writeBank, called, notesDir, notes, port, base, cli, post, replay };
 }
 
-module.exports = { makeBank, makeRepo, rig };
+/** 一張 5 步的動畫和放它的頁面：第 1 節〔3〕是流程圖，第 2 節〔4〕是動畫，第 3 節沒有圖 */
+const ANIM = { type: 'anim', id: 'ins', title: '插入一個節點', alt: '在 head 後面插入新節點', width: 390, height: 200, legend: '只畫 next', hidden: ['new', 'tag', 'n-a', 'h-n'],
+  code: { cite: 'list.h', lines: ['new->next = head->next;', 'head->next = new;'] },
+  items: { head: { shape: 'box', x: 70, y: 40, label: 'head' }, a: { shape: 'box', x: 320, y: 40, label: '節點甲' }, new: { shape: 'box', x: 200, y: 140, label: '新節點', sub: '還沒接上' }, tag: { shape: 'text', x: 70, y: 180, label: '完成' } },
+  edges: { 'h-a': { from: 'head', to: 'a', label: 'next' }, 'n-a': { from: 'new', to: 'a' }, 'h-n': { from: 'head', to: 'new' } },
+  steps: [{ say: '一開始 head 指向節點甲。' }, { say: '準備好新節點，還沒有人指向它。', show: ['new'], hot: ['new'] }, { say: '新節點先指向節點甲。', line: 0, show: ['n-a'] }, { say: 'head 改成指向新節點。', line: 1, set: { new: { sub: '接上了' } }, show: ['h-n'], hide: ['h-a'] }, { say: '插入完成。', show: ['tag'] }] };
+const END = { type: 'conclude', html: '記住這個順序。' };
+const ANIM_PAGE = { title: '動畫測試', sections: [
+  { title: '認識串列', blocks: [{ type: 'p', html: '每個節點都有 <code>next</code>。' }, { type: 'code', file: 'list.h', lines: [{ n: 10, t: 'struct node *next;' }] }, { type: 'fig', fig: { type: 'flow', id: 'ring', title: '一圈', nodes: [{ id: 'r-h', label: 'head', col: 0, row: 0 }, { id: 'r-a', label: '節點甲', col: 1, row: 0 }], edges: [{ from: 'r-h', to: 'r-a' }] } }, END] },
+  { title: '插入節點', blocks: [{ type: 'p', html: '插入只要改兩個指標。' }, { type: 'code', file: 'list.h', lines: [{ n: 20, t: 'new->next = head->next;' }, { n: 21, t: 'head->next = new;' }] }, { type: 'p', html: '看下面的動畫。' }, { type: 'fig', fig: ANIM }, END] },
+  { title: '走訪', blocks: [{ type: 'p', html: '一路跟著 <code>next</code> 走。' }, END] },
+] };
+
+module.exports = { makeBank, makeRepo, rig, ANIM, ANIM_PAGE };

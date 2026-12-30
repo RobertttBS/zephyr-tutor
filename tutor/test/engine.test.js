@@ -122,8 +122,8 @@ test('pointTarget：有效、無效編號與行號', () => {
   assert.deepEqual(pointTarget(s2, codeIdx + 1, 999999, 999999), { type: 'code', nth: 0, text: '', lines: null });
   assert.deepEqual(pointTarget(s2, codeIdx + 1, a, 1.5), { type: 'code', nth: 0, text: '', lines: null });
   assert.deepEqual(pointTarget(s2, codeIdx + 1, '1', '2'), { type: 'code', nth: 0, text: '', lines: null });
-  const fig2Idx = s2.blocks.map(x => x.type).lastIndexOf('fig');
-  assert.deepEqual(pointTarget(s2, fig2Idx + 1), { type: 'fig', nth: 1, text: '', lines: null });
+  const figs = s2.blocks.filter(x => x.type === 'fig').length, fig2Idx = s2.blocks.map(x => x.type).lastIndexOf('fig');
+  assert.ok(figs >= 2); assert.deepEqual(pointTarget(s2, fig2Idx + 1), { type: 'fig', nth: figs - 1, text: '', lines: null });
   const pIdx = s2.blocks.findIndex(x => x.type === 'p');
   const pt = pointTarget(s2, pIdx + 1, a, b);
   assert.equal(pt.type, 'p'); assert.equal(pt.nth, 0); assert.equal(pt.lines, null);

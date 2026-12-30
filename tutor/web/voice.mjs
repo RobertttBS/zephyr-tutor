@@ -145,17 +145,35 @@ addEventListener('resize', applyWidth, { passive: true });
 const norm = s => String(s).replace(/`/g, '').replace(/\s+/g, ' ').trim();
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewBounds = () => ({ top: 64, bottom: !panel.hidden && panel.getBoundingClientRect().top > 0 ? panel.getBoundingClientRect().top : innerHeight }); // 面板在側邊時，正文用整個高度
-const inView = el => { const r = el.getBoundingClientRect(), { top, bottom } = viewBounds(); return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= Math.min(r.height, 120); };
-const scrollToEl = el => { moving(); const { top, bottom } = viewBounds(); window.scrollBy({ top: el.getBoundingClientRect().top - (top + Math.max(0, bottom - top) / 4), behavior: reduced() ? 'instant' : 'smooth' }); };
-let nowEl = null, focusEl = null, userScrollAt = 0, backRaf = 0;
+/** 只標圖的一部分，或標的是會換步的圖時，要露出的範圍：整張圖；放不下時，動畫至少要看得到步數和畫面。其他情況是 null */
+function frameOf(el) {
+  const fig = el.closest('figure.fig'), stage = fig?.querySelector('.af-stage');
+  if (!fig || (el === fig && !stage)) return null;
+  const { top, bottom } = viewBounds(), room = bottom - top - 40; // 外框和編號要的空間
+  const span = (a, b) => { const y = a.getBoundingClientRect().top, h = b.getBoundingClientRect().bottom - y; return { h, room, from: y - top - 20 }; }; // from：離可見範圍上緣多遠
+  const whole = span(fig, fig);
+  return whole.h <= room ? whole : stage ? span(fig.querySelector('.tv-step, .tv-hold') || stage, stage) : span(el, el);
+}
+/** 窄螢幕的圖可以左右捲：外層可捲的框，沒有就是 undefined */
+function sideBox(el) {
+  const fig = el.closest('figure.fig');
+  for (let p = fig && el !== fig ? el.parentElement : null; p && p !== fig; p = p.parentElement) if (p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(p).overflowX)) return p;
+}
+/** 標的東西捲到左右外面時，要捲多少才會在中間；看得到就是 0 */
+const sideOut = el => { const b = sideBox(el); if (!b) return 0; const r = el.getBoundingClientRect(), o = b.getBoundingClientRect(); return r.width <= o.width && (r.left < o.left || r.right > o.right) ? r.left + r.width / 2 - (o.left + o.width / 2) : 0; };
+const inView = el => { if (Math.abs(sideOut(el)) > 1) return false; const f = frameOf(el); if (f) return f.from >= -20 && (f.h <= f.room ? f.from + f.h <= f.room + 20 : f.from <= f.room / 4); const r = el.getBoundingClientRect(), { top, bottom } = viewBounds(); return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= Math.min(r.height, 120); };
+const scrollToEl = el => { moving(); const side = sideOut(el); if (side) sideBox(el).scrollLeft += side; const f = frameOf(el), { top, bottom } = viewBounds(); window.scrollBy({ top: f ? f.from - Math.max(0, f.room - f.h) / 4 : el.getBoundingClientRect().top - (top + Math.max(0, bottom - top) / 4), behavior: reduced() ? 'instant' : 'smooth' }); };
+let nowEl = null, focus = null, userScrollAt = 0, backRaf = 0;
+/** 標示的地方。動畫每一格都重畫，原本標的元素會不在頁面上，所以每次用的時候再查 */
+const focusNow = () => { const e = focus?.(); return e?.isConnected ? e : nowEl; };
 /** 上課的位置：有標示就是標示的地方，沒有就是正在上的那一節 */
-const homeEl = () => focusEl || (where && document.getElementById('s' + where));
+const homeEl = () => focusNow() || (where && document.getElementById('s' + where));
 /** 那一節佔住畫面中間，或整節都看得到，就算在畫面上 */
 const secInView = el => { const { top, bottom } = viewBounds(), r = el.getBoundingClientRect(), mid = (top + bottom) / 2; return (r.top <= mid && r.bottom >= mid) || (r.top >= top && r.bottom <= bottom); };
 function updateBack() {
   backRaf = 0;
   const el = homeEl();
-  back.hidden = !el || Date.now() < movingUntil || (focusEl ? inView(el) : secInView(el));
+  back.hidden = !el || Date.now() < movingUntil || (nowEl ? inView(el) : secInView(el));
   if (!back.hidden) back.textContent = `回到目前上課位置（第 ${where} 節）`;
 }
 let movingUntil = 0; // 頁面自己平滑捲動的途中，按鈕不要閃一下
@@ -175,9 +193,84 @@ const pointLabel = (t, i) => {
     const span = t.lines[0] === t.lines[1] ? `第 ${t.lines[0]} 行` : `第 ${t.lines[0]}–${t.lines[1]} 行`;
     return `${mark} ${span}`;
   }
+  if (t.step) return `${mark} 動畫第 ${t.step} 步`;
+  if (t.parts) return `${mark} ${t.parts[0].label.slice(0, 16)}`;
   return `${mark} ${POINT_TYPE_LABEL[t.type] || '區塊'}`;
 };
+// 動畫：家教換步用 afApi，不會發出 af-user。讀者自己操作過，就不搶畫面，改給一個按鈕
+const HOLD_MS = 10000;
+let stepRun = 0, partWatch = null, badges = []; // stepRun：換號就停掉正在自動往後走的動畫；badges：重放編號的函式
+const readerAt = new WeakMap(); // 動畫 → 讀者最後一次操作的時間
+const lessonId = () => (isClaude ? claudeLessonId : client?.id);
+const report = (host, step, more) => { const fig = host.closest('figure.fig'); if (lessonId() && fig?.closest('section')?.id === 's' + where) api('viewing', { id: lessonId(), fig: fig.id.slice(4), step, ...more }).catch(() => {}); };
+document.addEventListener('af-user', ev => {
+  const host = ev.target, { step, playing } = ev.detail, hold = host.parentElement.querySelector('.tv-hold');
+  readerAt.set(host, Date.now()); stepRun++;
+  if (hold && +hold.dataset.step === step) hold.replaceWith(stepLabel(step)); // 讀者自己走到了
+  report(host, step, { playing: playing && step < host.afApi.steps }); // 播到最後一步就停了，不會再有事件，所以這時不算播放中
+});
+const stepLabel = steps => { const p = document.createElement('p'); p.className = 'tv-step'; p.textContent = `家教正在講第 ${steps} 步`; return p; };
+/** 停在第 step 步；有 until 時依說話的速度往後走 */
+function showStep(host, t) {
+  const af = host?.afApi, run = ++stepRun;
+  if (!af) return;
+  const walk = n => {
+    af.go(n);
+    if (n < (t.until || n)) setTimeout(() => { if (run === stepRun) walk(n + 1); }, Math.max(3000, 220 * af.say(n).length));
+  };
+  const followed = () => report(host, t.until || t.step, { follow: true });
+  const label = stepLabel(t.until > t.step ? `${t.step}–${t.until}` : t.step), same = af.at() === t.step && !af.playing();
+  if (same || (!af.playing() && Date.now() - (readerAt.get(host) || 0) >= HOLD_MS)) { host.before(label); if (t.held) followed(); return walk(t.step); } // held：標示等聲音播完才到，這時已經可以換步
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'tq-btn tv-hold'; b.dataset.step = t.step; b.textContent = `跳到家教講的第 ${t.step} 步`;
+  b.addEventListener('click', () => { b.replaceWith(label); readerAt.delete(host); stepRun = run; walk(t.step); followed(); if (nowEl && !inView(focusNow())) scrollToEl(focusNow()); });
+  host.before(b);
+}
+/** 把編號放在標示的旁邊，避開圖上的字和其他編號 */
+function placeBadge(badge, fig, part) {
+  const box = part.matches('.af-shape-vline') ? part.querySelector('text') || part : part; // 直線很長，以它的字為準
+  const r = box.getBoundingClientRect(), o = fig.getBoundingClientRect(), S = 22, b = sideBox(part)?.getBoundingClientRect();
+  if (b && (r.right <= b.left || r.left >= b.right)) { badge.hidden = true; return; } // 捲到外面了
+  const taken = [...fig.querySelectorAll('.tv-num')].filter(e => e !== badge && !e.hidden && e.style.left).map(e => e.getBoundingClientRect());
+  const walk = document.createTreeWalker(fig, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n; (n = walk.nextNode());) if (n.data.trim() && !n.parentElement.closest('.tv-num, defs')) { range.selectNodeContents(n); taken.push(...range.getClientRects()); }
+  const mid = r.top + r.height / 2 - S / 2, L = r.left - S / 2, T = r.top - S / 2, B = r.bottom - S / 2;
+  const along = y => Array.from({ length: Math.max(0, Math.floor((r.width - S) / 6)) }, (_, i) => [r.left + 2 + i * 6, y]);
+  // 只有字的放在字旁邊。表格的列放在自己那一列裡；有外框的貼在自己的框線上，不放右上角，那裡也是右邊那一格的左上角
+  const framed = box.tagName !== 'text' && (!(box instanceof SVGElement) || box.querySelector('rect, circle, path, polygon'));
+  const spots = (box.tagName === 'TR' ? [[L, mid], ...along(mid)] : framed ? [[L, T], ...along(T), [L, B], ...along(B), [L, mid], [r.left - S - 2, mid]] : [[r.left - S - 4, mid], [r.right + 4, mid], [r.left + r.width / 2 - S / 2, r.top - S - 2], [r.left + r.width / 2 - S / 2, r.bottom + 2]])
+    .map(([x, y]) => [Math.min(Math.max(x, o.left - 10, 2), innerWidth - S - 2), y]);
+  const hit = ([x, y]) => taken.reduce((a, t) => a + Math.max(0, Math.min(x + S, t.right) - Math.max(x, t.left)) * Math.max(0, Math.min(y + S, t.bottom) - Math.max(y, t.top)), 0);
+  const [x, y] = spots.reduce((a, c) => (hit(c) < hit(a) - 1 ? c : a));
+  badge.style.left = `${x - o.left}px`; badge.style.top = `${y - o.top}px`;
+}
+const placeBadges = () => badges.forEach(f => f());
+const figSize = new ResizeObserver(placeBadges); // 開關面板、拖寬度、轉向之後，圖的大小會變
+document.addEventListener('scroll', ev => { if (ev.target.closest?.('figure.fig')) placeBadges(); }, { passive: true, capture: true }); // 圖在窄螢幕可以左右捲
+/** 標出圖上的某個部分，回傳查第一個標示的函式。num 是同時標好幾處時的編號 */
+function showParts(el, parts, num) {
+  let badge = null, first = null;
+  if (num) { badge = document.createElement('span'); badge.className = 'tv-num'; badge.textContent = num; el.classList.add('tv-nums'); el.append(badge); }
+  const mark = () => {
+    const hit = [...el.querySelectorAll('.body [data-ref], .body tbody tr, .body svg text')].filter(e => parts.some(p => (p.ref ? e.dataset.ref?.split(/\s+/).includes(p.ref) : p.row != null ? e.tagName === 'TR' && e.sectionRowIndex === p.row : e.tagName === 'text' && norm(e.textContent) === p.text)));
+    hit.forEach(e => e.classList.add('tv-part')); first = hit[0];
+    if (!badge) return;
+    badge.hidden = !first; // 這一步圖上沒有它
+    if (first) placeBadge(badge, el, first);
+  };
+  mark();
+  // 圖有好幾個狀態（切之前、切完）時，先切到看得到它的那一個
+  const tabs = [...el.querySelectorAll('.tabs button')], on = tabs.find(b => b.classList.contains('on'));
+  if (!first && on && !tabs.some(b => { b.click(); mark(); return first; })) { on.click(); mark(); }
+  if (badge) { badges.push(mark); figSize.observe(el); }
+  const redrawn = el.querySelector('.af-scene') || (on && el.querySelector('.body')); // 換步、換狀態會重畫，要再標一次
+  if (redrawn) { partWatch ||= Object.assign(new MutationObserver(() => partWatch?.marks.forEach(f => f())), { marks: [] }); partWatch.marks.push(mark); partWatch.observe(redrawn, { childList: true }); }
+  return () => first || el;
+}
 function clearPoint() {
+  stepRun++; partWatch?.disconnect(); partWatch = null; figSize.disconnect(); badges = [];
+  document.querySelectorAll('.tv-num, .tv-step, .tv-hold').forEach(e => e.remove());
+  document.querySelectorAll('.tv-nums, .tv-part').forEach(e => e.classList.remove('tv-nums', 'tv-part'));
   document.querySelectorAll('.tv-now').forEach(e => e.classList.remove('tv-now'));
   document.querySelectorAll('.tv-line').forEach(e => e.classList.remove('tv-line'));
   document.querySelectorAll('[data-tv-mark]').forEach(e => delete e.dataset.tvMark);
@@ -185,7 +278,7 @@ function clearPoint() {
   jumps.forEach(e => e.remove());
   if (jumps.length && keep) toCard(card.el); // 上面少了一排按鈕，題目要留在原位
   if (jumps.length && nearEnd()) setFollow(true);
-  nowEl = focusEl = null; scheduleBack();
+  nowEl = focus = null; scheduleBack();
 }
 function findTarget(sec, t) {
   if (!t) return null;
@@ -210,7 +303,7 @@ function pointAt(targetOrList) {
     if (!el) continue;
     el.classList.add('tv-now');
     if (el.tagName === 'DETAILS' && !el.open) el.open = true;
-    let focus = el;
+    let at = () => el;
     let markEl = target.type === 'code' ? (el.querySelector('.hd') || el) : el;
     if (target.lines && target.type === 'code') {
       const [lo, hi] = target.lines;
@@ -219,13 +312,16 @@ function pointAt(targetOrList) {
         return n >= lo && n <= hi;
       });
       hit.forEach(ln => ln.classList.add('tv-line'));
-      if (hit.length) { focus = hit[0]; markEl = hit[0]; }
+      if (hit.length) { at = () => hit[0]; markEl = hit[0]; }
     }
-    if (multi) {
+    const numbered = multi && target.parts; // 編號直接放在那個部分旁邊
+    if (target.step) showStep(el.querySelector('.af-fig'), target); // 先換步，才標得到那一步的東西
+    if (target.parts) at = showParts(el, target.parts, numbered && String(i + 1));
+    if (multi && !numbered) {
       const mark = String(i + 1); // 圓底由 CSS 畫，① 縮在圓底裡會看不清楚
       markEl.dataset.tvMark = markEl.dataset.tvMark ? `${markEl.dataset.tvMark} ${mark}` : mark;
     }
-    resolved.push({ target, el, focus, i });
+    resolved.push({ target, el, at, i });
   }
   if (!resolved.length) return;
   if (multi) {
@@ -239,16 +335,16 @@ function pointAt(targetOrList) {
       b.className = 'tq-btn tv-jump';
       b.textContent = pointLabel(item.target, item.i);
       b.addEventListener('click', () => {
-        nowEl = item.el; focusEl = item.focus;
-        scrollToEl(item.focus);
+        nowEl = item.el; focus = item.at;
+        scrollToEl(focusNow());
         back.hidden = true;
       });
       bar.append(b);
     }
     body.append(bar); toLast();
   }
-  nowEl = resolved[0].el; focusEl = resolved[0].focus;
-  if (!browsing() && !inView(focusEl)) scrollToEl(focusEl);
+  nowEl = resolved[0].el; focus = resolved[0].at;
+  if (!browsing() && !inView(focusNow())) scrollToEl(focusNow());
   scheduleBack();
 }
 const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Home', 'End']);
