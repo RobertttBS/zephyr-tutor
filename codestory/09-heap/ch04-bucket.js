@@ -5,7 +5,7 @@ const RING = {
   type: 'tree', id: 'ring', title: 'bucket 只存一個編號，其餘的編號寫在空 chunk 裡',
   alt: 'heap_mem 裡 chunk 6 和 18 空著，bucket 2 指向 chunk 6，chunk 6 和 18 互相指著；bucket 0 指向 chunk 30',
   width: 390, height: 268,
-  legend: 'A、C 歸還後的實測值。上排是同一個 heap_mem，寬度按比例；空的 chunk 往下移只是示意。FREE_PREV 省略。',
+  legend: 'A、C 歸還後的實測值。上排是同一個 heap_mem，寬度按比例；空的 chunk 往下移只是示意。chunk 18 指回 6 的箭頭、chunk 30（next 是自己）和 FREE_PREV 都省略。',
   items: {
     m: TL(8, 12, 'heap_mem（管理資料省略）', { size: 13 }),
     b: B(146, 44, 84, 40, 'B'), d: B(314, 44, 84, 40, 'D'),

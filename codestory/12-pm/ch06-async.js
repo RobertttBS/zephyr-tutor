@@ -2,25 +2,26 @@
 const { P, T, LEFT, RIGHT, S14, bar, series, r, DR, PM, APP, IDLE } = require('./common.js');
 
 const CANCEL = { type: 'anim', id: 'cancel', title: '100 ms 內又要用，預約就作廢', alt: 'put_async 後 usage 歸 0、狀態是 suspending，暫停預約在 100 毫秒後。30 毫秒時又 get，工作被取消，狀態改回 active。到了 100 毫秒什麼事都沒發生，裝置一直開著', width: 390, height: 282,
-  legend: '橫軸是時間，按比例；第 30 ms 又要用是舉例，範例是馬上就 get。usage 和狀態的前後值是 GDB 實測，中間那一步依原始碼。程式碼節錄自 2 個函式。',
+  legend: '橫軸是時間，按比例；第 30 ms 又要用是舉例，範例是馬上就 get。usage 和狀態的前後值是 GDB 實測，中間那一步依原始碼。程式碼節錄自 2 個函式，其中兩行寫短了。',
   code: { cite: 'zephyr/subsys/pm/device_runtime.c',
-    lines: ['pm->base.state = PM_DEVICE_STATE_SUSPENDING;', '(void)k_work_schedule(&pm->work, delay);', 'runtime_usecount_inc(pm);', '((k_work_cancel_delayable(&pm->work) & K_WORK_RUNNING) == 0)) {', 'pm->base.state = PM_DEVICE_STATE_ACTIVE;', 'goto unlock;'] },
+    lines: ['pm->base.state = PM_DEVICE_STATE_SUSPENDING;', '(void)k_work_schedule(&pm->work, delay);', 'runtime_usecount_inc(pm);', 'if (state == SUSPENDING &&', '(k_work_cancel_delayable(…) & K_WORK_RUNNING) == 0) {', 'pm->base.state = PM_DEVICE_STATE_ACTIVE;', 'goto unlock;'],
+    src: [null, null, null, 'if ((pm->base.state == PM_DEVICE_STATE_SUSPENDING) &&', '((k_work_cancel_delayable(&pm->work) & K_WORK_RUNNING) == 0)) {', null, null] },
   items: {
     now: { shape: 'vline', x: 84, y: 110, h: 146, tone: 'accent' }, nt: T(84, 24, '現在', { tone: 'accent', size: 14 }),
     wn: T(6, 66, '預約', S14), wk: bar(112, 66, 200, '100 ms 後暫停', 'warn'),
     sn: T(6, 116, '狀態', S14), s1: bar(62, 116, 22, '', 'ok'), s2: bar(112, 116, 60, '', 'warn'), s3: bar(172, 116, 4, '', 'ok'),
     dn: T(6, 166, '裝置', S14), d: bar(62, 166, 22, '', 'ok'),
-    us: T(62, 206, 'usage = 1', LEFT), st: T(384, 206, 'state = active', RIGHT),
-    cb: { shape: 'box', x: 195, y: 250, w: 330, h: 40, label: '呼叫 callback：0 次', tone: 'plain' },
+    us: T(62, 206, 'usage = 1', LEFT), st: T(384, 206, 'state = active', { ...RIGHT, tone: 'ok' }),
+    cb: { shape: 'box', x: 195, y: 250, w: 330, h: 40, label: '這段期間呼叫 callback：0 次', tone: 'plain' },
   }, edges: {}, hidden: ['wk', 's2', 's3'],
   steps: [
     { say: '起點：有一個人在用，usage 是 1，裝置開著。', hot: ['us', 'd'] },
     { say: '這個人呼叫 put_async。usage 變 0，狀態改成 suspending，預約 100 ms 後暫停。裝置其實還開著。', line: 1, show: ['wk'], hot: ['wk', 'us', 'st'],
-      set: { now: { x: 112 }, nt: { x: 112 }, s1: { w: 50 }, d: { w: 50, label: '開著' }, us: { label: 'usage = 0' }, st: { label: 'state = suspending' } } },
+      set: { now: { x: 112 }, nt: { x: 112 }, s1: { w: 50 }, d: { w: 50, label: '開著' }, us: { label: 'usage = 0' }, st: { label: 'state = suspending', tone: 'warn' } } },
     { say: '過了 30 ms，又有人 get。usage 先加回 1。預約的時間還沒到，工作還沒開始。', line: 2, show: ['s2'], hot: ['us'],
       set: { now: { x: 172 }, nt: { x: 172 }, d: { w: 110 }, us: { label: 'usage = 1' } } },
-    { say: 'get 把預約取消。工作還沒跑，所以取消得掉。', line: 3, hot: ['wk'], set: { wk: { label: '已取消', tone: 'mute' } } },
-    { say: '狀態改回 active，get 返回。不用叫驅動恢復，因為裝置從來沒有關過。', line: 4, show: ['s3'], hot: ['st', 's3'], set: { st: { label: 'state = active' } } },
+    { say: 'get 把預約取消。工作還沒跑，所以取消得掉。', line: 4, hot: ['wk'], set: { wk: { label: '已取消', tone: 'mute' } } },
+    { say: '狀態改回 active，get 返回。不用叫驅動恢復，因為裝置從來沒有關過。', line: 5, show: ['s3'], hot: ['st', 's3'], set: { st: { label: 'state = active', tone: 'ok' } } },
     { say: '到了原本預約的時間，什麼事都沒發生。裝置一路開著，省下一次關和一次開。', hot: ['d', 'cb'],
       set: { now: { x: 312 }, nt: { x: 312 }, d: { w: 250 }, s3: { w: 140 } } },
   ] };

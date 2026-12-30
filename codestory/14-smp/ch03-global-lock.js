@@ -5,7 +5,7 @@ const RST = 'zephyr/doc/kernel/services/smp/smp.rst';
 const SLEEP = { type: 'timeline', id: 'sleep', title: '人睡著了，鎖還鎖著，另一個 CPU 只能空等',
   alt: 'sleeper 在 CPU0 拿到 global_lock 後睡覺，CPU0 換成別人，但 global_lock 一直是 1。CPU1 上的 other 關著中斷空轉，直到 sleeper 醒來解鎖',
   width: 390, height: 262,
-  legend: '先後順序和 global_lock 的值是量到的（見驗收），長度不按比例。',
+  legend: '到睡醒為止，先後順序和 global_lock 的值是量到的（見驗收）。解鎖之後依原始碼。長度不按比例。',
   items: {
     a: { shape: 'vline', x: 138, y: 124, h: 184 }, at: T(138, 18, 'k_msleep(50)'),
     b: { shape: 'vline', x: 240, y: 124, h: 184 }, bt: T(240, 18, '睡醒'),
@@ -45,12 +45,12 @@ const REL = { type: 'anim', id: 'rel', title: 'CPU1 換個人，就把 CPU0 正�
     { say: '現在兩個執行緒同時在臨界區裡。global_lock 看起來是正常的 1，卻沒有擋住 intruder。', set: { it: { tone: 'red' }, h: { tone: 'red' } }, hot: ['h', 'it'] } ] };
 
 const HANG = { type: 'tree', id: 'hang', title: '三樣東西互相等，繞成一圈就全部停住',
-  alt: 'sleeper 等計時器中斷叫醒它。計時器中斷等 CPU1 打開中斷。CPU1 等 sleeper 放開 global_lock。三個互相等',
+  alt: 'sleeper 等 CPU1 的計時器中斷叫醒它。這個中斷等 CPU1 打開中斷。CPU1 等 sleeper 放開 global_lock。三個互相等',
   width: 390, height: 300,
   legend: '箭頭是「在等誰」。狀態是卡住那一刻用 GDB 看到的。',
   items: {
     s: { shape: 'box', x: 195, y: 40, w: 230, h: 60, label: 'sleeper 睡著', sub: '手上還拿著 global_lock', tone: 'warn' },
-    t: { shape: 'box', x: 83, y: 236, w: 150, h: 60, label: '計時器中斷', sub: '已到期，CPU1 不收', tone: 'red' },
+    t: { shape: 'box', x: 83, y: 236, w: 150, h: 60, label: 'CPU1 的計時器', sub: '已到期，中斷進不來', tone: 'red' },
     c: { shape: 'box', x: 307, y: 236, w: 150, h: 60, label: 'other 在 CPU1', sub: '關著中斷空轉', tone: 'warn' },
   },
   edges: { st: { from: 's', to: 't', label: '等它叫醒' }, tc: { from: 't', to: 'c', label: '等開中斷' }, cs: { from: 'c', to: 's', label: '等它放鎖' } } };

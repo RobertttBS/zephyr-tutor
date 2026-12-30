@@ -27,7 +27,7 @@ build：`B12`（`build-timeout`，本 repo 的 `apps/timeout`）。對照組 `bu
 
 ## 只依原始碼、沒有實測的部分
 
-- 實體硬體上 SysTick 一次最多約 1.39 秒（24 位元 LOAD，12 MHz），實際中斷次數未確認。確認方法：在實體板用 `ch11-idle.gdb` 同樣的中斷點計數。
+- 實體硬體上 SysTick 一次最多約 1.4 秒（24 位元 LOAD，12 MHz），實際中斷次數未確認。確認方法：在實體板用 `ch11-idle.gdb` 同樣的中斷點計數。
 - 多核、時間片、`SLOPPY_IDLE`、其他 timeout backend。
 
 ## 補圖（2026-12-30）
@@ -42,3 +42,4 @@ build：`B12`（`build-timeout`，本 repo 的 `apps/timeout`）。對照組 `bu
 - 第 4 回 `lap`（anim，取代 `pop` 和 `loop`）：看懂中斷晚到時，curr_tick 仍在每個到期點停下來執行。讀過 `sys_clock_announce_locked`、`z_timeout_q_next_gap`、`z_timeout_q_advance`、`z_timeout_q_pop_due`、`reprogram_next`。「一次通報 5」是舉例，沒有實測；順序依原始碼。
 - 第 5 回 `drift`（timeline，新增）：看懂從「應該到期的那一格」加週期，才不會越跑越晚。讀過 `z_timer_expiration_handler`、`z_add_timeout`、`elapsed`（`timeout.c`）。4、7、10 同 `ch11-period`；回呼長半格和下排是假設。
 - 第 5 回 `syn`（anim，取代同名表格）：看懂到期函式怎麼把等待的 main 從 wait_q 放回 ready queue。讀過 `z_impl_k_timer_status_sync`、`z_timer_expiration_handler`。thread_state 和 status 同 `ch11-period`；最後次數歸零依原始碼，沒有量。
+- 審查：P1 3 個、P2 11 個，已修。`cd` 圖說「B12 開機不到 1 個 tick 就把 LOAD 改長」取自 `ch11-idle`（main 睡著時 LOAD 已大於 1 個 tick，第一次中斷時 curr_tick 還是 0）。仍未確認：零頭的實際長度、實體板的中斷次數、`syn` 最後次數歸零的實測值。

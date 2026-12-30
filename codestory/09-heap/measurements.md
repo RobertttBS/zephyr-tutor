@@ -32,3 +32,4 @@ build：`B13`（`build-heap-app`，本 repo 的 `apps/heap`）、`B2`（`build-h
 - 第 5 回 `wr`（tree，取代 memory `sp`）：切開只改四個數字。讀過 `split_chunks`、`sys_heap_init`、`sys_heap_alloc`。切之前結尾記號的左鄰 25 依原始碼，沒有實測。
 - 第 5 回 `ov`（anim，新增）：寫 45 B 時，走到右鄰就走不回來。讀過 `sys_heap_free`、`left_chunk`、`right_chunk`。寫 44／45 B 的結果是實測；蓋成 1 是舉例。
 - 第 6 回 `wk`（anim，取代 table `kw`）：歸還時全部叫醒，各自再試。讀過 `k_heap_free`、`z_heap_alloc_helper`、`z_unpend_all`。第 1～6 步的空間大小與先後是實測；第 7 步只實測到 b 拿到同一個位址，剩 36 B 是推算。
+審查：P1 2 個、P2 9 個，已修。另修正第 3 回正文兩處：4 B 表頭來自 `CONFIG_SYS_HEAP_SMALL_ONLY=y`，不是因為 heap 小於 256 KB。仍未確認：重複歸還的 `k_panic`、第 6 回第 7 步剩 36 B。

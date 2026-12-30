@@ -7,8 +7,8 @@ const TRIP = { type: 'anim', id: 'trip', title: '同一個數字，怎麼從晶�
   legend: '只追 r0 這一個暫存器；其他暫存器和記憶體走同一條路。0xcafe 等於十進位 51966。',
   items: {
     z1: T(8, 40, '開發板', { ...L, size: 16 }), z2: T(8, 148, '電腦', { ...L, size: 16 }),
-    reg: B(236, 40, 250, 48, 'r0 = 0x0000cafe', { sub: 'crasher 出事時的暫存器', tone: 'accent' }),
-    txt: B(236, 148, 250, 48, '#CD:41…feca0000…', { sub: 'serial.log，看得懂的文字' }),
+    reg: B(236, 40, 250, 48, 'r0 = 0x0000cafe', { sub: '現場裡存著的值', tone: 'accent' }),
+    txt: B(236, 148, 250, 48, '#CD:feca0000…', { sub: 'serial.log，看得懂的文字' }),
     bin: B(236, 230, 250, 48, 'fe ca 00 00', { sub: 'core.bin，原始的 byte' }),
     ask: T(8, 312, 'GDB', { ...L, size: 16 }),
     gdb: B(236, 312, 250, 48, 'r0 = 0x0000cafe', { sub: '還不知道它是什麼' }),
@@ -18,10 +18,10 @@ const TRIP = { type: 'anim', id: 'trip', title: '同一個數字，怎麼從晶�
   edges: { a: { from: 'reg', to: 'txt' }, b: { from: 'txt', to: 'bin' }, c: { from: 'bin', to: 'gdb' }, d: { from: 'elf', to: 'gdb' } },
   hidden: ['txt', 'bin', 'gdb', 'a', 'b', 'c', 'd', 'elf', 'ln'],
   steps: [
-    { say: '晶片即將停住。r0 裡是 0xcafe，也就是 average 的參數 total。追蹤這個數字怎麼離開晶片。', hot: ['reg'] },
+    { say: '晶片即將停住。上一回存下的現場裡，r0 是 0xcafe，也就是 average 的參數 total。追蹤這個數字怎麼離開晶片。', hot: ['reg'] },
     { say: 'coredump 把它印到序列埠。每個 byte 印成兩個字，低位的 byte 在前，所以 cafe 變成 feca。', show: ['txt', 'a', 'ln'], hot: ['txt'] },
     { say: '晶片停機，不再回答任何問題。數字已經在電腦的 serial.log 裡了。', set: { reg: { label: '停機', sub: '問不到了', tone: 'mute' } }, hot: ['reg'] },
-    { say: '第一個腳本挑出 #CD: 開頭的行，把文字變回 byte，存成 core.bin。', show: ['bin', 'b'], hot: ['bin'] },
+    { say: '第一個腳本挑出帶 #CD: 的行，把文字變回 byte，存成 core.bin。', show: ['bin', 'b'], hot: ['bin'] },
     { say: '第二個腳本假裝是停住的晶片。GDB 向它要暫存器的值，它從 core.bin 讀出 r0 回答。', show: ['gdb', 'c'], hot: ['c', 'gdb'] },
     { say: 'ELF 記著：停在 average 時，r0 就是參數 total。數字有了名稱，畫面才讀得懂。', show: ['elf', 'd'], set: { gdb: { label: 'total = 51966', sub: 'average 的參數', tone: 'ok' } }, hot: ['d', 'gdb'] },
   ] };

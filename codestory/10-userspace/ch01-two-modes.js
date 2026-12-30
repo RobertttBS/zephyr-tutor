@@ -9,11 +9,11 @@ const BIRTH = {type:'tree',id:'birth',title:'user thread 多一步：先放下�
   alt:'左邊是一般執行緒，從 z_thread_entry 到你的函式，全程在特權框裡。右邊是 bob，先在特權框裡執行 arch_user_mode_enter，把 CONTROL bit 0 設成 1，之後的 z_thread_entry 和 bob_entry 都在非特權框裡',width:390,height:372,
   legend:'只畫第一次上場時的順序，依原始碼，沒有量時間。',
   items:{
-   p1:B(97,208,178,316),p2:B(293,132,178,164),n2:B(293,296,178,140,null,null,'warn'),
+   p1:B(97,208,178,316,null,null,'warn'),p2:B(293,132,178,164,null,null,'warn'),n2:B(293,296,178,140,null,null,'ok'),
    h1:T(97,18,'一般執行緒'),h2:T(293,18,'bob（K_USER）'),
-   z1:T(18,68,'特權',{...L,size:14}),z2:T(214,68,'特權',{...L,size:14}),z3:T(214,242,'非特權',{...L,size:14,tone:'warn'}),
+   z1:T(18,68,'特權',{...L,size:14,tone:'warn'}),z2:T(214,68,'特權',{...L,size:14,tone:'warn'}),z3:T(214,242,'非特權',{...L,size:14,tone:'ok'}),
    a1:B(97,120,150,44,'z_thread_entry'),f1:B(97,324,150,44,'你的函式'),
-   a2:B(293,108,164,48,'換到 user mode','arch_user_mode_enter'),d2:B(293,182,150,48,'放下特權','CONTROL bit 0 = 1','accent'),
+   a2:B(293,108,164,48,'準備降級','arch_user_mode_enter'),d2:B(293,182,150,48,'放下特權','CONTROL bit 0 = 1','accent'),
    a3:B(293,272,150,36,'z_thread_entry'),f2:B(293,336,150,40,'bob_entry'),
   },edges:{'a1-f1':{from:'a1',to:'f1'},'a2-d2':{from:'a2',to:'d2'},'d2-a3':{from:'d2',to:'a3'},'a3-f2':{from:'a3',to:'f2'}},hot:['d2']};
 const BLK = {type:'anim',id:'blk',title:'只丟掉出錯的 bob，main 接著跑',
@@ -22,19 +22,19 @@ const BLK = {type:'anim',id:'blk',title:'只丟掉出錯的 bob，main 接著跑
   code:{cite:'zephyr/kernel/fatal.c',lines:['k_sys_fatal_error_handler(reason, esf);','k_thread_abort(thread);']},
   items:{
    bob:B(56,60,96,50,'bob','執行中','accent'),mpu:B(196,60,76,50,'MPU'),ks:B(320,60,130,50,'kernel_secret','42'),
-   h:B(56,150,96,50,'處理函式','範例換掉的'),fat:B(196,150,108,50,'核心','z_fatal_error'),main:B(320,150,108,50,'main','等 bob 結束','warn'),
+   h:B(56,150,96,50,'處理函式','範例換掉的'),fat:B(196,150,108,50,'核心','z_fatal_error'),main:B(320,150,108,50,'main','等 CPU','warn'),
    out:T(10,212,'序列埠：',{...L,size:14}),o1:T(10,236,'bob: writing kernel_secret',{...L,size:14}),
   },
   edges:{w:{from:'bob',to:'mpu',label:'寫'},ex:{from:'mpu',to:'fat',label:'例外'},call:{from:'fat',to:'h'},ret:{from:'h',to:'fat'},kill:{from:'fat',to:'bob'},rd:{from:'main',to:'ks',label:'讀'}},
   hidden:['w','ex','call','ret','kill','rd'],
   steps:[
-   {say:'bob 在跑，準備寫 kernel_secret。main 在等 bob 結束。',hot:['bob']},
+   {say:'bob 在跑，準備寫 kernel_secret。main 優先級較低，在等 CPU。',hot:['bob']},
    {say:'寫入先經過 MPU。這塊記憶體不准非特權寫，所以寫入沒有發生，值還是 42。',show:['w'],set:{mpu:{tone:'red'}},hot:['mpu']},
    {say:'MPU 讓 CPU 發出例外。CPU 停下 bob 的程式，改跑核心的 z_fatal_error。',hide:['w'],show:['ex'],set:{bob:{sub:'停住',tone:'plain'},fat:{tone:'accent'}},hot:['fat']},
    {say:'核心先呼叫處理函式。範例的版本只印一行，說出是誰、什麼原因。',line:0,hide:['ex'],show:['call'],set:{o1:{label:'fatal: thread=bob reason=19'}},hot:['h','o1']},
    {say:'處理函式返回。返回的意思是：不必停住整個系統，丟掉這個執行緒就好。',line:0,hide:['call'],show:['ret'],hot:['ret']},
    {say:'所以核心中止 bob。它不會回到寫入的下一行，still alive 永遠不會印。',line:1,hide:['ret'],show:['kill'],set:{bob:{sub:'已中止',tone:'mute'}},hot:['bob']},
-   {say:'main 等到 bob 結束，接著跑。它讀 kernel_secret，仍然是 42。',hide:['kill'],show:['rd'],set:{fat:{tone:'plain'},main:{sub:'執行中',tone:'accent'},o1:{label:'main: kernel_secret=42'}},hot:['main','ks','o1']},
+   {say:'bob 沒了，輪到 main 跑。它有特權，讀 kernel_secret 不會被擋：仍然是 42。',hide:['kill'],show:['rd'],set:{mpu:{tone:'plain'},fat:{tone:'plain'},main:{sub:'執行中',tone:'accent'},o1:{label:'main: kernel_secret=42'}},hot:['main','ks','o1']},
   ]};
 
 P.chapter({ series: SER, n: 1 })

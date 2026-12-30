@@ -56,3 +56,4 @@ build：`B15`（`build-pm-app`，本 repo 的 `apps/pm`，`qemu_cortex_m3`）。
 - 第 5 回 `life`（timeline，取代表格 `put`）：看完會懂裝置開著的時間由第一個 get 到最後一個 put。讀過 `runtime_suspend`、`runtime_usage_put_fast`、`runtime_usage_put`。計數和狀態是實測。
 - 第 6 回 `cancel`（anim，取代同名表格）：看完會懂趕在工作執行前 get，裝置不會關。讀過 `runtime_suspend`、`pm_device_runtime_get`。第 30 ms 才 get 是舉例；get 的中間狀態讀自原始碼。
 - 第 6 回 `wk`（timeline，取代同名 chain）：看完會懂最後 200 ms 由誰執行。讀過 `runtime_suspend_work`。11 個 tick、由 system workqueue 執行、前後狀態是實測；idle 第二次睡的長度沒有量。
+- 審查：P1 2 個、P2 8 個，已修。未確認：`BASEPRI` 叫不醒 WFI（依原始碼註解，QEMU 沒有模擬、沒有實體板）；`two` 的兩個執行緒同時 get 和 `cnt` 的兩個驅動沒有實測。

@@ -42,7 +42,7 @@ build：`B11`（`build-ipc`，本 repo 的 `apps/ipc`）。重跑：`PORT=24800 
 圖中的值都取自 `verify/ch08-*.expected` 和序列埠輸出，沒有新的量測。「誰先跑」由範例的優先級（main 0、t_mid 5、t_low 6）和原始碼推出。
 
 - 第 6 回 `cond`（tree，取代表格 cond）：看懂 any 和 all 用同一個交集，但判斷規則不同。讀過 `are_wait_conditions_met`。
-- 第 6 回 `post`（anim，取代表格 post）：看懂一次 post 會問完整條隊伍，只叫醒條件成立的人，位元留著。讀過 `k_event_post_internal`、`event_walk_op`、`z_sched_waitq_walk`、`z_sched_wake_thread_locked`。`event->events` 在走訪完才寫回，圖中先畫，圖說有寫。
+- 第 6 回 `post`（anim，取代表格 post）：看懂一次 post 會問完整條隊伍，只叫醒條件成立的人，位元留著。讀過 `k_event_post_internal`、`event_walk_op`、`z_sched_waitq_walk`、`z_sched_wake_thread_locked`。`event->events` 在走訪完才寫回，圖中先畫，旁白和圖說都有寫。
 - 第 6 回 `rs`（timeline，取代表格 rs）：看懂 reset 在檢查之前清除，舊事件不算。讀過 `k_event_wait_internal`。清除、檢查、等待的順序依原始碼，沒有量時間。
 - 第 7 回 `who`（tree，取代表格 who）：看懂 fifo 和 lifo 只差放的那一頭。讀過 `k_queue_append`、`k_queue_prepend`、`queue_insert`。
 - 第 7 回 `list`（tree，取代 chain list）：看懂「下一筆」寫在資料自己的第一格。讀過 `queue_insert`；head、tail、next 是 GDB 實測（ch08-queue）。
@@ -55,6 +55,7 @@ build：`B11`（`build-ipc`，本 repo 的 `apps/ipc`）。重跑：`PORT=24800 
 - 第 9 回 `dr`（tree，取代表格 dr）：看懂兩次寫入直接湊滿一個讀取，湊滿才叫醒。讀過 `copy_to_pending_readers`。
 - 第 10 回 `match`（anim，取代表格 match）：看懂配對只改兩張描述子，資料還在送方，所以送方要等。讀過 `mbox_message_match`、`mbox_message_put_walk_op`、`mbox_message_put`。每個欄位的先後依原始碼。
 - 第 10 回 `tl`（timeline，取代表格 tl）：看懂資料抄走之前送方一直睡著。讀過 `k_mbox_get`、`k_mbox_data_get`、`mbox_message_dispose`。約 40 ms 是既有實測，其餘長度不按比例。
+- 審查（第 6–10 回）：P1 0 個、P2 6 個，已修。未確認：pipe 單子上的 `used`、IJKL 落在哪幾格、mailbox 各欄位更新的先後，都只依原始碼。
 
 ## 補圖（2026-12-30）第 1–5 回
 

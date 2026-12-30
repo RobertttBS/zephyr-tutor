@@ -3,24 +3,24 @@ const P = project('build-debug');
 
 // 1 px = 2 byte；頂端 y=40，底端 y=296；最深界線 y=216（離底 160 byte）
 const TIDE = { type: 'anim', id: 'tide', title: '函式退回了，用過的痕跡還在',
-  alt: '堆疊先整塊填成 0xAA。函式越呼叫越深，把 0xAA 蓋掉。返回後堆疊指標回到高處，但 0xAA 沒有恢復。最低的 160 byte 從頭到尾都沒被碰過',
+  alt: '堆疊先整塊填成 0xAA。函式越呼叫越深，把 0xAA 蓋掉。返回後堆疊指標往回退，但 0xAA 沒有恢復。最低的 160 byte 從頭到尾都沒被碰過',
   width: 390, height: 316,
   legend: '這是 worker 的 512 byte 堆疊，高度按比例，越上面位址越高。160 和 352 是實測值；中途的深度只是示意。最高端還有一小塊核心先放的資料，圖中省略。',
   items: {
     aa: B(190, 168, 170, 256, '0xAA', { sub: '512 byte', tone: 'ok' }),
     old: B(190, 128, 170, 176, '舊內容', { sub: '寫過，已經退回' }),
-    use: B(190, 70, 170, 60, '使用中', { tone: 'accent' }),
+    use: B(190, 95, 170, 110, '使用中', { tone: 'accent' }),
     sp: T(98, 40, 'SP →', { ...R, tone: 'accent', size: 16 }),
     m: T(284, 216, '← 最深到過這裡', L),
-    q: T(284, 256, '160 byte', { ...L, tone: 'ok', size: 16 }), q2: T(284, 128, '352 byte', { ...L, size: 16 }),
-  }, edges: {}, hidden: ['old', 'use', 'm', 'q', 'q2'],
+    q: T(284, 256, '160 byte', { ...L, tone: 'ok', size: 16 }), q2: T(284, 118, '352 byte', { ...L, size: 16 }), q3: T(284, 140, '用過：藍加灰', L),
+  }, edges: {}, hidden: ['old', 'use', 'm', 'q', 'q2', 'q3'],
   steps: [
     { say: '建立執行緒時，核心把整塊堆疊填成 0xAA。SP 是堆疊指標，從最高端開始。', hot: ['aa'] },
-    { say: 'worker 開始跑。函式從高處往下用，寫過的地方就不再是 0xAA。', show: ['use'], set: { aa: { y: 198, h: 196, sub: '還沒碰過' }, sp: { y: 100 } }, hot: ['use'] },
+    { say: 'worker 開始跑。函式從高處往下用，寫過的地方就不再是 0xAA。', show: ['use'], set: { aa: { y: 223, h: 146, sub: '還沒碰過' }, sp: { y: 150 } }, hot: ['use'] },
     { say: '呼叫到最深的一次，SP 降到這裡。最低的 160 byte 沒有碰到。', set: { use: { y: 128, h: 176 }, aa: { y: 256, h: 80 }, sp: { y: 216 } }, hot: ['sp', 'use'] },
-    { say: '函式全部返回，SP 退回高處。返回只移動 SP，不會清掉內容，也不會填回 0xAA。', show: ['old'], set: { use: { y: 50, h: 20, label: '' }, old: { y: 138, h: 156 }, sp: { y: 60 } }, hot: ['sp', 'old'] },
-    { say: '之後又有比較淺的呼叫。它只蓋掉舊內容，0xAA 的界線沒有動。', set: { use: { y: 80, h: 80, label: '使用中' }, old: { y: 168, h: 96 }, sp: { y: 120 } }, hot: ['use'] },
-    { say: '所以事後只看 0xAA 剩多少，就知道最深到過哪裡，不必管 SP 現在在哪。', show: ['m', 'q', 'q2'], set: { use: { y: 50, h: 20, label: '' }, old: { y: 138, h: 156 }, sp: { y: 60 } }, hot: ['m', 'q'] },
+    { say: '裡面呼叫的函式返回，SP 退回去。返回只移動 SP，不會清掉內容，也不會填回 0xAA。', show: ['old'], set: { use: { y: 95, h: 110 }, old: { y: 183, h: 66 }, sp: { y: 150 } }, hot: ['sp', 'old'] },
+    { say: '之後又有比較淺的呼叫。它只蓋掉一部分舊內容，0xAA 的界線沒有動。', set: { use: { y: 113, h: 146 }, old: { y: 201, h: 30, sub: '' }, sp: { y: 186 } }, hot: ['use'] },
+    { say: '這次也返回了。事後只看 0xAA 剩多少，就知道最深到過哪裡，不必管 SP 現在在哪。', show: ['m', 'q', 'q2', 'q3'], set: { use: { y: 95, h: 110 }, old: { y: 183, h: 66, sub: '寫過，已經退回' }, sp: { y: 150 } }, hot: ['m', 'q'] },
   ] };
 const CNT = { type: 'tree', id: 'cnt', title: '從最低處往上數，碰到第一個不是 0xAA 的就停',
   alt: '堆疊由低到高：160 byte 的 0xAA、offset 160 的 0x18、寫過的內容、一個 0xAA 空洞、寫過的內容。從最低處數到 0x18 就停，上面全部算 used，空洞也算',

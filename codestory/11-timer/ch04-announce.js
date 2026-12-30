@@ -10,7 +10,7 @@ const REM = { type: 'timeline', id: 'rem', title: '只通報滿格的部分，�
     v0: { shape: 'vline', x: 20, y: 92, h: 92 }, v3: { shape: 'vline', x: 320, y: 92, h: 92, tone: 'accent' }, 
     a: one(0, '120,000'), b: one(1, '120,000'), c: one(2, '120,000'), r: { shape: 'bar', x: 321, y: 72, w: 40, h: 34, label: '零頭', tone: 'warn' },
     t0: L(8, 24, '舊的基準點', s14), t3: T(320, 24, '現在', { size: 14, x: 361 }),
-    n: { shape: 'bar', x: 21, y: 118, w: 298, h: 30, label: '滿 3 格 → dticks = 3，通報核心' },
+    n: { shape: 'bar', x: 21, y: 118, w: 298, h: 30, label: '滿 3 格 → 通報核心 3 個 tick' },
     b0: T(320, 156, '新的基準點', { size: 14, tone: 'accent' }), b1: T(195, 182, '下次中斷從新的基準點開始量，零頭不會丟', s14),
   }, edges: {}, hot: ['n'] };
 
@@ -18,8 +18,8 @@ const Q = axis(18, 22, 100, 30), dn = { size: 14 };
 const LAP = { type: 'anim', id: 'lap', title: '中斷晚到，也一個到期點一個到期點地走',
   alt: '一次通報 5 格。第一圈走 3 格到 106，摘下 B 並執行它的函式。第二圈走 2 格到 108，摘下 A 並執行它的函式。迴圈結束，排頭是 C', width: 390, height: 214,
   walk: { href: '../../codeviz/11-timer/delta.html', label: '逐步看四次中斷' },
-  legend: '「一次通報 5」是舉例；B12 量到的是分兩次通報，先 3 再 2。長度按比例，順序依原始碼。',
-  code: { cite: TO, lines: ['while (announce_remaining > 0) {', 'z_timeout_q_advance(dt);', 'curr_tick += dt;', 'while ((t = z_timeout_q_pop_due()) != NULL) {', 'handler(t);', 'reprogram_next(0);'] },
+  legend: '藍色虛線是 curr_tick 的位置，「還沒處理」是程式裡的 announce_remaining。「一次通報 5」是舉例；B12 量到的是分兩次通報，先 3 再 2。長度按比例，順序依原始碼。',
+  code: { cite: TO, lines: ['while (announce_remaining > 0) {', '    z_timeout_q_advance(dt);', '    curr_tick += dt;', '    announce_remaining -= dt;', '    while ((t = z_timeout_q_pop_due()) != NULL) {', '        handler(t);', 'reprogram_next(0);'] },
   items: {
     cur: { shape: 'box', x: 94, y: 26, w: 152, h: 34, label: 'curr_tick = 103', tone: 'accent' },
     left: { shape: 'box', x: 290, y: 26, w: 152, h: 34, label: '還沒處理：5 格' },
@@ -34,10 +34,10 @@ const LAP = { type: 'anim', id: 'lap', title: '中斷晚到，也一個到期點
     { say: '假設中斷晚到 2 格，一次通報 5。核心記的 curr_tick 還停在 103，落後實際時間 5 格。', line: 0, hot: ['cur', 'left', 'real'] },
     { say: '排頭 B 差 3 格，只把 B 扣成 0。後面的人都不用動。', line: 1, set: { B: { label: 'B=0', tone: 'mute' } }, hot: ['B'] },
     { say: 'curr_tick 往前走 3 格，到 106。5 格裡還有 2 格沒處理。', line: 2, set: { v: { x: Q.at(3) }, cur: { label: 'curr_tick = 106' }, left: { label: '還沒處理：2 格' } }, hot: ['cur', 'left'] },
-    { say: 'B 是 0，摘下來執行它的 fn。這時核心說的「現在」是 106，正是 B 該到期的那一格。', line: 4, hide: ['B'], show: ['fn'], set: { fn: { label: '執行 B 的 fn，現在是 106' } }, hot: ['fn', 'cur'] },
+    { say: 'B 是 0，摘下來執行它的 fn。這時核心說的「現在」是 106，正是 B 該到期的那一格。', line: 5, hide: ['B'], show: ['fn'], set: { fn: { label: '執行 B 的 fn，現在是 106' } }, hot: ['fn'] },
     { say: '還剩 2 格，再走一圈。排頭換成 A，差 2 格：A 扣成 0，curr_tick 走到 108。', line: 2, hide: ['fn'], set: { A: { label: 'A=0', tone: 'mute' }, v: { x: Q.at(5) }, cur: { label: 'curr_tick = 108' }, left: { label: '還沒處理：0 格' } }, hot: ['A', 'cur', 'left'] },
-    { say: '摘下 A，執行它的 fn。A 看到的「現在」是 108，也是自己該到期的那一格。', line: 4, hide: ['A'], show: ['fn'], set: { fn: { label: '執行 A 的 fn，現在是 108' } }, hot: ['fn', 'cur'] },
-    { say: '5 格走完，離開迴圈。排頭是 C，還差 5 格，拿去定下一次中斷。', line: 5, hide: ['fn'], hot: ['C'] } ] };
+    { say: '摘下 A，執行它的 fn。A 看到的「現在」是 108，也是自己該到期的那一格。', line: 5, hide: ['A'], show: ['fn'], set: { fn: { label: '執行 A 的 fn，現在是 108' } }, hot: ['fn'] },
+    { say: '5 格走完，離開迴圈。排頭是 C，還差 5 格，拿去定下一次中斷。', line: 6, hide: ['fn'], hot: ['C'] } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 4 })
   .recall('上回說到，SysTick 定在排頭 B 到期的時刻。串列是 B=3、A=2、C=5、main=6，硬體只知道「大約 3 格後叫我」。')

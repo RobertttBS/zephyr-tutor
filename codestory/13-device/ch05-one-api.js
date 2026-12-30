@@ -32,7 +32,7 @@ const POLY = { type: 'anim', id: 'poly', title: '同一行呼叫，查到哪張�
     { say: 'say() 只會做一件事：把字元一個一個交給 uart_poll_out。它不認得任何 driver。', line: 2, hot: ['say'] },
     { say: '第一次傳入 con。', line: 0, set: { say: { sub: 'dev = con', tone: 'accent' } }, show: ['c0'], hot: ['c0'] },
     { say: 'uart_poll_out 看 con 的 api，找到 Stellaris 的函式表。', line: 2, show: ['a0'], hot: ['a0'] },
-    { say: '表裡的 poll_out 是 uart_stellaris_poll_out。跳過去，字元寫進 UART0。', line: 2, set: { r0: { sub: '收到 say: hello', tone: 'ok' } }, show: ['p0', 'w0'], hot: ['p0', 'r0'] },
+    { say: '表裡的 poll_out 是 uart_stellaris_poll_out。跳過去，字元寫進 UART0。後面的字元都走同一條路。', line: 2, set: { r0: { sub: '收到 say: hello', tone: 'ok' } }, show: ['p0', 'w0'], hot: ['p0', 'r0'] },
     { say: '第二次只換傳入的東西：ram。say() 一個字都沒改。', line: 1, set: { say: { sub: 'dev = ram' } }, hide: ['c0', 'a0', 'p0', 'w0'], show: ['c1'], hot: ['c1'] },
     { say: '同一行 uart_poll_out，這次看 ram 的 api，找到另一張表。', line: 2, show: ['a1'], hot: ['a1'] },
     { say: '這張表的 poll_out 是 ram_uart_poll_out。五個字元存進 ram_buf，沒有碰到硬體。', line: 2, set: { r1: { sub: 'hello，len = 5', tone: 'ok' } }, show: ['p1', 'w1'], hot: ['p1', 'r1'] },

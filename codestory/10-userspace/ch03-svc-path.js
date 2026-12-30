@@ -8,7 +8,7 @@ const B = (x, y, w, h, label, sub, tone) => ({ shape: 'box', x, y, w, h, ...(lab
 const L = { anchor: 'start' }, s = { size: 14 };
 const FRK = {type:'anim',id:'frk',title:'核心換掉返回位址，例外一結束就落在核心裡',
   alt:'左邊是 alice_stack，右邊是特權堆疊。硬體把 8 個字壓在左邊。核心在右邊仿造一份，把返回位址換成 z_arm_do_syscall，讓 PSP 指過去。例外結束後，CPU 從右邊取回，跑到 z_arm_do_syscall',width:390,height:320,
-  legend:'低位址在上，格子大小不按比例。0x20003bd8 是由特權堆疊頂端減 40 算出來的，其他位址是實測。程式碼是節錄，中間省略。',
+  legend:'低位址在上，格子大小不按比例；那 7 個字裡，最後一個其實排在返回位址下面。0x20003bd8 是由特權堆疊頂端減 40 算出來的，其他位址是實測。程式碼是節錄，中間省略。',
   code:{cite:'zephyr/arch/arm/core/cortex_m/svc.S',lines:['stmia r2!, {r4-r7}','str r1, [ip, #…RETADDR_OFFSET]','msr PSP, ip','msr CONTROL, r2','bx lr'],
    src:[null,'str r1, [ip, #_EXC_HW_SAVED_BASIC_SF_RETADDR_OFFSET] /* Execution return to z_arm_do_syscall */',null,null,null]},
   items:{
@@ -25,12 +25,12 @@ const FRK = {type:'anim',id:'frk',title:'核心換掉返回位址，例外一結
   hidden:['u1','u2','p1','p2','p3','e1','e2','e3'],
   steps:[
    {say:'alice 正要執行 svc 3。PSP 指著自己的堆疊，身分是非特權。',hot:['psp']},
-   {say:'svc 觸發例外。硬體把 8 個字壓進 alice_stack，其中一個是返回位址。',hide:['e0'],show:['u1','u2','e1'],set:{now:{label:'正在執行：SVC 例外（z_arm_svc）'},psp:{sub:'0x20002fa8'}},hot:['u1','u2']},
-   {say:'核心在特權堆疊上抄一份。只有返回位址不抄，先空著。',line:0,show:['p1','p2','p3'],hot:['p1','p2']},
+   {say:'svc 觸發例外。硬體把 8 個字壓進 alice_stack，其中一個是返回位址。',hide:['e0'],show:['u1','u2','e1'],set:{now:{label:'正在執行：SVC 例外（一定有特權）'},priv:{label:'CONTROL bit 0 = 1（例外結束後：非特權）'},psp:{sub:'0x20002fa8'}},hot:['u1','u2']},
+   {say:'核心在特權堆疊上抄一份。只有返回位址不抄，先空著。底下另外記原本的堆疊指標和 lr。',line:0,show:['p1','p2','p3'],hot:['p1','p2','p3']},
    {say:'空格填進 z_arm_do_syscall。alice 真正的返回位址另外存在 r8，回程才用。',line:1,set:{p2:{sub:'z_arm_do_syscall',tone:'accent'}},hot:['p2']},
    {say:'PSP 改指仿造的這一份。',line:2,hide:['e1'],show:['e2'],set:{psp:{sub:'0x20003bd8'}},hot:['psp','e2']},
-   {say:'清掉 CONTROL 的 bit 0。例外結束之後，跑的程式就有特權。',line:3,set:{priv:{label:'CONTROL bit 0 = 0（特權）',tone:'warn'}},hot:['priv']},
-   {say:'例外結束。CPU 從 PSP 取回 8 個字，照返回位址跳到 z_arm_do_syscall，不是回到 alice。',line:4,hide:['p1','p2','e2'],show:['e3'],set:{now:{label:'正在執行：z_arm_do_syscall'},psp:{sub:'0x20003bf8'}},hot:['now','psp']},
+   {say:'清掉 CONTROL 的 bit 0。例外結束之後，跑的程式就有特權。',line:3,set:{priv:{label:'CONTROL bit 0 = 0（例外結束後：特權）',tone:'warn'}},hot:['priv']},
+   {say:'例外結束。CPU 從 PSP 取回 8 個字，照返回位址跳到 z_arm_do_syscall，不是回到 alice。',line:4,hide:['p1','p2','e2'],show:['e3'],set:{now:{label:'正在執行：z_arm_do_syscall'},priv:{label:'CONTROL bit 0 = 0（特權）'},psp:{sub:'0x20003bf8'}},hot:['now','psp']},
   ]};
 
 P.chapter({ series: SER, n: 3 })

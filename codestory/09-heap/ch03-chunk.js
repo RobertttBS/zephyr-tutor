@@ -8,7 +8,7 @@ const K = {
   type: 'tree', id: 'k', title: '空 chunk 的資料區沒人用，拿來放串列編號',
   alt: '兩排格子上下對齊：使用中的 chunk 是左鄰大小、自己大小加旗標、使用者資料；空的 chunk 在同一個資料位置放前後兩個 chunk 的編號',
   width: 390, height: 250,
-  legend: '上排是借出 A（40 B）之後的 chunk 6，數字是實測值。格子寬度不按比例。+4 是離 chunk 起點 4 B。',
+  legend: '上排是借出 A（40 B）之後的 chunk 6，數字是實測值，0x000d 是 6×2+1。右下虛線是其餘的空位。寬度不按比例，+4 是離 chunk 起點 4 B。',
   items: {
     p: T(204, 14, 'pa 指在這裡（+4）', { tone: 'accent' }), v: { shape: 'vline', x: 204, y: 128, h: 204, tone: 'accent' },
     n1: TL(8, 44, '使用中（A）'), hd: T(106, 116, '表頭 4 B', { size: 13 }),
@@ -24,7 +24,7 @@ const NB = {
   type: 'anim', id: 'nb', title: '只有一個指標，也能算出自己和左右鄰居',
   alt: '從 pb 往回 4 B 到 chunk 12 的表頭，加自己的大小到 chunk 18，減左鄰大小到 chunk 6',
   width: 390, height: 240,
-  legend: 'A～D 都借出之後的狀態。寬度不按比例，chunk 24 以後省略。表頭數字是實測值。',
+  legend: '「左」是左鄰的大小，不是編號。表頭數字是 A～D 都借出時的實測值；在這時歸還 B 是舉例。寬度不按比例，chunk 24 以後省略。',
   code: { cite: 'zephyr/lib/heap/heap.h', lines: ['return c + chunk_size(h, c);', 'return c - chunk_field(h, c, LEFT_SIZE);', 'return chunk_field(h, c, SIZE_AND_USED) & 1U;'] },
   items: {
     c6: B(71, 120, 122, 88, ''), c12: B(195, 120, 122, 88, ''), c18: B(319, 120, 122, 88, ''),
@@ -125,7 +125,7 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .section('讓每一段都能自我介紹', {
     goal: '只拿到一個使用者指標，就能知道這段多大、左鄰右舍在哪。',
     problem: '<code>sys_heap_free(p)</code> 只給指標，沒有給大小。合併時還要知道左右兩邊是誰。這些資訊必須能從 <code>p</code> 直接算出來。' })
-  .p('每個 chunk 的開頭有<b>表頭</b>（header）。本章的 heap 小於 256 KB，表頭是兩個 16 位元的數字，共 4 B：左邊鄰居的大小，以及自己的大小和「使用中」旗標。空的 chunk 另外用緊接著的 4 B 存串列指標。', { cite: [F.heaph, 'SIZE_AND_USED: the total size (including header) of the chunk in'] })
+  .p('每個 chunk 的開頭有<b>表頭</b>（header）。本章的設定只支援小型 heap（<code>CONFIG_SYS_HEAP_SMALL_ONLY=y</code>），表頭是兩個 16 位元的數字，共 4 B：左邊鄰居的大小，以及自己的大小和「使用中」旗標。空的 chunk 另外用緊接著的 4 B 存串列指標。', { cite: [F.heaph, 'SIZE_AND_USED: the total size (including header) of the chunk in'] })
   .code({
     file: F.heaph, fn: 'static inline bool chunk_used(struct z_heap *h, chunkid_t c)',
     focus: { u: { has: 'return chunk_field(h, c, SIZE_AND_USED) & 1U;', refs: ['k-size'] } },
@@ -143,10 +143,10 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .fig(K)
   .p('借出時，左邊的 chunk 0 佔 6 單位，所以 <code>LEFT_SIZE</code> 是 6；<code>0x000d</code> 是大小 6、旗標 1（6×2+1）。串列編號佔的是空 chunk 裡沒人用的位置，借出去之後就變成使用者的資料。和上一回的 free list 是同一招，下一回會用到。')
   .p(`所以使用者拿到的指標是 chunk 起點再往後 4 B。範例的 <code>a</code> 在 <code>heap_mem + 52</code>，也就是 6 × 8 + 4。反過來，<code>sys_heap_free</code> 把指標減 4 再除以 8，就得到編號 6。`, { cite: [F.heapc, 'return (mem - chunk_header_bytes(h) - base) / CHUNK_UNIT;'] })
-  .p('換成歸還 B 走一遍。看最下面的算式，每一步都只做一次加減：')
+  .p('換成歸還 B 走一遍。看最下面的算式，每一步都只做簡單的加減和除法：')
   .fig(NB)
-  .p('從頭到尾只用了 B 的表頭和一個指標，沒有走訪別的 chunk。所以 chunk 再多，找鄰居也一樣快。')
-  .aside('使用者指標因此只保證 4 B 對齊，不保證 8 B。需要更大的對齊要用 <code>sys_heap_aligned_alloc</code>。大型 heap 的表頭欄位是 32 位元，表頭 8 B。', { kind: 'deep', title: '進階（可跳過）：對齊與大型 heap' })
+  .p('找到左右鄰居只用了一個指標和 B 的表頭，沒有從頭走訪。所以 chunk 再多，找鄰居也一樣快。')
+  .aside('使用者指標因此只保證 4 B 對齊，不保證 8 B。需要更大的對齊要用 <code>sys_heap_aligned_alloc</code>。把設定改成 <code>CONFIG_SYS_HEAP_AUTO</code>，超過 32767 單位（約 256 KB）的 heap 才會改用 32 位元的欄位，表頭 8 B。', { kind: 'deep', title: '進階（可跳過）：對齊與大型 heap' })
   .conclude('每個 chunk 表頭記著左鄰大小、自己大小和使用中旗標，所以從一個指標可以用減法和加法找到它和左右鄰居。',
     { proof: 'GDB：<code>a</code> 的表頭 <code>left=6 size_and_used=0xd</code>，位移 <code>a − heap_mem = 52</code>（<code>verify/ch09-frag.gdb</code>）' })
 

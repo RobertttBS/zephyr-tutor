@@ -10,7 +10,7 @@ const ROLES = { type: 'tree', id: 'roles', title: 'high 醒來後，只有 CPU0 
     c1: { shape: 'box', x: 290, y: 62, w: 176, h: 108 }, c1t: T(366, 26, 'CPU1', { ...R, size: 16 }),
     l: { shape: 'box', x: 100, y: 72, w: 140, h: 56, label: 'low（10）', sub: '執行中，空轉', tone: 'ok' },
     w: { shape: 'box', x: 290, y: 72, w: 140, h: 56, label: 'waker（1）', sub: '正要叫醒 high', tone: 'ok' },
-    s: { shape: 'box', x: 195, y: 254, w: 256, h: 104 }, st: T(195, 218, 'wake_sem 的等待隊伍'),
+    s: { shape: 'box', x: 195, y: 254, w: 256, h: 104 }, st: T(195, 218, 'wake_sem 的等待隊伍'), no: T(290, 134, 'high 贏不了 waker'),
     h: { shape: 'box', x: 195, y: 264, w: 170, h: 56, label: 'high（5）', sub: '0x2 PENDING', tone: 'accent' },
   },
   edges: { go: { from: 's', to: 'c0', label: '換下 low', dashed: true } }, hot: ['h'] };
@@ -19,24 +19,24 @@ const bit = (x, label, sub, tone = 'plain') => ({ shape: 'box', x, y: 88, w: 116
 const CALC = { type: 'anim', id: 'calc', title: '拿走別人的位元，自己的留在原地',
   alt: 'pending_ipi 的兩個位元都是 1。CPU1 一步拿走舊值，只留下自己的位元。再從舊值去掉自己，剩下 CPU0 的位元，對 CPU0 送出中斷',
   width: 390, height: 344,
-  legend: '位元的值和 GDB 量到的一致（驗收 2、3）。圖中省略中斷控制器 GIC。',
-  code: { cite: 'zephyr/kernel/smp/ipi.c', lines: ['uint32_t self_bit = BIT(_current_cpu->id);', 'cpu_bitmap = (uint32_t)atomic_and(&_kernel.pending_ipi,', 'cpu_bitmap &= ~self_bit;', 'arch_sched_directed_ipi(cpu_bitmap);'] },
+  legend: 'pending_ipi 的 11、10 和送出的 01 是 GDB 量到的（驗收 2、3），self_bit 和 cpu_bitmap 的 11 是照程式算的。圖中省略中斷控制器 GIC。',
+  code: { cite: 'zephyr/kernel/smp/ipi.c', lines: ['uint32_t self_bit = BIT(_current_cpu->id);', 'cpu_bitmap = (uint32_t)atomic_and(&_kernel.pending_ipi,', '(atomic_val_t)self_bit);', 'cpu_bitmap &= ~self_bit;', 'arch_sched_directed_ipi(cpu_bitmap);'] },
   items: {
     p: { shape: 'box', x: 195, y: 74, w: 290, h: 112 }, pt: T(195, 36, '_kernel.pending_ipi（共用）'),
     b1: bit(127, '1', 'bit 1：CPU1'), b0: bit(263, '1', 'bit 0：CPU0'),
     c1: { shape: 'box', x: 294, y: 268, w: 176, h: 124 }, c1t: T(294, 222, 'CPU1（正在送）'),
-    self: T(294, 246, 'self_bit = 10'),
+    self: T(294, 246, 'self_bit = ?'),
     bm: { shape: 'box', x: 294, y: 292, w: 132, h: 56, label: '還沒有', sub: 'cpu_bitmap' },
-    c0: { shape: 'box', x: 72, y: 292, w: 124, h: 64, label: 'CPU0', sub: '正在跑 low' },
+    c0: { shape: 'box', x: 64, y: 292, w: 112, h: 64, label: 'CPU0', sub: '正在跑 low' },
   },
   edges: { take: { from: 'p', to: 'c1', label: '拿走舊值' }, sgi: { from: 'bm', to: 'c0', label: 'SGI 0' } },
   hidden: ['take', 'sgi'],
   steps: [
     { say: '上兩節留下的樣子：兩個位元都是 1，表示兩個 CPU 都該重新挑人。', hot: ['b0', 'b1'] },
-    { say: 'CPU1 先算出自己是哪一位：bit 1，寫成二進位就是 10。', line: 0, hot: ['self'] },
+    { say: 'CPU1 先算出自己是哪一位：bit 1，寫成二進位就是 10。', line: 0, set: { self: { label: 'self_bit = 10' } }, hot: ['self'] },
     { say: '一步做完兩件事：拿到改之前的舊值 11，同時 pending_ipi 只留下 CPU1 自己那一位。', line: 1, show: ['take'], set: { b0: { label: '0' }, bm: { label: '11' } }, hot: ['b0', 'bm'] },
-    { say: 'CPU1 從舊值去掉自己，剩下 01，就是「只有 CPU0」。', line: 2, hide: ['take'], set: { bm: { label: '01' } }, hot: ['bm'] },
-    { say: '照著 01 送出中斷，只有 CPU0 會收到。', line: 3, show: ['sgi'], set: { c0: { sub: '收到中斷', tone: 'accent' } }, hot: ['c0'] },
+    { say: 'CPU1 從舊值去掉自己，剩下 01，就是「只有 CPU0」。', line: 3, hide: ['take'], set: { bm: { label: '01' } }, hot: ['bm'] },
+    { say: '照著 01 送出中斷，只有 CPU0 會收到。', line: 4, show: ['sgi'], set: { c0: { sub: '收到中斷', tone: 'accent' } }, hot: ['c0'] },
     { say: 'CPU1 不會送中斷給自己。所以它的位元不能順手清掉，要留著，不然這筆要求就不見了。', hide: ['sgi'], hot: ['b1'], set: { b1: { tone: 'warn' } } } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 4 })

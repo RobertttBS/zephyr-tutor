@@ -4,9 +4,9 @@ const { chapter, r, tbl, APP, H, MB } = require('./lib.js');
 // 補圖：座標式的圖，資料格式見 tools/code-story/references/api.md
 const T = (x, y, label, o) => ({ shape: 'text', size: 15, x, y, label, ...o }), L = { anchor: 'start' };
 const F = (x, y, label, sub, o) => ({ shape: 'box', x, y, w: 140, h: 44, label, sub, ...o });
-const MATCH = { type: 'anim', id: 'match', title: '配對時只改兩張單子，資料留在原地', width: 390, height: 350,
-  alt: '兩張描述單並排。配對後 info 互換，收方的 size 從 8 變 6，收方的 tx_data 指向送方的 hello。最後 t_mid 被叫醒，main 睡著',
-  legend: '每張單子只畫三個欄位。程式碼節錄自 3 個函式。',
+const MATCH = { type: 'anim', id: 'match', title: '配對時只改兩張描述子，資料留在原地', width: 390, height: 350,
+  alt: '兩張描述子並排。配對後 info 互換，收方的 size 從 8 變 6，收方的 tx_data 指向送方的 hello。最後 t_mid 被叫醒，main 睡著',
+  legend: '每張描述子只畫三個欄位。各欄位的先後依原始碼，沒有量。程式碼節錄自 3 個函式。',
   code: { cite: 'zephyr/kernel/mailbox.c', lines: ['rx_msg->info = tx_msg->info;', 'tx_msg->info = temp_info;', 'if (rx_msg->size > tx_msg->size) {', '\trx_msg->size = tx_msg->size;', 'rx_msg->tx_data = tx_msg->tx_data;', 'z_sched_ready_locked(thread);', 'int ret = z_pend_curr(…, NULL, K_FOREVER);'],
     src: [null, null, null, null, null, null, 'int ret = z_pend_curr(&mbox->lock, key, NULL, K_FOREVER);'] },
   items: {
@@ -18,11 +18,11 @@ const MATCH = { type: 'anim', id: 'match', title: '配對時只改兩張單子�
     o: { shape: 'box', x: 300, y: 306, w: 164, h: 52, label: 'mbox_out', sub: '收方的緩衝區，空的', tone: 'mute' },
   }, edges: { at: { from: 'ad', to: 't' }, bt: { from: 'bd', to: 't' } }, hidden: ['bt'],
   steps: [
-    { say: '左邊是送的單子，右邊是收的單子。t_mid 先來等，main 現在來送。兩邊都不挑對象，配得上。', hot: ['A', 'B'] },
+    { say: '左邊是送的描述子，右邊是收的描述子。t_mid 先來等，main 現在來送。兩邊都不挑對象，配得上。', hot: ['A', 'B'] },
     { say: '先互換 info。t_mid 收到 7，main 收到 99。', line: 0, set: { ai: { label: '99', tone: 'ok' }, bi: { label: '7', tone: 'ok' } }, hot: ['ai', 'bi'] },
-    { say: '再看大小。t_mid 最多收 8 B，main 只有 6 B，所以收的單子改成較小的 6。', line: 3, set: { bz: { label: '6 B', sub: 'size', tone: 'ok' } }, hot: ['bz'] },
-    { say: '把資料的位址抄給 t_mid。兩張單子指著同一份 hello，沒有搬任何資料。', line: 4, show: ['bt'], set: { bd: { label: '&text', tone: 'ok' } }, hot: ['bd'] },
-    { say: '叫醒 t_mid。他離開等待隊伍，單子已經填好了。', line: 5, set: { bs: { label: '醒了，等 CPU', tone: 'ok' } }, hot: ['bs'] },
+    { say: '再看大小。t_mid 最多收 8 B，main 只有 6 B，所以收的描述子改成較小的 6。', line: 3, set: { bz: { label: '6 B', sub: 'size', tone: 'ok' } }, hot: ['bz'] },
+    { say: '把資料的位址抄給 t_mid。兩張描述子指著同一份 hello，沒有搬任何資料。', line: 4, show: ['bt'], set: { bd: { label: '&text', tone: 'ok' } }, hot: ['bd'] },
+    { say: '叫醒 t_mid。他離開等待隊伍，描述子已經填好了。', line: 5, set: { bs: { label: '醒了，等 CPU', tone: 'ok' } }, hot: ['bs'] },
     { say: 'main 自己睡下去，不排在任何隊伍。hello 還沒被抄走，main 還不能返回去改它。', line: 6, set: { as: { label: '睡著，等資料被收走', tone: 'warn' }, bs: { label: '執行中', tone: 'accent' }, o: { sub: '還是空的' } }, hot: ['as', 'o'] },
   ] };
 const TL = { type: 'timeline', id: 'tl', title: '資料被抄走之前，送的人一直睡著', width: 390, height: 242,

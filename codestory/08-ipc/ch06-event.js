@@ -16,7 +16,7 @@ const COND = { type: 'tree', id: 'cond', title: '先找出兩邊都是 1 的位�
   }, edges: { 'b0-m0': { from: 'b0', to: 'm0' } }, hot: ['m0'] };
 const POST = { type: 'anim', id: 'post', title: '每個等的人都問一遍，條件成立的才叫醒', width: 390, height: 336,
   alt: 't_mid 要任一個，t_low 要全部。第一次 post 0x1 只叫醒 t_mid，第二次 post 0x2 才叫醒 t_low。兩個位元到最後都還亮著',
-  legend: '只畫位元 1 和 0。新的值在問完整條隊伍後才寫回 event->events，圖中先畫出來。程式碼節錄自 2 個函式。',
+  legend: '只畫位元 1 和 0。圖中畫的是算好的新位元；每次 post 都要問完整條隊伍，才存回 event->events。程式碼節錄自 2 個函式。',
   code: { cite: 'zephyr/kernel/events.c', lines: ['events = (event->events & ~events_mask) |', '\t (events & events_mask);', 'if (match != 0) {', '\tthread->events = match;', '\tz_sched_wake_thread_locked(thread);', 'event->events = data.events & …;'],
     src: [null, null, null, null, null, 'event->events = data.events & ~data.clear_events;'] },
   items: {
@@ -30,12 +30,12 @@ const POST = { type: 'anim', id: 'post', title: '每個等的人都問一遍，�
   }, edges: { 'ev-mid': { from: 'ev', to: 'mid' }, 'ev-low': { from: 'ev', to: 'low' } }, hidden: ['ev-mid', 'ev-low'],
   steps: [
     { say: '兩個人都在等網路和感測器。t_mid 任一個發生就好，t_low 要兩個都到。現在位元都是 0。', hot: ['mid', 'low'] },
-    { say: 'main 發出 0x1：網路好了，位元 0 變成 1。接著從排頭 t_mid 開始，一個一個問。', line: 0, show: ['ev-mid'], set: { main: { sub: 'post 0x1' }, b0: { label: '1', tone: 'accent' } }, hot: ['b0'] },
+    { say: 'main 發出 0x1：網路好了。先算出新的位元，位元 0 是 1。再拿它從排頭 t_mid 開始，一個一個問。', line: 0, show: ['ev-mid'], set: { main: { sub: 'post 0x1' }, b0: { label: '1', tone: 'accent' } }, hot: ['b0'] },
     { say: '先問 t_mid。他任一個就好，條件成立：把 0x1 寫給他，叫醒。', line: 3, hide: ['ev-mid'], set: { mid: { y: 290, tone: 'ok', sub: '拿到 0x1' } }, hot: ['mid'] },
     { say: '不停在這裡，繼續問 t_low。他還缺位元 1，條件不成立，留在原位繼續睡。', line: 2, show: ['ev-low'], hot: ['low'] },
     { say: '10 ms 後 main 發出 0x2：感測器也好了。之前的位元 0 沒有消失，兩個都是 1。', line: 0, hide: ['ev-low'], set: { main: { sub: 'post 0x2' }, b1: { label: '1', tone: 'accent' } }, hot: ['b1'] },
     { say: '這次隊伍裡只剩 t_low。兩個都到齊，條件成立：他拿到 0x3，醒來。', line: 3, set: { low: { y: 290, tone: 'ok', sub: '拿到 0x3' } }, hot: ['low'] },
-    { say: '人都走了，兩個位元還是 1。下一個來等的人，一來就看得到。', line: 5, set: { main: { sub: 'post 完成' } }, hot: ['b1', 'b0'] },
+    { say: '隊伍問完，才把新的位元存回 event，兩個都還是 1。下一個來等的人，一來就看得到。', line: 5, set: { main: { sub: 'post 完成' } }, hot: ['b1', 'b0'] },
   ] };
 const RS = { type: 'timeline', id: 'rs', title: '清除的那一刻之前，發生過的都不算', width: 390, height: 236,
   alt: '呼叫 wait 之前 events 是 0x3。wait 一開始就把它清成 0x0，再檢查，條件不成立，等 10 ms 後逾時，回傳 0',

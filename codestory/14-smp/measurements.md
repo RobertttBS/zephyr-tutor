@@ -54,3 +54,6 @@ build：`B17`（`build-smp-app`，本 repo 的 `apps/smp`），對照 `B4`（`bu
 | 4 | `calc`（取代同名表） | anim | 拿走別人的位元、留下自己的 | `flag_ipi`、`signal_pending_ipi`、`send_ipi` | 0 → 3 → 2、`target_list=0x1` 來自 `ch14-wake`；`cpu_bitmap` 的中間值是照程式算的 |
 | 5 | `when`（新增） | timeline | 換人在處理函式之後、返回之前 | `_isr_wrapper`、`z_arm64_irq_done`、`z_sched_ipi`、`z_get_next_switch_handle` | 先後順序來自 `ch14-wake`；長度不按比例 |
 | 5 | `sw`（取代同名 chain） | anim | `switch_handle` 是「存好了」的旗標 | `z_get_next_switch_handle`、`z_sched_switch_spin`、`z_arm64_context_switch` | 假想情況，只讀原始碼。B17 的 `low` 固定在 CPU0，CPU1 不會挑到它 |
+
+審查：P1 3 個、P2 7 個，已修（`sw`、`spin`、`calc`、`sleep`、`hang`、`roles` 和題庫第 3 回的兩處指向）。
+未確認：`sw` 的等待迴圈真的轉圈、`sleep` 解鎖後 `other` 拿到鎖的時刻、`boot` 的先後，都只讀原始碼。

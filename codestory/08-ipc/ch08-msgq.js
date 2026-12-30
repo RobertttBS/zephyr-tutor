@@ -6,7 +6,7 @@ const T = (x, y, label, o) => ({ shape: 'text', size: 15, x, y, label, ...o }), 
 const S = [80, 195, 310], slot = (i, y, label, sub, o) => ({ shape: 'box', x: S[i], y, w: 104, h: 52, label, sub, ...o });
 const RING = { type: 'anim', id: 'ring', title: '兩個指標繞著 3 格走，讀過的格子再拿來寫', width: 390, height: 236,
   alt: '放三筆後 write 繞回格 0，和 read 相同但緩衝區是滿的。取一筆後 read 到格 1，再放 0x44 蓋掉格 0，讀的順序是 22、33、44',
-  legend: '右邊的虛線是緩衝區尾端（buffer_end）。灰色是可以寫的格子。程式碼節錄自 2 個函式。',
+  legend: '右邊的虛線是緩衝區尾端（buffer_end）。灰色是可以寫的格子。放和取都是先移動指標，再抄資料。程式碼節錄自 2 個函式。',
   code: { cite: 'zephyr/kernel/msg_q.c', lines: ['slot = msgq->write_ptr;', 'if (next == msgq->buffer_end) {', '\tnext = msgq->buffer_start;', 'msgq->write_ptr = next;', 'msgq->used_msgs++;', '(void)memcpy(slot, data, msg_size);', 'result = -ENOMSG;', 'msgq->read_ptr = next;'] },
   items: {
     rd: { shape: 'box', x: S[0], y: 24, w: 76, h: 32, label: 'read' }, wr: { shape: 'box', x: S[0], y: 172, w: 76, h: 32, label: 'write', tone: 'accent' },
@@ -19,8 +19,8 @@ const RING = { type: 'anim', id: 'ring', title: '兩個指標繞著 3 格走，�
     { say: '放 0x11：抄進 write 指的格 0，write 往後走一格。', line: 5, hide: ['w0'], show: ['w1'], set: { s0: { label: '0x11', tone: 'ok' }, wr: { x: S[1] }, u: { label: 'used_msgs = 1' } }, hot: ['s0'] },
     { say: '放 0x22：抄進格 1，write 再往後走一格。', line: 3, hide: ['w1'], show: ['w2'], set: { s1: { label: '0x22', tone: 'ok' }, wr: { x: S[2] }, u: { label: 'used_msgs = 2' } }, hot: ['s1'] },
     { say: '放 0x33：抄進最後一格。再往後就到尾端了，所以 write 跳回格 0。', line: 2, hide: ['w2'], show: ['w0'], set: { s2: { label: '0x33', tone: 'ok' }, wr: { x: S[0] }, u: { label: 'used_msgs = 3，全滿' } }, hot: ['wr'] },
-    { say: '兩個指標又在同一格，和第 1 步一樣，但這次是滿的。再放 0x44 會被拒絕：靠筆數才分得出來。', line: 6, hot: ['u'] },
-    { say: '取一筆：從 read 抄出 0x11，read 往後走。格 0 的舊內容還在，但已經可以蓋掉。', line: 7, hide: ['r'], show: ['r1'], set: { s0: { tone: 'mute', sub: '格 0（讀過了）' }, rd: { x: S[1] }, u: { label: 'used_msgs = 2' } }, hot: ['rd'] },
+    { say: '兩個指標又在同一格，和第 1 步一樣，但筆數是 3：滿了。範例不等，再放 0x44 就被拒絕。', line: 6, hot: ['u'] },
+    { say: '取一筆：read 往後走，把原本那格的 0x11 抄出來。格 0 的舊內容還在，但已經可以蓋掉。', line: 7, hide: ['r'], show: ['r1'], set: { s0: { tone: 'mute', sub: '格 0（讀過了）' }, rd: { x: S[1] }, u: { label: 'used_msgs = 2' } }, hot: ['rd'] },
     { say: '再放 0x44：write 正好在格 0，直接蓋掉舊的 0x11。資料一筆都不用搬。', line: 5, hide: ['w0'], show: ['w1'], set: { s0: { label: '0x44', tone: 'ok', sub: '格 0' }, wr: { x: S[1] }, u: { label: 'used_msgs = 3，全滿' } }, hot: ['s0'] },
     { say: '讀的順序從 read 開始繞一圈：0x22、0x33、0x44。最新的 0x44 在格 0，仍然最後才讀到。', set: { s1: { sub: '格 1，第 1 讀' }, s2: { sub: '格 2，第 2 讀' }, s0: { sub: '格 0，第 3 讀' } }, hot: ['rd'] },
   ] };
@@ -36,7 +36,7 @@ const FULL = { type: 'tree', id: 'full', title: '收的人空出一格，馬上�
   }, edges: { out: { from: 's1', to: 'main' }, 'in': { from: 'mid', to: 's1' } }, hot: ['s1'] };
 const DIR = { type: 'tree', id: 'dir', title: '有人在等，訊息不經過緩衝區', width: 390, height: 290,
   alt: 'main 把 v 裡的 0x66 直接抄進 t_mid 堆疊上的 v。緩衝區三格都沒有用到，used_msgs 是 0',
-  legend: '灰色虛線框表示這次沒有用到。', items: {
+  legend: '灰色虛線框表示這次沒有用到。格子裡其實留著讀過的舊內容，只是不算資料。', items: {
     mc: { shape: 'box', x: 72, y: 96, w: 128, h: 136 }, mT: T(72, 46, 'main（送）', { size: 16 }), v: { shape: 'box', x: 72, y: 118, w: 104, h: 48, label: '0x66', sub: '自己的 v', tone: 'accent' },
     rc: { shape: 'box', x: 304, y: 96, w: 156, h: 136 }, rT: T(304, 46, 't_mid（等著收）', { size: 16 }),
     d: { shape: 'box', x: 304, y: 118, w: 132, h: 48, label: '0x66', sub: '堆疊上的 v', tone: 'ok' }, sw: T(304, 80, 'swap_data 指向 v'),
@@ -75,7 +75,7 @@ chapter(8)
   .p('滿了又不願意等的 put 直接回傳 <code>-ENOMSG</code>，不會覆蓋舊資料。', { cite: [MQ, 'result = -ENOMSG;', 239] })
   .p('和 fifo 最大的不同是<b>抄內容</b>。put 返回後，送方的變數可以立刻改掉或離開作用域，佇列裡是獨立的副本。代價是每筆要抄一到兩次，訊息越大越貴；大資料通常改傳指標。')
   .p('另有 <code>k_msgq_put_front</code>，插到最前面：它把<b>讀指標往回退一格</b>再寫，原始碼中被略過的 else 分支就是在做這件事。')
-  .p('取出的一方做鏡像的事：從 <code>read_ptr</code> 抄出、指標前進、筆數減 1。取走只移動指標，舊內容留在原地，直到下一次寫入蓋掉。')
+  .p('取出的一方做鏡像的事：記下 <code>read_ptr</code> 那一格，指標前進、筆數減 1，再把那一格抄出來。取走只移動指標，舊內容留在原地，直到下一次寫入蓋掉。')
   .conclude('put 把訊息抄進 write_ptr 那一格再前進，到尾端繞回開頭。', { proof: '輸出 <code>msgq: full_put=-35 first=0x11 used=3</code>；GDB：<code>wrap: R=1 W=1 used=3 slots=44,22,33</code>' })
 
   .section('滿了就睡，收的人代他放進去', {

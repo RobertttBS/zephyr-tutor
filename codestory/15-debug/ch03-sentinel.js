@@ -2,7 +2,7 @@ const { project, r, T, L, R, B, APP, THR, SWAP, EXC, FAT } = require('./common.j
 const P = project('build-debug-sentinel');
 
 const ST = { type: 'tree', id: 'st', title: '記號站在最低處，一路往下長就先踩到它',
-  alt: '兩塊堆疊並排，由上往下用。左邊沒有記號，用過頭時直接寫到別人的資料。右邊最低 4 byte 是記號，用過頭時先蓋掉記號，再碰到別人的資料',
+  alt: '兩塊堆疊並排，由上往下用。左邊沒有記號，用過頭時直接寫到別人的資料。右邊最低 4 byte 是記號，用過頭時先蓋掉記號，別人的資料一樣被蓋掉，但記號變了，事後查得到',
   width: 390, height: 338,
   legend: '越上面位址越高，格子大小不按比例。箭頭是堆疊一路往下長的方向。',
   items: {
@@ -11,9 +11,9 @@ const ST = { type: 'tree', id: 'st', title: '記號站在最低處，一路往�
     u1: B(98, 62, 160, 48, '已使用', { tone: 'accent' }), u2: B(292, 62, 160, 48, '已使用', { tone: 'accent' }),
     r1: T(140, 160, '還沒用到'), r2: T(334, 130, '還沒用到'),
     s: B(292, 202, 160, 40, '記號 0xF0F0F0F0', { tone: 'warn' }),
-    v1: B(98, 278, 180, 48, '別人的資料', { sub: '第一個被蓋掉', tone: 'red' }), v2: B(292, 278, 180, 48, '別人的資料'),
+    v1: B(98, 278, 180, 48, '別人的資料', { sub: '第一個被蓋掉', tone: 'red' }), v2: B(292, 278, 180, 48, '別人的資料', { sub: '一樣被蓋掉', tone: 'red' }),
     e1: T(98, 322, '沒有留下痕跡'), e2: T(292, 322, '記號變了，查得到'),
-  }, edges: { g1: { from: 'u1', to: 'v1' }, g2: { from: 'u2', to: 's' } }, hot: ['s'] };
+  }, edges: { g1: { from: 'u1', to: 'v1' }, g2: { from: 'u2', to: 's' }, g3: { from: 's', to: 'v2' } }, hot: ['s'] };
 const LATE = { type: 'anim', id: 'late', title: '記號壞了沒人知道，要等換人才查得到',
   alt: 'greedy 改掉自己堆疊最低的記號，當下沒有反應。它繼續印訊息、呼叫 k_msleep。換人之前核心讀記號，發現不對，把記號寫回去，再觸發例外回報',
   width: 390, height: 344,

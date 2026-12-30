@@ -17,11 +17,11 @@ const FR = (x1, y1, x2, y2) => ({ shape: 'box', x: (x1 + x2) / 2, y: (y1 + y2) /
 const L = { anchor: 'start' }, SM = { size: 14 };
 // ram：x = 19 + 偏移 * 5.5
 const RAMF = { type: 'tree', id: 'ram', title: '表留在 Flash，只把會變的兩小塊放 RAM',
-  alt: '上面是 Flash 裡 UART0 的 struct device，data 和 state 兩個欄位各有一支箭頭，指到下面 RAM 資料區裡的小格。資料區 64 B，data 佔 12 B，state 佔 6 B', width: 390, height: 300,
-  legend: '下面的長條是 B1 的 RAM 資料區，寬度按大小比例畫，由左到右是位址由低到高。藍色是 UART0 的，旁邊兩格是 UART2 和 UART1 的。灰色是其他變數。',
+  alt: '上面的大框是 Flash 裡 UART0 的 struct device，其中 data 和 state 兩個欄位各有一支箭頭，指到下面 RAM 資料區裡的小格。資料區 64 B，data 佔 12 B，state 佔 6 B', width: 390, height: 300,
+  legend: '下面的長條是 B1 的 RAM 資料區，寬度按大小比例畫，由左到右是位址由低到高。藍色是 UART0 的，左邊兩格依序是 UART2、UART1 的。灰色是其他變數，最右邊 2 B 是對齊的空位。UART0、UART1 的位址由 GDB 讀出，UART2 的由 nm 從 zephyr.elf 讀出。',
   items: {
-    fl: FR(6, 32, 384, 140), t1: T(8, 16, 'Flash：不會改', L),
-    d: B(66, 86, 112, 60, 'UART0 的', 'struct device'), fd: B(193, 86, 120, 60, 'data', '0x20000024'), fs: B(319, 86, 120, 60, 'state', '0x2000003c'),
+    fl: FR(6, 32, 384, 140), t1: T(8, 16, 'Flash：UART0 的 struct device，不會改', L),
+    d: B(66, 86, 112, 60, '其他欄位', 'name、config…'), fd: B(193, 86, 120, 60, 'data', '0x20000024'), fs: B(319, 86, 120, 60, 'state', '0x2000003c'),
     t2: T(8, 196, 'RAM 資料區：64 B', L),
     s0: B(96, 226, 154, 34, null, null, { tone: 'mute' }), d2: B(184, 226, 22, 34), d1: B(206, 226, 22, 34), d0: B(228, 226, 22, 34, null, null, { tone: 'accent' }),
     s1: B(283, 226, 88, 34, null, null, { tone: 'mute' }), s_2: B(332.5, 226, 11, 34), s_1: B(343.5, 226, 11, 34), s_0: B(354.5, 226, 11, 34, null, null, { tone: 'accent' }), s2: B(365.5, 226, 11, 34, null, null, { tone: 'mute' }),
@@ -29,7 +29,7 @@ const RAMF = { type: 'tree', id: 'ram', title: '表留在 Flash，只把會變�
   }, edges: { 'fd-d0': { from: 'fd', to: 'd0' }, 'fs-s0': { from: 'fs', to: 's_0' } }, hot: [] };
 const CP = { type: 'anim', id: 'cp', title: '指標早就指好了，但那塊 RAM 要等開機才有內容',
   alt: '剛通電時 RAM 內容不保證。arch_data_copy 把 data 和 state 的初值整塊從 Flash 抄到 RAM。之後 init 讀 baud_rate，核心把 initialized 改成 true，Flash 的初值不變', width: 390, height: 312,
-  legend: '只畫 UART0，資料區的其他變數沒有畫。順序依原始碼，沒有量時間。數值是 GDB 實測，只有 Flash 裡的 initialized 是依原始碼。',
+  legend: '只畫 UART0，資料區的其他變數沒有畫。順序依原始碼，沒有量時間。數值是 GDB 實測，只有 Flash 裡的 initialized 是用 objdump 從 zephyr.elf 讀出。最後一步重新開機沒有實測。',
   items: {
     fF: FR(6, 34, 182, 304), fR: FR(216, 34, 386, 304), tF: T(94, 18, 'Flash'), tR: T(301, 18, 'RAM'),
     dev: B(94, 78, 160, 58, 'struct device', 'data = 0x20000024'),
@@ -41,11 +41,11 @@ const CP = { type: 'anim', id: 'cp', title: '指標早就指好了，但那塊 R
   steps: [
     { say: '剛通電。Flash 的東西都在。RAM 裡是什麼，沒有人能保證。', hot: ['r1', 'r2'] },
     { say: 'struct device 在 Flash，上面早就寫好 data 的位址。現在順著過去讀，讀到的不能用。', show: ['ptr'], hot: ['ptr'] },
-    { say: 'arch_data_copy 把初值整塊抄過去。data 和 state 一起到，不分裝置。', hide: ['ptr'], show: ['m1', 'm2'], hot: ['m1', 'm2'],
+    { say: 'arch_data_copy 把初值整塊抄過去。data 和 state 一起到，不分裝置。', show: ['m1', 'm2'], hot: ['m1', 'm2'],
       set: { r1: { sub: 'baud_rate = 115200', tone: 'ok' }, r2: { sub: 'initialized = false', tone: 'ok' }, rt: { label: '抄好了', tone: 'ok' } } },
-    { say: '之後才輪到 UART0 的初始化函式。它順著同一個位址，讀到 baud_rate 是 115200。', hide: ['m1', 'm2'], show: ['ptr'], hot: ['ptr', 'r1'] },
+    { say: '之後才輪到 UART0 的初始化函式。它順著同一個位址，讀到 baud_rate 是 115200。', hide: ['m1', 'm2'], hot: ['ptr', 'r1'] },
     { say: '初始化成功，核心把 RAM 裡 state 的 initialized 改成 true。', set: { r2: { sub: 'initialized = true' }, rt: { label: 'state 改過了' } }, hot: ['r2'] },
-    { say: '重新開機時，整塊再抄一次，initialized 又從 false 開始。Flash 的初值一直沒變。', hide: ['ptr'], show: ['m1', 'm2'], set: { r2: { sub: 'initialized = false' }, rt: { label: '重新抄好' } }, hot: ['m1', 'm2'] },
+    { say: '重新開機時，整塊再抄一次，initialized 又從 false 開始。Flash 的初值一直沒變。', show: ['m1', 'm2'], set: { r2: { sub: 'initialized = false' }, rt: { label: '重新抄好' } }, hot: ['m1', 'm2'] },
   ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 3 })
@@ -134,7 +134,7 @@ P.chapter({ series: __dirname + '/series.json', n: 3 })
   .fig(CP)
   .p('所以順序不能反：先抄初值，再初始化裝置。')
   .conclude('開機早期 arch_data_copy 把整段資料區從 Flash 抄到 RAM，三個 data 和三個 state 都在這一段裡。',
-    { proof: 'GDB：<code>data region: start=0x20000000 end=0x20000040</code>，涵蓋 data（0x2000001c 起）和 state（0x20000038 起）（<code>verify/ch13-struct.gdb</code>）', cite: ['zephyr/arch/arm/core/cortex_m/prep_c.c', 'arch_data_copy();'] })
+    { proof: 'GDB：<code>data region: start=0x20000000 end=0x20000040</code>，涵蓋三個 data 和三個 state（<code>verify/ch13-struct.gdb</code>）；UART2 的兩格由 <code>nm zephyr.elf</code> 讀出：<code>0x2000001c</code>、<code>0x20000038</code>', cite: ['zephyr/arch/arm/core/cortex_m/prep_c.c', 'arch_data_copy();'] })
 
   .section('算出多一個硬體要花多少', {
     goal: '能說出多開一個 UART，Flash 和 RAM 各增加多少。',

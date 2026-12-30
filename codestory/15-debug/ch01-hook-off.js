@@ -30,7 +30,7 @@ const ASM = { type: 'tree', id: 'asm', title: '打開 tracing，才在頭尾各�
     h1: T(98, 18, 'B6：沒開 tracing', { size: 16 }), h2: T(292, 18, 'B18：打開 tracing', { size: 16 }),
     a1: c(98, 60, '上鎖'), b1: c(292, 60, '上鎖'),
     a2: c(98, 116, '沒有指令', { tone: 'mute' }), b2: c(292, 116, 'bl …give_enter', { sub: '呼叫追蹤函式', tone: 'accent' }),
-    a3: c(98, 172, '讀 wait queue', { sub: '再做原本的工作' }), b3: c(292, 172, '讀 wait queue', { sub: '再做原本的工作' }),
+    a3: c(98, 172, '讀 wait queue', { sub: '有人在等嗎？再做事' }), b3: c(292, 172, '讀 wait queue', { sub: '有人在等嗎？再做事' }),
     a4: c(98, 228, '解鎖'), b4: c(292, 228, '解鎖'),
     a5: c(98, 284, 'pop', { sub: '直接返回' }), b5: c(292, 284, '跳到 …give_exit', { sub: '追蹤完才返回', tone: 'accent' }),
     z1: T(98, 340, '100 byte', { size: 20, tone: 'ok' }), z2: T(292, 340, '112 byte', { size: 20, tone: 'accent' }),

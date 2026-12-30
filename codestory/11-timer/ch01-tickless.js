@@ -4,9 +4,9 @@ const { P, r, APP, ST, CORE, TO, T, L, axis } = require('./common.js');
 // 補圖
 const CD = { type: 'anim', id: 'cd', title: '硬體自己往下數，數到 0 才打斷 CPU',
   alt: 'LOAD 存倒數起點，VAL 從起點往下數。數到 0 時 SysTick 發出中斷，VAL 自動從 LOAD 重來。把 LOAD 改大，下一次中斷就比較晚', width: 390, height: 196,
-  legend: '條的長短代表數字大小。「3 個 tick」是舉例。程式碼節錄自 2 個函式，第 4 步之後的時刻沒有量時間。',
-  code: { cite: ST, lines: ['SysTick->LOAD = last_load - 1;', 'SysTick->VAL = 0;', 'SysTick->CTRL = ctrl_flags;', 'SysTick->LOAD = cycles - 1U;'],
-    src: [null, 'SysTick->VAL = 0; /* resets timer to last_load */', null, null] },
+  legend: '條的長短代表數字大小。這是示範 SysTick 怎麼數，時刻沒有量：B12 開機不到 1 個 tick 就把 LOAD 改長了，沒有真的走到第 5 步。「3 個 tick」是舉例。程式碼節錄自 2 個函式。',
+  code: { cite: ST, lines: ['SysTick->LOAD = last_load - 1;', 'SysTick->VAL = 0;', 'SysTick->CTRL = ctrl_flags;', 'SysTick->LOAD = cycles - 1U;', 'SysTick->VAL = 0U;'],
+    src: [null, 'SysTick->VAL = 0; /* resets timer to last_load */', null, null, 'SysTick->VAL = 0U; /* resets counter, clears COUNTFLAG */'] },
   items: {
     nL: L(8, 26, 'LOAD（起點）', { size: 15 }), vL: L(8, 48, '119,999', { size: 15 }),
     L: { shape: 'bar', x: 110, y: 37, w: 90, h: 28 },
@@ -22,7 +22,8 @@ const CD = { type: 'anim', id: 'cd', title: '硬體自己往下數，數到 0 �
     { say: 'CPU 去跑自己的程式，不用管時間。VAL 由硬體往下數，現在剩一半。', set: { V: { w: 45 }, vV: { label: '約 60,000' }, C: { label: '跑自己的程式' } }, hot: ['V', 'vV'] },
     { say: 'VAL 數到 0，SysTick 發出中斷。CPU 放下手邊的事，去跑 sys_clock_isr。', hide: ['V'], set: { vV: { label: '0' }, C: { label: '被打斷：跑 sys_clock_isr', tone: 'warn' } }, hot: ['vV', 'C'] },
     { say: '不用軟體幫忙，VAL 自動從 LOAD 重來。LOAD 沒改，所以下一次也是 1 個 tick。', show: ['V'], set: { V: { w: 90 }, vV: { label: '119,999' } }, hot: ['V', 'vV'] },
-    { say: '中斷處理完，CPU 回去跑程式。想晚點再被打斷，就把 LOAD 改大、VAL 歸零重數。這裡改成 3 個 tick。', line: 3, set: { L: { w: 270 }, vL: { label: '359,999' }, V: { w: 270 }, vV: { label: '359,999' }, C: { label: '跑自己的程式', tone: 'plain' } }, hot: ['L', 'vL'] } ] };
+    { say: '想晚點再被打斷，就把 LOAD 改大。這裡改成 3 個 tick。VAL 還在數舊的長度。', line: 3, set: { L: { w: 270 }, vL: { label: '359,999' } }, hot: ['L', 'vL'] },
+    { say: '再把 VAL 寫 0，它就從新的 LOAD 重數。中斷處理完，CPU 回去跑程式，SysTick 要 3 個 tick 後才再打斷它。', line: 4, set: { V: { w: 270 }, vV: { label: '359,999' }, C: { label: '跑自己的程式', tone: 'plain' } }, hot: ['V', 'vV', 'C'] } ] };
 
 const S = axis(12, 3.6, 0), irq = {};
 for (let i = 1; i <= 101; i++) irq['t' + i] = { shape: 'bar', x: S.at(i) - 1, y: 52, w: 0.6, h: 30, tone: 'warn' };
@@ -110,7 +111,7 @@ P.chapter({ series: __dirname + '/series.json', n: 1 })
   .p('讓 main 睡 1 秒，兩種設定各跑一次。數一數橘色直線有幾條：')
   .fig(CMP)
   .p('上排 101 次中斷裡，只有最後一次有事要做。下排先定 100 個 tick，再定 1 個 tick，只中斷 2 次。兩次中斷進來時，串列裡 main 要等的量分別是 101 和剩下的 1。')
-  .aside('串列裡寫的是還要等 101 tick，為什麼只定 100？B12 在 QEMU 上有一條限制：一次最多定 1 秒（<code>TIMER_CORE_MAX_ARM_CYCLES</code>），避免模擬器的時鐘溢位。所以 101 tick 被切成 100 + 1。實體硬體沒有這條限制，但 <code>LOAD</code> 只有 24 位元，在 12 MHz 下一次最多約 1.39 秒。實體板上的次數未確認；量法是在板子上用同樣的 GDB 腳本數。', { kind: 'deep', title: '進階（可跳過）：為什麼是兩次，不是一次' })
+  .aside('串列裡寫的是還要等 101 tick，為什麼只定 100？B12 在 QEMU 上有一條限制：一次最多定 1 秒（<code>TIMER_CORE_MAX_ARM_CYCLES</code>），避免模擬器的時鐘溢位。所以 101 tick 被切成 100 + 1。實體硬體沒有這條限制，但 <code>LOAD</code> 只有 24 位元，在 12 MHz 下一次最多約 1.4 秒。實體板上的次數未確認；量法是在板子上用同樣的 GDB 腳本數。', { kind: 'deep', title: '進階（可跳過）：為什麼是兩次，不是一次' })
   .conclude('tickless 核心只在有事到期（或硬體倒數的上限到了）時中斷；睡 1 秒只進 2 次，量到的時間和每 tick 中斷的版本相同。',
     { cite: [CORE, '#if defined(CONFIG_QEMU_ICOUNT) && !defined(CONFIG_QEMU_ICOUNT_SLEEP)'],
       proof: 'GDB 數 <code>sys_clock_isr</code>：tickless 2 次（<code>verify/ch11-idle</code>），<code>CONFIG_TICKLESS_KERNEL=n</code> 101 次（<code>verify/ch11-tick</code>）' })

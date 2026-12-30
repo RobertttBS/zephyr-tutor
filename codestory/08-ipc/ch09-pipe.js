@@ -37,7 +37,7 @@ const RD = { type: 'timeline', id: 'rd', title: '被叫醒，不等於馬上執�
 const RX = i => 50 + i * 58, r6 = (i, label) => ({ shape: 'box', x: RX(i), y: 178, w: 50, h: 46, label, tone: 'ok' });
 const DR = { type: 'tree', id: 'dr', title: '兩次寫入，直接湊滿同一個讀取', width: 390, height: 326,
   alt: 'reader 要 6 個位元組。第一次寫入 xyz 直接抄進 reader 的前 3 格，used 是 3，繼續睡。第二次寫入 uvw 抄進後 3 格，used 是 6，叫醒。pipe 緩衝區一直是空的',
-  legend: '灰色虛線框是 pipe 自己的緩衝區，這次沒有用到。', items: {
+  legend: '灰色虛線框是 pipe 自己的緩衝區，這次沒有用到。單子上的 used 依原始碼，沒有量。', items: {
     w1: { shape: 'box', x: 108, y: 34, w: 150, h: 52, label: '① write "xyz"', sub: 'main 送 3 B', tone: 'accent' }, w2: { shape: 'box', x: 282, y: 34, w: 150, h: 52, label: '② write "uvw"', sub: 'main 再送 3 B', tone: 'accent' },
     rd: { shape: 'box', x: 195, y: 178, w: 374, h: 128 }, rT: T(195, 130, 'reader 的接收位置'),
     c0: r6(0, 'x'), c1: r6(1, 'y'), c2: r6(2, 'z'), c3: r6(3, 'u'), c4: r6(4, 'v'), c5: r6(5, 'w'),

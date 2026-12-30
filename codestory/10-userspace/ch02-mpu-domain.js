@@ -7,7 +7,7 @@ const B = (x, y, w, h, label, sub, tone) => ({ shape: 'box', x, y, w, h, ...(lab
 const L = { anchor: 'start' }, R = { anchor: 'end' }, s = { size: 14 };
 const DOM = {type:'tree',id:'dom',title:'執行緒指向清單，清單指向記憶體',
   alt:'main 指向預設網域 k_mem_domain_default，它只列 libc 分割區 64 B。alice 和 bob 都指向 app_domain，它列 app_part 32 B 和 libc 64 B',width:390,height:270,
-  legend:'網域裡記的是分割區的起點、大小和權限。箭頭表示「記著這一塊」。',
+  legend:'上排箭頭是「屬於這個網域」，下排箭頭是「列出這一塊」。網域裡記的是分割區的起點、大小和權限。',
   items:{
    l1:T(8,20,'執行緒',{...L,size:14}),l2:T(100,98,'網域（清單）',{...L,size:14}),l3:T(236,200,'分割區',{size:14}),
    main:B(88,52,72,36,'main'),al:B(222,52,72,36,'alice'),bob:B(322,52,72,36,'bob'),
@@ -16,7 +16,7 @@ const DOM = {type:'tree',id:'dom',title:'執行緒指向清單，清單指向記
   },edges:{'main-def':{from:'main',to:'def'},'al-app':{from:'al',to:'app'},'bob-app':{from:'bob',to:'app'},'def-libc':{from:'def',to:'libc'},'app-libc':{from:'app',to:'libc'},'app-part':{from:'app',to:'part'}},hot:['app']};
 const SWP = {type:'anim',id:'swp',title:'換人就改寫 MPU，上一個人的範圍跟著收掉',
   alt:'左邊是 MPU 的 region 2、3、4，右邊是記憶體。main 執行時只指向 libc；alice 執行時指向 app_part、libc、alice_stack；換成 bob 時，region 4 改指 bob_stack。沒有任何一格指向 kernel_secret',width:390,height:330,
-  legend:'只畫每次換人會改的 region 2–4；右邊不按位址排。綠色是現在開給非特權的記憶體。順序依原始碼，沒有量時間。',
+  legend:'只畫每次換人會改的 region 2–4；右邊不按位址排。綠色是現在開給非特權的記憶體。寫入順序和 bob 那一步依原始碼，沒有實測。',
   items:{
    who:B(195,24,240,36,'現在執行：main（特權）',null,'accent'),
    hl:T(68,72,'MPU 的格子',{size:14}),hr:T(296,72,'SRAM 裡的東西',{size:14}),
@@ -31,12 +31,12 @@ const SWP = {type:'anim',id:'swp',title:'換人就改寫 MPU，上一個人的�
    {say:'第二塊是 libc，寫進 region 3。網域的清單到這裡寫完。',set:{r3:{sub:'libc',tone:'plain'},libc:{tone:'ok'}},show:['r3-libc'],hot:['r3','libc']},
    {say:'alice 是 user thread，再加一格：它自己的堆疊。',set:{r4:{sub:'alice_stack',tone:'plain'},as:{tone:'ok'}},show:['r4-as'],hot:['r4','as']},
    {say:'alice 在 user mode 只碰得到綠色的三塊。沒有一格指向 kernel_secret 和 bob_stack。',set:{who:{label:'現在執行：alice（非特權）'}},hot:['ks']},
-   {say:'alice 結束，換回 main。region 2 寫回 libc，用不到的 region 3、4 停用。',set:{who:{label:'現在執行：main（特權）'},r2:{sub:'libc'},r3:{sub:'停用',tone:'mute'},r4:{sub:'停用',tone:'mute'},app:{tone:'plain'},as:{tone:'plain'}},hide:['r2-app','r3-libc','r4-as'],show:['r2-libc'],hot:['r3','r4']},
+   {say:'alice 結束，換回 main。region 2 寫回 libc，用不到的 region 3、4 停用。',set:{who:{label:'現在執行：main（特權）'},r2:{sub:'libc'},r3:{sub:'停用',tone:'mute'},r4:{sub:'停用',tone:'mute'},app:{tone:'plain'},as:{tone:'plain'}},hide:['r2-app','r3-libc','r4-as'],show:['r2-libc'],hot:['r2','r3','r4']},
    {say:'換成 bob。清單和 alice 相同，只有 region 4 不同：指向 bob 的堆疊，alice_stack 沒有開。',set:{who:{label:'現在執行：bob（非特權）'},r2:{sub:'app_part'},r3:{sub:'libc',tone:'plain'},r4:{sub:'bob_stack',tone:'plain'},app:{tone:'ok'},bs:{tone:'ok'}},hide:['r2-libc'],show:['r2-app','r3-libc','r4-bs'],hot:['r4','bs']},
   ]};
 const OVER = {type:'timeline',id:'over',title:'一個位址落在幾格裡，看編號最大的那一格',
   alt:'橫軸是位址。shared_count 在 0x20000840，落在 region 2 和 region 1，看 region 2，准許。kernel_secret 在 0x20000868，只落在 region 1，不准',width:390,height:270,
-  legend:'橫軸是位址，從 0x20000800 開始按比例；region 1 往右還很長。region 4（alice_stack）在更後面，沒有畫。',
+  legend:'橫軸是位址，按比例；region 1 往兩邊都還很長。region 4（alice_stack）在更後面，沒有畫。「准」和「不准」是對非特權程式說的。',
   items:{
    a1:T(238,18,'shared_count',{...R,tone:'ok'}),a2:T(238,40,'0x20000840',{...R,...s}),
    b1:T(266,18,'kernel_secret',{...L,tone:'red'}),b2:T(266,40,'0x20000868',{...L,...s}),

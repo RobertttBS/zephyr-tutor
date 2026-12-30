@@ -19,25 +19,26 @@ const WHEN = { type: 'timeline', id: 'when', title: '換人發生在處理函式
   }, edges: {}, hot: ['pick'] };
 
 const SWITCH = { type: 'anim', id: 'sw', title: 'low 進了清單，還要等「存好了」才能上場',
-  alt: 'low 已經在清單裡，但暫存器還在 CPU0 上沒存完，switch_handle 是 NULL。CPU1 挑到 low，看到 NULL 就原地等。CPU0 存完再寫 switch_handle，CPU1 才開始跑 low',
+  alt: 'low 已經在清單裡，但暫存器還在 CPU0 上沒存完，switch_handle 是 NULL。CPU1 挑到 low，看到 NULL 就原地等。CPU0 存完再寫 switch_handle，CPU1 看到後改回 NULL，才開始跑 low',
   width: 390, height: 326,
-  legend: '這是假想情況：B17 的 low 固定在 CPU0，CPU1 不會挑到它。順序依原始碼，沒有量時間。',
+  legend: '這是假想情況：B17 的 low 固定在 CPU0，CPU1 不會挑到它。先存的暫存器在 low 的堆疊，剩下的存進 struct k_thread，圖中合成一格。順序依原始碼，沒有量時間。',
   items: {
-    m: { shape: 'box', x: 195, y: 78, w: 330, h: 124 }, mt: T(195, 34, 'low 的 struct k_thread（共用記憶體）'),
+    m: { shape: 'box', x: 195, y: 78, w: 330, h: 124 }, mt: T(195, 34, 'low 的資料（共用記憶體）'),
     rg: { shape: 'box', x: 113, y: 92, w: 148, h: 60, label: '只有一部分', sub: '存起來的暫存器', tone: 'warn' },
     sh: { shape: 'box', x: 277, y: 92, w: 148, h: 60, label: 'NULL', sub: 'switch_handle', tone: 'warn' },
     c0: { shape: 'box', x: 100, y: 262, w: 180, h: 72, label: 'CPU0', sub: '準備換下 low' },
     c1: { shape: 'box', x: 290, y: 262, w: 180, h: 72, label: 'CPU1', sub: '沒事做，來挑人' },
   },
-  edges: { sv: { from: 'c0', to: 'rg', label: '存' }, pub: { from: 'c0', to: 'sh', label: '寫' }, rd: { from: 'c1', to: 'sh', label: '重讀' }, ld: { from: 'rg', to: 'c1', label: '載入' } },
-  hidden: ['sv', 'pub', 'rd', 'ld'],
+  edges: { sv: { from: 'c0', to: 'rg', label: '存' }, pub: { from: 'c0', to: 'sh', label: '寫' }, rd: { from: 'c1', to: 'sh', label: '重讀' }, clr: { from: 'c1', to: 'sh', label: '寫' }, ld: { from: 'rg', to: 'c1', label: '載入' } },
+  hidden: ['sv', 'pub', 'rd', 'clr', 'ld'],
   steps: [
     { say: 'CPU0 已經把 low 放回清單，可是 low 的暫存器只存了一部分，剩下的還在 CPU0 上。', hot: ['rg'] },
     { say: 'CPU1 從清單挑到 low。現在就跑的話，會用到舊的暫存器值。', set: { c1: { sub: '挑到 low' } }, hot: ['c1'] },
     { say: '所以它先看 switch_handle。是 NULL，表示還沒存好，CPU1 就在原地一直重讀。', show: ['rd'], set: { c1: { sub: '原地等', tone: 'warn' } }, hot: ['sh'] },
-    { say: 'CPU0 把剩下的暫存器存進 low 的記錄。', hide: ['rd'], show: ['sv'], set: { rg: { label: '全部', tone: 'ok' }, c0: { sub: '存 low 的暫存器' } }, hot: ['rg'] },
+    { say: 'CPU0 把剩下的暫存器也存進記憶體。', hide: ['rd'], show: ['sv'], set: { rg: { label: '全部', tone: 'ok' }, c0: { sub: '存 low 的暫存器' } }, hot: ['rg'] },
     { say: '全部存完，CPU0 最後才把 switch_handle 寫成非零，公開「存好了」。', hide: ['sv'], show: ['pub'], set: { sh: { label: '非零', tone: 'ok' }, c0: { sub: '寫「存好了」' } }, hot: ['sh'] },
-    { say: 'CPU1 讀到非零才離開迴圈，載入完整的暫存器，low 從被打斷的地方接著跑。', hide: ['pub'], show: ['ld'], set: { c1: { sub: '跑 low', tone: 'ok' }, c0: { sub: '跑 high', tone: 'ok' } }, hot: ['c1'] } ] };
+    { say: 'CPU1 讀到非零，離開迴圈。low 又要開始跑了，所以 CPU1 先把旗標改回 NULL，給下一次換人用。', hide: ['pub'], show: ['clr'], set: { sh: { label: 'NULL', tone: 'plain' }, c1: { sub: '改回 NULL', tone: 'plain' }, c0: { sub: '跑 high', tone: 'ok' } }, hot: ['sh'] },
+    { say: 'CPU1 載入完整的暫存器，low 從被打斷的地方接著跑。', hide: ['clr'], show: ['ld'], set: { c1: { sub: '跑 low', tone: 'ok' } }, hot: ['c1'] } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，<code>waker</code> 在 CPU1 上把 <code>high</code> 放進共用的 ready queue，然後對 CPU0 送出 0 號 SGI。CPU0 此刻正在跑 <code>low</code> 的空迴圈。')

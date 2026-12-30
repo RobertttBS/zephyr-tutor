@@ -16,7 +16,7 @@ const T = (x, y, label, o = {}) => ({ shape: 'text', x, y, size: 15, label, ...o
 const B = (x, y, w, h, label, sub, o = {}) => ({ shape: 'box', x, y, w, h, ...(label ? { label } : {}), ...(sub ? { sub } : {}), ...o });
 const FR = (x1, y1, x2, y2) => ({ shape: 'box', x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: x2 - x1, h: y2 - y1 });   // 外框
 const L = { anchor: 'start' }, SM = { size: 14 };
-const TWO = { type: 'tree', id: 'two', title: '同樣格式的兩格，看 dev 是不是空的',
+const TWO = { type: 'tree', id: 'two', title: '同樣格式的兩筆，看 dev 是不是空的',
   alt: '第 1 筆的 dev 是 0x2124，交給 do_device_init，它再呼叫 driver 的 init。第 4 筆的 dev 是 NULL，直接呼叫 init_fn', width: 390, height: 262,
   legend: '第 1 筆和第 4 筆的值由 GDB 在 B1 讀出，0x0 就是 NULL。灰色是沒用到的那一格。第 4 筆的函式在第 3 節說明。',
   items: {

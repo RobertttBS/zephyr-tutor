@@ -18,9 +18,9 @@ const LINK = { type: 'anim', id: 'link', title: '同名的兩個函式，連結�
   hidden: ['weak', 'w', 'mine', 'cnt', 'c2', 'c3'],
   steps: [
     { say: '追蹤巨集已經換成一個普通呼叫，走到 tracing_user.c。這個函式只會再呼叫名字多了 _user 的版本。', hot: ['c1', 'fwd'] },
-    { say: '核心自己備了一個 _user 版本，內容是空的，還標成「弱」。你什麼都沒寫時，就接到它，連結不會失敗。', show: ['weak', 'w', 'c2'], hot: ['weak'] },
-    { say: '現在你在 main.c 寫了名字完全相同的函式。它沒有標成弱，是一般的函式。', show: ['mine', 'cnt'], hot: ['mine'] },
-    { say: '連結器看到兩個同名的，選一般的那個，丟掉弱的。呼叫因此改接到你的函式。你不必註冊。', hide: ['c2'], show: ['c3'], set: { weak: { tone: 'mute', sub: '被丟掉' } }, hot: ['c3', 'mine'] },
+    { say: '核心自己備了一個 _user 版本，內容是空的，還標成「弱」。你什麼都沒寫時，就接到它，連結不會失敗。', set: { st: { label: 'build：你沒寫的時候' } }, show: ['weak', 'w', 'c2'], hot: ['weak'] },
+    { say: '現在你在 main.c 寫了名字完全相同的函式。它沒有標成弱，是一般的函式。', set: { st: { label: 'build：你也寫了一個' } }, show: ['mine', 'cnt'], hot: ['mine'] },
+    { say: '連結器看到兩個同名的，選一般的那個，丟掉弱的。呼叫因此接到你的函式。你不必註冊。', hide: ['c2'], show: ['c3'], set: { st: { label: 'build：連結器選一個' }, weak: { tone: 'mute', sub: '被丟掉' } }, hot: ['c3', 'mine'] },
     { say: '執行時，main 呼叫 k_sem_give(&dbg_sem)。上鎖之後，一路走進你的函式，計數器加 1。', set: { st: { label: '執行時' }, cnt: { label: 'dbg_trace_give = 1', tone: 'ok' } }, hot: ['c1', 'c3', 'cnt'] },
   ] };
 const items = { nm: T(4, 32, 'main', L), nw: T(4, 88, 'worker', L), k: T(4, 178, '計數', L) };

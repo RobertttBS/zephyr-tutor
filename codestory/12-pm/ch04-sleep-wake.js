@@ -4,7 +4,7 @@ const SYSTICK = 'zephyr/drivers/timer/cortex_m_systick.c';
 const CPU = 'zephyr/arch/arm/core/cortex_m/cpu_idle.c';
 
 const GATE = { type: 'anim', id: 'gate', title: '叫得醒 CPU，ISR 卻還進不來', alt: '兩道門。PRIMASK 只擋 ISR 那條路，BASEPRI 兩條路都擋。先關 PRIMASK、再開 BASEPRI，CPU 睡著後叫得醒，ISR 要等 idle 最後打開 BASEPRI 才執行', width: 390, height: 316,
-  legend: '橘色的門關著，綠色的門開著。暫存器的值是 GDB 實測；步驟先後依原始碼。程式碼節錄自 2 個函式。',
+  legend: '橘色的門關著，綠色的門開著。進入前、醒來時、收尾時的暫存器值是 GDB 實測；步驟先後和「叫不醒」依原始碼。程式碼節錄自 2 個函式。',
   code: { cite: 'zephyr/arch/arm/core/cortex_m/cpu_idle.c', lines: ['__disable_irq();', '__set_BASEPRI(0);', 'arch_irq_unlock(key);', '__enable_irq();'] },
   items: {
     st: { shape: 'box', x: 195, y: 32, w: 240, h: 44, label: 'SysTick', sub: '倒數中' },
@@ -20,9 +20,9 @@ const GATE = { type: 'anim', id: 'gate', title: '叫得醒 CPU，ISR 卻還進�
     { say: '再打開 BASEPRI。左邊通了；右邊還有 PRIMASK 擋著，中間沒有空檔。', line: 1, hot: ['bp'], set: { bp: { label: 'BASEPRI = 0，開', tone: 'ok' } } },
     { say: '執行 WFI，CPU 停住，等中斷來叫。', hot: ['cpu'], set: { cpu: { label: 'CPU 停住', sub: 'WFI', tone: 'mute' } } },
     { say: 'SysTick 到期。左邊的路叫醒 CPU；右邊的 ISR 停在 PRIMASK 前面，掛著等。', show: ['w', 'i'], hot: ['w', 'i'], set: { st: { sub: '到期，中斷掛著' }, cpu: { label: 'CPU 醒了', sub: '還在 pm_state_set', tone: 'plain' } } },
-    { say: '離開前先把 BASEPRI 關回去。', line: 2, hide: ['w'], hot: ['bp'], set: { bp: { label: 'BASEPRI = 0x20，關', tone: 'warn' } } },
+    { say: '離開前先把 BASEPRI 關回去。key 記的是 0x20，所以這行 unlock 是寫回 0x20，不是打開。', line: 2, hide: ['w'], hot: ['bp'], set: { bp: { label: 'BASEPRI = 0x20，關', tone: 'warn' } } },
     { say: '再打開 PRIMASK。中斷往前一格，又被 BASEPRI 擋住，所以 PM 可以安心收尾。', line: 3, hot: ['pm', 'i'], set: { pm: { label: 'PRIMASK = 0，開', tone: 'ok' }, i: { y: 156 }, cpu: { sub: 'PM 收尾' } } },
-    { say: '收尾做完，idle 才打開 BASEPRI。中斷進來，sys_clock_isr 執行。', hot: ['bp', 'isr'], set: { bp: { label: 'BASEPRI = 0，開', tone: 'ok' }, i: { y: 230 }, isr: { sub: '執行中', tone: 'accent' }, cpu: { sub: '跳去執行 ISR' } } },
+    { say: '收尾做完，idle 才打開 BASEPRI。中斷進來，sys_clock_isr 執行。', hot: ['bp', 'isr'], set: { st: { sub: '到期，中斷處理中' }, bp: { label: 'BASEPRI = 0，開', tone: 'ok' }, i: { y: 230 }, isr: { sub: '執行中', tone: 'accent' }, cpu: { sub: '跳去執行 ISR' } } },
   ] };
 
 const WHOLE = { type: 'timeline', id: 'whole', title: '從睡下去到 ISR 執行，中斷一直有人擋著', alt: 'CPU 依序執行 idle 挑狀態、停在 WFI、PM 收尾、sys_clock_isr。中斷先由 BASEPRI 擋，睡覺時換 PRIMASK，醒來再換回 BASEPRI，收尾做完才打開。電源狀態在收尾的最後清成 NULL', width: 390, height: 250,
@@ -76,7 +76,7 @@ P.chapter({ series, n: 4 })
   .p('真實晶片會在 <code>WFI</code> 前設定時脈、穩壓器和睡眠模式，那些暫存器隨晶片而不同。前後兩個 <code>arch_pm_state_set_*</code> 是 Zephyr 原本的函式，解決上面的兩難：')
   .code({ file: CPU, fn: 'unsigned int arch_pm_state_set_prepare(void)', title: 'arch_pm_state_set_prepare（節錄）', skip: [['* The idle thread already holds', '*/']],
     focus: { d: { has: '__disable_irq();', refs: ['gate-pm'] }, b: { has: '__set_BASEPRI(0);', refs: ['gate-bp'] } } })
-  .p('Cortex-M3 有兩個擋中斷的開關。<code>PRIMASK</code> 擋住 ISR 執行，但<b>不妨礙 <code>WFI</code> 被叫醒</b>；<code>BASEPRI</code> 擋住的中斷則叫不醒。所以先開 <code>PRIMASK</code>，再把 <code>BASEPRI</code> 放到 0。QEMU 沒有模擬「叫不醒」這一點：實測把 <code>BASEPRI</code> 留在 <code>0x20</code>，SysTick 在 QEMU 上照樣叫醒 CPU（重跑：<code>verify/run.sh ch12-basepri</code>，<code>WFI</code> 之後 <code>basepri=0x20 systick_pending=1</code>）。',
+  .p('Cortex-M3 有兩個擋中斷的開關。<code>PRIMASK</code> 擋住 ISR 執行，但<b>不妨礙 <code>WFI</code> 被叫醒</b>；<code>BASEPRI</code> 擋住的中斷則叫不醒。所以先把 <code>PRIMASK</code> 設成 1（擋住），再把 <code>BASEPRI</code> 放到 0（不擋）。QEMU 沒有模擬「叫不醒」這一點：實測把 <code>BASEPRI</code> 留在 <code>0x20</code>，SysTick 在 QEMU 上照樣叫醒 CPU（重跑：<code>verify/run.sh ch12-basepri</code>，<code>WFI</code> 之後 <code>basepri=0x20 systick_pending=1</code>）。',
      { cite: [CPU, '* current BASEPRI value before clearing it. BASEPRI inhibits WFI from'] })
   .p('把兩個開關想成兩道門。逐步看哪一道開、哪一道關，以及 SysTick 的中斷停在哪裡：')
   .fig(GATE)

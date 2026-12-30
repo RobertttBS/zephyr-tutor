@@ -9,7 +9,7 @@ const { REPO, loadPage, sectionText, norm, strip, figParts, stepsShowing, pointT
 const { validate } = require('../../tools/code-story/scripts/anim-lib');
 
 // ★ 全書至少要有幾張。新的圖補齊之後，把數字調成實際的張數，之後不小心少掉才會發現
-const LEAST = { anim: 0, tree: 0, timeline: 0, svg: 0 };
+const LEAST = { anim: 84, tree: 48, timeline: 48, svg: 0 }; // 驗收區的 1 張 timeline（Ch10 第 2 回）不在小節裡，不算
 
 const root = path.join(REPO, 'codestory');
 const figsOf = (at, sections) => sections.flatMap((s, i) => s.blocks.flatMap((b, k) => (b.type === 'fig' ? [{ at: `${at} 第 ${i + 1} 節 #${b.fig.id}`, f: b.fig, s, k: k + 1 }] : [])));

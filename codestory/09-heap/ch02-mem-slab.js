@@ -5,7 +5,7 @@ const FL = {
   type: 'anim', id: 'fl', title: '空格子自己記著下一個空格子，借和還都只動最前面',
   alt: '四個空格子串成一條；借走時 free_list 改指下一格，歸還時插回最前面，所以最後還的最先被借走',
   width: 390, height: 262,
-  legend: '借出的格子往下移只是示意，位址沒有變。+32 是離 buffer 開頭 32 B。程式碼節錄自 2 個函式。',
+  legend: '借出的格子往下移只是示意，位址沒有變。+32 是離 buffer 開頭 32 B。程式碼前 2 行是借，後 2 行是還。',
   code: { cite: 'zephyr/kernel/mem_slab.c', lines: ['*mem = slab->free_list;', 'slab->free_list = *(char **)(slab->free_list);', '*(char **) mem = slab->free_list;', 'slab->free_list = (char *) mem;'] },
   items: {
     h: B(195, 28, 120, 44, 'free_list', { sub: '+0', tone: 'accent' }),
@@ -19,7 +19,7 @@ const FL = {
     { say: '開機後四塊都空著。每塊的前 4 B 寫著下一個空格子的位址，最後一塊寫 NULL。', hot: ['n01', 'n12', 'n23'] },
     { say: '借一塊：交出 free_list 指的第 1 塊，再把 free_list 改成那塊裡寫的 +32。', line: 1, hide: ['h0', 'n01'], show: ['h1'], hot: ['b0', 'h1'],
       set: { b0: { y: 230, sub: '使用者用', tone: 'plain' }, h: { sub: '+32' } } },
-    { say: '再借三塊就借光了，free_list 是 NULL。第五次借會回傳 -12。', line: 1, hide: ['h1', 'n12', 'n23'], hot: ['h'],
+    { say: '再借三塊就借光了，free_list 是 NULL。第五次借不等待，回傳 -12（-ENOMEM）。', line: 1, hide: ['h1', 'n12', 'n23'], hot: ['h'],
       set: { b1: { y: 230, sub: '使用者用', tone: 'plain' }, b2: { y: 230, sub: '使用者用', tone: 'plain' }, b3: { y: 230, sub: '使用者用', tone: 'plain' }, h: { sub: 'NULL' } } },
     { say: '歸還第 2 塊：把 free_list 的舊值 NULL 寫進它的前 4 B，再讓 free_list 指向它。', line: 3, show: ['h1'], hot: ['b1', 'h1'],
       set: { b1: { y: 128, sub: '寫著 NULL', tone: 'ok' }, h: { sub: '+32' } } },
@@ -133,7 +133,7 @@ P.chapter({ series: __dirname + '/series.json', n: 2 })
     },
   })
   .p(`${r('hand-b2', '<code>z_sched_wake</code>')} 在 Ch7 用過：叫醒排頭，寫好回傳值 0。這次第三個參數 <code>mem</code> 不是 <code>NULL</code>，就是把區塊的位址一起交給他。成功的話直接返回，<code>free_list</code> 和 <code>num_used</code> 都沒有改。`)
-  .p('下圖最下面一列是「這一塊在誰手上」。看換手的時候有沒有空檔：')
+  .p('範例裡等的人是 <code>slab_wait</code>，優先級 -1，比 <code>main</code>（0）優先，所以一啟動、一被叫醒就先跑。下圖最下面一列是「這一塊在誰手上」。看換手的時候有沒有空檔：')
   .fig(HAND)
   .p('沒有空檔。區塊從 <code>main</code> 手上直接到 <code>slab_wait</code> 手上，中間沒有「公開可拿」的時刻，別人搶不到。')
   .conclude('池子空而有人在等時，歸還的區塊直接交給排頭，借出數量維持 4。',

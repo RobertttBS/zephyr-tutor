@@ -17,7 +17,7 @@ const TWO = { type: 'anim', id: 'two', title: '兩個人同時來借，只恢復
   steps: [
     { say: '起點：裝置關著，usage 是 0。A 和 B 差不多同時要用它。鎖是這個裝置的 semaphore。', hot: ['A', 'B'] },
     { say: 'A 先到。裝置不是 active，不能加 1 就走，所以 A 拿走鎖。', line: 3, hot: ['lk', 'A'], set: { lk: { x: 162, tone: 'warn' }, A: { sub: '拿著鎖' } } },
-    { say: 'A 把 usage 加到 1，然後呼叫恢復。恢復可能很久，A 會在裡面睡著，鎖還在它手上。', line: 7, show: ['ra'], hot: ['us', 'hw'], set: { us: { label: 'usage = 1' }, A: { sub: '拿著鎖，等恢復' }, hw: { label: '恢復中', tone: 'warn' } } },
+    { say: 'A 把 usage 加到 1，然後呼叫恢復。恢復可能很久，A 可能在裡面睡著，鎖還在它手上。', line: 7, show: ['ra'], hot: ['us', 'hw'], set: { us: { label: 'usage = 1' }, A: { sub: '拿著鎖，等恢復' }, hw: { label: '恢復中', tone: 'warn' } } },
     { say: 'B 來了。usage 已經是 1，但 state 還不是 active，裝置還不能用。B 只能等鎖。', line: 0, hot: ['B', 'sta'], set: { B: { sub: '等鎖' } } },
     { say: '恢復完成，state 改成 active。', line: 8, hide: ['ra'], hot: ['sta', 'hw'], set: { sta: { label: 'state = active' }, cb: { label: '恢復了 1 次' }, A: { sub: '拿著鎖' }, hw: { label: '開著', tone: 'ok' } } },
     { say: 'A 放開鎖，可以用裝置了。鎖交給 B。', line: 9, hot: ['lk', 'B'], set: { A: { sub: '使用裝置' }, lk: { x: 228 }, B: { sub: '拿著鎖' } } },

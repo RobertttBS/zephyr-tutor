@@ -29,7 +29,7 @@ const GEN = { type: 'anim', id: 'gen', title: '每展開一次，就多出一整
     { say: '一開始只有 driver 寫好的函式表 api。它在巨集外面，所以只有一張。', hot: ['api'] },
     { say: '展開 n = 0，也就是 UART0。driver 自己先宣告 config 和 data。', set: { mac: { label: 'UART_STELLARIS_INIT(0)', sub: '展開第一個節點', tone: 'accent' } }, show: ['lab', 'cfg', 'dat'], hot: ['cfg', 'dat'] },
     { say: '接著輪到 DEVICE_DT_INST_DEFINE。它先生出 state，用來放初始化結果。', set: { mac: { label: 'DEVICE_DT_INST_DEFINE(0, …)', sub: 'UART_STELLARIS_INIT(0) 的最後一行' } }, show: ['st'], hot: ['st'] },
-    { say: '再生出 struct device，把前面四樣東西的位址填進去。', show: ['dev'], hot: ['dev-cfg', 'dev-dat', 'dev-st', 'dev-api'] },
+    { say: '再生出 struct device，把 config、data、state、api 的位址填進去。', show: ['dev'], hot: ['dev', 'dev-cfg', 'dev-dat', 'dev-st', 'dev-api'] },
     { say: '最後生出開機清單的一筆 init_entry。它記著要初始化哪個裝置。', show: ['ent'], hot: ['ent', 'ent-dev'] },
     { say: '換 n = 1，整段再展開一次。UART1 也有自己的五個變數，但指向同一張 api。', set: { mac: { label: 'UART_STELLARIS_INIT(1)', sub: '展開第二個節點' } }, show: ['g1'], hot: ['g1', 'g1-api'] },
     { say: 'n = 2 也一樣。driver 只寫一次，得到三組變數，共用一張 api。', set: { mac: { label: 'UART_STELLARIS_INIT(2)', sub: '展開第三個節點' } }, show: ['g2'], hot: ['g2', 'g2-api'] },

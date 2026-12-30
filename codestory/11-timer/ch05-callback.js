@@ -5,16 +5,16 @@ const K = 'zephyr/include/zephyr/kernel.h';
 // 補圖
 const Z = axis(18, 25, 50, 28), F = axis(18, 25, 156, 28), s14 = { size: 14 };
 const cb = (ax, t, y, h) => ({ shape: 'bar', x: ax.at(t) + 1, y, w: 11, h, tone: 'warn' });
-const DRIFT = { type: 'timeline', id: 'drift', title: '先排下一次，回呼多久都不會拖慢週期',
+const DRIFT = { type: 'timeline', id: 'drift', title: '先排下一次，回呼花的時間不會累加',
   alt: '上排在第 4、7、10 格到期，下一次排在第 13 格，間隔都是 3。下排假設回呼做完才排，變成第 4、8、12 格到期，一次比一次晚', width: 390, height: 208,
-  legend: '橘色是回呼在跑，半格長是舉例。虛線是排好、還沒到的下一次。上排的 4、7、10 是 GDB 量的，下排是假設，不是 Zephyr 的做法。',
+  legend: '橘色是回呼在跑，半格長是舉例。虛線是排好、還沒到的下一次。第一段是 4，因為啟動時多加 1 格。到期只能落在格線上，所以下排等滿 3 格（7.5）要到第 8 格才到期。上排的 4、7、10 是 GDB 量的，下排是假設，不是 Zephyr 的做法。',
   items: {
     t1: L(18, 20, 'Zephyr：先排下一次，再跑回呼'),
     a1: Z.seg(0, 4, '4', { tone: 'ok' }), a2: Z.seg(4, 7, '3', { tone: 'ok' }), a3: Z.seg(7, 10, '3', { tone: 'ok' }), a4: Z.seg(10, 13, '3', { tone: 'mute' }),
     k1: cb(Z, 4, 74, 12), k2: cb(Z, 7, 74, 12), k3: cb(Z, 10, 74, 12),
     p1: T(Z.at(4), 94, '4', s14), p2: T(Z.at(7), 94, '7', s14), p3: T(Z.at(10), 94, '10', s14), p4: T(Z.at(13), 94, '13', s14),
     t2: L(18, 126, '假設：回呼做完，才從那時起算'),
-    b1: F.seg(0, 4, '4'), c1: cb(F, 4, 156, 28), b2: F.seg(4.5, 8, '3.5'), c2: cb(F, 8, 156, 28), b3: F.seg(8.5, 12, '3.5'), c3: cb(F, 12, 156, 28),
+    b1: F.seg(0, 4, '4'), c1: cb(F, 4, 156, 28), b2: F.seg(4.5, 8, '等滿 3 格'), c2: cb(F, 8, 156, 28), b3: F.seg(8.5, 12, '等滿 3 格'), c3: cb(F, 12, 156, 28),
     q1: T(F.at(4), 188, '4', s14), q2: T(F.at(8), 188, '8（慢 1）', { size: 14, tone: 'red' }), q3: T(F.at(12), 188, '12（慢 2）', { size: 14, tone: 'red' }),
   }, edges: {}, hot: [] };
 
@@ -22,7 +22,7 @@ const room = x => ({ shape: 'box', x, y: 142, w: 116, h: 64 });
 const SYN = { type: 'anim', id: 'syn', title: '計時器到期，順手叫醒在等它的執行緒',
   alt: 'main 呼叫 k_timer_status_sync 後掛到 tm_sync 的 wait_q 睡著。到期函式把次數加 1，取出 main 放回 ready queue。中斷結束後 main 繼續跑', width: 390, height: 236,
   legend: 'thread_state 和 status 是 GDB 量的，最後歸零依原始碼。程式碼節錄自 2 個函式。',
-  code: { cite: TM, lines: ['if (result == 0U) {', '(void)z_pend_curr(&timer_lock, key, &timer->wait_q, K_FOREVER);', 'timer_count_inc(timer);', 'z_sched_ready_locked(thread);', 'result = timer_count(timer);'] },
+  code: { cite: TM, lines: ['if (result == 0U) {', '    if (timer_armed(timer)) {', '        (void)z_pend_curr(&timer_lock, key, &timer->wait_q, K_FOREVER);', 'timer_disarm(timer);', 'timer_count_inc(timer);', 'z_sched_ready_locked(thread);', 'result = timer_count(timer);'] },
   items: {
     tm: { shape: 'box', x: 100, y: 34, w: 184, h: 48, label: 'tm_sync', sub: '計時中，次數 0' },
     hd: { shape: 'box', x: 295, y: 34, w: 170, h: 48, label: '到期函式', sub: '在 SysTick 中斷裡跑', tone: 'accent' },
@@ -30,14 +30,14 @@ const SYN = { type: 'anim', id: 'syn', title: '計時器到期，順手叫醒在
     tC: T(70, 98, 'CPU', s14), tW: T(195, 98, 'tm_sync 的 wait_q', s14), tR: T(320, 98, 'ready queue', s14),
     idle: { shape: 'box', x: 70, y: 142, w: 92, h: 44, label: 'idle' },
     main: { shape: 'box', x: 70, y: 142, w: 92, h: 44, label: 'main', sub: '執行中', tone: 'accent' },
-    st: L(12, 198, 'status = 0x80000000', s14), ts: L(12, 220, 'main 的 thread_state = 0x02', s14),
+    st: L(12, 198, 'tm_sync 的 status = 0x80000000', s14), ts: L(12, 220, 'main 的 thread_state = 0x02', s14),
   }, edges: {}, hidden: ['hd', 'idle', 'ts'],
   steps: [
     { say: 'main 啟動 20 ms 的 tm_sync，再呼叫 k_timer_status_sync。次數是 0，表示還沒到期過。', line: 0, hot: ['tm', 'main'] },
-    { say: 'main 掛到 tm_sync 的 wait_q 上睡著，CPU 換 idle 跑。', line: 1, show: ['idle', 'ts'], set: { main: { x: 195, sub: 'PENDING', tone: 'warn' } }, hot: ['main'] },
-    { say: '到期了，中斷裡執行到期函式。tm_sync 只響一次，所以不再計時，次數加 1。', line: 2, show: ['hd'], set: { tm: { sub: '不再計時，次數 1' }, st: { label: 'status = 0x1' } }, hot: ['tm', 'st'] },
-    { say: '到期函式取出 wait_q 的排頭 main，放回 ready queue。main 可以跑了，但還沒輪到它。', line: 3, set: { main: { x: 320, sub: 'QUEUED', tone: 'ok' }, ts: { label: 'main 的 thread_state = 0x80' } }, hot: ['main', 'ts'] },
-    { say: '中斷結束，排程器換 main 跑。它從睡著的那一行往下走，讀到次數 1，再把次數歸零。', line: 4, hide: ['hd', 'idle', 'ts'], set: { main: { x: 70, sub: '執行中', tone: 'accent' }, tm: { sub: '不再計時，次數 0' }, st: { label: 'status = 0x0' } }, hot: ['main', 'tm'] } ] };
+    { say: 'main 掛到 tm_sync 的 wait_q 上睡著，CPU 換 idle 跑。', line: 2, show: ['idle', 'ts'], set: { main: { x: 195, sub: 'PENDING', tone: 'warn' } }, hot: ['main'] },
+    { say: '到期了，中斷打斷 idle，CPU 去跑到期函式。tm_sync 只響一次，所以不再計時，次數加 1。', line: 4, show: ['hd'], set: { idle: { sub: '被打斷', tone: 'mute' }, tm: { sub: '不再計時，次數 1' }, st: { label: 'tm_sync 的 status = 0x1' } }, hot: ['hd', 'idle', 'tm', 'st'] },
+    { say: '到期函式取出 wait_q 的排頭 main，放回 ready queue。main 可以跑了，但還沒輪到它。', line: 5, set: { main: { x: 320, sub: 'QUEUED', tone: 'ok' }, ts: { label: 'main 的 thread_state = 0x80' } }, hot: ['main', 'ts'] },
+    { say: '中斷結束，排程器換 main 跑。它從睡著的那一行往下走，讀到次數 1，再把次數歸零。', line: 6, hide: ['hd', 'idle', 'ts'], set: { main: { x: 70, sub: '執行中', tone: 'accent' }, tm: { sub: '不再計時，次數 0' }, st: { label: 'tm_sync 的 status = 0x0' } }, hot: ['main', 'tm', 'st'] } ] };
 
 P.chapter({ series: __dirname + '/series.json', n: 5 })
   .recall('上回說到，SysTick 中斷把到期的節點摘下來，呼叫節點裡的 <code>fn</code>。<code>k_timer</code> 的節點，<code>fn</code> 指向 <code>z_timer_expiration_handler</code>。')

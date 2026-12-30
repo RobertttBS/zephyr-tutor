@@ -6,7 +6,7 @@ const SYS = 'zephyr/include/zephyr/drivers/timer/system_timer.h';
 const Q = axis(18, 34, 58, 32), H = axis(18, 34, 138, 32), dn = { size: 14 };
 const ARM = { type: 'anim', id: 'arm', title: '排頭換人，才改硬體的倒數',
   alt: '啟動 A，排頭是 A，倒數設成 5 格。啟動 B，B 變成排頭，倒數改成 3 格。啟動 C，C 排在後面，倒數不動', width: 390, height: 206,
-  legend: '一格是一個 tick，長度按比例；啟動三個計時器之間只過了不到 1 格，圖中省略。',
+  legend: '一格是一個 tick，長度按比例；啟動三個計時器之間只過了不到 1 格，圖中省略。第 1 步的 100 格是依原始碼推算，沒有量。',
   items: {
     tQ: L(18, 24, 'timeout_list（左邊是排頭）'), none: L(18, 58, '空的', { tone: 'mute' }),
     A: Q.seg(0, 5, 'A=5'), B: Q.seg(0, 3, 'B=3'), C: Q.seg(5, 10, 'C=5'),
@@ -19,13 +19,12 @@ const ARM = { type: 'anim', id: 'arm', title: '排頭換人，才改硬體的倒
     { say: '排頭是新來的，硬體要改。倒數從很遠改成 5 格，對準 A 到期的時刻。', show: ['xH'], set: { H: { ...H.span(0, 5), label: '5 格' }, xH: { x: H.at(5), label: '5' }, n: { label: '重設次數：1' } }, hot: ['H', 'n'] },
     { say: '啟動 B。它比 A 早，插到最前面，排頭換成 B。硬體還定在第 5 格，太晚了。', show: ['B'], set: { A: { ...Q.span(3, 5), label: 'A=2' }, H: { tone: 'warn' } }, hot: ['B', 'H'] },
     { say: '再改一次，倒數縮成 3 格，對準 B 到期的時刻。', set: { H: { ...H.span(0, 3), label: '3 格', tone: 'accent' }, xH: { x: H.at(3), label: '3' }, n: { label: '重設次數：2' } }, hot: ['H', 'n'] },
-    { say: '啟動 C。它排到最後面，排頭還是 B。', show: ['C'], hot: ['C'] },
-    { say: '最早到期的時刻沒有變，原本的倒數仍然正確。硬體不用動，還是 2 次。', hot: ['H', 'n'] } ] };
+    { say: '啟動 C。它排到最後面，排頭還是 B。最早到期的時刻沒有變，硬體不用動，重設次數還是 2。', show: ['C'], hot: ['C'] } ] };
 
 const s14 = { size: 14 };
 const WD = { type: 'timeline', id: 'wd', title: '倒數只要數「還剩下的」那一段（啟動 B 時）',
   alt: 'want 從上次中斷量到 B 到期，是 360000 個 cycle。其中 done 約 1000 已經走掉，剩下的 rel 約 359000 才是要倒數的量', width: 390, height: 190,
-  legend: '長度不按比例：done 只有約 1,000，圖上特別畫大。',
+  legend: '長度不按比例：done 只有約 1,000，圖上特別畫大。rel 來自 GDB 讀到的 LOAD，done 是用 want 減 rel 反推的。',
   items: {
     v0: { shape: 'vline', x: 20, y: 96, h: 116 }, v1: { shape: 'vline', x: 86, y: 96, h: 116, tone: 'accent' }, v2: { shape: 'vline', x: 370, y: 96, h: 116 },
     want: { shape: 'bar', x: 21, y: 66, w: 348, h: 34, label: 'want = 3 × 120,000 = 360,000' },

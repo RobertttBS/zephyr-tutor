@@ -2,14 +2,14 @@
 const { P, T, LEFT, S14, bar, series, r, IDLE, PM, TO, APP } = require('./common.js');
 
 const BUD = { type: 'timeline', id: 'bud', title: '睡 10 ms，要等到第 2 條 tick 線', alt: '呼叫時這個 tick 已經過了 4 毫秒。第 1 條 tick 線只睡到 6 毫秒，不夠；第 2 條線睡到 16 毫秒，滿 10 毫秒', width: 390, height: 226,
-  legend: '長度按比例。呼叫時這個 tick 已經過了 4 ms，這是舉例；算到 2 是實測。',
+  legend: '長度按比例。呼叫時這個 tick 已經過了 4 ms，這是舉例；算到 2 個 tick 是實測。',
   items: {
     e0: { shape: 'vline', x: 60, y: 122, h: 156, tone: 'mute' }, e1: { shape: 'vline', x: 180, y: 122, h: 156, tone: 'warn' }, e2: { shape: 'vline', x: 300, y: 122, h: 156, tone: 'ok' },
     h0: T(60, 30, '上一個 tick', { size: 14 }), h1: T(180, 30, '第 1 個 tick', { size: 14 }), h2: T(300, 30, '第 2 個 tick', { size: 14 }),
     now: T(108, 64, '現在', { size: 14 }),
     want: bar(108, 92, 120, 'k_msleep(10)', 'accent'),
     s1: bar(108, 134, 72, '6 ms', 'warn'), t1: T(190, 134, '太早，沒睡滿', LEFT),
-    s2: bar(108, 176, 192, '16 ms，睡滿了', 'ok'), t2: T(310, 176, '算到 2', LEFT),
+    s2: bar(108, 176, 192, '16 ms，睡滿了', 'ok'), t2: T(310, 176, '2 個 tick', S14),
     foot: T(180, 212, '相鄰兩條線隔 1 個 tick，也就是 10 ms', { size: 14 }),
   }, edges: {} };
 
@@ -62,7 +62,7 @@ P.chapter({ series, n: 1 })
   .p('範例的前幾次睡眠，idle 算到的數字比要求的多 1。原因是登記相對時間的 timeout 時，核心多加 1 個 tick：現在可能正在某個 tick 的中間，不加就會睡不滿。下圖以 10 ms 為例，看哪一條 tick 線才真的睡滿：',
      { cite: [TO, '* the current tick. Rounding up by one tick guarantees'] })
   .fig(BUD)
-  .p('核心不知道呼叫時離下一條線多近，所以一律多等一條。範例每次實際量到的數字：')
+  .p('執行緒呼叫時，核心不知道離下一條線多近，所以多等一條。這就是 Ch11 第 2 回的「再加 1」；只有在到期處理的迴圈裡重新排隊才不加。範例每次實際量到的數字：')
   .fig({ type: 'table', id: 'ticks', title: '要求的時間和 idle 算到的數字（GDB，B15）',
     cols: ['main 呼叫', '換算', 'idle 算到'],
     rows: [ { id: 't-a', cells: ['<code>k_msleep(10)</code>', '1 tick', '<b>2</b>'] },

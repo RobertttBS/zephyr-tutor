@@ -25,7 +25,7 @@ const LOST = { type: 'anim', id: 'lost', title: '兩邊都關了中斷，還是�
     { say: 'CPU1 用過期的 7 加 1，也寫回 8，蓋掉 CPU0 的結果。加了兩次只多 1，應該是 9。', line: 1, hide: ['wr0'], show: ['wr1'], set: { r1: { label: '8' }, cnt: { tone: 'red' } }, hot: ['cnt'] } ] };
 
 const SPINNING = { type: 'timeline', id: 'spin', title: '一個 CPU 在鎖裡多久，另一個就空轉多久',
-  alt: 'CPU0 拿到鎖做 counter++ 的期間，CPU1 關著中斷一直重讀 locked。CPU0 把 locked 改回 0，CPU1 才拿到鎖做自己的 counter++',
+  alt: 'CPU0 拿到鎖做 counter++ 的期間，CPU1 關著中斷一直重讀 locked。CPU0 把 locked 改回 0，CPU1 讀到 0 才搶到鎖，做自己的 counter++',
   width: 390, height: 262,
   legend: '順序依原始碼，沒有量時間，長度不按比例。',
   items: {
@@ -34,12 +34,13 @@ const SPINNING = { type: 'timeline', id: 'spin', title: '一個 CPU 在鎖裡多
     l0: T(8, 62, 'CPU0', L), l1: T(8, 122, 'CPU1', L), li: T(8, 170, 'CPU1', L), li2: T(8, 188, '的中斷', L), ll: T(8, 228, 'locked', L),
     h0: { shape: 'bar', x: 84, y: 62, w: 152, h: 32, label: 'counter++（持有鎖）', tone: 'ok' },
     f0: { shape: 'bar', x: 236, y: 62, w: 148, h: 32, label: '做別的事' },
-    s1: { shape: 'bar', x: 110, y: 122, w: 126, h: 32, label: '一直重讀 locked', tone: 'warn' },
-    h1: { shape: 'bar', x: 236, y: 122, w: 110, h: 32, label: 'counter++', tone: 'ok' },
-    i1: { shape: 'bar', x: 110, y: 178, w: 236, h: 28, label: '關著，什麼中斷都不收', tone: 'warn' },
+    s1: { shape: 'bar', x: 110, y: 122, w: 148, h: 32, label: '一直重讀 locked', tone: 'warn' },
+    h1: { shape: 'bar', x: 258, y: 122, w: 100, h: 32, label: 'counter++', tone: 'ok' },
+    i1: { shape: 'bar', x: 110, y: 178, w: 248, h: 28, label: '關著，什麼中斷都不收', tone: 'warn' },
     k0: { shape: 'bar', x: 84, y: 228, w: 152, h: 28, label: '1（CPU0 的）' },
-    k2: { shape: 'bar', x: 346, y: 228, w: 38, h: 28, label: '0' },
-    k1: { shape: 'bar', x: 236, y: 228, w: 110, h: 28, label: '1（CPU1 的）' },
+    kz: { shape: 'bar', x: 236, y: 228, w: 22, h: 28, label: '0' },
+    k2: { shape: 'bar', x: 358, y: 228, w: 26, h: 28, label: '0' },
+    k1: { shape: 'bar', x: 258, y: 228, w: 100, h: 28, label: '1（CPU1 的）' },
   }, edges: {}, hot: ['s1'] };
 
 P.chapter({ series: __dirname + '/series.json', n: 2 })

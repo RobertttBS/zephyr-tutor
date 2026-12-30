@@ -37,3 +37,4 @@ Build：B6 `build-debug`（apps/debug）、B18 `build-debug-trace`（+trace.conf
 - 第 5 回 `trap`（anim，取代 `hw`）：看懂現場留在 crasher 的堆疊，處理程式用中斷堆疊並靠 PSP 找到它。讀過 `z_arm_fault_init`、`fault_s.S`、`z_arm_fault`。
 - 第 5 回 `span`（timeline，取代 `order`）：看懂為什麼 coredump 要在停機之前。讀過 `z_fatal_error`、`k_sys_fatal_error_handler`、`arch_system_halt`。長度沒有量。
 - 第 6 回 `trip`（anim，取代 `all`）：看懂 r0 的值怎麼變成文字、檔案，再變成 GDB 的 `total=51966`。讀過 `arch_coredump_info_dump`、`coredump_logging_backend_buffer_output`、`coredump_serial_log_parser.py`、`gdbstubs/arch/arm_cortex_m.py`。
+- 審查：P1 3 個、P2 7 個，已修（P1：`trip` 的 `#CD:` 行、`st` 讓人以為記號會擋住寫入、`tide` 說 `worker` 的函式全部返回）。未確認：`asm` 兩欄的指令順序取自舊的 objdump 結果，這台機器沒有 ELF，沒有重跑；`trip` 的 `#CD:feca0000…` 由原始碼推得（標頭和暫存器分兩次輸出，各自一行），沒有拿實際序列埠輸出比對。

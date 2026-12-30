@@ -140,7 +140,7 @@
         "q": "256 B 的陣列交給 sys_heap，一次最多能要到幾個位元組？",
         "a": "196。管理資料、結尾記號和 chunk 自己的表頭都要從這 256 B 裡扣。"
       },
-      "minutes": 7,
+      "minutes": 8,
       "conclusions": [
         "sys_heap 把管理用的 struct z_heap 放在使用者陣列的最前面，外面的 struct sys_heap 只留一個指標指過去。",
         "初始化後是三段：48 B 的管理 chunk、200 B 的空 chunk、結尾記號，使用者最多能拿 196 B。",
