@@ -1,0 +1,89 @@
+/* tokens:start 由 tools/skin-tokens.js 產生，不要手改 */
+:root:root:root{color-scheme:light dark;--a1:url(art.svg);--a2:url(art-dark.svg);--art:var(--a1)}
+@media(prefers-reduced-motion:reduce){:root:root:root{--a1:url(still.svg);--a2:url(still-dark.svg)}}
+@media(prefers-color-scheme:dark){:root:root:root:not([data-theme=light]){--art:var(--a2)}}
+:root:root:root[data-theme=light]{color-scheme:light} :root:root:root[data-theme=dark]{color-scheme:dark;--art:var(--a2)}
+:root:root:root{
+  --bg:light-dark(#f5efe1,#1a1410); --panel:light-dark(#fbf7ec,#231b15); --ink:light-dark(#231a14,#f3e9d6); --ink2:light-dark(#453c35,#d0c7b6); --mute:light-dark(#6e5c48,#b7a588);
+  --line:light-dark(#cfc0a2,#4d3f31); --accent:light-dark(#8c1d18,#e9a08a); --accent-soft:light-dark(#eeddd3,#4b362c); --good:light-dark(#e3e3d2,#43432d); --good-ink:light-dark(#47652c,#a9c27a);
+  --moved:light-dark(#dee0db,#3d4143); --moved-ink:light-dark(#2f5673,#91bad7); --need:light-dark(#f3e8cf,#513f23); --need-ink:light-dark(#7f5b14,#e3b04f); --bad:light-dark(#eedacf,#52342b);
+  --bad-ink:light-dark(#9c2a20,#ec9989); --pool:light-dark(#e7ddd9,#4c3b40); --pool-ink:light-dark(#6b3d66,#d3a7cc); --ff:light-dark(#ece8dd,#322923); --ff-ink:light-dark(#69625a,#9e9689);
+  --code-bg:light-dark(#f7f1e2,#1e1712); --active:light-dark(#e8d4ab,#513f22); --chg:light-dark(#9d7119,#e3b04f); --lit:light-dark(#cfa552,#6c542b); --code-f:light-dark(#e7e7e0,#393b3c);
+  --code-s:light-dark(#2f5673,#8fb9d6); --hw-f:light-dark(#eee5d2,#463723); --hw-s:light-dark(#9e7f46,#a8874a); --mem-f:light-dark(#e5efe3,#363c35); --mem-s:light-dark(#1d968a,#83c2b3);
+  --stack-f:light-dark(#f1ece1,#3c3229); --stack-s:light-dark(#6e5c48,#b7a588); --reg-f:light-dark(#faf5ea,#332a22); --reg-s:light-dark(#6e5c48,#b7a588); --ptr:light-dark(#453c35,#d0c7b6);
+  --e-call:light-dark(#453c35,#d0c7b6); --e-data:light-dark(#2f5673,#8fb9d6); --e-drop:light-dark(#9c2a20,#e8836f); --e-pass:light-dark(#4c6b2f,#a9c27a); --e-redirect:light-dark(#6b3d66,#cf9fc8);
+  --e-back:light-dark(#6e5c48,#b7a588); --tk-kw:light-dark(#6b3d66,#d0a1c9); --tk-str:light-dark(#46622b,#a9c27a); --tk-com:light-dark(#615a53,#b5afa5); --tk-num:light-dark(#775613,#e3b04f);
+  --tk-pp:light-dark(#13655d,#83c2b3); --tk-ty:light-dark(#2f5673,#8fb9d6); --box:light-dark(#f7f3e8,#271f19); --box2:light-dark(#f0ece1,#2d251f); --bus-f:light-dark(#ece8dd,#322923);
+  --k-call:light-dark(#453c35,#d0c7b6); --k-mem:light-dark(#1d998d,#83c2b3); --k-mmio:light-dark(#2f5673,#8fb9d6); --k-cfg:light-dark(#4c6b2f,#a9c27a); --k-dma:light-dark(#6b3d66,#cf9fc8);
+  --k-irq:light-dark(#9c2a20,#e8836f); --k-sig:light-dark(#6e5c48,#b7a588); --af-bg:light-dark(#f5efe1,#1a1410); --af-panel:light-dark(#fbf7ec,#231b15); --af-ink:light-dark(#231a14,#f3e9d6);
+  --af-mute:light-dark(#453c35,#d0c7b6); --af-line:light-dark(#cfc0a2,#4d3f31); --af-active:light-dark(#e8d4ab,#513f22); --af-accent-fill:light-dark(#e8e0d3,#514332); --af-accent:light-dark(#5b3a1d,#e2c28e);
+  --af-accent-stroke:light-dark(#5b3a1d,#e2c28e); --af-plain-fill:light-dark(#f5f0e6,#29211b); --af-plain-stroke:light-dark(#8f8980,#8b8276); --af-ok-fill:light-dark(#e3e3d2,#43432d); --af-ok-stroke:light-dark(#4c6b2f,#a9c27a);
+  --af-ok-ink:light-dark(#435e29,#b2c887); --af-warn-fill:light-dark(#f3e8cf,#513f23); --af-warn-stroke:light-dark(#ad7c1b,#e3b04f); --af-warn-ink:light-dark(#775613,#e6b964); --af-chg:light-dark(#926917,#e3b04f);
+  --af-red-fill:light-dark(#9c2a20,#a25c4e); --af-red-stroke:light-dark(#6d1d16,#f0aea1); --af-red-ink:light-dark(#ffffff,#ffffff); --af-red-text:light-dark(#9c2a20,#e8836f); --af-blk-fill:light-dark(#231a14,#0d0a08);
+  --af-blk-stroke:light-dark(#231a14,#b7a588); --af-blk-ink:light-dark(#ffffff,#ffffff); --af-mute-fill:light-dark(#ece8dd,#322923); --af-mute-stroke:light-dark(#6e5c48,#b7a588);
+}
+/* tokens:end */
+@font-face{font-family:sk-latin;src:url(latin.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:sk-cjk;src:url(cjk.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:sk-text;src:url(text.woff2) format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:sk-it;src:url(italic.woff2) format("woff2");font-display:swap}
+/* 典藏書頁：象牙紙、明體、細線和雙線框。首頁的圖由 tools/home-plate.py 產生。參考科學專書和近年的雜誌式版面 */
+:root{--fh:sk-latin,sk-cjk,"Songti TC","PMingLiU",serif;--ft:sk-text,"Songti TC","Noto Serif TC","PMingLiU",serif;--it:sk-it,Georgia,serif}
+html{min-height:100vh}
+html:root{
+body:has(>:is(.top,.bar)){font-family:var(--ft);font-weight:500;background:radial-gradient(120% 90% at 50% 0,transparent 60%,light-dark(rgba(120,84,30,.13),rgba(0,0,0,.4))),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .28 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),var(--bg)}
+.top{background:var(--bg);border-bottom:3px double var(--ink2)}
+.top a{color:var(--ink2)}
+.top a:first-child{font-family:var(--fh);font-size:16px;color:var(--ink)}
+.bar{background:var(--bg);border-bottom:3px double var(--ink2)} .bar nav{max-width:1120px} .bar a{color:var(--ink2)} .bar a:first-child{font-family:var(--fh)}
+.top button{border-color:var(--ink2);font-family:var(--ft)}
+h1,h2,h3{font-family:var(--fh);font-weight:900}
+main:has(>.ch){max-width:1120px;padding-top:clamp(28px,6vw,76px);counter-reset:ch;
+  display:grid;grid-template:repeat(4,auto) 1fr/minmax(0,1fr) minmax(0,460px);column-gap:64px;align-items:start;
+  &::before{content:"";grid-area:1/2/6/3;width:100%;aspect-ratio:1;margin-bottom:56px;background:var(--art) center/contain no-repeat}
+  &>*{grid-column:1} &>.ch{grid-column:1/-1}
+  &>h1{font-size:clamp(50px,7vw,88px);line-height:1.16;letter-spacing:.03em}
+  &>h1::after{content:"";display:block;width:120px;height:9px;margin-top:26px;border-block:3px double var(--accent)}
+  &>.lead{margin:24px 0 8px;font-size:20px;line-height:1.95;max-width:21em}
+  &>.muted{font-size:15px;margin:18px 0 0}
+  .ch{counter-increment:ch;margin:0;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;background:none} &>:not(.ch)+.ch{border-top:3px double var(--ink)} .ch:last-child{border-bottom:3px double var(--ink)}
+  .ch summary{gap:20px;padding:18px 4px;font-size:21px;font-weight:700;line-height:1.55}
+  .ch summary::before{content:counter(ch,upper-roman);flex:none;width:76px;font:italic 400 32px/1.1 var(--it);color:var(--accent);text-align:center}
+  .ch summary::after{content:"";flex:none;width:9px;height:9px;margin-right:8px;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg)} .ch[open] summary::after{transform:translateY(3px) rotate(225deg)}
+  .ch summary small{margin-top:2px;font-size:16px;line-height:1.75} .ch summary:hover span:first-of-type{color:var(--accent)} .ch summary:hover small{color:var(--mute)}
+  .ch ol,.viz{margin:0 4px 0 100px} .ch li a{font-size:17px;font-weight:500} .ch li a:hover{text-underline-offset:5px}
+  .viz{padding:12px 0 24px;font-size:15px}
+}
+.card{background:none;border-width:1px 0 0;border-radius:0;padding:24px 0} .bar~main:not(:has(>.ch))>h1{font-size:40px}
+.top button,.tq-btn,.tp button,figure.fig .tabs button,.blk-walk{border-radius:2px}
+.tq-btn{font-family:var(--ft)}
+.tq-btn.main{letter-spacing:.08em;box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--accent)}
+.tq-btn.main:hover{background:var(--ink);border-color:var(--ink);box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--ink)}
+.tp-bar{height:5px;border-radius:0}
+article{font-size:17px;line-height:2}
+.hero{text-align:center;border-bottom:3px double var(--ink2);padding-bottom:28px}
+.hero>:is(.aside,.gp){text-align:left}
+.hero .no{background:none;font-family:var(--ft);font-size:16px;letter-spacing:.4em;text-indent:.4em;padding:0}
+.hero .no::before,.hero .no::after{content:"❦";margin:0 .6em;font-size:14px;letter-spacing:0;text-indent:0}
+.hero h1{font-size:clamp(38px,5.6vw,66px);line-height:1.28;letter-spacing:.04em;margin:14px 0 22px}
+section.sec{margin-top:76px}
+section.sec h2{display:block;text-align:center;font-size:30px;line-height:1.5;margin-bottom:20px}
+section.sec h2 .k{display:block;font-family:var(--it);font-style:italic;font-weight:400;font-size:34px;line-height:1.2}
+section.sec h2::after{content:"";display:block;width:64px;margin:14px auto 0;border-top:1px solid var(--ink2)}
+#s1>p:first-of-type::first-letter{float:left;font-family:var(--fh);font-weight:900;font-size:3.5em;line-height:1;margin:.04em .14em 0 0;color:var(--accent)}
+.code,figure.fig,.tq,.recall,.gp,.aside,.recap,.verify,.pn a,article .ch,main .c,.tp-sum,.card,.tq-opt{border-radius:2px}
+figure.fig{border:1px solid var(--ink2);outline:1px solid var(--line);outline-offset:4px;margin:34px 4px}
+figure.fig figcaption{text-align:center;font-size:14.5px}
+figure.fig .ft .t{font-family:var(--ft);font-size:17px}
+.conclude{border:0;border-block:1px solid var(--accent);border-radius:0;background:none;text-align:center;font-size:20px;line-height:1.9;padding:22px 5%}
+.conclude .lb{letter-spacing:.5em;text-indent:.5em}
+.conclude .proof{text-align:left;font-size:16px}
+.gp{border:0;border-left:3px double var(--accent);background:none}
+nav.toc{font-family:var(--ft);line-height:1.7}
+nav.toc a{border-left:0;border-bottom:1px solid var(--line);padding:8px 2px}
+nav.toc a.on{background:none;border-color:var(--accent)}
+@media(max-width:900px){main:has(>.ch){display:block;&::before{display:block;width:min(74%,280px);margin:0 auto 28px}&>h1{font-size:44px;text-align:center}&>h1::after{margin:22px auto 0}&>.lead{text-align:center;margin-inline:auto;font-size:18px}&>.row,&>.muted{justify-content:center;text-align:center}&>:not(.ch)+.ch{margin-top:36px}.ch summary{gap:8px;padding:14px 0;font-size:18px}.ch summary::before{width:48px;font-size:25px}.ch summary small{font-size:15px}.ch ol,.viz{margin-left:0;margin-right:0}}.hero h1{font-size:36px}figure.fig{margin-left:-8px;margin-right:-8px}}
+h1,h2,h3,.conclude{text-wrap:pretty}
+}
+/* 要求減少動態效果時，全部停下來 */
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
