@@ -433,7 +433,7 @@ npx --no-install wrangler d1 execute tutor-stats --remote --command "UPDATE play
 
 ### 未驗證
 
-- 這一版（先問再算、0002、排名快照）還沒在線上跑過。第一版 2026-12-29 起在線上，人數能正常記錄。
+- 這一版（先問再算、0002、排名快照）2027-01-01 上線；真的 Google 帳號加入排名還沒試過。第一版 2026-12-29 起在線上，人數能正常記錄。
 - 真的 Google 登入按鈕和憑證。測試用自己產生的金鑰簽。
 - 真的瀏覽器和手機的版面。只用 jsdom 走過流程。
 - Workers Free 能不能用 rate limit 設定：Cloudflare 文件沒有寫限制，要部署才知道。不能用時拿掉 `wrangler.jsonc` 的 `ratelimits` 就好，每天的上限不受影響。

@@ -63,6 +63,7 @@ main:has(>.ch){max-width:1120px;padding-top:clamp(28px,6vw,76px);counter-reset:c
 article{font-size:17px;line-height:2}
 .hero{text-align:center;border-bottom:3px double var(--ink2);padding-bottom:28px}
 .hero>:is(.aside,.gp){text-align:left}
+.hero .sc-ask .row{justify-content:center}
 .hero .no{background:none;font-family:var(--ft);font-size:16px;letter-spacing:.4em;text-indent:.4em;padding:0}
 .hero .no::before,.hero .no::after{content:"❦";margin:0 .6em;font-size:14px;letter-spacing:0;text-indent:0}
 .hero h1{font-size:clamp(38px,5.6vw,66px);line-height:1.28;letter-spacing:.04em;margin:14px 0 22px}

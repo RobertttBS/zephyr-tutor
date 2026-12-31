@@ -629,6 +629,10 @@ async function rank({ base }) {
   ok('統計連不上時，人數和排名不出現，教材和作答照常');
 
   await p.go(url); assert.equal(await p.eval(() => !!document.querySelector('.hero .sc')?.checkVisibility()), false, '沒有人上過時不顯示');
+  // 選「不要」：不產生編號、不送，之後也不再問
+  const no = await (await device())(), refused = () => no.eval(() => localStorage.getItem('study-count')); await no.go(url); await no.until('詢問', () => document.querySelectorAll('.sc-ask button').length === 2);
+  await no.eval(() => [...document.querySelectorAll('.sc-ask button')].find(b => b.textContent === '不要').click()); await has(no, '.sc-ask', '好，不會算進去'); await finish(no); await sleep(2000); assert.equal(await refused(), '{"consent":"no"}');
+  await no.go(url); await sleep(1000); assert.equal(await no.eval(() => !!document.querySelector('.sc-ask')), false, '選過不要就不再問'); assert.deepEqual((await (await fetch(`${base}/api/stats`)).json()).lessons, {}, '選不要就不能送'); assert.deepEqual(no.problems, []); await no.close();
   // 人數要先問。沒回答之前作答也不送、不記
   await p.until('詢問', () => document.querySelectorAll('.sc-ask button').length === 2); assert.equal(await p.eval(() => document.querySelector('.sc-ask a').getAttribute('href')), '/privacy'); await look(p, 'ask-count');
   await finish(p); await sleep(2000); assert.deepEqual(await p.eval(() => [localStorage.getItem('study-count'), document.querySelector('.hero .sc').hidden]), [null, true], '還沒同意就算了');
@@ -651,7 +655,7 @@ async function rank({ base }) {
 
   // 另一個人：暱稱重複要換；第一個人換裝置登入還是同一個人
   const q = await (await device())(); await q.go(settings); await as(q, '10002'); await name(q, '小明2'); await q.click('#gsi'); await msg(q, '有人用了'); await name(q, '小華'); await press(q, '用這個暱稱加入'); await has(q, '#rank-box', '你還沒上完任何一堂。目前有 2 人參加。');
-  const r = await (await device())(); await r.go(settings); await as(r, '10001'); await r.click('#gsi'); await has(r, '#rank-box', '你上完 1 堂，排第 1 名，共 2 人。'); await has(r, '#rank-box .sc-top', '小明 2（你）');
+  const r = await (await device())(); await r.go(settings); await as(r, '10001'); await r.click('#gsi'); await has(r, '#rank-box', '你上完 1 堂'); /* 總人數來自快照，會晚幾分鐘，由 stats.test.js 測 */ await has(r, '#rank-box .sc-top', '小明 2（你）');
   // 退出要按兩次；退出後伺服器不記得他
   await press(r, '退出排名'); assert.match(await text(r, '#rank-box'), /確定退出排名？再按一次/); await press(r, '確定退出排名？再按一次'); await msg(r, '已經退出'); await as(r, '10001'); await r.click('#gsi'); await msg(r, '請先取一個暱稱');
   assert.deepEqual([p, q, r].flatMap(x => x.problems).filter(m => !/status of 409/.test(m)), []); ok('暱稱重複、換裝置登入和退出排名');
