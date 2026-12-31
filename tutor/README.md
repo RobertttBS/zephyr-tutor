@@ -107,6 +107,8 @@ node tutor/e2e/site.js --only rank,pages   # 段落名稱寫在檔案開頭
 
 讀者不用下載 repo：在網站貼上自己的 Gemini API key 就能語音上課，進度存在自己的瀏覽器，也可以同步到自己的 Google Drive。設計和未驗證的項目看 [SPEC.md](SPEC.md) §13。
 
+部署可以手動做，也可以讓 push 到 `main` 就自動部署。自動部署的設定和回滾看 [docs/auto-deploy.md](../docs/auto-deploy.md)。
+
 ```bash
 node tools/build-site.js      # 產生 dist/
 node tutor/e2e/site.js        # 用 Chrome 和假的 Google 走一遍

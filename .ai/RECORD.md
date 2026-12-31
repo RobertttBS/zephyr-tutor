@@ -192,6 +192,13 @@ Current blocking issue: 無
 
 ## Architecture and decisions
 
+### 2026-12-31: 自動部署（branch `feat/auto-deploy`，還沒合併，Cloudflare 還沒接上）
+
+- `tools/cloud-deploy.js` 是 Cloudflare Workers Builds 的入口，四個 repo 逐字相同，原稿在 tutor-template。設定、回滾和沒有擋住部署的檢查寫在 `docs/auto-deploy.md`。
+- 決策：只有 `main` 上線、預覽建置關閉；資料庫有沒套用的 migration，或查不到，就停下來，不自動套用；需要 Chrome 的測試在建置環境跑不了，只列出來。
+- 接上之後，push 或合併到 `main` 就會更新公開網站。使用者決定接上之前，照原本的步驟手動部署。
+- 未驗證：真的 Cloudflare 建置環境、真的 token。
+
 ### 2026-12-29: 加上 Worker 和 D1，只做每堂課的人數和排名
 
 取代「2026-12-26: 網頁版做成純靜態，不寫 Worker」和「2026-12-27: 不加人類驗證」裡「沒有後端」的前提。
