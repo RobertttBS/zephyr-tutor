@@ -11,14 +11,14 @@ function rig(cached = true) {
   const net = async (path, init) => {
     s.sent.push(`${init.method} ${path}`); const body = JSON.stringify(s.lessons); await s.hold;
     if (s.status !== 200) return Response.json({ error: 'x', code: s.status === 401 ? 'session' : 'down' }, { status: s.status });
-    if (/logout|leave/.test(path)) return Response.json({});
+    if (/logout|leave|forget/.test(path)) return Response.json({});
     if (path !== '/api/stats') return Response.json({ me: s.me, top: [] });
     if (init.method === 'GET') return new Response(`{"lessons":${body}}`);
     const { lessons } = JSON.parse(init.body); for (const [l, v] of Object.entries(lessons)) s.lessons[l] = [s.lessons[l][0] + (v === 's'), s.lessons[l][1] + (v === 'f')];
     return Response.json({ lessons: Object.fromEntries(Object.keys(lessons).map(l => [l, s.lessons[l]])) });
   };
-  /** 打開一頁 */
-  s.page = () => createStats({ ls: s.ls, now: () => s.t, finished: async () => s.done, fetchImpl: cached ? cachedFetch({ ls: s.ls, now: () => s.t, fetchImpl: net }) : net });
+  /** 打開一頁。讀者已經同意算進人數 */
+  s.page = () => { const p = createStats({ ls: s.ls, now: () => s.t, finished: async () => s.done, fetchImpl: cached ? cachedFetch({ ls: s.ls, now: () => s.t, fetchImpl: net }) : net }); p.agree(); return p; };
   s.take = () => s.sent.splice(0);
   return s;
 }
@@ -40,7 +40,8 @@ test('人數：連不上不會被記住；不准存資料時照常問；較早�
 });
 test('人數：沒有快照時，送出的回應不會變成快照；上過和上完是兩筆，都要送', async () => {
   const s = rig(); await s.page().mark('a', 's'); assert.ok(!s.m.has(CACHE)); s.take(); assert.deepEqual((await s.page().counts()).b, [2, 0]); s.take();
-  const p = s.page(); await Promise.all([p.mark('b', 's'), p.mark('b', 'f')]); assert.deepEqual(s.take(), ['POST /api/stats', 'POST /api/stats']);
+  let go; s.hold = new Promise(r => { go = r; }); const p = s.page(), one = p.mark('b', 's'); while (!s.sent.length) await new Promise(r => setImmediate(r)); // 上過的還在路上就上完了
+  const two = p.mark('b', 'f'); while (s.sent.length < 2) await new Promise(r => setImmediate(r)); go(); await Promise.all([one, two]); assert.deepEqual(s.take(), ['POST /api/stats', 'POST /api/stats']); assert.equal(JSON.parse(s.m.get(COUNT)).sent.b, 'f');
 });
 test('存的東西沒有完整通行碼；清除裝置資料會清掉；有快照但連不上時，加入會說原因', async () => {
   const { createStore, memoryBackend } = await import('../web/site-store.mjs'), token = 'abcdefghSECRETSECRET', s = rig(); s.ls.setItem(RANK, JSON.stringify({ token }));
@@ -65,6 +66,10 @@ test('排名：登出、退出、過期都不留暫存；等的時候登出或�
   for (const act of ['logout', 'leave']) { const s = rig(); s.ls.setItem(RANK, '{"token":"t"}'); await s.page().rank(); assert.ok(kept(s)); await s.page()[act](); assert.ok(!kept(s), act); }
   const s = rig(); s.ls.setItem(RANK, '{"token":"t"}'); await s.page().rank(); s.t += RANK_TTL; s.status = 403; await assert.rejects(s.page().rank()); assert.ok(!kept(s)); s.status = 401; await assert.rejects(s.page().rank()); assert.ok(!kept(s));
   s.status = 200; s.ls.setItem(RANK, '{"token":"t"}'); let go; s.hold = new Promise(r => { go = r; }); const w = s.page().rank(); await new Promise(r => setTimeout(r, 5)); s.m.clear(); go(); await w; assert.ok(!kept(s));
+});
+test('取消算進人數：刪掉編號的請求照常送出，人數和名次的暫存都留著', async () => {
+  const s = rig(); s.ls.setItem(RANK, '{"token":"t"}'); const p = s.page(); await p.counts(); await p.rank(); await p.mark('a', 's'); s.take();
+  assert.equal(await p.refuse(), true); assert.deepEqual(s.take(), ['POST /api/stats/forget']); assert.ok(kept(s)); assert.equal(s.m.get(COUNT), '{"consent":"no"}');
 });
 test('請求數：每回 15 分鐘、上完 4 回、每回之間回首頁，已加入排名', async () => {
   const run = async cached => { const s = rig(cached); s.lessons = Object.fromEntries('abcd'.split('').map(l => [l, [0, 0]])); s.ls.setItem(RANK, '{"token":"t","sent":[]}');

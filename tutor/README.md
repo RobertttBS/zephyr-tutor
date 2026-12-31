@@ -118,7 +118,7 @@ node tutor/e2e/site.js        # 用 Chrome 和假的 Google 走一遍
 
 ### 人數和排名的資料庫（只做一次）
 
-兩個網站共用一個資料庫。沒建好之前，`wrangler deploy` 會失敗，不會弄壞線上的版本。
+zephyr、linux、algorithm 三個網站共用一個資料庫。沒建好之前，`wrangler deploy` 會失敗，不會弄壞線上的版本。
 
 ```bash
 npm ci
@@ -142,10 +142,24 @@ npx --no-install wrangler dev
 - 在本機試 Google 登入，要在 Google Cloud 的 client 加上 `http://localhost` 和 `http://localhost:8787` 兩個 JavaScript 來源。
 - 不要升級成付費方案來解決額度用完：免費方案會停下來，付費方案會收錢。
 
+### 資料表更新（`worker/migrations` 有新檔案時）
+
+資料庫是三個網站共用的，所以只要在其中一個 repo 做一次，而且要在**任何一個網站部署之前**做：
+
+```bash
+npx --no-install wrangler d1 migrations list tutor-stats --remote    # 看還有哪些沒套用
+npx --no-install wrangler d1 migrations apply tutor-stats --remote
+```
+
+- `0002_boards.sql`：新增 `boards` 表和 `players_rank` 索引，不改也不刪現有資料。舊版 Worker 照樣能用新的資料庫；反過來不行：新版 Worker 沒有 `boards` 時，排名會停用（人數不受影響）。
+- 回滾網站時資料庫不用退。已經套用過的 `.sql` 不要改，要改資料表就新增下一個編號的檔。
+- `worker/app.mjs` 和 `worker/site.mjs` 的 `SITES` 要一起更新。漏掉 `SITES`，Worker 不會啟動。
+- 從沒有先問讀者的第一版更新時：舊版留下的編號不算同意，會重新問。不再回來的讀者不會被問到，他們的編號會留在 `visits`。要不要刪掉由站主決定，刪了不能復原：`DELETE FROM visits WHERE site = 'zephyr'`。人數存在另一張表，不會扣。有兩個副作用：剛同意的人的編號也會刪掉；被刪掉編號的人之後又上同一回，會多算一次。
+
 ### 部署前要做的事
 
 1. 在 Google Cloud 建立「網頁應用程式」的 OAuth client ID，啟用 Drive API，把網站網址加進「已授權的 JavaScript 來源」。
 2. 把 client ID 填進 `tutor/web/site-config.mjs`。它會公開，不是密碼。**不要**放 client secret 或任何 API key。
-3. `worker/migrations` 有新檔案時，先執行 `npx --no-install wrangler d1 migrations list tutor-stats --remote`。還有沒套用的就先不要部署。
+3. `worker/migrations` 有新檔案時，先執行 `npx --no-install wrangler d1 migrations list tutor-stats --remote`。還有沒套用的，先照上一節套用，再部署。
 4. 執行 `npm ci`，再執行 `tools/check.sh --release`，要全部通過。
 5. 重新建置（`node tools/build-site.js`），再執行 `npx --no-install wrangler deploy`。不要省略 `--no-install`，否則沒安裝時會臨時下載別的版本。

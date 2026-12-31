@@ -41,6 +41,7 @@ export function cachedFetch({ ls, fetchImpl = (...a) => fetch(...a), now = () =>
   }
 
   return async (path, init) => {
+    if (path === '/api/stats/forget') return fetchImpl(path, init); // 刪掉編號，和暫存的人數、名次無關
     const name = `${init.method} ${path}`, send = () => (name === 'GET /api/stats' ? counts(path, init) : name === 'POST /api/stats' ? record(path, init) : rank(path, init, name));
     if (!SHARE.includes(name)) return send();
     const key = JSON.stringify([name, init.headers?.authorization, init.body]);
