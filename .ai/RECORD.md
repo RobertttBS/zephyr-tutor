@@ -2,20 +2,24 @@
 
 ## Current state
 
-最後核對：2026-12-31。這一段只寫現況，舊紀錄用 `git log -p -- .ai/RECORD.md` 查。
+最後核對：2027-01-01。這一段只寫現況，舊紀錄用 `git log -p -- .ai/RECORD.md` 查。
 
 - 教材：15 章、88 回和圖解頁都做完並審查過，每回至少一張補圖。各章實測值和依據在 `measurements.md`。
-- 部署：線上 https://zephyr-tutor.robertttbs.workers.dev 是 Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`，回滾用 `478a9202-b912-4138-ab50-41641fa16df8`。2026-12-31 `tools/check-live.js` 430 項一致。`main` 和 `origin/main` 都在 `c0c7dc8`，GitHub Pages 跟著 `main`。
+- 部署：線上 https://zephyr-tutor.robertttbs.workers.dev 是 Version ID `51081250-2409-4241-b386-cf91418ab7c2`（`583cee6`，2027-01-01），回滾用 `b80c126d-101b-4549-afef-e0ad5b37c5b1`。GitHub Pages 跟著 `main`。
+- 外觀：網頁版用「典藏書頁」風格（使用者指定），只在 `tutor/site/skins/folio/`，`tools/build-site.js` 的 `SKIN` 設成 `''` 就回到原樣。GitHub Pages 維持原樣。`check.sh` 的 `audit` 只看沒套樣式的頁；2027-01-01 用暫存副本查過套樣式的 `dist/`，和原本結果相同。
+- 自動部署：`tools/cloud-deploy.js` 已合併，Cloudflare 還沒接上，設定步驟在 `docs/auto-deploy.md`。
 - 共用 D1 `tutor-stats` 和 `linux-tutor` 一起用，線上的 migration 只到 `0001`。
-- 教學影片（製作中）：prompt 在 `video/`，branch `docs/video-prompts`，還沒 push。成品和進度在 `~/Desktop/youtube-videos/zephyr/`（不進 git），以各章 `chNN/STATUS.md` 和 `final.mp4` 為準。配音曾被 Gemini 每月花費上限擋住；`STOP-TTS` 存在時不要配音，也不要自己刪掉它。
+- 教學影片（製作中）：prompt 在 `video/`，已合併到 `main`。成品和進度在 `~/Desktop/youtube-videos/zephyr/`（不進 git），以各章 `chNN/STATUS.md` 和 `final.mp4` 為準。配音曾被 Gemini 每月花費上限擋住；`STOP-TTS` 存在時不要配音，也不要自己刪掉它。
 - 還沒合併的 branch：
-  - `feat/stats-consent`：人數先問讀者、同意才算。沒有合併、部署或套用 migration `0002`，要和 `linux-tutor` 的同名 branch 一起上線，順序寫在該 branch 的 `RECORD.md`。它取代 `origin/fix/stats-limits-three-sites`，那個不要合併。
-  - `lab/ui-craft`：介面實驗，在 `.worktrees/ui-lab`。
+  - `feat/stats-consent`：人數先問讀者、同意才算。2027-01-01 保留不合併：要先對共用的正式 D1 套用 `0002_boards.sql`，再和 `linux-tutor` 一起部署，要使用者核准。先合併會讓 `main` 不能直接部署（沒有 `boards` 時排名回 503）。
+  - `origin/feat/learner-stats-v2`：和上一個是同一件事的另一份實作，二選一。建議用 `feat/stats-consent`，它在 Mac 跑過 `check.sh --release`。
+  - `origin/fix/stats-limits-three-sites`：已被上面兩個取代，不要合併。
+  - `lab/ui-craft`：介面實驗，在 `.worktrees/ui-lab`。等 Q2（在該 branch 的 `pm/INBOX.md`）；Q2 是在使用者指定「典藏書頁」之前寫的，要先照新風格重看。
 - 已知問題：
   - 圖解頁（`codeviz`）的 `audit` 在 390 寬有 249 項、1280 寬有 78 項，沒有收進 `check.sh`。
   - 圖內的字太小：手機最小 8.4px，等使用者回覆 `pm/INBOX.md` Q1。
   - `verify/run.sh` 分批跑 63 組全過；一次全跑時 Ch11、Ch12 的 tick 會失敗，推測是搶 CPU。
-  - 機器負載很高時，`tutor/e2e/site.js` 在「沒有 client ID」那段失敗過一次，低負載重跑通過，原因未確認。
+  - 機器負載很高時（2027-01-01 約 100–300），`check.sh` 會在不同地方間歇失敗：`journey` 等題目逾時、「沒有 client ID」那段 Chrome 自己多送一次 `ListAccounts`、單元測試的 Node 程序通訊錯誤。負載約 20 時全過。不要同時開兩個 `site.js --wrangler`，後開或先開的那個會「網站沒有啟動」。
   - 剛部署的 1 分鐘內，比對線上可能有部分頁面不一致，等一下再比一次。
 - 未驗證：真的手機、iPad Safari、真的 Gemini 語音課、Google 登入、Drive 同步、加入排名、每日排程、線上的 rate limit；`.claude/skills/` 在 Linux 雲端環境和 Antigravity（symlink）能不能載入。
 
@@ -352,6 +356,8 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- [ ] 等使用者核准：對共用 D1 套用 `0002_boards.sql`，合併 `feat/stats-consent`，和 `linux-tutor` 一起部署。刪除舊的 `visits` 要另外再問一次。
+- [ ] 等使用者決定：要不要把 repo 接上 Cloudflare Workers Builds（`docs/auto-deploy.md`）。
 - [ ] 教學影片：製作中，從各章 `STATUS.md` 沒完成的集數接續（派工訊息在 `video/README.md`）。
 - [x] 2026-12-31 全書補圖部署到 Cloudflare（Version ID `b80c126d`），`tools/check-live.js` 430 項通過。
 - [ ] 等使用者回覆 `pm/INBOX.md` Q1：先做 `memory` 圖的手機原型。`03-boot/03` 的 `sec` 標籤在手機被切掉，一起修。

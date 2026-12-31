@@ -4,7 +4,7 @@
 
 依據：`pm/BRIEF.md`（確認日期：2026-12-26）
 工作分支：`pm/zephyr_tutor`
-最後更新：2026-12-31 (Asia/Taipei)
+最後更新：2027-01-01 (Asia/Taipei)
 
 ## 驗收條件表
 
@@ -111,6 +111,22 @@ Robert 核准後，U1–U4 已實作並上線：`main` `46506d2`，Version ID `4
 | S4 | `tools/check.sh --release` | 通過 | `74d08cf` 全過：282 項、0 跳過，e2e 用 wrangler。前兩次失敗：一次是單元測試和 Chrome 同時跑，已改成分開；一次是 e2e `journey` 逾時，當時別的專案佔滿 CPU，單獨跑通過 |
 | S5 | `verify/run.sh` 63 組 | 分批通過 | 每批 8 組跑，63 ok；一次全跑兩次各有 3 組 Ch11／Ch12 失敗，組別不同，推測是機器忙 |
 | S6 | 線上和 `main` 一致 | 通過 | 部署後 `check-live.js` 0 / 430 不一致 |
+
+## 後續任務：分支盤點、合併與部署（2027-01-01）
+
+`main` `583cee6` 已 push 並部署，Version ID `51081250-2409-4241-b386-cf91418ab7c2`（回滾用 `b80c126d-101b-4549-afef-e0ad5b37c5b1`）。
+
+| 分支 | 決定 | 理由 |
+|---|---|---|
+| `docs/video-prompts` | 已合併 | 只有文件 |
+| `feat/visual-styles` | 已合併 | 使用者指定的風格；Mac 檢查抓到手機頂列高 1px，已修 |
+| `feat/auto-deploy` | 已合併 | 沒接上 Cloudflare 就不會作用 |
+| `feat/stats-consent` | 保留 | 要改共用的正式 D1，並和 `linux-tutor` 一起上線 |
+| `feat/learner-stats-v2` | 保留 | 和 `feat/stats-consent` 重複，二選一 |
+| `fix/stats-limits-three-sites` | 不合併 | 已被取代 |
+| `lab/ui-craft` | 保留 | 實驗；Q2 未回覆，且要照新風格重看 |
+
+證據：`tools/check.sh --release` 全過（293 項、0 跳過）。前 3 次失敗：1 次是真的問題（頂列），2 次在機器高負載時、每次位置不同，新舊版對照沒有差別。
 
 ## 下一步
 
