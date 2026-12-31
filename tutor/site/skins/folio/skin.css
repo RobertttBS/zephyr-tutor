@@ -32,7 +32,7 @@
 html{min-height:100vh}
 html:root{
 body:has(>:is(.top,.bar)){font-family:var(--ft);font-weight:500;background:radial-gradient(120% 90% at 50% 0,transparent 60%,light-dark(rgba(120,84,30,.13),rgba(0,0,0,.4))),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .28 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),var(--bg)}
-.top{background:var(--bg);border-bottom:3px double var(--ink2)}
+.top{background:var(--bg);border-bottom:3px double var(--ink2);padding-block:7px} /* 雙線多 2px，從留白扣回來，頂列維持原本高度 */
 .top a{color:var(--ink2)}
 .top a:first-child{font-family:var(--fh);font-size:16px;color:var(--ink)}
 .bar{background:var(--bg);border-bottom:3px double var(--ink2)} .bar nav{max-width:1120px} .bar a{color:var(--ink2)} .bar a:first-child{font-family:var(--fh)}
