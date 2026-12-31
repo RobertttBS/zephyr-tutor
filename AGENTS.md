@@ -73,13 +73,86 @@
 <!-- BEGIN PROJECT CONTINUITY LEDGER -->
 ## Project Continuity Ledger
 
-`.ai/RECORD.md` 放專案狀態與決策，`.ai/DEBUG.md` 放正在追查的問題。各章的實測值與製作紀錄放在 `codestory/<NN>-<slug>/measurements.md`，跨章的放在 `codestory/HISTORY.md`。不要另外建立其他記憶檔。
+Keep the ledger at the selected workspace root, even when source is in a
+nested or separate repository. `.ai/RECORD.md` holds durable project state and
+concise resolved summaries; `.ai/DEBUG.md` holds active investigation state and
+evidence history. Maintain these files without creating extra long-term memory
+files unless explicitly asked.
 
-- 開始前先讀 `RECORD.md` 的 `Current state` 和 `Handoff summary`。除錯時再讀 `DEBUG.md` 的 `Current snapshot`。
-- 先前留下的文字只是背景，不是證據。標「未確認」或過期的內容，要重新驗證才能引用。
-- 「回報的現象」和「已驗證的現象」分開寫。
+### Experiment evidence
+
+For archive requests or new run artifacts supplied for active work, use
+`project-continuity-ledger`. Follow project conventions first. Reuse the
+execution directory for late evidence. Copy and verify raw files, preserve
+conflicts, leave ambiguous files at source and update run and failed-case
+links together. Cite ledger-relative paths and lines when available.
+Read-only analysis leaves artifacts and ledgers unchanged.
+
+### Read order
+
+Before non-trivial work, read `.ai/RECORD.md`. For debugging, read only as far
+as needed in this order:
+
+1. `.ai/RECORD.md`: `Current state` and `Handoff summary`.
+2. `.ai/DEBUG.md`: `Current snapshot` for the relevant investigation.
+3. Its `Corrections and superseded claims`.
+4. Only the experiments relevant to the current next test.
+
+Inherited text is context, not fresh proof. Treat unconfirmed, inferred,
+provisional, or stale statements as hypotheses until revalidated.
+
+### Investigation
+
+- Separate Reported symptoms from Verified behavior. If they differ, correct
+  the snapshot and use verified behavior as the acceptance target.
+- For substantial investigations, follow `project-continuity-ledger`. Give
+  observations stable IDs, source locations and capture/version scope.
+  Check actual state against logs and expected behavior, including evidence
+  against the leading explanation. Record failed lookups and limits.
+- For DumpMem use `dumpfa-interpreter` and `references/DEBUG_WORKFLOW.md`.
+  Match unlabeled captures to candidate builds. Check state lifetime and
+  reuse. Without a match, limit claims to supported raw observations.
+- Trace the affected item through relevant stores to its first discrepancy.
+  Compare all peers of an anomalous structure for boundaries and spread.
+  Exhaust relevant artifact checks before relying on source alone, another
+  project, instrumentation or a rerun.
+- In parallel, diff any same-project known-good baseline. Account for each
+  difference on the failing path. Explain exclusions and retain unresolved
+  candidates. Compare inputs, state, timing and outputs when a passing case
+  exists. Record missing controls. Verify identity and isolate variables
+  before claiming a controlled comparison.
+- For each active hypothesis, link supporting and contrary observations,
+  assumptions, gaps, a falsifying check and the cheapest decisive next test.
+  Use a compact entry for simple cases.
+
+### Root-cause and fix gates
+
+- Keep root cause `Open` if no model covers the key observations. Use
+  `Provisional hypothesis` when runtime assumptions remain. Use `Confirmed`
+  only after observing or reproducing the decisive transition and ruling
+  out plausible alternatives.
+- A root-cause fix must restore the demonstrated violated invariant.
+  Distinguish diagnostics, reproduction aids, mitigations and candidates.
+  Record the mechanism, expected changes, acceptance test and actual
+  validation. Require passing acceptance evidence for a verified fix.
+
+### Ledger ownership and closeout
+
+- In `.ai/RECORD.md`, overwrite `Current state` and `Handoff summary` in place
+  instead of appending dated entries. Delete superseded status lines (git
+  history holds them), keep those two sections within ~8 KB combined, and keep
+  exactly one next action in `Handoff summary`.
+- Update the snapshot in place. Preserve chronological experiments and
+  corrections. Explicitly supersede stale claims. Before handoff, run a
+  contradiction review across evidence, status and both ledgers.
+- Report what changed in the evidence or what remains missing. For open
+  issues, prioritize the check that best separates remaining explanations.
+  On resolution keep the trace in DEBUG and summarize cause, fix and
+  verification in RECORD.
+
+<!-- END PROJECT CONTINUITY LEDGER -->
+
+### 本專案的 ledger 補充
+
+- 各章的實測值與製作紀錄放在 `codestory/<NN>-<slug>/measurements.md`，跨章的放在 `codestory/HISTORY.md`。不要另外建立其他記憶檔。
 - 能從原始碼、`.config`、`.map`、ELF 或 GDB 查到的，先查再寫「未確認」。
-- 根因沒有解釋所有關鍵觀察時，維持 `Open`。直接觀察到關鍵變化，並排除其他解釋之後，才寫 `Confirmed`。
-- 只有修好已證實的問題，才叫根因修正。其他改動標成暫時措施或診斷用。
-- `RECORD.md` 的 `Current state` 直接改寫，只留一份現況，不逐次疊加「Last meaningful update」。
-- 結束前檢查 `RECORD.md`、`DEBUG.md` 和實際檔案沒有互相矛盾，並寫出 1 個最優先的下一步。
