@@ -2,114 +2,22 @@
 
 ## Current state
 
-- 2026-12-31：教學影片的製作 prompt 寫好了，在 `video/`（branch `docs/video-prompts`，還沒 push）。這次只寫 prompt，沒有做影片，沒有呼叫付費 API；教材和網站程式沒變。
-  - 88 回都能做成影片。15 章拆成 48 集，一章一份 prompt（`video/prompts/ch01.md`–`ch15.md`），共用規格在 `video/COMMON.md`，評估表和派工訊息在 `video/README.md`。
-  - 已驗證（腳本）：88 回各被涵蓋一次、356 節；prompt 引用的 repo 檔案都存在；沒有本機家目錄的絕對路徑。
-  - 未驗證：還沒有 agent 實際照 prompt 做過；影片長度和配音次數是估計。
-- 2026-12-31：動畫逐步稽核收進 `tools/check.sh`（`feat/sharpen-followups`，PM agent 拍板並驗收）。教材和網站程式沒變。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。
-  - `tools/shot.js audit` 會走完連載頁 84 個動畫的 544 步；`check.sh` 跑 390 和 1280 兩種寬度，加上 `selftest`（故意弄壞 1 步要變紅）。做法比較在 `pm/DECISIONS.md`。
-  - `AGENTS.md`「指令」已補上 `tools/check.sh`、`tools/check-live.js` 和 `audit`。
-  - 圖內字級已盤點（103 頁 502 張）：手機最小 8.4px、桌機最小 10.2px，都是 `memory` 圖。這次沒改圖，等使用者選（`pm/INBOX.md` Q1）。
-  - 圖解頁（`codeviz`）在 `audit` 仍有問題：390 有 249 項，1280 有 78 項，沒有收進 `check.sh`。
-  - `verify/run.sh`：分批（每批 8 組）跑，63 組全部 ok。一次全跑兩次，各有 3 組失敗，都在 Ch11、Ch12 的 tick，兩次失敗的組別不同；當時機器負載約 33。推測是搶 CPU，沒有在空閒時重跑整支確認。
-  - 在 worktree 跑 `check.sh --release` 會因為旁邊沒有 `linux-tutor` 而跳過 2 項測試並失敗。這次在暫存資料夾放兩個 repo 的 clone 來跑。
-- 2026-12-31：全書補圖（`feat/figures`）已在 Mac 驗收並合併到 `main`、push（更新 GitHub Pages）。使用者要求「直接補全部章節」。
-  - 新增 181 張：動畫（`anim`）84、樹狀圖（`tree`）48、時間軸（`timeline`）49。88 回每回至少一張新圖。做法和跨章分工在 `tools/figure-brief.md`，每張圖的依據在各章 `measurements.md` 的「補圖」段。
-  - 工具從 `linux-tutor`（`8d2f312`）搬來：`tools/code-story/scripts/anim-lib.js`、`assets/anim-player.{js,css}` 逐字相同；`story-lib.js`、`check.js`、模板只加圖型支援，保留這邊原有的修改。`tools/shot.js` 改了原始碼位置和暫存名稱。
-  - 家教：圖會轉成文字；語音家教可以換步、標出圖上的部分，讀者自己操作後 10 秒內不搶。規則在 `tutor/SPEC.md`「圖和動畫」。本機服務的 `remote` 升到 6，更新後要重新啟動 `node tutor/server.js`。
-  - 審查：每章由沒參與製作的 agent 做新手和事實兩種審查，19 個 P1 和 122 個 P2 都已修。順便修正既有正文和題庫的幾處錯誤（紅黑樹的步數、`k_msgq` 取出的順序、heap 表頭大小的原因、Ch11 的 1.4 秒、Ch15 圖解頁的 `#CD:` 行）。
-  - 已驗證（雲端）：282 項單元測試全過、0 跳過；`tutor/check.js`；15 章 `check.js` 0 fail；`tools/build-site.js`；用 jsdom 開全部 103 頁，把 84 個動畫逐步按完，沒有錯誤。圖用 librsvg 算出來逐張看過。
-  - 沒有新的 GDB 量測；依原始碼推得的順序在圖說或 `measurements.md` 標明。
-  - 已驗證（Mac，2026-12-31）：`tools/build-all.sh` 重建 143 頁，和雲端版只差產生時間。`tools/check.sh --release` 全過（282 項、0 跳過，e2e 用 wrangler）。`tools/shot.js audit` 在 390 和 1200 寬各 103 頁，0 個問題；它只看動畫第 1 步，所以另用暫存腳本看完 84 個動畫的其餘 460 步，也是 0 個問題。
-  - 已驗證（真的 Chrome）：Ch5 第 6 回、Ch8 第 3 回、Ch14 第 3 回，1440、1024、390 寬和深淺色，上一步、下一步、播放、暫停、重播都正確。`--mock` 家教能換步；讀者操作過就不搶，改給「跳到家教講的第 n 步」。
-  - 驗收時修了 2 處：`tutor/e2e/site.js` 走動畫時改成每條平行線用自己的視窗（背景分頁不跑 `requestAnimationFrame`，檢查會卡住）；Ch13 第 5 回的驗收指令折行（手機整頁溢出 4px，原本就有）。
-  - 未驗證：真的手機、Safari、真的語音課。
-- 2026-12-30：製作教材用的 skills 收進 `.claude/skills/`，雲端 session 也能用。納入 `anim-figure`、`threejs-video`、`gemini-tts-zh`、`manim-composer`、`manimce-best-practices`、`research-visuals`；`code-story`、`code-walkthrough` 用 symlink 連到 `tools/`；不納入 `video-director-zh`。用法在 `.claude/skills/README.md`，理由在 `pm/DECISIONS.md`。
-  - 教材、`tools/` 和網站程式沒變，沒有部署。`LICENSE` 多一句第三方 skill 的授權說明，所以下次部署前，`tools/check-live.js` 會報 `LICENSE.txt` 和線上不同。
-  - 未驗證：在真的 Linux 雲端環境執行；manim 渲染；Gemini 付費呼叫；Antigravity 會不會跟隨 symlink。
-- 2026-12-30：網站 UI 改版 U1–U4 已上線（使用者核准）。`feat/ui-review` 已合併到 `main`（`46506d2`）、push 並部署，Version ID `478a9202-b912-4138-ab50-41641fa16df8`（回滾用上一版 `67da9402-66cd-4ced-9878-bd28b5899e33`）。做法在 `pm/specs/ui-review-2026-12-30.md`，調整在 `pm/DECISIONS.md`，證據在 `pm/STATUS.md`。
-  - 改了什麼：小結給一個主要的下一步；首頁顯示每章的問題和總進度；圖解頁說明不再被切、最後一步有出口；章節首頁先看地圖和目錄；手機頂列一行；淡化文字達 WCAG AA。
-  - 143 頁教材已重建，只有樣板不同，教材資料和題庫沒變。舊 worktree 的 `abs` 路徑也已消失。
-  - 已驗證：`tools/check.sh --release` 全過；獨立審查兩輪；線上 `tools/check-live.js` 430 項通過，用真的 Chrome 走過主要畫面。
-  - 測試注意：前一次捲動還沒停就觸發平滑捲動，Chrome 會丟掉新的捲動，e2e 會間歇失敗；先等捲動停住。
-  - 未驗證：真的手機、Safari、真的語音課。
-- 2026-12-30：`gemini-frontend-design` skill 原樣複製到 `.claude/skills/`，`.claude/agents/pm.md` 的 UI/UX 設計師改成同時載入它，動工前檢查方案、做完後對照畫面。網站畫面沒變，沒有部署。未驗證：還沒有實際跑過 PM agent 派設計師。
-- 2026-12-30：測試補強（PM 拍板的 6 項）做完，只改測試工具和文件，網站內容沒變，沒有部署。用法在 `tutor/README.md`「測試」。
-  - 新增 `tools/check.sh`（總入口，`--release` 用 wrangler）和 `tools/check-live.js`（部署後比對線上，只送 GET）。
-  - 兩支教材 `check.js` 的 `apps/` 改從這個 repo 讀，不看頁面記的 `abs`；圖解頁找不到原始碼或 `.config` 從警告改成錯誤。原本 Ch5–Ch15 有 11 章誤報紅，圖解頁有 4 處沒檢查到。
-  - `tutor/e2e/site.js` 新增 `rank` 段（加入、改名、登出、換裝置、退出、統計連不上）和 `live` 段（只在 `--wrangler`）；`pages` 段把 40 個圖解頁共 522 步走完。
-  - `verify/run.sh` 先核對 Zephyr commit，不符就停。
-  - 已驗證：`tools/check.sh` 全過（256 項單元測試、0 跳過）；`site.js --wrangler` 全過；`verify/run.sh` 63 組 ok；`tools/check-live.js` 對線上 430 項全過。每個新檢查都在暫存副本故意弄壞過，都會變紅。
-  - 未驗證：真的手機、Safari、真的 Google 和 Gemini；線上 D1 的 migration 清單；加入排名在 workerd 上的流程。
-- 2026-12-29：Cloudflare 用量優化已上線。`perf/cloudflare-usage` 已合併到 `main`（`6aec39f`）、push 並部署，Version ID `67da9402-66cd-4ced-9878-bd28b5899e33`（回滾用上一版 `5de740c2-58cc-4226-bc13-3d0447377080`）。方案由 PM agent 拍板並驗收，決定在 `pm/DECISIONS.md`，規則在 `tutor/SPEC.md` §13「請求與快取」和 §14「暫存」。Worker、D1 結構、`wrangler.jsonc` 和共用檔都沒有改。
-  - 已驗證（本機，真的 Chrome 加 `wrangler dev`；首頁、上完 2 回、回首頁、第 3 回）：`/api` 8 → 5（GET 4 → 1，POST 4 → 4），307 從 3 → 0，304 從 75 → 2，200 從 32 → 33，瀏覽器快取 1 → 77。只有 `/api` 影響 Worker 額度，其他是載入速度。
-  - 已驗證（本機）：256 項測試、`tutor/check.js`、`tools/build-site.js`（277 個檔案）、`tutor/e2e/site.js` 和加 `--wrangler` 各 29 項；147 個站內連結都直接 200，146 個舊 `.html` 網址都轉對。
-  - 已驗證（線上）：276 個公開檔案和 `dist/` 逐一比對一致；同一路線設「不要算我」後，`/api` 只有 1 次 GET、沒有 307、沒有主控台錯誤；未登入的 `GET /api/rank` 回 401。
-  - 估算：這條路線的 D1 讀取最多少 3 × 88 列，寫入不變。
-  - 未確認：機器負載約 200 時，內建伺服器版 e2e 有一次在「沒有 client ID」那段失敗（假 Google 收到超過 1 個請求），低負載重跑通過。再失敗時會印出是哪些請求。
-  - 未解決：掃描程式亂試不存在的網址仍會執行 Worker。
-  - 未驗證：真的 Google 登入後的名次暫存、真的手機。
-- 2026-12-29：每堂課的人數和學習排名（使用者要求）已上線。`feat/learner-stats` 已合併到 `main`（`55816d0`）、push 並部署，Version ID `5de740c2-58cc-4226-bc13-3d0447377080`，網址 https://zephyr-tutor.robertttbs.workers.dev。規格在 `tutor/SPEC.md` §14，部署步驟在 `tutor/README.md`「網頁版」。
-  - 和 `linux-tutor` 的同名 branch 一起改，共用的檔案逐字相同，`tutor/test/stats.test.js` 會比對。
-  - 共用 D1 資料庫 `tutor-stats`（APAC），`database_id` 是 `a69d92ec-0570-4322-88f5-35b5c5caa203`，已填進 `wrangler.jsonc`。migrations 已在 `linux-tutor` 執行（`0001_init.sql`，建立 6 張表與 2 個索引），這裡不用再跑。
-  - 獨立唯讀審查過一輪：沒有找到越權、XSS、SQL 注入或 CSRF；15 個問題都已修，各有測試或直接改文字。
-  - 已驗證（部署前）：`npm ci`（49 個套件，0 個漏洞）、`node tutor/check.js`（88 回通過）、`node --test tutor/test/*.test.js`（248 項通過）、`node tools/build-site.js`（275 個檔案，14.7 MB）、`node tutor/e2e/site.js`（29 項通過）、同一支加 `--wrangler`（29 項通過，用本機 D1）。
-  - 已驗證（線上）：`GET /api/stats` 回 200 `{"lessons":{}}`；未登入的 `GET /api/rank` 回 401。部署後 1 分鐘用瀏覽器檢查首頁與 `/codestory/01-overview/01-one-image`，沒有主控台錯誤；停留 35 秒後 `POST /api/stats` 回 200，標題下出現「這一回：1 人上過」。
-  - 未驗證：Google 登入與加入排名（由使用者自行測試）、每日排程、線上的 rate limit、真的手機版面。
-- 2026-12-28：使用者要求的新手引導，使用者在預覽看過並同意後，`feat/intro-demo` 已合併到 `main`，同一天已部署（最新是本機 `fe1b6b9`，Version ID `08717b18-ac4d-4355-b49d-7eef13add864`；第一次是 `838a3d6`，Version ID `39e403fe-4795-4cb2-94b5-20c50c045009`；之後都已 push），網址 https://zephyr-tutor.robertttbs.workers.dev。第一版是首頁卡片加示範課；使用者看過後改方向，要「引導配置和使用的小彈窗」，所以拿掉示範課（舊內容在這個 branch 的前一個 commit），改做使用導覽。規則在 `tutor/SPEC.md` §13「第一次來：使用導覽」。下一步改照建議的閱讀順序。
-  - `tutor/web/tour.js` 和 `linux-tutor` 逐字相同，改一邊就要改另一邊。
-  - 已驗證：229 項測試、`tutor/check.js`、`tools/build-site.js`；用 jsdom 走過自動出現、跨頁、上一步、略過、直接按真的按鈕、存好 key、重開；用算的看過 1440、1024、390、320 寬的彈窗位置。
-  - 線上驗證：首頁 200，不存在的頁面和 `.env` 是 404，271 個公開檔案和 `dist/` 逐一比對一致。
-  - 已修好並部署（`fe1b6b9`）：按「帶我設定」會跳過「先拿一把 API key」。根因：`tour.js` 的 `panel()` 用程式點 `.tv-open`，這時 `target` 還是上一步的同一顆按鈕，click 監聽器就多執行一次 `next()`。改成換步時先清掉 `target`，和 `linux-tutor` 工作區的寫法逐字相同（那邊還沒 commit）。已驗證：229 項測試、`tutor/check.js`、完整的 `tutor/e2e/site.js`，看過 `tour-get-key` 截圖。
-  - 未驗證：真的手機；導覽寫的 Google AI Studio 步驟只對過官方文件，沒有用新帳號走過。
-  - 1-1 的「先猜一題」加上 B7 的說明；`series.json` 和兩頁 HTML 都用字串替換，沒有重建。
-- 2026-12-28：GitHub repo 改名為 `RobertttBS/zephyr-tutor`，Pages 改為 https://robertttbs.github.io/zephyr-tutor/，Cloudflare 子網域改為 https://zephyr-tutor.robertttbs.workers.dev。本機 `origin` 和專案內的網址已更新（`3506126`），`README.md` 補上網頁版網址（`e7dcece`），已 push `main` 並部署，Version ID `edc8aa1e-f088-4b26-8a51-04ba7cfab351`。
-  - 線上驗證：首頁 200，不存在的頁面和 `.env` 是 404，268 個公開檔案和 `dist/` 逐一比對一致；GitHub Pages 已用 `e7dcece` 建好。部署後約 1 分鐘內比對會有部分頁面不一致，再比一次就全部一致（推測是新版還沒傳到所有節點，未確認）。
-  - 下文舊紀錄裡的 `zephyr-tutor.zephyr-tutor.workers.dev` 是當時的網址，保留不改。本機資料夾仍叫 `zephyr_tutor`。
-  - 教材 HTML 用字串替換，沒有重建，所以建置時間和 `abs` 路徑不變。產生器模板和 `series.json` 也改了，之後重建不會回到舊網址。
-  - 已驗證：223 項測試、`tutor/check.js`、`tools/build-site.js`（269 個檔案，`dist/` 沒有舊網址）。用 `curl` 看，新的 3 個網址都是 200；舊 Pages 是 404，舊 workers.dev 連不上。
-  - 未驗證：新子網域上的 Google 登入。
-- 2026-12-27：家教講話時，對話區不再把往上捲的讀者拉回最底。commit `723f36b`，合併遠端後是 `5e37ce7`，已 push `main` 並部署，Version ID `d513d6a1-c7f9-4483-94d3-9801a23e7218`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev。改在 `tutor/web/voice.mjs`（`followBottom`）和 `quiz.css`，規則在 `tutor/SPEC.md` §2「對話區的自動捲動」。這次部署也帶上 `28eefba` 的授權頁和空白按鈕修正。
-  - 已驗證：223 項單元測試、`tutor/check.js`、`tools/build-all.sh`、完整的 `tutor/e2e/site.js`（28 項，含新的 `follow`）。`follow` 對舊程式會紅（「字幕被拉走」）。獨立唯讀審查：第一輪 1 個必修，修正後第二輪通過。線上 268 個公開檔案和 `dist/` 逐一比對一致，不存在的頁面 404。
-  - 未驗證：真的手機觸控和慣性捲動、iPad Safari、螢幕報讀器、真的 Gemini 語音的字幕節奏；線上授權頁和圖解頁只比對過檔案內容，沒有看畫面。
-  - `tools/build-all.sh` 重建的 HTML 只差建置時間和幾處 `abs` 路徑，沒有 commit。目前 commit 的部分頁面，`apps/lab` 的 `abs` 還指向 worktree `uiux-quiz-sync`；刪掉那個 worktree 前要重建並 commit 這些頁面。
-- 2026-12-27：修好線上審查找到的 2 個錯，在 `fix/license-text-and-intro-buttons`，使用者同意後已合併到 `main`（`28eefba`），已隨 Version ID `d513d6a1` 部署。
-  - 「授權說明」是亂碼：主機送 `.txt` 時沒註明編碼。`tools/build-site.js` 在 `dist/` 的 7 個 `.txt` 開頭加 UTF-8 BOM。不用 `_headers` 改 `Content-Type`，因為 Cloudflare 文件沒寫 charset 怎麼處理，也會影響 `tutor/e2e/site.js` 讀標頭的方式。
-  - 16 個圖解入門頁有空白按鈕：這些頁的 `ph` 是空字串。改在 `viewer.template.html`，40 個圖解頁換上新版型，頁面資料沒有變。
-  - 已驗證：223 項測試、`tutor/check.js`、建置 `dist/`；用 jsdom 打開 40 頁，按下一步和分段按鈕都正常。未驗證：真的瀏覽器畫面、`tutor/e2e/site.js`（雲端沒有 Chrome）、部署後的線上授權頁。
-- 2026-12-27：可調寬度面板已合併到 `main`（`b09b2f6`）、push 並部署，Version ID `8926871a-b64a-4482-a7ae-8be76c0386b6`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev。線上驗證：268 個檔案和 `dist/` 逐一比對一致，每個檔案的回應都有 `strict-transport-security: max-age=31536000`；不存在的頁面和新舊版本網址都是 404；線上頁面拖曳到 560px，重新整理後仍是 560px，390px 寬的版面不受影響。桌面可以拖曳家教面板左緣調整寬度，規則在 `tutor/SPEC.md` §2「面板寬度」。改版提案在 `pm/specs/frontend-appeal-proposal.md`，還沒實作，等使用者選。決策：不看 `lostpointercapture`，因為 headless Chrome 的模擬滑鼠事件會在還按著時就收回 capture，拖曳提早結束（真的滑鼠會不會這樣未確認）。正文剩不到 712px 時圖改成左右捲，所以視窗寬 900～1111px 用預設寬度時也會這樣。只用 headless Chrome 測過，真的滑鼠、觸控板和 iPad Safari 未驗證。
-- 2026-12-27：網頁版加上 4 項資安防護，已合併到 `main`（`8d62fd5`）、push 並部署，Version ID `5738ce1b-3a22-4cd5-940e-85894bd71c48`，網址 https://zephyr-tutor.zephyr-tutor.workers.dev：HSTS 標頭（`tools/build-site.js`）、關閉舊版本網址（`wrangler.jsonc` 的 `preview_urls`）、同步與匯入的筆記檔名只留安全字元加 `.md`（`site-progress.mjs` 的 `noteFile`）、部署工具鎖在 `wrangler` 4.177.0（`package.json`、`package-lock.json`）。已驗證：全部 218 項測試、`tutor/e2e/site.js`、`wrangler deploy --dry-run`。線上驗證：267 個檔案和 `dist/` 逐一比對一致，每個回應都有 `strict-transport-security: max-age=31536000`；舊版網址 `5b49c8e4-…` 從 200 變成 404，新版的版本網址也是 404。
-- 2026-12-26：網頁版（Cloudflare 靜態網站）的 MVP 在 `feat/cloudflare-static-tutor` 做好，2026-12-27 合併到 `main`。同一天稍早部署的測試版在 https://zephyr-tutor.zephyr-tutor.workers.dev，內容是 `c1240d8`（含 `fix/uiux-and-quiz-sync`），Version ID `5b49c8e4-e926-4099-8a50-8bd27441eb18`。線上 267 個檔案和 `dist/` 逐一比對一致，首頁 200、不存在的頁面 404。讀者貼自己的 Gemini API key 上語音課，進度存在瀏覽器，可用 Google 帳號同步到自己的 Drive。設計在 `tutor/SPEC.md` §13，驗收表在 `pm/specs/cloudflare-static-tutor.md`。只用假的 Google 測過；真的 Gemini、Google 登入、Drive 和 iPad Safari 都未驗證。
-- 2026-12-27：修好「第二題不出現」（和 `linux-tutor` 的 `c45baa3` 同一個問題）。原因：Gemini 把工具呼叫說成文字時，程式只會補探底題；口頭回答的探底題沒送出作答，會一直擋住確認題。改在 `tutor/web/live-client.mjs`（`makeUp`、`stale`、`untag`）和 `voice.mjs`，本機版和網頁版共用。只用假的 Gemini 重現和測過，真實語音未驗證。
-- 2026-12-27：修好「講解時沒有標示」（和 `linux-tutor` 的 `71acc72` 同一個問題）。原因：作答後自動標示只有 Claude Code 版有，Gemini 版只靠模型呼叫 `point_at`。改成程式標（`core-lesson.mjs` 的 `point_evidence`、`live-client.mjs` 的 `mark`），文字版的 `point_at` 也會執行。真實語音、標示和聲音對不對得上，未驗證。
-- 2026-12-27：修好「講到一半就換節、題目太早彈出」（和 `linux-tutor` 的 `bfd3ab5` 同一個問題）。原因：Gemini 在一句話中間就送出工具呼叫，程式立刻換連線或出題。改在 `live-client.mjs`（`next`、`nextTurn`、`leave`、`spoken`）。一併修好：說完後按插話會吃掉下一輪、口頭作答後題目才彈出、跳過的題目還能按。真實語音未驗證。
-- 2026-12-27：上課中捲離上課位置時，隨時都有「回到目前上課位置（第 N 節）」；讀者 6 秒內捲動過時換節不搶畫面（對應 `linux-tutor` 的 `d3ae52f`）。面板內的捲動不算。改在 `voice.mjs`，本機版、網頁版、Claude Code 版共用；Claude Code 版用臨時腳本在 Chrome 走過一次，沒有留下自動測試。
-- 2026-12-27：使用者決定：上完一節不自動換節，要他按「進入下一節」或口頭說了才換，讓他有機會發問。取代稍早「講完就換、8 秒保險換節」的做法。只改 API key 版（本機和網頁）；Claude Code 版仍由家教呼叫 `next`。真實語音未驗證，特別是 `agrees` 能不能認出真實逐字稿裡的說法。
-- 2026-12-27：面板裡正在等作答的題目加上醒目標示（`quiz.css` 的 `.tq-now` 和 `:has(.tq-opt:not(:disabled))`）；手機上家教唸題目時，字幕不再把題目推走（`voice.mjs` 的 `toEnd`）。Claude Code 版共用同一段程式，沒有另外走過。
-- 2026-12-27：公開頁的選擇題不管對錯都能「重新作答」，本回小結可以清除整回（`quiz.js`）。原因：以前答完就鎖住，只有第一題答錯能換題，清除按鈕只在頁尾。同步沿用 `tutor-at` 的刪除時間，兩台裝置的流程用假的 Drive 測過。
-- 2026-12-27：使用者決定「全修」5 項（API key 版，本機和網頁）：明確說「進下一節」就直接換（`wantsNext`、`move`）；prompt 帶前幾節的重點和術語（`recap`）；最後一節請他按「結束並存筆記」（`ASK_END`）；「允許直接插話」開關；「跳過本節」按鈕。真實語音未驗證，特別是逐字稿的說法認不認得、喇叭回音會不會一直打斷家教。
-- 2026-12-27：`fix/uiux-and-quiz-sync` 做完 4 件事，已合併到 `feat/cloudflare-static-tutor`（`c1240d8`）並部署，之後隨它進 `main`；本機 branch 因為還有 worktree 而保留。只用假的 Gemini 和桌機 Chrome 模擬手機尺寸測過；真的手機、iPad Safari、螢幕鍵盤、真實語音未驗證。
-  - 手機家教面板：橫放改右側全高，直放控制列一排加「⋯」，等作答時 65dvh，最多一顆實心按鈕（`voice.mjs` 的 `syncMain`）。
-  - 色票改用 `linux-tutor` 的值；圖解頁沿用章節頁的深淺色，手機上按鈕固定在底部；全部頁面已重建。
-  - 首頁列出語音課和選擇題進度，主要按鈕指到最近學的那一回。
-  - 課堂作答寫回頁面的選擇題（`quiz.js` 的 `record`），規則在 `tutor/SPEC.md` §2。
+最後核對：2026-12-31。這一段只寫現況，舊紀錄用 `git log -p -- .ai/RECORD.md` 查。
 
-- 2026-12-25：repo 從 Desktop 搬到 `~/orca/projects/zephyr_tutor`。指向舊路徑的 13 個 build 目錄已從新位置重建，`tools/build-all.sh` 回傳 0。重建後沒有重跑 `verify/run.sh`（使用者決定）。`build-pm`（`B5`）原本帶的 `apps/pm/latency.overlay` 在 repo 裡不存在，這次依 `SPEC.md` §2 不帶 overlay 重建。
-- 2026-12-25：Ch1–Ch15 都做完了。Ch8–Ch15 由一章一個 subagent 製作，各經一次 `SPEC.md` §6 審查，P1 全部修掉。`tools/build-all.sh` 回傳 0，`verify/run.sh` 59 組全部 ok（含 `ch14-run.sh`）。Ch8–Ch15 每頁在 1100 與 500 寬看過截圖；圖解頁在最後一輪只看第 1、中、末步，淺色模式、收合區塊和互動沒有全部走過。
-Status: 全部頁面做完並走查過；2026-12-25 push 到 `main`
-Current blocking issue: 無
-蘇格拉底家教（`tutor/`）：2026-12-25 起全部 88 回都有題庫，也都能用 Claude 語音上課。每回都經另一個沒看過答案的審題者盲答和核對原始碼，P1 全部修正並重審（包含原型留下的 Ch5 第 5 回，換掉 4 題）。
-- 已驗證：全部測試（含 88 回各走一次開課、出題、作答、換節、下課存筆記）；88 回用 1440 和 390 寬、深淺色在瀏覽器自動檢查；上課面板用 `--mock` 服務和真的 CLI 走過。
-- 教材正文：約 64 條錯誤已修正並合併到 `main`（2026-12-25）。
-- 2026-12-25 傍晚：使用者在真的語音通話上了 Ch1 第 1 回（停在第 2 節確認題）。通話紀錄顯示語音端曾在使用者送出確認題答案前講出答案；原因未確認（用那堂課的通話時間戳確認）。
-- 首頁 `README.md` 已補 Gemini 語音的啟動步驟；步驟未實際照做。
-- 未驗證：真的語音通話換章。只有使用者能試。
-- 2026-12-26：`fix/voice-latency`（減少語音上課的停頓）和 `tutor-claude-voice`（repo 搬家紀錄）合併到 `main`，全部頁面已重建，163 項測試通過。
-- 2026-12-26：使用者決定不再保留閱讀用副本，`AGENTS.md`、`SPEC.md` 已移除它的路徑。閱讀和引用都用 `~/zephyrproject/zephyr`（實測在 `f6d6c71e94a`）。
-- 2026-12-26：「開始學習」改為直接互動（已合併到 `main`；真的語音通話結果未記錄）。
-- 2026-12-26：「開始學習」會先讀下課筆記並給建議（已合併到 `main`；真的語音通話結果未記錄）。
-
-- 2026-12-26：Antigravity 語音上課講完會停住的問題已在 `fix/voice-handoff` 修改，2026-12-27 隨網頁版合併到 `main`；真的語音通話未驗證。
+- 教材：15 章、88 回和圖解頁都做完並審查過，每回至少一張補圖。各章實測值和依據在 `measurements.md`。
+- 部署：線上 https://zephyr-tutor.robertttbs.workers.dev 是 Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`，回滾用 `478a9202-b912-4138-ab50-41641fa16df8`。2026-12-31 `tools/check-live.js` 430 項一致。`main` 和 `origin/main` 都在 `c0c7dc8`，GitHub Pages 跟著 `main`。
+- 共用 D1 `tutor-stats` 和 `linux-tutor` 一起用，線上的 migration 只到 `0001`。
+- 教學影片（製作中）：prompt 在 `video/`，branch `docs/video-prompts`，還沒 push。成品和進度在 `~/Desktop/youtube-videos/zephyr/`（不進 git），以各章 `chNN/STATUS.md` 和 `final.mp4` 為準。配音曾被 Gemini 每月花費上限擋住；`STOP-TTS` 存在時不要配音，也不要自己刪掉它。
+- 還沒合併的 branch：
+  - `feat/stats-consent`：人數先問讀者、同意才算。沒有合併、部署或套用 migration `0002`，要和 `linux-tutor` 的同名 branch 一起上線，順序寫在該 branch 的 `RECORD.md`。它取代 `origin/fix/stats-limits-three-sites`，那個不要合併。
+  - `lab/ui-craft`：介面實驗，在 `.worktrees/ui-lab`。
+- 已知問題：
+  - 圖解頁（`codeviz`）的 `audit` 在 390 寬有 249 項、1280 寬有 78 項，沒有收進 `check.sh`。
+  - 圖內的字太小：手機最小 8.4px，等使用者回覆 `pm/INBOX.md` Q1。
+  - `verify/run.sh` 分批跑 63 組全過；一次全跑時 Ch11、Ch12 的 tick 會失敗，推測是搶 CPU。
+  - 機器負載很高時，`tutor/e2e/site.js` 在「沒有 client ID」那段失敗過一次，低負載重跑通過，原因未確認。
+  - 剛部署的 1 分鐘內，比對線上可能有部分頁面不一致，等一下再比一次。
+- 未驗證：真的手機、iPad Safari、真的 Gemini 語音課、Google 登入、Drive 同步、加入排名、每日排程、線上的 rate limit；`.claude/skills/` 在 Linux 雲端環境和 Antigravity（symlink）能不能載入。
 
 ## Active goals
 
@@ -437,7 +345,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- [ ] 教學影片：先派 1 個 agent 跑 `video/prompts/00-kit.md`，使用者看過樣片後，再同時派 15 個（派工訊息在 `video/README.md`）。
+- [ ] 教學影片：製作中，從各章 `STATUS.md` 沒完成的集數接續（派工訊息在 `video/README.md`）。
 - [x] 2026-12-31 全書補圖部署到 Cloudflare（Version ID `b80c126d`），`tools/check-live.js` 430 項通過。
 - [ ] 等使用者回覆 `pm/INBOX.md` Q1：先做 `memory` 圖的手機原型。`03-boot/03` 的 `sec` 標籤在手機被切掉，一起修。
 - [ ] `12-pm/02-pick-state` 兩張表的 id 都是 `st`，要改掉一個並檢查指向它的連結。
@@ -567,30 +475,19 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
-- 2026-12-31：教學影片的 prompt 在 `video/`（branch `docs/video-prompts`，還沒 push），還沒開始做影片。最優先的下一步：使用者確認 Gemini 額度後，派 1 個 agent 跑 `video/prompts/00-kit.md`。
-- 2026-12-31：動畫逐步稽核已收進 `tools/check.sh`。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。最優先的下一步：使用者回覆 `pm/INBOX.md` Q1（圖內字級）。
-- 2026-12-31：全書補圖已合併到 `main` 並 push。最優先的下一步：問使用者要不要部署到 Cloudflare。
-- 2026-12-30：教材製作 skills 已收進 `.claude/skills/`，做圖、動畫、影片或配音前先看那裡的 `README.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
-- 2026-12-30：UI 改版 U1–U4 已上線（`478a9202`），「以後再做」的項目在 `pm/DECISIONS.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。
-- 2026-12-30：測試補強在 `main`。說「完成」前跑 `tools/check.sh`，部署前加 `--release`，部署後跑 `node tools/check-live.js`。最優先的下一步不變：使用者用真的 Google 帳號加入一次排名。
-- 2026-12-29：Cloudflare 用量優化已上線（`67da9402`），數字見 `Current state`。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名，確認換頁後名次正確。
-- 2026-12-29：每堂課的人數和學習排名已在 `main`（`55816d0`），已 push 並部署（Version ID `5de740c2`），線上記錄人數正常。最優先的下一步：使用者用真的 Google 帳號登入並加入一次排名。
-- 2026-12-28：使用導覽已在 `main`，也已部署（Version ID `08717b18`），跳過「先拿一把 API key」的問題已修好，`main` 已 push。
-- 2026-12-28：repo 和 workers.dev 子網域改名，網址已全部更新，已 push `main` 並部署（`e7dcece`，Version ID `edc8aa1e`）。最優先的下一步：使用者確認 OAuth 的「已授權的 JavaScript 來源」有新網址，並試一次 Google 登入。
-- 2026-12-27：對話區捲動修正已在 `main`，也已部署（Version ID `d513d6a1`）。最優先的下一步：使用者用真的手機試往上捲再回來。
-- 2026-12-27：可調寬度面板已在 `main`，也已部署（Version ID `8926871a`），本機 branch 已刪。等使用者試拖曳手感，並從改版提案選項目。
-- 2026-12-27：網頁版和資安防護已在 `main`，也已部署（當時的 Version ID `5738ce1b`）。已合併的本機 branch 都刪了，只留 `fix/uiux-and-quiz-sync`（worktree `~/orca/workspaces/zephyr_tutor/uiux-quiz-sync`，內容乾淨，可以刪）；`origin` 上只剩 `main`（2026-12-27 用 `git fetch --prune` 確認）。最優先的下一步是使用者用真的手機看網站。
+最優先的下一步：先看 `~/Desktop/youtube-videos/zephyr/ch*/STATUS.md`，確認沒有其他 session 正在做影片，再從沒完成的集數接續。
 
-- 網頁版等使用者用真的金鑰試。之後合併或 push `main`、部署仍要先問。
+其他待辦在 `Open TODOs`。
 
-- 2026-12-26：`fix/voice-handoff` 讓遠端語音上課每一輪都以畫面上的題目結束，已合併到 `main`。
-- 2026-12-26：`feat/progress` 加上 `progress` 指令和 `.agents/skills.json`，已合併到 `main`。
-- 2026-12-26：`fix/direct-voice-start` 讓「開始學習」在 Claude Code 和 Antigravity 都走直接互動，已合併到 `main`。
-- 2026-12-25：工作位置改為 `~/orca/projects/zephyr_tutor`。build 目錄仍在 `~/zephyrproject`。下次跑 `verify/run.sh` 時，若位址和 `measurements.md` 不同，先確認是否因路徑改變。
-- 2026-12-25：15 章全部完成。修缺陷開 `fix/<主題>` branch，合併到 `main` 前先問（本次 Ch8–Ch15 製作期間使用者授權直接 push `main`）。下文提到 `tutor` branch 的舊決策只是紀錄。
+仍有效的限制：
+- 合併到 `main`、push `main`、部署都要先問使用者。下文提到 `tutor` branch 的舊決策只是紀錄。
+- 說「完成」前跑 `tools/check.sh`，部署前加 `--release`，部署後跑 `node tools/check-live.js`。
+- `--release` 需要旁邊有 `linux-tutor`；在 worktree 裡會跳過 2 項測試並失敗。
+- 和 `linux-tutor` 共用的檔案要逐字相同，清單在 `tutor/SPEC.md` §13、§14。改一邊就要改另一邊。
+- 改了家教程式後，要重新啟動 `node tutor/server.js`。
+- 寫 e2e 時，先等前一次捲動停住再觸發平滑捲動，否則會間歇失敗。
+- build 目錄在 `~/zephyrproject`，2026-12-25 搬 repo 後重建過。`verify/run.sh` 的位址和 `measurements.md` 不同時，先確認是不是路徑造成的。
 - Ch8 起各章有自己的 app（`apps/<名稱>`），build ID 見 `SPEC.md` §2。A53 的量測用 `verify/ch14-run.sh`。
+- 不要重新討論 source root 的選擇，也不要重新核對 OUTLINE 的路徑。
 
-Read first: `AGENTS.md`、`SPEC.md`，然後是本檔的 Open TODOs。
-Current priority: 重啟服務，試 Open TODOs 第一項；上 1 節語音課，量作答到開口的秒數。
-Do not repeat: 不要重新討論 source root 的選擇，也不要重新核對 OUTLINE 的路徑（2026-12-04 已完成）。
 寫作時注意：cite 和 focus 的子字串不要含 tab；`skip` 的結尾取起點之後第一個符合的行；同一段裡重複的行（`#else`、`}`）用 `toNear` 或 skip 的第 3、4 個元素指定行號；flow 圖不要用 `hook` 這個 kind（會畫出 eBPF 徽章）；圖解產生器讀原始碼的預設編碼是 `utf8`；`.config` 沒列出的 `CONFIG_*` 一律視為沒定義，會反灰，不能當 focus。
