@@ -629,7 +629,10 @@ async function rank({ base }) {
   ok('統計連不上時，人數和排名不出現，教材和作答照常');
 
   await p.go(url); assert.equal(await p.eval(() => !!document.querySelector('.hero .sc')?.checkVisibility()), false, '沒有人上過時不顯示');
-  await finish(p); await has(p, '.hero .sc', '這一回：1 人上過，1 人上完'); await has(p, '#recap', '想知道自己排第幾？');
+  // 人數要先問。沒回答之前作答也不送、不記
+  await p.until('詢問', () => document.querySelectorAll('.sc-ask button').length === 2); assert.equal(await p.eval(() => document.querySelector('.sc-ask a').getAttribute('href')), '/privacy'); await look(p, 'ask-count');
+  await finish(p); await sleep(2000); assert.deepEqual(await p.eval(() => [localStorage.getItem('study-count'), document.querySelector('.hero .sc').hidden]), [null, true], '還沒同意就算了');
+  await p.click('.sc-ask button'); await has(p, '.hero .sc', '這一回：1 人上過，1 人上完'); await has(p, '#recap', '想知道自己排第幾？');
   const to = await p.eval(() => document.querySelector('#recap .sc-now a').href); assert.equal(to, settings);
   await p.go(`${base}/`); await has(p, '.sc-card', '加入學習排名'); assert.equal(await p.eval(id => document.querySelector(`li[data-bank="${id}"] .sc`)?.textContent, lesson.id), '1 人上過，1 人上完'); assert.equal(await p.eval(() => document.querySelector('.sc-card a').href), settings); await look(p, 'rank-home-out');
   await p.go(to); await p.until('Google 登入按鈕', () => !!document.querySelector('#rank-box #gsi')); assert.equal(await p.eval(() => window.E2E_GSI.client_id), 'e2e.apps.googleusercontent.com'); await look(p, 'rank-out');
@@ -652,6 +655,10 @@ async function rank({ base }) {
   // 退出要按兩次；退出後伺服器不記得他
   await press(r, '退出排名'); assert.match(await text(r, '#rank-box'), /確定退出排名？再按一次/); await press(r, '確定退出排名？再按一次'); await msg(r, '已經退出'); await as(r, '10001'); await r.click('#gsi'); await msg(r, '請先取一個暱稱');
   assert.deepEqual([p, q, r].flatMap(x => x.problems).filter(m => !/status of 409/.test(m)), []); ok('暱稱重複、換裝置登入和退出排名');
+
+  // 清除這台裝置：頁面不會重新載入，伺服器上的編號也要馬上刪掉（刪掉之後，瀏覽器才不再留著它）
+  await p.go(settings); await p.until('有勾', () => !!document.querySelector('.sc-off input')?.checked); await p.click('#wipe'); await p.until('編號刪掉', () => localStorage.getItem('study-count') === null); assert.equal(await p.eval(() => document.querySelector('.sc-off input').checked), false, '同意過的，清除後重新問');
+  assert.deepEqual(p.problems.filter(m => !/status of 409/.test(m)), []); ok('人數先問再算；清除裝置時，伺服器上的編號也刪掉');
 }
 
 /** 只在 --wrangler 時跑：部署後的檢查腳本，先對本機的 Cloudflare runtime 跑一次 */

@@ -2,6 +2,13 @@
 
 ## Current state
 
+- 2026-12-31：每堂課的人數和學習排名換成先問再算的新版（branch `feat/learner-stats-v2`，還沒合併、沒部署）。原稿是 tutor-template `5c73f5a`，使用者說「搬到三個 repo」。
+  - 內容：讀者第一次打開一回時先問「可以把你算進每堂課的人數嗎？」，同意才產生編號、才送出；設定頁可以取消，取消或清除裝置會刪掉伺服器上的編號。已經加總的人數不扣。第一版留下的編號不算同意，會重新問。
+  - `worker/app.mjs` 改成先扣額度再查、排名用 `boards` 快照，讀取量有上限；每日上限依 `SITES`（3）分攤：2,000 筆上過或上完、333 次登入或改暱稱、1,000 筆排名紀錄。
+  - 遠端的 `fix/stats-limits-three-sites` 是同一件事的舊做法，這個 branch 取代它，不要再合併它。
+  - 部署順序：先對共用的 D1 套用一次 `0002_boards.sql`，再部署三個網站。都要使用者同意。
+  - 未驗證（雲端沒有 Chrome 和 wrangler）：瀏覽器測試、真的 D1、真的 Google 登入。
+  - 這個網站自己的部分：`stats-cache.mjs` 讓 `/api/stats/forget` 直接送出，不清名次的暫存；`stats-site.mjs` 在「清除這台裝置的資料」之後馬上刪掉伺服器上的編號，因為這裡不會重新載入頁面。
 - 2026-12-31：動畫逐步稽核收進 `tools/check.sh`（`feat/sharpen-followups`，PM agent 拍板並驗收）。教材和網站程式沒變。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。
   - `tools/shot.js audit` 會走完連載頁 84 個動畫的 544 步；`check.sh` 跑 390 和 1280 兩種寬度，加上 `selftest`（故意弄壞 1 步要變紅）。做法比較在 `pm/DECISIONS.md`。
   - `AGENTS.md`「指令」已補上 `tools/check.sh`、`tools/check-live.js` 和 `audit`。

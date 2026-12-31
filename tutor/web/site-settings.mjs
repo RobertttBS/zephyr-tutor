@@ -85,7 +85,7 @@ $('file').addEventListener('change', ev => {
   });
 });
 $('reset').addEventListener('click', ev => { if (confirm('重設所有語音課進度和選擇題作答？筆記會留著。下次同步時，其他裝置也會重設。')) run(ev.currentTarget, '', async () => { await store.dropActive(); await store.updateAll(d => { resetProgress(d); }); return '學習進度已重設。'; }); });
-$('wipe').addEventListener('click', ev => { if (confirm('清除這台裝置上的進度、作答、筆記和 API key？這不能復原。已經同步到 Google Drive 的資料會留著；排名也會留著，要刪掉請先按「退出排名」。')) run(ev.currentTarget, '', async () => {
+$('wipe').addEventListener('click', ev => { if (confirm('清除這台裝置上的進度、作答、筆記和 API key？這不能復原。已經同步到 Google Drive 的資料會留著。伺服器上算人數用的編號紀錄會一起刪掉；排名會留著，要刪掉請先按「退出排名」。')) run(ev.currentTarget, '', async () => {
   clearKey(); forgetToken(); email = ''; await store.wipe();
   $('key').replaceChildren(keyForm({ root: '/' })); showSync(); await showNotes();
   document.dispatchEvent(new Event('tutor:wiped')); // 排名那一塊也要回到沒登入的樣子
