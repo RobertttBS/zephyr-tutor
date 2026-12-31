@@ -20,6 +20,10 @@ const ALLOW = [
   ['LICENSES', /^[\w.-]+$/, 'LICENSES'],
   ['tutor/site', /^[\w-]+\.(html|css)$/, ''],
 ];
+/** 視覺風格：每一頁多載入一個樣式檔，HTML 和程式都不變。只有網頁版有，media="screen" 讓列印維持原樣。設成 '' 就回到原本的樣子 */
+const SKIN = 'folio';
+if (SKIN) ALLOW.push([`tutor/site/skins/${SKIN}`, /^[\w-]+\.(css|svg|woff2)$/, `skins/${SKIN}`]);
+const withSkin = html => (SKIN ? html.replace('</head>', () => `<link rel="stylesheet" href="/skins/${SKIN}/skin.css" media="screen">\n</head>`) : html);
 const SECRETS = [/AIza[\w-]{30,}/, /\bAQ\.[\w-]{20,}/, /GOCSPX-[\w-]+/, /-----BEGIN [A-Z ]*PRIVATE KEY/, /\/Users\/\w+/, /ya29\.[\w-]{20,}/];
 
 const GEMINI = 'https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com';
@@ -44,7 +48,7 @@ function walk(dir, rel = '') {
 function withCsp(html, kind) {
   const { script = '', style = '', connect = '', frame = '' } = CSP[kind];
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
-  const rules = [`default-src 'none'`, `script-src 'self' ${[...hashes, script].join(' ')}`, `style-src 'self' 'unsafe-inline' ${style}`, `img-src 'self' data:`, `connect-src 'self' ${connect}`, ...(frame ? [`frame-src ${frame}`] : []), `base-uri 'none'`, `form-action 'none'`];
+  const rules = [`default-src 'none'`, `script-src 'self' ${[...hashes, script].join(' ')}`, `style-src 'self' 'unsafe-inline' ${style}`, `img-src 'self' data:`, `font-src 'self'`, `connect-src 'self' ${connect}`, ...(frame ? [`frame-src ${frame}`] : []), `base-uri 'none'`, `form-action 'none'`];
   const meta = `<meta http-equiv="Content-Security-Policy" content="${rules.map(r => r.trim()).join('; ')}">${kind === 'lesson' ? '\n<meta name="tutor-mode" content="site">' : ''}`;
   const icon = '<link rel="icon" href="data:,">'; // 沒有圖示時，瀏覽器會自己去要 /favicon.ico，每次都用掉一次 Worker 的額度
   const out = html.replace(/<meta charset="utf-8">/i, m => `${m}\n${meta}\n${icon}`);
@@ -77,13 +81,14 @@ const ICON = Buffer.from('00000100010001010000010020003000000016000000' + '28000
 /** 主機會把 .html 轉到沒有副檔名的網址，多一次來回。連結直接寫轉過去之後的網址；舊網址照樣能用 */
 const cleanLinks = text => text.replace(/((?:href|data-first)(?:=\\?"|":"))(?![a-z]+:)([^"\\#?]*?)(index)?\.html(?=["\\#?])/g, (m, at, dir, index) => (!index ? at + dir : /(^|\/)$/.test(dir) ? `${at}${dir || './'}` : `${at}${dir}index`));
 
-/** tutor/web 的引用都加上內容雜湊，瀏覽器才能暫存，改版後又會馬上拿新的。所有檔案用同一個雜湊，同一個模組不會載入兩次 */
+/** tutor/web 和 skins 的引用都加上內容雜湊，瀏覽器才能暫存，改版後又會馬上拿新的。所有檔案用同一個雜湊，同一個模組不會載入兩次 */
 function versioned(files) {
-  const web = [...files.keys()].filter(f => f.startsWith('tutor/web/')).sort(), sum = crypto.createHash('sha256');
-  for (const f of web) sum.update(`${f}\0${files.get(f)}\0`);
+  const web = [...files.keys()].filter(f => f.startsWith('tutor/web/')).sort(), skin = [...files.keys()].filter(f => f.startsWith('skins/')).sort(), sum = crypto.createHash('sha256');
+  for (const f of [...web, ...skin]) sum.update(`${f}\0`).update(files.get(f)).update('\0');
   const v = `?v=${sum.digest('hex').slice(0, 12)}`;
   for (const f of web) files.set(f, files.get(f).replace(/(['"])(\.\/[\w-]+\.m?js)\1/g, `$1$2${v}$1`).replace("'tutor/web/' + file", `'tutor/web/' + file + '${v}'`));
-  for (const [f, text] of files) if (f.endsWith('.html')) files.set(f, text.replace(/((?:src|href)="[./]*\/tutor\/web\/[\w-]+\.(?:m?js|css))"/g, `$1${v}"`));
+  for (const f of skin.filter(f => f.endsWith('.css'))) files.set(f, files.get(f).replace(/url\(([\w-]+\.(?:svg|woff2))\)/g, `url($1${v})`));
+  for (const [f, text] of files) if (f.endsWith('.html')) files.set(f, text.replace(/((?:src|href)="[./]*\/(?:tutor\/web|skins\/[\w-]+)\/[\w-]+\.(?:m?js|css))"/g, `$1${v}"`));
 }
 
 const HEADERS = `/*
@@ -96,6 +101,9 @@ const HEADERS = `/*
   Permissions-Policy: microphone=(self), camera=(), geolocation=()
 
 /tutor/web/*
+  Cache-Control: public, max-age=600, stale-while-revalidate=3600
+
+/skins/*
   Cache-Control: public, max-age=600, stale-while-revalidate=3600
 `;
 
@@ -137,7 +145,7 @@ function brokenLinks(files) {
 function collect() {
   const files = new Map();
   for (const [dir, allow, to] of ALLOW) for (const f of walk(path.join(REPO, dir))) {
-    if (allow.test(f)) files.set(to === 'LICENSES' ? `${to}/${f}.txt` : to ? `${to}/${f}` : f, fs.readFileSync(path.join(REPO, dir, f), 'utf8'));
+    if (allow.test(f)) files.set(to === 'LICENSES' ? `${to}/${f}.txt` : to ? `${to}/${f}` : f, fs.readFileSync(path.join(REPO, dir, f), f.endsWith('.woff2') ? undefined : 'utf8')); // 字型不是文字，照原樣複製
   }
   // 網站自己帶授權全文，不必等 GitHub。副檔名 .txt 才會直接在瀏覽器打開
   files.set('LICENSE.txt', fs.readFileSync(path.join(REPO, 'LICENSE'), 'utf8').replace(/LICENSES\/[\w.-]+/g, '$&.txt'));
@@ -153,7 +161,7 @@ function collect() {
   files.set('index.html', files.get('index.html').replace('<!--tour-->', tour).replace('<!--chapters-->', () => chapters()).replace('<!--first-->', `/${lessons[0].page}`));
   for (const f of ['index.html', 'settings.html']) files.set(f, beforeEnd(files.get(f), totals));
   for (const l of lessons) files.set(l.page, beforeEnd(beforeEnd(files.get(l.page), tour), STATS()));
-  for (const [f, text] of files) if (f.endsWith('.html')) files.set(f, f.includes('/') ? withHome(text, f) : text);
+  for (const [f, text] of files) if (f.endsWith('.html')) files.set(f, withSkin(f.includes('/') ? withHome(text, f) : text));
   for (const [f, text] of files) if (/\.(html|m?js)$/.test(f)) files.set(f, cleanLinks(text));
   versioned(files);
   for (const [f, text] of files) {
@@ -185,4 +193,4 @@ if (require.main === module) {
     console.log(`dist：${files.size} 個檔案，${(([...files.values()].reduce((n, t) => n + Buffer.byteLength(t), 0)) / 1e6).toFixed(1)} MB`);
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
-module.exports = { build, collect, withCsp };
+module.exports = { SKIN, build, collect, withCsp };

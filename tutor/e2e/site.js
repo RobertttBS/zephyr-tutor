@@ -72,7 +72,7 @@ async function startSite(dist) {
   } else {
     const rules = fs.readFileSync(`${dist}/_headers`, 'utf8').trim().split('\n\n').map(b => { const [at, ...ls] = b.split('\n'); return [at.replace('*', ''), ls.map(l => { const i = l.indexOf(':'); return [l.slice(2, i), l.slice(i + 1).trim()]; })]; });
     const head = p => Object.fromEntries(rules.filter(([at]) => p.startsWith(at)).flatMap(([, h]) => h));
-    const TYPE = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+    const TYPE = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
     const api = require('../test/fake-d1').fakeWorker(); // 每堂課的人數和排名
     const s = http.createServer(async (req, res) => {
       if (await api(req, res)) return;
@@ -677,7 +677,7 @@ async function pages({ url, base, files }) {
     assert.ok(f.long && f.bottom === 0 && f.small === 0 && f.hit === 'bNext' && f.h < h * 0.3, `${w}：${JSON.stringify(f)}`);
   }
   await p.view(1440, 'light'); await p.shot('viz-1440'); await p.go(url); await p.click('#theme'); await p.go(`${base}/${viz}`);
-  assert.deepEqual(await p.eval(() => [document.documentElement.dataset.theme, getComputedStyle(document.querySelector('footer .pri')).color]), ['dark', 'rgb(27, 32, 41)']); await p.shot('viz-1440-dark'); ok('圖解頁在手機上按鈕固定在底部，深淺色沿用章節頁');
+  assert.deepEqual(await p.eval(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).slice(0, 3).every(v => v < 60)]), ['dark', true]); await p.shot('viz-1440-dark'); ok('圖解頁在手機上按鈕固定在底部，深淺色沿用章節頁');
 
   // 章節首頁：先地圖和目錄，再來才是量測環境；教材頁在手機上頂列只有一行，手指按的地方至少 40px
   const index = [...files.keys()].filter(f => /^codestory\/[^/]+\/index\.html$/.test(f)); assert.ok(index.length);

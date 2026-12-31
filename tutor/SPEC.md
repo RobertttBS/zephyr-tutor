@@ -284,13 +284,14 @@ Cloudflare 靜態檔（dist/）。只有 /api/* 會執行 Worker，見 §14
 - `wrangler.jsonc` 的 `main` 是人數和排名的 Worker（§14），其他都是靜態檔。發佈指令是 `wrangler deploy`，要使用者同意才執行。
 - 授權全文會放進 `dist/`（`/LICENSE.txt`、`/LICENSES/`），每一頁都連得到。
 - GitHub Pages 照舊，仍然只有選擇題。
+- 外觀用「典藏書頁」風格：每一頁多載入 `/skins/folio/skin.css`，只給螢幕用。`tools/build-site.js` 的 `SKIN` 設成 `''` 就回到原本的樣子。顏色改 `tutor/site/skins/folio/palette.json` 再執行 `node tools/skin-tokens.js`，首頁的圖改 `tools/home-plate.py`。
 
 ### 請求與快取
 
 只有執行 Worker 的請求會算進免費額度，靜態檔不算。下面前兩項是為了載入快，第三項是為了少用額度。改寫只在 `dist/`，原始檔不變。
 
 - **連結**：主機會把 `.html` 轉到沒有副檔名的網址。`dist/` 的站內連結直接寫沒有 `.html` 的網址，少一次來回。舊網址照樣能用。
-- **JS 和 CSS**：`/tutor/web/` 的每一處引用都帶同一個內容雜湊 `?v=…`，瀏覽器暫存 10 分鐘，之後 1 小時內先用舊的、同時在背景更新。不用一年或 `immutable`，因為剛部署時各節點可能還是舊版，暫存太久會把錯的留住。HTML 和題庫每次都驗證。
+- **JS 和 CSS**：`/tutor/web/` 和 `/skins/` 的每一處引用都帶同一個內容雜湊 `?v=…`，瀏覽器暫存 10 分鐘，之後 1 小時內先用舊的、同時在背景更新。不用一年或 `immutable`，因為剛部署時各節點可能還是舊版，暫存太久會把錯的留住。HTML 和題庫每次都驗證。
 - **不存在的網址**：會執行 Worker。所以放了真的 `favicon.ico`。不放 `robots.txt`，因為線上那份是 Cloudflare 代送的內容授權聲明，自己放可能會取代它。掃描程式亂試的網址仍然會用掉額度；可以在 `run_worker_first` 加 `!` 規則擋掉，但共用的 `stats.test.js` 寫死了設定，要和 `linux-tutor` 一起改。
 - 不開 Workers Caching：打開後連靜態檔的請求都會算進額度。
 

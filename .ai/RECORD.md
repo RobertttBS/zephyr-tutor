@@ -2,6 +2,14 @@
 
 ## Current state
 
+- 2026-12-31：網頁版換成「典藏書頁」風格（branch `feat/visual-styles`，使用者從 9 種風格指定）。還沒合併、沒部署。algorithm-tutor 用彩色積木，linux-tutor 用路線圖，四個 repo 的 branch 同名。
+  - 決策：只多載入一個樣式檔 `tutor/site/skins/folio/skin.css`，由 `tools/build-site.js` 的 `SKIN` 決定，設成 `''` 就回到原本的樣子。HTML、程式、題庫、列印都沒變，CSP 只多 `font-src 'self'`。GitHub Pages 和本機服務維持原樣。取代 `pm/DECISIONS.md` 第 20 項和 `CLAUDE.md`「不換字體或配色」。
+  - 首頁的圖由 `tools/home-plate.py` 產生：風向儀（紅針指西風，Zephyr 是西風神）加上一圈照優先權搶佔算出來的排程。
+  - 顏色寫在 `palette.json`，改完執行 `node tools/skin-tokens.js`，對比不到 WCAG AA 會擋下來。
+  - 字型是 SIL OFL 1.1 的開源字型切成的小檔，共約 0.95 MB，第一次打開要多下載；載入前先用系統字型顯示。產生方式在 `tutor-template` 的 `tools/skin-fonts.py`。
+  - `tutor/e2e/site.js` 有一項原本寫死圖解頁按鈕的顏色，改成檢查深色背景。`tools/check-live.js` 多認得 svg 和 woff2。
+  - 已驗證（雲端，Node 24）：285 項單元測試全過、0 跳過；`tutor/check.js`；`tools/build-site.js`。用網頁預覽工具看過首頁、課文、章節頁、設定頁的桌機或手機寬度，深淺色都看過。
+  - 未驗證：`tools/check.sh`（要 Chrome）、圖解頁和上課面板的畫面、真的手機、Safari。
 - 2026-12-31：動畫逐步稽核收進 `tools/check.sh`（`feat/sharpen-followups`，PM agent 拍板並驗收）。教材和網站程式沒變。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。
   - `tools/shot.js audit` 會走完連載頁 84 個動畫的 544 步；`check.sh` 跑 390 和 1280 兩種寬度，加上 `selftest`（故意弄壞 1 步要變紅）。做法比較在 `pm/DECISIONS.md`。
   - `AGENTS.md`「指令」已補上 `tools/check.sh`、`tools/check-live.js` 和 `audit`。
@@ -428,6 +436,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
+- [ ] `feat/visual-styles` 在 Mac 跑 `tools/check.sh`，全過才合併到 `main`（會更新 GitHub Pages，畫面不變）。部署要先問使用者。
 - [x] 2026-12-31 全書補圖部署到 Cloudflare（Version ID `b80c126d`），`tools/check-live.js` 430 項通過。
 - [ ] 等使用者回覆 `pm/INBOX.md` Q1：先做 `memory` 圖的手機原型。`03-boot/03` 的 `sec` 標籤在手機被切掉，一起修。
 - [ ] `12-pm/02-pick-state` 兩張表的 id 都是 `st`，要改掉一個並檢查指向它的連結。
@@ -557,6 +566,7 @@ T1–T6 已在 2026-12-22 全部完成。push `main` 必須另外問使用者。
 
 ## Handoff summary
 
+- 2026-12-31：「典藏書頁」風格在 `feat/visual-styles`，等 Mac 跑 `tools/check.sh`，還沒合併、沒部署。
 - 2026-12-31：動畫逐步稽核已收進 `tools/check.sh`。已合併到 `main`（`74d08cf`）、push 並部署，全書補圖也一起上線，Version ID `b80c126d-101b-4549-afef-e0ad5b37c5b1`（回滾用上一版 `478a9202-b912-4138-ab50-41641fa16df8`）；`tools/check.sh --release` 全過，`tools/check-live.js` 430 項全部一致。最優先的下一步：使用者回覆 `pm/INBOX.md` Q1（圖內字級）。
 - 2026-12-31：全書補圖已合併到 `main` 並 push。最優先的下一步：問使用者要不要部署到 Cloudflare。
 - 2026-12-30：教材製作 skills 已收進 `.claude/skills/`，做圖、動畫、影片或配音前先看那裡的 `README.md`。最優先的下一步不變：使用者用真的 Google 帳號登入並加入一次排名。

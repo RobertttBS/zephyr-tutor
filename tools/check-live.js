@@ -9,7 +9,7 @@ const { REPO } = require('../tutor/lib/page');
 const { collect } = require('./build-site');
 
 const SITE = 'https://zephyr-tutor.robertttbs.workers.dev';
-const TYPES = { html: 'text/html', txt: 'text/plain', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json' };
+const TYPES = { html: 'text/html', txt: 'text/plain', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /** 檔案 → 讀者看到的網址。主機把 .html 拿掉 */
 const urlOf = f => `/${f.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}`;
