@@ -128,6 +128,15 @@ Robert 核准後，U1–U4 已實作並上線：`main` `46506d2`，Version ID `4
 
 證據：`tools/check.sh --release` 全過（293 項、0 跳過）。前 3 次失敗：1 次是真的問題（頂列），2 次在機器高負載時、每次位置不同，新舊版對照沒有差別。
 
+## 後續任務：人數先問再算上線（2027-01-01）
+
+`feat/learner-stats-v2` 已合併到 `main`（`64484a7`）、push 並手動部署，Version ID `4eb47578-cc61-4229-ba1a-cfd1b8981a37`（回滾用 `51081250-2409-4241-b386-cf91418ab7c2`）。`feat/stats-consent` 不合併，和 `linux-tutor`、`algorithm-tutor` 一致。上一段表格裡這兩個分支的「保留」由這一段取代。
+
+- `0002_boards.sql` 由 `linux-tutor` 套用，這裡只用查詢確認，沒有重跑。沒有刪舊資料。
+- 合併後修 2 處：瀏覽器測試還預期總人數即時更新，改成照規格的快照規則，並補上「選不要就不送」的檢查；詢問的按鈕在新風格下置中。
+- 證據：`tools/check.sh --release` 全過（304 項、0 跳過）；`rank` 段（內建伺服器，含加入排名）通過；線上檢查見 `.ai/RECORD.md` 的部署版本。
+- 未驗證：真的 Google 帳號加入排名、真的手機。
+
 ## 下一步
 
 1. Robert 回覆 `pm/INBOX.md` Q1：要不要先做 `memory` 圖的手機原型。

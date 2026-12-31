@@ -5,15 +5,14 @@
 最後核對：2027-01-01。這一段只寫現況，舊紀錄用 `git log -p -- .ai/RECORD.md` 查。
 
 - 教材：15 章、88 回和圖解頁都做完並審查過，每回至少一張補圖。各章實測值和依據在 `measurements.md`。
-- 部署：線上 https://zephyr-tutor.robertttbs.workers.dev 是 Version ID `51081250-2409-4241-b386-cf91418ab7c2`（`583cee6`，2027-01-01），回滾用 `b80c126d-101b-4549-afef-e0ad5b37c5b1`。GitHub Pages 跟著 `main`。
+- 部署：線上 https://zephyr-tutor.robertttbs.workers.dev 是 Version ID `4eb47578-cc61-4229-ba1a-cfd1b8981a37`（`64484a7`，2027-01-01），回滾用 `51081250-2409-4241-b386-cf91418ab7c2`（資料庫不用退）。維持手動部署，使用者決定先不接 Cloudflare 自動部署。GitHub Pages 跟著 `main`。
 - 外觀：網頁版用「典藏書頁」風格（使用者指定），只在 `tutor/site/skins/folio/`，`tools/build-site.js` 的 `SKIN` 設成 `''` 就回到原樣。GitHub Pages 維持原樣。`check.sh` 的 `audit` 只看沒套樣式的頁；2027-01-01 用暫存副本查過套樣式的 `dist/`，和原本結果相同。
 - 自動部署：`tools/cloud-deploy.js` 已合併，Cloudflare 還沒接上，設定步驟在 `docs/auto-deploy.md`。
-- 共用 D1 `tutor-stats` 和 `linux-tutor` 一起用，線上的 migration 只到 `0001`。
+- 共用 D1 `tutor-stats`：`0002_boards.sql` 已由 `linux-tutor` 在 2027-01-01 02:17 套用，不要再跑。
+- 人數和排名：`feat/learner-stats-v2` 已合併並上線，讀者同意才算，規格在 `tutor/SPEC.md` §14。共用檔和 `linux-tutor` 逐字相同。總人數和第 11 名以後的名次來自快照，會晚幾分鐘。舊的 `visits`（`linux`、`zephyr` 各 1 筆）沒有刪，要刪先問使用者。
 - 教學影片（製作中）：prompt 在 `video/`，已合併到 `main`。成品和進度在 `~/Desktop/youtube-videos/zephyr/`（不進 git），以各章 `chNN/STATUS.md` 和 `final.mp4` 為準。配音曾被 Gemini 每月花費上限擋住；`STOP-TTS` 存在時不要配音，也不要自己刪掉它。
 - 還沒合併的 branch：
-  - `feat/stats-consent`：人數先問讀者、同意才算。2027-01-01 保留不合併：要先對共用的正式 D1 套用 `0002_boards.sql`，再和 `linux-tutor` 一起部署，要使用者核准。先合併會讓 `main` 不能直接部署（沒有 `boards` 時排名回 503）。
-  - `origin/feat/learner-stats-v2`：和上一個是同一件事的另一份實作，二選一。建議用 `feat/stats-consent`，它在 Mac 跑過 `check.sh --release`。
-  - `origin/fix/stats-limits-three-sites`：已被上面兩個取代，不要合併。
+  - `feat/stats-consent`、`origin/fix/stats-limits-three-sites`：已被 `feat/learner-stats-v2` 取代，不要合併。
   - `lab/ui-craft`：介面實驗，在 `.worktrees/ui-lab`。等 Q2（在該 branch 的 `pm/INBOX.md`）；Q2 是在使用者指定「典藏書頁」之前寫的，要先照新風格重看。
 - 已知問題：
   - 圖解頁（`codeviz`）的 `audit` 在 390 寬有 249 項、1280 寬有 78 項，沒有收進 `check.sh`。
@@ -356,8 +355,7 @@ Known gap: 390 寬時面板會蓋住高亮的程式碼行。
 
 ## Open TODOs
 
-- [ ] 等使用者核准：對共用 D1 套用 `0002_boards.sql`，合併 `feat/stats-consent`，和 `linux-tutor` 一起部署。刪除舊的 `visits` 要另外再問一次。
-- [ ] 等使用者決定：要不要把 repo 接上 Cloudflare Workers Builds（`docs/auto-deploy.md`）。
+- [ ] 等使用者決定：要不要刪除同意制之前留下的 `visits`（`zephyr` 1 筆），做法和副作用在 `tutor/README.md`。
 - [ ] 教學影片：製作中，從各章 `STATUS.md` 沒完成的集數接續（派工訊息在 `video/README.md`）。
 - [x] 2026-12-31 全書補圖部署到 Cloudflare（Version ID `b80c126d`），`tools/check-live.js` 430 項通過。
 - [ ] 等使用者回覆 `pm/INBOX.md` Q1：先做 `memory` 圖的手機原型。`03-boot/03` 的 `sec` 標籤在手機被切掉，一起修。
